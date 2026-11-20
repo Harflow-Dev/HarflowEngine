@@ -14,8 +14,62 @@ pub(super) struct Runtime {
     pub(super) stream: Stream,
     pub(super) terminal: bool,
     pub(super) not_started: bool,
+    pub(super) failure_tag: Option<&'static str>,
 }
 impl Runtime {
+    pub(super) fn local_poisoned(&mut self) -> bool {
+        !self.entry.writer().can_close_on_owner_loss()
+            || self.raw.as_ref().is_some_and(RawCapture::is_poisoned)
+            || self.entry.channel().is_poisoned()
+    }
+    /// Called only after receive_step reports empty-prefix EOF. Command success already
+    /// establishes durable completion and a fully flushed acknowledgement, not receipt.
+    pub(super) fn clean_owner_loss_boundary(&mut self) -> bool {
+        let shape = matches!(
+            (&self.raw, &self.prepared, &self.task),
+            (Some(_), None, Some(_)) | (None, Some(_), None)
+        );
+        !self.terminal
+            && !self.not_started
+            && shape
+            && !self.local_poisoned()
+            && self.raw.as_ref().is_none_or(RawCapture::is_fully_published)
+            && self.entry.channel().is_idle_healthy()
+            && self.entry.hold().revalidate().is_ok()
+    }
+    /// The independent hold survives every descriptor close; no persistence or process
+    /// operation is admitted here. Stderr is kept only for the best-effort final tag.
+    pub(super) fn close_owner_lost(self) {
+        let hold = self.entry.hold().clone();
+        #[cfg(test)]
+        let root = hold.root().to_owned();
+        #[cfg(test)]
+        super::seams::writer_teardown(super::seams::WriterTeardownStage::BeforeClose, &root);
+        let Self {
+            entry,
+            intent,
+            raw,
+            prepared,
+            task,
+            stream,
+            terminal: _,
+            not_started: _,
+            failure_tag: _,
+        } = self;
+        drop(raw);
+        drop(prepared);
+        let error = entry.close();
+        drop(intent);
+        drop(task);
+        drop(stream);
+        #[cfg(test)]
+        super::seams::writer_teardown(super::seams::WriterTeardownStage::DescriptorsClosed, &root);
+        drop(hold);
+        #[cfg(test)]
+        super::seams::writer_teardown(super::seams::WriterTeardownStage::HoldDropped, &root);
+        super::writer_cause::emit("owner_lost");
+        drop(error);
+    }
     pub(super) fn new(mut entry: WriterEntry) -> Result<Self, Box<(Error, WriterEntry)>> {
         let initialized = Self::initialize(&mut entry);
         // The first tag line wins: a prepare refusal has already named itself.
@@ -35,9 +89,10 @@ impl Runtime {
             stream,
             terminal: false,
             not_started: false,
+            failure_tag: None,
         };
         if let Err(error) = runtime.ack(WriterOutcome::Plain) {
-            super::writer_cause::emit("service");
+            super::writer_cause::emit(runtime.failure_tag.unwrap_or("service"));
             return Err(Box::new((error, runtime.entry)));
         }
         Ok(runtime)
@@ -102,7 +157,18 @@ impl Runtime {
             source_binding,
         };
         let bytes = encode_writer_ack(&ack).map_err(|_| Error::Refused)?;
-        io::send(self.entry.channel(), io::frame(bytes), io::deadline())
+        self.send_ack(bytes)
+    }
+    fn send_ack(&mut self, bytes: Vec<u8>) -> Result<(), Error> {
+        #[cfg(test)]
+        super::seams::writer_hit(super::seams::WriterPoint::BeforeAckSend, self).inspect_err(
+            |_| {
+                self.failure_tag = Some("ack_send");
+            },
+        )?;
+        io::send(self.entry.channel(), io::frame(bytes), io::deadline()).inspect_err(|_| {
+            self.failure_tag = Some("ack_send");
+        })
     }
     pub(super) fn command(&mut self, command: WriterCommand) -> Result<(), Error> {
         #[cfg(test)]
@@ -113,9 +179,16 @@ impl Runtime {
             return Err(Error::Refused);
         }
         self.entry.hold().revalidate()?;
+        #[cfg(test)]
+        super::seams::writer_hit(super::seams::WriterPoint::BeforeParentCheck, self).inspect_err(
+            |_| {
+                self.failure_tag = Some("owner_lost_buffered");
+            },
+        )?;
         if hf_platform::process::current_parent_identity().as_ref()
             != Some(&command.envelope.owner.process)
         {
+            self.failure_tag = Some("owner_lost_buffered");
             return Err(Error::Refused);
         }
         match command.operation {
@@ -132,7 +205,7 @@ impl Runtime {
                 }
                 let response = super::not_started::writer(&mut self.entry, proof, reason)?;
                 let bytes = encode_not_started(&response).map_err(|_| Error::Refused)?;
-                io::send(self.entry.channel(), io::frame(bytes), io::deadline())?;
+                self.send_ack(bytes)?;
                 self.not_started = true;
                 return Ok(());
             }

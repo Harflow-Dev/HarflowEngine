@@ -208,3 +208,11 @@ reads; invalid owner evidence stays undecidable without hiding the task. Termina
 facts and persisted revisions are unchanged. Event response tokens include the
 derived log state, while event cursor validity does not. Process observations use
 the existing platform adapter under a soft command deadline.
+
+At a healthy empty-prefix owner-channel EOF, the original writer performs no
+further mutation and consumes its Store/raw/prepared/channel resources before
+dropping an independent root hold. It reports `owner_lost` best effort and returns
+zero without publishing terminal status, release or process-death evidence.
+Partial frames, buffered parent mismatches, acknowledgement failures, poison and
+unknown commits retain custody with classified causes. This shutdown guarantee
+applies only to the observable healthy boundary, not every owner-death race.

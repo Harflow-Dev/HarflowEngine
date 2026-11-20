@@ -47,7 +47,12 @@ fn is_subsequence(emitted: &[&str]) -> bool {
 fn emitted_lists_keep_the_canonical_order_in_both_availability_states() {
     let with_store = capabilities(true);
     let without_store = capabilities(false);
-    assert!(is_subsequence(&with_store));
+    let shared: Vec<_> = with_store
+        .iter()
+        .copied()
+        .filter(|capability| *capability != "task-cancel-intent.v1")
+        .collect();
+    assert!(is_subsequence(&shared));
     assert!(is_subsequence(&without_store));
     assert_eq!(without_store, ["ctl.v1", "version-info.v1"]);
     assert_eq!(
@@ -64,6 +69,7 @@ fn emitted_lists_keep_the_canonical_order_in_both_availability_states() {
             "task-successors.v1",
             "task-artifacts.v1",
             "task-continuation-stop.v1",
+            "task-cancel-intent.v1",
         ]
     );
 }

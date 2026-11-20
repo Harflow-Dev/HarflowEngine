@@ -107,8 +107,9 @@ fn running_store(name: &str) -> (Scratch, std::path::PathBuf, hf_storage::Store)
     (scratch, root, writer)
 }
 
+/// Stored `Live` stream facts cannot prove an open log without a bound owner.
 #[test]
-fn a_live_capture_on_a_running_task_is_an_open_log() {
+fn a_stored_live_capture_without_owner_evidence_is_unknown() {
     let _one = exclusive();
     let (_scratch, root, writer) = running_store("open");
     log(
@@ -120,12 +121,13 @@ fn a_live_capture_on_a_running_task_is_an_open_log() {
     drop(writer);
     assert_eq!(
         log_of(&root, 1),
-        log_line("live", "null", "open", "running")
+        log_line("unknown", "null", "unknown", "running")
     );
 }
 
+/// Stored `LostWithOwner` facts are unknown when the task has no lifecycle owner row.
 #[test]
-fn a_lost_capture_on_a_running_task_is_an_incomplete_log_that_says_so() {
+fn a_stored_owner_loss_without_bound_owner_evidence_is_unknown() {
     let _one = exclusive();
     let (_scratch, root, writer) = running_store("lost");
     log(
@@ -137,7 +139,7 @@ fn a_lost_capture_on_a_running_task_is_an_incomplete_log_that_says_so() {
     drop(writer);
     assert_eq!(
         log_of(&root, 1),
-        log_line("lost_with_owner", "null", "incomplete", "running")
+        log_line("unknown", "null", "unknown", "running")
     );
 }
 

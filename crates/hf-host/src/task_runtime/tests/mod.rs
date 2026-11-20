@@ -26,5 +26,6 @@ mod stall_policy;
 pub(super) mod thread_writer;
 mod writer_cases;
 mod writer_config;
+mod writer_owner_loss;
 
 pub(in crate::task_runtime) use crate::test_lock::serial_case;

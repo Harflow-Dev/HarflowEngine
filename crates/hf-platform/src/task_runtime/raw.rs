@@ -126,6 +126,11 @@ impl RawCapture {
     pub fn is_poisoned(&self) -> bool {
         self.poisoned
     }
+    /// Every synced byte is covered by a positively acknowledged storage publication.
+    /// Local poison is checked separately; a failed partial append can leave these equal.
+    pub fn is_fully_published(&self) -> bool {
+        self.synced == self.published
+    }
     /// Returns no view on any partial, late or uncertain append; all handles stay owned.
     pub fn append(
         &mut self,

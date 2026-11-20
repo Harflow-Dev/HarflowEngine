@@ -118,6 +118,20 @@ impl WriterEntry {
     pub fn hold(&self) -> &HeldRoot {
         &self.writer.hold
     }
+    /// Runtime retains another root hold; stderr stays open for the final diagnostic.
+    pub(super) fn close(self) -> File {
+        let Self {
+            writer,
+            bootstrap,
+            channel,
+            _error,
+            ready_queued: _,
+        } = self;
+        writer.close();
+        drop(channel);
+        drop(bootstrap);
+        _error
+    }
 }
 #[cfg(test)]
 impl WriterEntry {

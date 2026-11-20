@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 /// How the service loop ended.
 pub(super) enum Served {
     Finished,
+    OwnerLost,
     /// The source tag of the failure, printed before the writer retains.
     Failed(&'static str),
 }
@@ -21,6 +22,10 @@ pub(super) fn run_entry(entry: WriterEntry) -> i32 {
     match start(entry) {
         Ok(mut runtime) => match serve(&mut runtime) {
             Served::Finished => 0,
+            Served::OwnerLost => {
+                runtime.close_owner_lost();
+                0
+            }
             Served::Failed(tag) => {
                 writer_cause::emit(tag);
                 retain(&mut runtime)
@@ -71,11 +76,29 @@ pub(super) fn serve(runtime: &mut Runtime) -> Served {
                         runtime.command(command)
                     })
             }
-            Ok(hf_platform::task_runtime::channel::Receive::Eof) => Err(Error::Refused),
-            Err(error) => Err(Error::Io(error)),
+            Ok(hf_platform::task_runtime::channel::Receive::Eof) => {
+                return if runtime.clean_owner_loss_boundary() {
+                    Served::OwnerLost
+                } else {
+                    Served::Failed("poisoned")
+                };
+            }
+            Err(error) => {
+                if error.kind() == std::io::ErrorKind::UnexpectedEof {
+                    tag = "partial_frame";
+                }
+                Err(Error::Io(error))
+            }
         };
-        if result.is_err() {
-            return Served::Failed(tag);
+        if let Err(error) = result {
+            let tag = match error {
+                Error::Storage(hf_storage::Error::CommitOutcomeUnknown) => "uncertain_commit",
+                Error::Storage(hf_storage::Error::WatermarkUnrecorded) | Error::Poisoned => {
+                    "poisoned"
+                }
+                _ => tag,
+            };
+            return Served::Failed(runtime.failure_tag.unwrap_or(tag));
         }
         if runtime.terminal || runtime.not_started {
             runtime.entry.writer().maintain_final();

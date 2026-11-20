@@ -5,12 +5,18 @@
 
 const PREFIX: &str = "harflow-writer-cause: ";
 /// Where the writer failed; the only values the owner carries into its retained cause.
-pub(super) const TAGS: [&str; 5] = [
+pub(super) const TAGS: [&str; 11] = [
     "raw_capture_prepare",
     "claim",
     "ready_flush",
     "service",
     "finish",
+    "owner_lost",
+    "owner_lost_buffered",
+    "ack_send",
+    "partial_frame",
+    "poisoned",
+    "uncertain_commit",
 ];
 /// The diagnostic stderr bytes inspected in total (the owner-loop stderr read bound).
 pub(super) const BOUND: usize = 4096;

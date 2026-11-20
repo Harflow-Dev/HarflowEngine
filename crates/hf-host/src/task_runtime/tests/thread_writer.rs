@@ -18,6 +18,7 @@ use hf_interfaces::task_runtime::{decode_writer_ready, encode_invitation};
 use hf_platform::task_runtime::channel::{Channel, Receive};
 use std::{
     any::Any,
+    io::Write,
     panic::{AssertUnwindSafe, catch_unwind, resume_unwind},
     path::PathBuf,
     rc::Rc,
@@ -34,6 +35,7 @@ pub(in crate::task_runtime) type Install = Box<dyn FnOnce() -> Vec<Box<dyn Any>>
 
 pub(in crate::task_runtime) struct ThreadWriter {
     channel: Option<Channel>,
+    raw_owner_output: Option<std::fs::File>,
     handle: Option<JoinHandle<Option<i32>>>,
     release: Arc<AtomicBool>,
     exit: Option<ProcessExit>,
@@ -52,6 +54,23 @@ impl ThreadWriter {
         release: Arc<AtomicBool>,
         install: Install,
     ) -> std::io::Result<Self> {
+        Self::spawn_with_raw_owner(
+            root,
+            bootstrap,
+            (writer_end, owner_end),
+            release,
+            install,
+            None,
+        )
+    }
+    pub(in crate::task_runtime) fn spawn_with_raw_owner(
+        root: PathBuf,
+        bootstrap: WriterBootstrap,
+        (writer_end, owner_end): (Channel, Channel),
+        release: Arc<AtomicBool>,
+        install: Install,
+        raw_owner_output: Option<std::fs::File>,
+    ) -> std::io::Result<Self> {
         let expected = bootstrap.clone();
         let diag = Arc::new(Mutex::new(Vec::new()));
         let sink = diag.clone();
@@ -60,6 +79,7 @@ impl ThreadWriter {
             .spawn(move || body(&root, bootstrap, writer_end, install, sink))?;
         Ok(Self {
             channel: Some(owner_end),
+            raw_owner_output,
             handle: Some(handle),
             release,
             exit: None,
@@ -113,6 +133,13 @@ impl ThreadWriter {
         }
         self.channel.as_mut().ok_or(Error::Refused)
     }
+    pub(in crate::task_runtime) fn write_partial_frame(&mut self, bytes: &[u8]) {
+        self.raw_owner_output
+            .as_mut()
+            .expect("raw owner endpoint was requested")
+            .write_all(bytes)
+            .expect("write partial private frame");
+    }
     /// `Unobserved` while the thread runs; its exit code after it ends.
     pub(in crate::task_runtime) fn try_wait(&mut self) -> std::io::Result<ProcessExit> {
         if self.exit.is_none()
@@ -140,6 +167,7 @@ impl ThreadWriter {
     /// Closes the owner's channel ends: the writer reads end of file.
     pub(in crate::task_runtime) fn sever(&mut self) {
         self.channel = None;
+        self.raw_owner_output = None;
     }
     /// Closes the channel, raises the release flag and joins the thread within `within`.
     pub(in crate::task_runtime) fn release_and_join(&mut self, within: Duration) {

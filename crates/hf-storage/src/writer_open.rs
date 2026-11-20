@@ -23,6 +23,10 @@ use std::{
 };
 
 impl Store {
+    /// Local uncertainty/connection health only; no storage or lease operation is performed.
+    pub fn is_poisoned(&self) -> bool {
+        self.poisoned.load(std::sync::atomic::Ordering::Acquire) || self.connection.is_poisoned()
+    }
     /// `open_with(.., WriterOptions::suppressed())`: no checkpoint of any kind. A shorthand
     /// for tests; production callers name their policy through `open_with`.
     pub fn open(

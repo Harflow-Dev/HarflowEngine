@@ -181,6 +181,39 @@ snapshot checks expiry on exit. The direct kernel calls have no hard syscall
 timeout; an overrun becomes unknown and an expired command is refused. This is a
 soft deadline, not a bounded kernel-call or shutdown guarantee.
 
+The original writer now closes on owner-channel EOF only at a healthy command
+boundary: an empty frame prefix, no pending acknowledgement bytes, an unpoisoned
+writer/store/channel, fully published raw capture, coherent raw/prepared state and
+an unchanged held root. Returning from the previous command establishes durable
+completion and a fully sent acknowledgement; it cannot establish that the owner
+received it. No further mutation is admitted after this EOF observation.
+
+This path consumes the runtime explicitly. An independent original-root hold
+remains until Store, raw/prepared capture and channel descriptors have closed.
+Store closure suppresses SQLite checkpoint-on-close and performs no final WAL
+maintenance. The last independent hold then drops; the writer emits the
+best-effort `owner_lost` diagnostic through the still-open stderr descriptor and
+returns zero. It writes no lifecycle/release/terminal record and signals no process.
+The agent is the owner's child, so writer shutdown does not establish its death.
+
+Partial-frame EOF retains with `partial_frame`; a buffered command whose parent
+validation fails retains with `owner_lost_buffered`; failed acknowledgement sends
+retain with `ack_send`; poisoned or unhealthy boundary state retains with
+`poisoned`. An actual unknown commit retains with `uncertain_commit`; a precommit
+watermark failure is poisoned rather than evidence of a new commit. Existing
+startup/service/finish causes otherwise remain unchanged. The no-surviving-writer
+claim is limited to the healthy EOF boundary; retention races still require
+survivor reporting and separately authorized cleanup. D5 read-time owner-loss
+supervision remains independent of writer shutdown.
+
+After the last SQLite handle closes, a later read-only open may rebuild the cold
+shared-memory WAL index (`store.sqlite3-shm`). This SQLite coordination metadata
+change is distinct from task, lifecycle, database, WAL and raw-capture state; it
+opens no writer and publishes no logical state. Exact sidecar fingerprint checks
+therefore distinguish warm read sessions from the first cold read after shutdown.
+Even warm readers may update shared-memory reader marks and its mtime; durable
+database/WAL/raw bytes and persisted revisions remain unchanged.
+
 The strict participant decoder validates every retained preparation. A Prepared row
 contributes only its dispatcher identity; the qualified ordinary caller parent is
 never agent evidence. After T1, only the retained actual owner/child identities

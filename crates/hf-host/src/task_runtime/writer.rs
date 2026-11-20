@@ -86,6 +86,22 @@ impl Writer {
     pub fn is_poisoned(&self) -> bool {
         self.poisoned
     }
+    pub(super) fn can_close_on_owner_loss(&self) -> bool {
+        !self.poisoned && !self.store.is_poisoned()
+    }
+    /// Consuming close: keep the writer's own hold until its Store has closed.
+    pub(super) fn close(self) {
+        let Self {
+            store,
+            evidence,
+            hold,
+            poisoned: _,
+            idle: _,
+        } = self;
+        drop(store);
+        drop(evidence);
+        drop(hold);
+    }
     pub fn poison(&mut self) {
         self.poisoned = true;
     }

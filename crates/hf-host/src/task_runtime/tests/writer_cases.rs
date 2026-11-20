@@ -237,7 +237,11 @@ fn malformed_after_result_is_batch_independent() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn append_uncertainty_never_becomes_terminal_fact() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::writer_cases::append_uncertainty_never_becomes_terminal_fact",
+    );
     let _serial = serial_case();
     for nth in [1, 2] {
         let (ctx, seed) = seeded(&format!("flush{nth}"));
@@ -257,6 +261,9 @@ fn append_uncertainty_never_becomes_terminal_fact() {
             stream: None,
             exchange_delay: None,
             writer_poll: None,
+            writer: None,
+            teardown: None,
+            raw_owner_output: false,
         };
         let mut driver = Driver::start(&ctx, &seed, &config);
         driver.spawn_child();
@@ -273,6 +280,15 @@ fn append_uncertainty_never_becomes_terminal_fact() {
         );
         let pending = driver.receive_ack_within(Duration::from_millis(200));
         assert!(pending.is_err(), "flush {nth}: no acknowledgement follows");
+        assert_eq!(
+            driver.writer.collect_stderr(),
+            Some(if nth == 1 {
+                "poisoned"
+            } else {
+                "uncertain_commit"
+            }),
+            "flush {nth}: the cause is classified"
+        );
         assert_eq!(status(&seed).as_deref(), Some("running"), "flush {nth}");
         seed.assert_never_accepted();
     }

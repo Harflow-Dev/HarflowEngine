@@ -5,7 +5,7 @@ use super::{
 };
 use super::{ctx::Ctx, harness::Retained, probe::Seed};
 use crate::task_runtime::{
-    seams::{self, WriterPollStage},
+    seams::{self, WriterPoint, WriterPollStage, WriterTeardownStage},
     writer_service::Runtime as WriterRuntime,
 };
 use hf_domain::{ownership::OwnerClaim, task_runtime::WriterBootstrap};
@@ -30,9 +30,21 @@ pub(super) fn channel_pair() -> (Channel, Channel) {
     };
     (end(a), end(b))
 }
+pub(super) fn channel_pair_with_raw_owner() -> (Channel, Channel, File) {
+    let (a, b) = UnixStream::pair().unwrap();
+    let owner_output = File::from(OwnedFd::from(b.try_clone().unwrap()));
+    let end = |stream: UnixStream| {
+        let input = File::from(OwnedFd::from(stream));
+        let output = input.try_clone().unwrap();
+        Channel::new(input, output, 24580).unwrap()
+    };
+    (end(a), end(b), owner_output)
+}
 
 pub(super) type Retained2 = Arc<dyn Fn(&mut WriterRuntime) + Send + Sync>;
 pub(super) type StreamFn = Arc<dyn Fn(&mut crate::task_runtime::stream::Stream) + Send + Sync>;
+pub(super) type WriterFn = Arc<dyn Fn(WriterPoint, &mut WriterRuntime) -> bool + Send + Sync>;
+pub(super) type TeardownFn = Arc<dyn Fn(WriterTeardownStage, &std::path::Path) + Send + Sync>;
 /// What the writer thread installs for itself.
 #[derive(Clone, Default)]
 pub(super) struct WriterConfig {
@@ -44,6 +56,9 @@ pub(super) struct WriterConfig {
     /// A pause before each command the writer answers.
     pub(super) exchange_delay: Option<std::time::Duration>,
     pub(super) writer_poll: Option<Arc<dyn Fn(WriterPollStage, bool) -> bool + Send + Sync>>,
+    pub(super) writer: Option<WriterFn>,
+    pub(super) teardown: Option<TeardownFn>,
+    pub(super) raw_owner_output: bool,
 }
 impl WriterConfig {
     pub(super) fn installer(&self, scripted: Arc<Scripted>, release: Arc<AtomicBool>) -> Install {
@@ -79,6 +94,22 @@ impl WriterConfig {
                     },
                 ))));
             }
+            if let Some(hook) = config.writer {
+                guards.push(Box::new(seams::install_writer(Rc::new(
+                    move |point, runtime| {
+                        if hook(point, runtime) {
+                            Err(crate::task_runtime::Error::Refused)
+                        } else {
+                            Ok(())
+                        }
+                    },
+                ))));
+            }
+            if let Some(hook) = config.teardown {
+                guards.push(Box::new(seams::install_writer_teardown(Rc::new(
+                    move |stage, root| hook(stage, root),
+                ))));
+            }
             let (flag, retained) = (release.clone(), config.retained);
             guards.push(Box::new(seams::install_writer_retained(Rc::new(
                 move |rt| {
@@ -109,15 +140,22 @@ impl WriterConfig {
             owner: claim,
             writer: ctx.chain.test.clone(),
         };
-        let (owner_end, writer_end) = channel_pair();
+        let (owner_end, writer_end, raw_owner_output) = if self.raw_owner_output {
+            let (writer_end, owner_end, raw) = channel_pair_with_raw_owner();
+            (owner_end, writer_end, Some(raw))
+        } else {
+            let (owner_end, writer_end) = channel_pair();
+            (owner_end, writer_end, None)
+        };
         let release = Arc::new(AtomicBool::new(false));
         let install = self.installer(ctx.scripted.clone(), release.clone());
-        ThreadWriter::spawn(
+        ThreadWriter::spawn_with_raw_owner(
             seed.root.clone(),
             bootstrap,
             (writer_end, owner_end),
             release,
             install,
+            raw_owner_output,
         )
         .unwrap()
     }

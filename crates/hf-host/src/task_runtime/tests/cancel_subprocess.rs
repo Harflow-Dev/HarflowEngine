@@ -25,6 +25,14 @@ const CASES: &[&str] = &[
     "task_runtime::tests::owner_cases::request_after_owner_observed_exit_loses_and_remains_unadopted",
     "task_runtime::tests::writer_cases::empty_cancel_polls_leave_writer_healthy_then_adoption_preserves_result_summary",
     "task_runtime::tests::control_busy::control_write_retries_busy_before_open_and_request_with_one_deadline",
+    "task_runtime::tests::writer_owner_loss::clean_owner_eof_after_ack_closes_descriptors_before_hold",
+    "task_runtime::tests::writer_owner_loss::prepared_writer_exits_cleanly_on_eof_without_creating_a_task",
+    "task_runtime::tests::writer_owner_loss::owner_loss_before_parent_validation_retains_the_buffered_command",
+    "task_runtime::tests::writer_owner_loss::owner_loss_during_ack_send_retains_without_an_acknowledgement",
+    "task_runtime::tests::writer_owner_loss::partial_frame_eof_retains_the_poisoned_writer",
+    "task_runtime::tests::writer_owner_loss::poisoned_writer_does_not_use_the_clean_eof_boundary",
+    "task_runtime::tests::writer_cases::append_uncertainty_never_becomes_terminal_fact",
+    "task_runtime::tests::writer_owner_loss::unpublished_raw_bytes_refuse_the_clean_eof_boundary_without_prior_poison",
 ];
 pub(super) const CHILD_CASE_ENV: &str = "HARFLOW_CANCEL_TEST_CASE";
 const LARGE_OUTPUT_HELPER: &str = "task_runtime::tests::cancel_subprocess::large_output_helper";

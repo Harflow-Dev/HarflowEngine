@@ -43,6 +43,18 @@ fn refused() -> io::Error {
     io::Error::other("private channel refused")
 }
 impl Channel {
+    pub fn is_poisoned(&self) -> bool {
+        self.poisoned
+    }
+    /// Local protocol health at an empty frame/fully flushed acknowledgement boundary.
+    pub fn is_idle_healthy(&self) -> bool {
+        !self.poisoned
+            && self.prefix_at == 0
+            && self.body_at == 0
+            && self.body.is_empty()
+            && self.pending.is_empty()
+            && self.sent == 0
+    }
     /// Ownership of both endpoints is transferred. The cap includes the four-byte prefix.
     pub fn new(input: File, output: File, cap: usize) -> io::Result<Self> {
         if !(5..=65536).contains(&cap) {

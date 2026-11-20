@@ -1,6 +1,8 @@
 #![cfg(all(target_os = "macos", target_arch = "aarch64"))]
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+#[path = "run_real_owner_loss/fingerprint.rs"]
+mod fingerprint;
 #[path = "run_real_owner_loss/support.rs"]
 mod owner_support;
 #[path = "run_real_process/mod.rs"]
@@ -8,12 +10,13 @@ mod support;
 
 use hf_domain::process::ProcessIdentity;
 use hf_domain::workflow::json::Json;
+use hf_storage::{Limits, ReadSession};
 use owner_support::{start_held, wait_for};
 use std::{
     fs,
-    path::{Path, PathBuf},
+    path::Path,
     process::{Command, Stdio},
-    time::{Duration, Instant, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 use support::{Guard, Scratch, alive, cleanup, ctl};
 
@@ -107,59 +110,6 @@ fn event_page(scratch: &Scratch, task: &str, options: &[&str]) -> Json {
         .and_then(|object| object.get("result"))
         .unwrap()
         .clone()
-}
-
-fn root_fingerprint(root: &Path) -> Vec<(PathBuf, u128, Vec<u8>)> {
-    fn visit(root: &Path, relative: &Path, entries: &mut Vec<(PathBuf, u128, Vec<u8>)>) {
-        let path = root.join(relative);
-        let metadata = fs::symlink_metadata(&path).unwrap();
-        let mtime = metadata
-            .modified()
-            .unwrap()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let bytes = if metadata.is_file() {
-            fs::read(&path).unwrap()
-        } else {
-            Vec::new()
-        };
-        entries.push((relative.to_path_buf(), mtime, bytes));
-        if metadata.is_dir() {
-            let mut children: Vec<_> = fs::read_dir(path)
-                .unwrap()
-                .map(|entry| entry.unwrap().file_name())
-                .collect();
-            children.sort();
-            for child in children {
-                visit(root, &relative.join(child), entries);
-            }
-        }
-    }
-    let mut entries = Vec::new();
-    visit(root, Path::new("."), &mut entries);
-    entries.sort_by(|a, b| a.0.cmp(&b.0));
-    entries
-}
-
-fn stable_fingerprint(root: &Path) -> Vec<(PathBuf, u128, Vec<u8>)> {
-    let end = Instant::now() + Duration::from_secs(3);
-    let mut previous = root_fingerprint(root);
-    let mut equal = 0;
-    while Instant::now() < end {
-        let current = root_fingerprint(root);
-        if current == previous {
-            equal += 1;
-            if equal == 3 {
-                return current;
-            }
-        } else {
-            previous = current;
-            equal = 0;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    panic!("state root did not quiesce before read-only fingerprint")
 }
 
 struct DirectChild(std::process::Child);
@@ -259,13 +209,56 @@ fn assert_event_transition(scratch: &Scratch, task: &str, live_log: &Json) {
     );
 }
 
+fn assert_owner_loss_reads_are_read_only(
+    session: &ReadSession,
+    scratch: &Scratch,
+    task: &str,
+    agent: &ProcessIdentity,
+    live_log: &Json,
+) {
+    session
+        .snapshot(Instant::now() + Duration::from_secs(30), |_| {
+            let priming = status(scratch, task);
+            assert_owner_lost(&priming, task);
+            assert!(
+                alive(agent),
+                "the gated fake remains alive during the pinned read"
+            );
+            let before = fingerprint::stable(&scratch.root);
+            assert_three_status_reads(scratch, task, agent);
+            assert_list_and_page(scratch, task);
+            assert_event_transition(scratch, task, live_log);
+            fingerprint::assert_unchanged(
+                &before,
+                &fingerprint::collect(&scratch.root),
+                "read commands changed root bytes or mtimes",
+            );
+            assert!(
+                alive(agent),
+                "the fake remains gated through measured reads"
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
 #[test]
 fn owner_death_is_read_time_evidence_and_does_not_write_the_root() {
     let scratch = Scratch::new_at("owner-loss", Path::new("/tmp"));
     let gate = scratch.gate("a");
     let mut guard = Guard::new(&scratch, &gate);
     let (task, owner, agent) = start_held(&scratch, &mut guard);
-    let startup = stable_fingerprint(&scratch.root);
+    let read_session = ReadSession::open(
+        &scratch.root,
+        Limits::default(),
+        Instant::now() + Duration::from_secs(10),
+        hf_platform::lease::shared(),
+    )
+    .unwrap();
+    read_session
+        .snapshot(Instant::now() + Duration::from_secs(10), |_| Ok(()))
+        .unwrap();
+    let startup = fingerprint::stable(&scratch.root);
     let live_log = wait_for("two live capture events", Duration::from_secs(10), || {
         let page = event_page(&scratch, &task, &["--limit", "1", "--from", "oldest"]);
         (field(field(&page, "log"), "state").as_str() == Some("open")
@@ -281,10 +274,10 @@ fn owner_death_is_read_time_evidence_and_does_not_write_the_root() {
         Some("live")
     );
     assert!(alive(&owner) && alive(&agent));
-    assert_eq!(
-        startup,
-        root_fingerprint(&scratch.root),
-        "live read changed the state root"
+    fingerprint::assert_unchanged(
+        &startup,
+        &fingerprint::collect(&scratch.root),
+        "live read changed the state root",
     );
 
     let killed = cleanup(std::slice::from_ref(&owner), Duration::ZERO);
@@ -304,16 +297,7 @@ fn owner_death_is_read_time_evidence_and_does_not_write_the_root() {
             .count(),
         1
     );
-    let before = stable_fingerprint(&scratch.root);
-
-    assert_three_status_reads(&scratch, &task, &agent);
-    assert_list_and_page(&scratch, &task);
-    assert_event_transition(&scratch, &task, &live_log);
-    assert_eq!(
-        before,
-        root_fingerprint(&scratch.root),
-        "read commands changed root bytes or mtimes"
-    );
+    assert_owner_loss_reads_are_read_only(&read_session, &scratch, &task, &agent, &live_log);
 
     refused_caller(&scratch, &task);
     let missing = Scratch::new_at("owner-missing", Path::new("/tmp"));
@@ -322,5 +306,6 @@ fn owner_death_is_read_time_evidence_and_does_not_write_the_root() {
     assert!(stdout.contains("unknown_task"), "{stdout}");
     assert!(!missing.root.exists(), "missing-root read created state");
 
+    drop(read_session);
     release_and_verify_cleanup(&mut guard);
 }

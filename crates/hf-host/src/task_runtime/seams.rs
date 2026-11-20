@@ -47,6 +47,17 @@ pub(super) enum ControlWriteStage {
     BeforeOpen,
     BeforeRequest,
 }
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum WriterPoint {
+    BeforeParentCheck,
+    BeforeAckSend,
+}
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum WriterTeardownStage {
+    BeforeClose,
+    DescriptorsClosed,
+    HoldDropped,
+}
 /// How the retained-cause write is made to fail.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum CauseFault {
@@ -64,6 +75,8 @@ pub(super) type ControlWriteHook =
 pub(super) type CallerHook = dyn Fn(u32, Instant) -> io::Result<CallerObservation>;
 pub(super) type OwnerRetainedHook = dyn Fn(&mut OwnerRuntime);
 pub(super) type WriterRetainedHook = dyn Fn(&mut WriterRuntime);
+pub(super) type WriterHook = dyn Fn(WriterPoint, &mut WriterRuntime) -> Result<(), Error>;
+pub(super) type WriterTeardownHook = dyn Fn(WriterTeardownStage, &std::path::Path);
 pub(super) type EntryRetainedHook = dyn Fn(&mut WriterEntry);
 pub(super) type StreamHook = dyn Fn(&mut Stream);
 pub(super) type CauseHook = dyn Fn() -> Option<CauseFault>;
@@ -104,6 +117,8 @@ thread_local! {
     static CANCEL_SIGNAL: Cell<CancelSignalHook> = const { RefCell::new(None) };
     static WRITER_POLL: Cell<WriterPollHook> = const { RefCell::new(None) };
     static CONTROL_WRITE: Cell<ControlWriteHook> = const { RefCell::new(None) };
+    static WRITER: Cell<WriterHook> = const { RefCell::new(None) };
+    static WRITER_TEARDOWN: Cell<WriterTeardownHook> = const { RefCell::new(None) };
 }
 /// An installed hook; dropping it restores what the cell held before.
 pub(super) struct Installed<H: ?Sized + 'static> {
@@ -149,6 +164,19 @@ installer!(install_owner_ack, OWNER_ACK, OwnerAckHook);
 installer!(install_cancel_signal, CANCEL_SIGNAL, CancelSignalHook);
 installer!(install_writer_poll, WRITER_POLL, WriterPollHook);
 installer!(install_control_write, CONTROL_WRITE, ControlWriteHook);
+installer!(install_writer, WRITER, WriterHook);
+installer!(install_writer_teardown, WRITER_TEARDOWN, WriterTeardownHook);
+
+#[inline(never)]
+pub(super) fn writer_hit(point: WriterPoint, runtime: &mut WriterRuntime) -> Result<(), Error> {
+    current(&WRITER).map_or(Ok(()), |hook| hook(point, runtime))
+}
+#[inline(never)]
+pub(super) fn writer_teardown(stage: WriterTeardownStage, root: &std::path::Path) {
+    if let Some(hook) = current(&WRITER_TEARDOWN) {
+        hook(stage, root);
+    }
+}
 
 #[inline(never)]
 pub(super) fn control_write(
