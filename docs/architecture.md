@@ -200,3 +200,11 @@ acknowledgement reports a request rather than process termination. A separate
 [--json]` performs caller, task, text and raw process-liveness checks, then refuses
 without opening a write-capable Store or spawning. Both paths create no missing
 root. These source paths do not establish new live qualification evidence.
+
+Read-time owner supervision joins each task's complete lifecycle binding to its
+bounded recorded owner inside the read-only snapshot. The shared command observer
+supplies nonterminal capture/input overlays to status, list, page and event-log
+reads; invalid owner evidence stays undecidable without hiding the task. Terminal
+facts and persisted revisions are unchanged. Event response tokens include the
+derived log state, while event cursor validity does not. Process observations use
+the existing platform adapter under a soft command deadline.

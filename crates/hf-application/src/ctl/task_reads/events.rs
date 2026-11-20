@@ -1,7 +1,7 @@
 //! The event page read: cursor classification, the page, the log object, the change token
 //! and the fit of the page to the document bound.
 use super::{
-    ReadError, Reads, TaskSnapshotPort, gate::timely, history::direct_read,
+    ReadError, Reads, TaskSnapshotPort, gate::timely, history::direct_read_observed,
     history_ports::EventFailure, resolve::drift,
 };
 use crate::event_read::EventReadResult;
@@ -99,17 +99,22 @@ pub fn events(
     request: &EventsRequest,
     fits: &dyn Fn(&EventsOut) -> bool,
 ) -> Result<EventsOut, ReadError> {
-    direct_read(
+    direct_read_observed(
         reads,
         root,
         &request.task_id,
-        &mut |snapshot, id, resolved_from| {
+        &mut |snapshot, id, resolved_from, observer| {
             let query = bind(snapshot, request, id)?;
             let page = read_page(snapshot, &query)?;
             // The lifecycle is judged from the record as it is after the log was read.
             let record = snapshot.record(id)?.ok_or_else(drift)?;
-            let stream = page.facts.clone().ok_or_else(drift)?;
+            let mut stream = page.facts.clone().ok_or_else(drift)?;
             let facts = &record.facts;
+            if hf_domain::ctl::task_projection::is_unobserved(&facts.status, facts.exit_code) {
+                stream.capture = hf_domain::ctl::task_projection::owner_capture(
+                    observer.verdict(record.owner.as_ref()),
+                );
+            }
             let log = LogObject::derive(
                 &facts.status,
                 facts.exit_code,

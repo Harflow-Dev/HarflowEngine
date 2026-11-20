@@ -102,7 +102,7 @@ pub fn interaction_events(
         }
         Entry::Store { marker, view } => (marker, view),
     };
-    let mut observer = Observer::new(reads.process);
+    let mut observer = Observer::new(reads.process, reads.deadline);
     let mut page = None;
     reads
         .store

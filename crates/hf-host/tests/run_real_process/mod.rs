@@ -32,8 +32,13 @@ pub struct Scratch {
 }
 impl Scratch {
     pub fn new(name: &str) -> Self {
+        Self::new_at(name, &std::env::temp_dir())
+    }
+
+    /// Creates short-path fixtures when a Unix-domain socket must fit `sun_path`.
+    pub fn new_at(name: &str, base: &Path) -> Self {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let base = fs::canonicalize(std::env::temp_dir()).unwrap();
+        let base = fs::canonicalize(base).unwrap();
         let dir = base.join(format!(
             "hf-rp-{name}-{}-{}",
             std::process::id(),
@@ -129,6 +134,20 @@ impl<'a> Guard<'a> {
     pub fn disarm(&mut self) {
         self.done = true;
         self.scratch.keep.set(false);
+    }
+    /// Waits until the gated fake has reached the listener without releasing it.
+    pub fn await_gate(&mut self, within: Duration) {
+        let end = Instant::now() + within;
+        while self.connection.is_none() && Instant::now() < end {
+            match self.listener.accept() {
+                Ok((stream, _)) => {
+                    let _ = stream.set_nonblocking(false);
+                    self.connection = Some(stream);
+                }
+                Err(_) => std::thread::sleep(Duration::from_millis(20)),
+            }
+        }
+        assert!(self.connection.is_some(), "fake did not reach its gate");
     }
     /// Lets the agent past its gate: bounded and best effort, never panics.
     pub fn release_gate(&mut self) {

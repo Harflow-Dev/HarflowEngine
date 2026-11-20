@@ -18,7 +18,7 @@ pub fn list(
         Entry::NoStore => return Ok(Vec::new()),
         Entry::Store { marker, view } => (marker, view),
     };
-    let mut observer = Observer::new(reads.process);
+    let mut observer = Observer::new(reads.process, reads.deadline);
     let mut tasks = Vec::new();
     reads
         .store

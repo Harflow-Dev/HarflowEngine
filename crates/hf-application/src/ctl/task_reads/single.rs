@@ -59,7 +59,7 @@ pub fn status_with(
         Entry::NoStore => return Err(vanished(&valid_id(raw)?)),
         Entry::Store { marker, view } => (marker, view),
     };
-    let mut observer = Observer::new(reads.process);
+    let mut observer = Observer::new(reads.process, reads.deadline);
     let mut out = None;
     reads
         .store
@@ -134,7 +134,7 @@ pub fn status_batch(
         }
         Entry::Store { marker, view } => (marker, view),
     };
-    let mut observer = Observer::new(reads.process);
+    let mut observer = Observer::new(reads.process, reads.deadline);
     let mut result = None;
     reads
         .store

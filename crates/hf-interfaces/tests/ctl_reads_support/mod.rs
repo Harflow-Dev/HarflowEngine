@@ -46,6 +46,8 @@ pub struct Fake {
     pub status: String,
     pub exit: Option<i64>,
     pub seen: PidObservation,
+    pub owner: Option<ProcessRecord>,
+    pub owner_seen: Option<PidObservation>,
     pub parent: Option<ProcessIdentity>,
     pub damaged: bool,
     pub header_extra: &'static str,
@@ -102,6 +104,7 @@ impl Fake {
             header: format!(r#"{{"task_id":"{ID}"{}}}"#, self.header_extra).into_bytes(),
             status_blob: Some(format!(r#"{{"task_id":"{ID}","needs_reconciliation":true,"process_identity_state":"dead"{}}}"#, self.status_extra).into_bytes()),
             process: Some(ProcessRecord { pid: 40, start: Some(identity(40)) }),
+            owner: self.owner.clone(),
         }
     }
 }
@@ -119,8 +122,12 @@ impl ProcessViewPort for Fake {
             ancestors: vec![],
         })
     }
-    fn observe(&self, _: u32) -> PidObservation {
-        self.seen.clone()
+    fn observe(&self, pid: u32) -> PidObservation {
+        if self.owner.as_ref().is_some_and(|owner| owner.pid == pid) {
+            self.owner_seen.clone().unwrap_or_else(|| self.seen.clone())
+        } else {
+            self.seen.clone()
+        }
     }
 }
 impl TaskStorePort for Fake {
@@ -264,6 +271,8 @@ pub fn fake(status: &str, exit: Option<i64>, seen: PidObservation) -> Fake {
         status: status.into(),
         exit,
         seen,
+        owner: None,
+        owner_seen: None,
         parent: Some(identity(77)),
         damaged: false,
         header_extra: "",

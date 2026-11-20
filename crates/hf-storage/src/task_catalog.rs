@@ -34,6 +34,7 @@ fn record(row: &Row<'_>) -> Result<(TaskRecord, usize)> {
     let status_len = within(row.get(22)?, BLOB_LIMIT)?;
     // The text columns have no limit of their own: the query budget bounds the record.
     let text_len = within(row.get(23)?, i64::MAX)?;
+    let owner_len = within(row.get(25)?, 160)?;
     let header: Vec<u8> = row.get(15)?;
     let status_blob: Option<Vec<u8>> = row.get(16)?;
     let process = match row.get::<_, Option<i64>>(17)? {
@@ -67,8 +68,26 @@ fn record(row: &Row<'_>) -> Result<(TaskRecord, usize)> {
         header,
         status_blob,
         process,
+        owner: owner(row)?,
     };
-    Ok((record, header_len + status_len + text_len + 64))
+    Ok((record, header_len + status_len + text_len + owner_len + 64))
+}
+
+/// Owner text is optional evidence. Only this bounded column tolerates bad UTF-8
+/// or a malformed identity; unrelated SQL, task and budget errors still propagate.
+fn owner(row: &Row<'_>) -> Result<Option<hf_domain::ctl::task_rows::ProcessRecord>> {
+    let rusqlite::types::ValueRef::Text(bytes) = row.get_ref(24)? else {
+        return Ok(None);
+    };
+    let identity = std::str::from_utf8(bytes)
+        .ok()
+        .and_then(|text| crate::ownership_codec::decode_process(text).ok());
+    Ok(
+        identity.map(|identity| hf_domain::ctl::task_rows::ProcessRecord {
+            pid: identity.pid(),
+            start: Some(identity),
+        }),
+    )
 }
 
 impl TaskSnapshot<'_> {
@@ -181,5 +200,6 @@ fn declared_size(row: &Row<'_>) -> Result<usize> {
     let header_len = within(row.get(21)?, BLOB_LIMIT)?;
     let status_len = within(row.get(22)?, BLOB_LIMIT)?;
     let text_len = within(row.get(23)?, i64::MAX)?;
-    Ok(header_len + status_len + text_len + 64)
+    let owner_len = within(row.get(25)?, 160)?;
+    Ok(header_len + status_len + text_len + owner_len + 64)
 }

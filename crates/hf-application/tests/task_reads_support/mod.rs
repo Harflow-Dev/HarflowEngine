@@ -87,6 +87,7 @@ pub fn record(n: u32, status: &str, exit: Option<i64>, pid: Option<u32>) -> Task
             pid,
             start: Some(identity(pid)),
         }),
+        owner: None,
     }
 }
 

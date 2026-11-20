@@ -87,13 +87,11 @@ impl World {
     }
 
     pub fn session(&self) -> ReadSession {
-        ReadSession::open(
-            &self.root,
-            default_limits(),
-            later(5),
-            common::lease::lease_port(),
-        )
-        .unwrap()
+        self.session_with_limits(default_limits())
+    }
+
+    pub fn session_with_limits(&self, limits: hf_storage::Limits) -> ReadSession {
+        ReadSession::open(&self.root, limits, later(5), common::lease::lease_port()).unwrap()
     }
 
     pub fn add(&self, task: &FixtureTask) {

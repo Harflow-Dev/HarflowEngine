@@ -75,6 +75,7 @@ pub struct Reads<'a> {
 pub struct TaskView {
     pub record: TaskRecord,
     pub projection: Projection,
+    pub supervision: Option<hf_domain::ctl::task_projection::Supervision>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

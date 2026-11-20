@@ -8,7 +8,7 @@ use hf_domain::ctl::{
     },
     inspect::{InspectReason, InspectStatus, StateInspection},
     state_root::StateRoot,
-    task_projection::{is_unobserved, project},
+    task_projection::{Supervision, is_unobserved, project},
     task_rows::{ProcessRecord, TaskRecord},
 };
 use std::{collections::HashMap, time::Instant};
@@ -81,13 +81,15 @@ pub(crate) fn timely(deadline: Instant) -> Result<(), ReadError> {
 pub(crate) struct Observer<'a> {
     port: &'a dyn super::ProcessViewPort,
     seen: HashMap<u32, PidObservation>,
+    deadline: Instant,
 }
 
 impl<'a> Observer<'a> {
-    pub(crate) fn new(port: &'a dyn super::ProcessViewPort) -> Self {
+    pub(crate) fn new(port: &'a dyn super::ProcessViewPort, deadline: Instant) -> Self {
         Self {
             port,
             seen: HashMap::new(),
+            deadline,
         }
     }
 
@@ -98,10 +100,20 @@ impl<'a> Observer<'a> {
             return IdentityVerdict::Undecidable;
         };
         let port = self.port;
-        let observed = self
-            .seen
-            .entry(process.pid)
-            .or_insert_with(|| port.observe(process.pid));
+        let deadline = self.deadline;
+        let observed = self.seen.entry(process.pid).or_insert_with(|| {
+            if Instant::now() >= deadline {
+                return PidObservation::Unknown;
+            }
+            // The provider has no hard syscall deadline. Its overrun is unknown;
+            // enclosing snapshot exit checks still refuse an expired command.
+            let observation = port.observe(process.pid);
+            if Instant::now() >= deadline {
+                PidObservation::Unknown
+            } else {
+                observation
+            }
+        });
         verdict(process.start.as_ref(), observed)
     }
 
@@ -114,7 +126,15 @@ impl<'a> Observer<'a> {
             IdentityVerdict::Dead
         };
         let projection = project(&facts.status, facts.exit_code, live);
-        TaskView { record, projection }
+        let supervision = is_unobserved(&facts.status, facts.exit_code).then(|| Supervision {
+            owner: self.verdict(record.owner.as_ref()),
+            process: live,
+        });
+        TaskView {
+            record,
+            projection,
+            supervision,
+        }
     }
 }
 

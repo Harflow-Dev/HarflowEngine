@@ -16,6 +16,12 @@ use hf_domain::{
 /// What `read` receives: the snapshot, the resolved id and, for a prefix, the input.
 pub(crate) type DirectRead<'a, T> =
     &'a mut dyn FnMut(&dyn TaskSnapshotPort, &TaskId, Option<String>) -> Result<T, ReadError>;
+type ObservedRead<'a, T> = &'a mut dyn FnMut(
+    &dyn TaskSnapshotPort,
+    &TaskId,
+    Option<String>,
+    &mut Observer<'_>,
+) -> Result<T, ReadError>;
 
 /// Runs `read` in one snapshot behind the direct-only gate: markers by presence before the
 /// store, then the root class and the process view, then in the snapshot the damage check,
@@ -27,6 +33,18 @@ pub(crate) fn direct_read<T>(
     raw: &str,
     read: DirectRead<'_, T>,
 ) -> Result<T, ReadError> {
+    direct_read_observed(reads, root, raw, &mut |snapshot, id, from, _observer| {
+        read(snapshot, id, from)
+    })
+}
+
+/// As direct_read, sharing the command's cached process observations with the read.
+pub(crate) fn direct_read_observed<T>(
+    reads: &Reads<'_>,
+    root: &StateRoot,
+    raw: &str,
+    read: ObservedRead<'_, T>,
+) -> Result<T, ReadError> {
     if let Some(kind) = marker_refusal(GatePath::DirectOnly, reads.markers) {
         return Err(ReadError::Refused(kind));
     }
@@ -34,7 +52,7 @@ pub(crate) fn direct_read<T>(
         Entry::NoStore => return Err(ReadError::Resolution(missing_resolution(&valid_id(raw)?))),
         Entry::Store { marker, view } => (marker, view),
     };
-    let mut observer = Observer::new(reads.process);
+    let mut observer = Observer::new(reads.process, reads.deadline);
     let mut out = None;
     reads
         .store
@@ -49,7 +67,7 @@ pub(crate) fn direct_read<T>(
                 &mut observer,
             )?;
             let (id, from) = resolve(snapshot, raw)?;
-            out = Some(read(snapshot, &id, from)?);
+            out = Some(read(snapshot, &id, from, &mut observer)?);
             Ok(())
         })?;
     out.ok_or(ReadError::Internal)

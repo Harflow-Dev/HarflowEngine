@@ -151,6 +151,36 @@ that a cancellation request was committed.
 Resume opens existing root/lease files and holds a shared process lease, but
 creates no lock files and writes no task or lifecycle record.
 
+Task reads now derive nonterminal capture supervision from the task's recorded
+original owner. The read-only snapshot left-joins the lifecycle binding to the
+ownership row, requiring canonical operation/attempt/root-generation identities,
+the current store generation and an unreleased spawned/accepted phase. Invalid,
+foreign, missing or malformed owner evidence leaves the task visible with an
+undecidable owner. The selected owner text is capped at 160 bytes and counted
+against the existing row budget before allocation; only that optional evidence
+column tolerates invalid UTF-8 or an undecodable identity.
+
+One command caches each PID observation and compares it independently to the
+recorded agent and owner identities. Owner `alive`, `dead` and `undecidable`
+derive capture `live`, `lost_with_owner` and `unknown`. Dead owners also derive
+`closed_with_owner` input; other owner verdicts preserve both stored input fields.
+The shared task view supplies status, list and page documents, including bounded
+brief/listing projections. Supervision process labels use `undecidable`, while
+the preexisting top-level process-identity classifier retains its `uncertain`
+spelling. Terminal tasks keep their stored terminal supervision and trimming.
+
+Event reads apply the same cached owner observation before deriving the log
+object and its change token. Page-size retries reuse that log/token; cursor
+validation remains bound to task/filter/stream generation and position rather
+than log state. Owner observations never update stored headers, lifecycle facts,
+watch revisions, capture offsets, EOF or terminal outcomes. Response change tokens
+may change when owner observation changes between commands.
+
+The command deadline brackets process-provider observations and the enclosing
+snapshot checks expiry on exit. The direct kernel calls have no hard syscall
+timeout; an overrun becomes unknown and an expired command is refused. This is a
+soft deadline, not a bounded kernel-call or shutdown guarantee.
+
 The strict participant decoder validates every retained preparation. A Prepared row
 contributes only its dispatcher identity; the qualified ordinary caller parent is
 never agent evidence. After T1, only the retained actual owner/child identities

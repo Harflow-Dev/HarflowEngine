@@ -299,7 +299,7 @@ pub fn statistics_limited(
         Entry::NoStore => return empty_page(&prepared(request)?.2),
         Entry::Store { marker, view } => (marker, view),
     };
-    let mut observer = Observer::new(reads.process);
+    let mut observer = Observer::new(reads.process, reads.deadline);
     let mut out = None;
     reads
         .store

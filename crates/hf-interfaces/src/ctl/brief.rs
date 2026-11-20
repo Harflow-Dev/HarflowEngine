@@ -167,6 +167,10 @@ fn mark(result: &mut Map<String, Value>, key: &str) {
 
 /// Halves the longest text, or drops the largest optional list, until the document fits.
 fn trim(result: &mut Map<String, Value>) {
+    let keep_supervision = super::supervision::nonterminal(result);
+    if keep_supervision && size(result) > BRIEF_BYTES {
+        super::supervision::retain_minimal(result);
+    }
     while size(result) > BRIEF_BYTES {
         let long = result
             .iter()
@@ -180,7 +184,10 @@ fn trim(result: &mut Map<String, Value>) {
                 .iter()
                 .find_map(|tier| {
                     tier.iter()
-                        .filter(|key| result.contains_key(**key))
+                        .filter(|key| {
+                            result.contains_key(**key)
+                                && !(keep_supervision && **key == "supervision")
+                        })
                         .max_by_key(|key| result.get(**key).map_or(0, python_size))
                 })
                 .map(|key| (*key).to_string());

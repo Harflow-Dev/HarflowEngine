@@ -117,7 +117,7 @@ pub(super) fn gated<T>(
 ) -> Result<T, ReadError> {
     let view = enter(reads, root)?;
     let budget = PendingBudget::new(limits.read_bytes);
-    let mut observer = Observer::new(reads.process);
+    let mut observer = Observer::new(reads.process, reads.deadline);
     let mut value = None;
     let undecided = Cell::new(false);
     reads

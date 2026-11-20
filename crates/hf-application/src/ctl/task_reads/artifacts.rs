@@ -172,7 +172,7 @@ pub fn artifacts(
         Entry::NoStore => return Err(refused("Unknown task")),
         Entry::Store { marker, view } => (marker, view),
     };
-    let mut observer = Observer::new(gated.process);
+    let mut observer = Observer::new(gated.process, gated.deadline);
     let mut out = None;
     gated
         .store

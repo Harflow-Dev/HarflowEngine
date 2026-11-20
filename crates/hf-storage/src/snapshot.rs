@@ -111,13 +111,13 @@ impl<'a> TaskSnapshot<'a> {
             vec![rusqlite::types::Value::Text(id.as_str().to_owned())],
             1,
             &|row| {
-                let kind: Option<String> = row.get(24)?;
+                let kind: Option<String> = row.get(26)?;
                 Ok(match kind.as_deref() {
                     None => StopRow::Absent,
                     // Raw bytes: text that is not UTF-8 is an undecodable attribution (none),
                     // never a failed read.
                     Some("marker") => StopRow::Marker {
-                        attribution: match row.get_ref(25)? {
+                        attribution: match row.get_ref(27)? {
                             rusqlite::types::ValueRef::Text(bytes)
                             | rusqlite::types::ValueRef::Blob(bytes) => {
                                 String::from_utf8(bytes.to_vec()).ok()

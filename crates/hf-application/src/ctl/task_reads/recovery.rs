@@ -50,7 +50,7 @@ pub fn recovery_activity(
         Entry::NoStore => return Err(ReadError::Resolution(missing_resolution(&valid_id(raw)?))),
         Entry::Store { marker, view } => (marker, view),
     };
-    let mut observer = Observer::new(reads.process);
+    let mut observer = Observer::new(reads.process, reads.deadline);
     let mut out = None;
     reads
         .store

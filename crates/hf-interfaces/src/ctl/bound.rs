@@ -155,6 +155,11 @@ fn too_big(map: &Map<String, Value>) -> bool {
 /// identity and a `needs_direct_lookup` marker; callers must then treat history as incomplete.
 pub fn bound_header(header: &Map<String, Value>) -> Map<String, Value> {
     let mut result = header.clone();
+    let keep_supervision = super::supervision::nonterminal(header);
+    let protected = |key: &str| {
+        PROTECTED.contains(&key)
+            || keep_supervision && ["supervision", "output_capture", "input_channel"].contains(&key)
+    };
     if let Some(Value::Object(sessions)) = result.get("sessions") {
         let orchestrator = sessions
             .get("orchestrator")
@@ -169,11 +174,7 @@ pub fn bound_header(header: &Map<String, Value>) -> Map<String, Value> {
         if let Value::String(text) = value
             && !METADATA.contains(&key.as_str())
         {
-            let limit = if PROTECTED.contains(&key.as_str()) {
-                128
-            } else {
-                200
-            };
+            let limit = if protected(key) { 128 } else { 200 };
             *text = cut(text, limit);
         }
     }
@@ -181,9 +182,12 @@ pub fn bound_header(header: &Map<String, Value>) -> Map<String, Value> {
         if !too_big(&result) {
             return result;
         }
+        if keep_supervision {
+            super::supervision::retain_minimal(&mut result);
+        }
         let keys: Vec<String> = result.keys().cloned().collect();
         for key in keys {
-            if PROTECTED.contains(&key.as_str()) {
+            if protected(&key) {
                 continue;
             }
             match result.get(&key) {
@@ -199,7 +203,7 @@ pub fn bound_header(header: &Map<String, Value>) -> Map<String, Value> {
         }
     }
     if too_big(&result) {
-        result.retain(|key, _| PROTECTED.contains(&key.as_str()));
+        result.retain(|key, _| protected(key));
     }
     if too_big(&result) {
         let id = header.get("task_id").and_then(Value::as_str).unwrap_or("");

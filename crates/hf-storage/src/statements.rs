@@ -15,24 +15,45 @@ const COLUMNS: &str = "f.id,f.backend,f.repo_path,f.session_id,f.status,f.exit_c
     +coalesce(length(CAST(f.continuation_of AS BLOB)),0)+coalesce(length(CAST(f.chain_root AS BLOB)),0)\
     +coalesce(length(CAST(p.boot_uuid AS BLOB)),0)";
 const FROM: &str = "task_facts f JOIN task_headers h ON h.id=f.id \
-    LEFT JOIN task_processes p ON p.task=f.id";
+    LEFT JOIN task_processes p ON p.task=f.id \
+    LEFT JOIN lifecycle_records l ON l.task=f.id \
+      AND typeof(l.operation)='text' AND length(CAST(l.operation AS BLOB))=32 AND length(l.operation)=32 AND l.operation NOT GLOB '*[^0-9a-f]*' \
+      AND typeof(l.attempt)='text' AND length(CAST(l.attempt AS BLOB))=32 AND length(l.attempt)=32 AND l.attempt NOT GLOB '*[^0-9a-f]*' \
+      AND typeof(l.generation)='text' AND length(CAST(l.generation AS BLOB))=32 AND length(l.generation)=32 AND l.generation NOT GLOB '*[^0-9a-f]*' \
+      AND l.generation=(SELECT generation FROM store_identity WHERE singleton=1) \
+    LEFT JOIN ownership_records o ON o.operation=l.operation AND o.attempt=l.attempt AND o.generation=l.generation \
+      AND typeof(o.operation)='text' AND typeof(o.attempt)='text' AND typeof(o.generation)='text' \
+      AND typeof(o.phase)='integer' AND o.phase IN(2,3) \
+      AND typeof(o.cancelled)='integer' AND o.cancelled IN(0,1) \
+      AND typeof(o.revision)='integer' AND o.revision=o.phase+o.cancelled \
+      AND typeof(l.revision)='integer' AND l.revision>=o.revision AND o.release_proof IS NULL \
+      AND typeof(o.owner)='text' AND length(CAST(o.owner AS BLOB))=32 AND length(o.owner)=32 AND o.owner NOT GLOB '*[^0-9a-f]*' \
+      AND typeof(o.nonce)='text' AND length(CAST(o.nonce AS BLOB))=32 AND length(o.nonce)=32 AND o.nonce NOT GLOB '*[^0-9a-f]*'";
+const OWNER: &str = "CASE WHEN typeof(o.owner_process)='text' AND length(CAST(o.owner_process AS BLOB)) BETWEEN 1 AND 160 THEN o.owner_process END";
+fn columns() -> String {
+    format!("{COLUMNS},{OWNER},coalesce(length(CAST(({OWNER}) AS BLOB)),0)")
+}
 /// The expression the partial index `facts_unobserved` is declared with.
 pub const UNOBSERVED: &str = "f.valid=1 AND (f.status='running' OR f.exit_code IS NULL)";
 
 /// One record by id.
 pub fn record() -> String {
-    format!("SELECT {COLUMNS} FROM {FROM} WHERE f.valid=1 AND f.id=?1")
+    format!(
+        "SELECT {} FROM {FROM} WHERE f.valid=1 AND f.id=?1",
+        columns()
+    )
 }
 
 /// One record by id with the stop row of its chain root, joined by the table's primary key
-/// in the same statement: columns 24 and 25 are the row's kind and its attribution, the
+/// in the same statement: columns 26 and 27 are the row's kind and its attribution, the
 /// attribution only when it is 1 to 64 bytes (nothing longer is ever copied). The join key
 /// is the stored root, or the task itself when none is stored.
 pub fn record_with_stop() -> String {
     format!(
-        "SELECT {COLUMNS},c.kind,CASE WHEN length(CAST(c.cancelled_task_id AS BLOB)) BETWEEN 1 AND 64 \
+        "SELECT {},c.kind,CASE WHEN length(CAST(c.cancelled_task_id AS BLOB)) BETWEEN 1 AND 64 \
          THEN c.cancelled_task_id END FROM {FROM} \
-         LEFT JOIN chain_stops c ON c.root=coalesce(f.chain_root,f.id) WHERE f.valid=1 AND f.id=?1"
+         LEFT JOIN chain_stops c ON c.root=coalesce(f.chain_root,f.id) WHERE f.valid=1 AND f.id=?1",
+        columns()
     )
 }
 
@@ -66,8 +87,9 @@ pub fn batch(query: &BatchQuery) -> (String, Vec<Value>) {
         i64::try_from(query.max_rows).unwrap_or(i64::MAX),
     ));
     let sql = format!(
-        "SELECT {COLUMNS} FROM {FROM} WHERE {predicate} \
-         ORDER BY f.started_at_us DESC,f.id DESC LIMIT ?"
+        "SELECT {} FROM {FROM} WHERE {predicate} \
+         ORDER BY f.started_at_us DESC,f.id DESC LIMIT ?",
+        columns()
     );
     (sql, params)
 }

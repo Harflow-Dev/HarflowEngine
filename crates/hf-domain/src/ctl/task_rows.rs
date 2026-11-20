@@ -76,13 +76,14 @@ pub struct TaskFacts {
     pub chain_root: ChainRoot,
 }
 
-/// One task as stored: facts, the served header and status bytes, and its process row.
+/// One task as stored, including independently bound agent and optional owner identities.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TaskRecord {
     pub facts: TaskFacts,
     pub header: Vec<u8>,
     pub status_blob: Option<Vec<u8>>,
     pub process: Option<ProcessRecord>,
+    pub owner: Option<ProcessRecord>,
 }
 
 /// A task named by an ambiguous prefix.

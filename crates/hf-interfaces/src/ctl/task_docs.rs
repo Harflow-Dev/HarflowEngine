@@ -133,5 +133,8 @@ pub fn task_document(
         "needs_reconciliation".into(),
         json!(projection.needs_reconciliation),
     );
+    if let Some(observed) = &view.supervision {
+        super::supervision::apply(&mut document, observed);
+    }
     Ok(document)
 }

@@ -1,6 +1,25 @@
 //! The single classifier that projects a recorded task and the verdict on its process into
 //! the status, activity and reconciliation fields every read reports.
 use super::caller::{IdentityVerdict, TERMINAL_STATUSES};
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Supervision {
+    pub owner: IdentityVerdict,
+    pub process: IdentityVerdict,
+}
+pub fn verdict_label(verdict: IdentityVerdict) -> &'static str {
+    match verdict {
+        IdentityVerdict::Alive => "alive",
+        IdentityVerdict::Dead => "dead",
+        IdentityVerdict::Undecidable => "undecidable",
+    }
+}
+pub fn owner_capture(owner: IdentityVerdict) -> crate::event_read::CaptureState {
+    match owner {
+        IdentityVerdict::Alive => crate::event_read::CaptureState::Live,
+        IdentityVerdict::Dead => crate::event_read::CaptureState::LostWithOwner,
+        IdentityVerdict::Undecidable => crate::event_read::CaptureState::Unknown,
+    }
+}
 
 /// A recorded outcome might be a lie about a process that is still running.
 pub fn is_unobserved(status: &str, exit_code: Option<i64>) -> bool {
@@ -15,7 +34,7 @@ pub struct Projection {
     pub needs_reconciliation: bool,
     /// Set when a dead unobserved task is reported `unknown`.
     pub note: Option<&'static str>,
-    /// No owner facts exist yet, so every task is observed by an unknown mode.
+    /// Owner liveness is independent of this unchanged public observation mode.
     pub observation_mode: &'static str,
     pub recovered: bool,
 }
