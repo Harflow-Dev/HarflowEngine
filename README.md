@@ -3,3 +3,9 @@
 Experimental Rust engine foundation. HarflowMCP remains the authoritative engine and canonical wire-contract owner. No current client selects this scaffold, and no compatible engine is published.
 
 See [architecture](docs/architecture.md) and [development](docs/development.md) for boundaries and checks. Licensed under Apache-2.0.
+
+On macOS arm64, `harflow-ctl cancel TASK [--json]` records a durable cancellation
+request; it does not acknowledge process termination. The original owner adopts
+the request before signalling its direct child. `harflow-ctl resume TASK [TEXT]
+[--json]` performs caller, task and liveness checks, then refuses because resume
+is unavailable in this checkpoint. Both commands create no missing state root.

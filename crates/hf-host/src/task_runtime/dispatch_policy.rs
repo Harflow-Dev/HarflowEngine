@@ -50,18 +50,21 @@ pub(super) fn reobserve(caller: &CallerObservation, deadline: Instant) -> Result
     Ok(())
 }
 
-pub(super) fn validate_request(request: &RunRequest) -> Result<PathBuf, Error> {
-    for key in [
+pub(super) fn worker_marked() -> bool {
+    [
         "HARFLOW_TASK_ID",
         "HARFLOW_ROOT_TASK_ID",
         "HARFLOW_DEPTH",
         "PB_TASK_ID",
         "PB_ROOT_TASK_ID",
         "PB_DEPTH",
-    ] {
-        if std::env::var_os(key).is_some() {
-            return Err(Error::Refused);
-        }
+    ]
+    .iter()
+    .any(|key| std::env::var_os(key).is_some())
+}
+pub(super) fn validate_request(request: &RunRequest) -> Result<PathBuf, Error> {
+    if worker_marked() {
+        return Err(Error::Refused);
     }
     if request.backend != "claude"
         || request.freedom != "unrestricted"

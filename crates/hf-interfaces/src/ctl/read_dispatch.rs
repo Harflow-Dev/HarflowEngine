@@ -157,6 +157,7 @@ fn command_name(parsed: &Parsed) -> &'static str {
     match parsed {
         Parsed::Run { .. } => "run",
         Parsed::Cancel { .. } => "cancel",
+        Parsed::Resume { .. } => "resume",
         Parsed::List { .. } => "list",
         Parsed::Status { .. } => "status",
         Parsed::StatusBatch { .. } => "status-batch",

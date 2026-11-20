@@ -11,7 +11,8 @@ use serde_json::Value;
 use std::cell::{Cell, RefCell};
 
 const TASK: &str = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const WARNING: &str = "harflow-ctl: experimental run/status checkpoint; cancellation is unavailable; launch acceptance is not completion.\n";
+const WARNING: &str =
+    "harflow-ctl: experimental run/status checkpoint; launch acceptance is not completion.\n";
 
 struct Services {
     root_calls: Cell<usize>,
@@ -84,7 +85,7 @@ fn run_args(prompt: &str) -> Vec<String> {
 }
 
 #[test]
-fn malformed_run_syntax_and_cancel_never_resolve_state_or_call_executor() {
+fn malformed_run_and_cancel_syntax_never_resolve_state_or_call_executor() {
     let service = Services::new(Ok(TASK.into()));
     let mut duplicate = run_args("do work");
     duplicate.extend(["--backend".into(), "claude".into()]);
@@ -97,8 +98,8 @@ fn malformed_run_syntax_and_cancel_never_resolve_state_or_call_executor() {
         .code,
         2
     );
-    let cancel = dispatch(&["cancel".into(), TASK.into(), "--json".into()], &service);
-    assert_eq!(cancel.code, 1);
+    let cancel = dispatch(&["cancel".into(), "--json".into()], &service);
+    assert_eq!(cancel.code, 2);
     assert_eq!(service.root_calls.get(), 0);
     assert_eq!(service.run_calls.get(), 0);
 }

@@ -50,6 +50,48 @@ impl HostServices {
 }
 
 impl CtlServices for HostServices {
+    fn cancel_task(
+        &self,
+        root: &StateRoot,
+        raw: &str,
+    ) -> Result<
+        hf_application::ctl::task_control::CancelReply,
+        hf_application::ctl::task_control::ControlFailure,
+    > {
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        {
+            hf_host::task_runtime::cancel_task(root, raw)
+        }
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        {
+            let _ = (root, raw);
+            Err(
+                hf_application::ctl::task_control::ControlFailure::InvalidParams(
+                    "Cancellation is unavailable on this platform.".into(),
+                ),
+            )
+        }
+    }
+    fn resume_task(
+        &self,
+        root: &StateRoot,
+        raw: &str,
+        text: Option<&str>,
+    ) -> Result<(), hf_application::ctl::task_control::ControlFailure> {
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        {
+            hf_host::task_runtime::resume_task(root, raw, text)
+        }
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        {
+            let _ = (root, raw, text);
+            Err(
+                hf_application::ctl::task_control::ControlFailure::InvalidParams(
+                    "Resume is unavailable on this platform.".into(),
+                ),
+            )
+        }
+    }
     fn run_task(
         &self,
         root: &StateRoot,

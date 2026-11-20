@@ -10,7 +10,9 @@ fn error(message: &str) -> UsageError {
 }
 pub(super) fn parse(argv: &[String], enabled: bool) -> Option<Result<Parsed, UsageError>> {
     let command = argv.first()?.as_str();
-    if (!enabled && command == "run") || !matches!(command, "run" | "cancel") {
+    if (!enabled && matches!(command, "run" | "resume"))
+        || !matches!(command, "run" | "cancel" | "resume")
+    {
         return None;
     }
     Some(parse_command(command, &argv[1..]))
@@ -19,26 +21,42 @@ fn parse_command(command: &str, args: &[String]) -> Result<Parsed, UsageError> {
     let mut values = BTreeMap::new();
     let mut json = false;
     let mut task = None;
+    let mut text = None;
+    let mut positional = false;
     let mut index = 0;
     while let Some(arg) = args.get(index) {
         index += 1;
-        if matches!(arg.as_str(), "--help" | "-h") {
-            return Ok(Parsed::Help(Some(if command == "run" {
-                "run"
-            } else {
-                "cancel"
+        if !positional && arg == "--" {
+            positional = true;
+            continue;
+        }
+        if !positional && matches!(arg.as_str(), "--help" | "-h") {
+            return Ok(Parsed::Help(Some(match command {
+                "run" => "run",
+                "cancel" => "cancel",
+                _ => "resume",
             })));
         }
-        if arg == "--json" {
+        if !positional && arg == "--json" {
             if json {
                 return Err(error("duplicate --json"));
             }
             json = true;
             continue;
         }
-        if command == "cancel" && !arg.starts_with('-') && task.is_none() {
-            task = Some(arg.clone());
-            continue;
+        if command != "run" && (positional || !arg.starts_with('-')) {
+            if task.is_none() {
+                task = Some(arg.clone());
+                continue;
+            }
+            if command == "resume" && text.is_none() {
+                text = Some(arg.clone());
+                continue;
+            }
+            return Err(error("unrecognized or unsupported argument"));
+        }
+        if positional {
+            return Err(error("unrecognized or unsupported argument"));
         }
         let (name, explicit) = arg
             .split_once('=')
@@ -64,10 +82,26 @@ fn parse_command(command: &str, args: &[String]) -> Result<Parsed, UsageError> {
         };
         values.insert(name.to_owned(), value);
     }
+    finish(command, values, json, task, text)
+}
+fn finish(
+    command: &str,
+    mut values: BTreeMap<String, String>,
+    json: bool,
+    task: Option<String>,
+    text: Option<String>,
+) -> Result<Parsed, UsageError> {
     if command == "cancel" {
         return Ok(Parsed::Cancel {
             json,
             task_id: task.ok_or_else(|| error("task_id is required"))?,
+        });
+    }
+    if command == "resume" {
+        return Ok(Parsed::Resume {
+            json,
+            task_id: task.ok_or_else(|| error("task_id is required"))?,
+            text,
         });
     }
     let mut required = |name| {

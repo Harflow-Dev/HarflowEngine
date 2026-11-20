@@ -42,6 +42,11 @@ pub(super) enum WriterPollStage {
     BeforeRead,
     BeforeAdopt,
 }
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum ControlWriteStage {
+    BeforeOpen,
+    BeforeRequest,
+}
 /// How the retained-cause write is made to fail.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum CauseFault {
@@ -54,6 +59,8 @@ type Cell<H> = RefCell<Option<Rc<H>>>;
 pub(super) type DispatchHook = dyn Fn(DispatchPoint, &LifecycleBinding) -> Result<(), Error>;
 pub(super) type OwnerHook = dyn Fn(OwnerPoint, &mut OwnerRuntime) -> Result<(), Error>;
 pub(super) type WriterPollHook = dyn Fn(WriterPollStage, bool) -> Result<(), Error>;
+pub(super) type ControlWriteHook =
+    dyn Fn(ControlWriteStage, &hf_domain::task_read::TaskId, Instant) -> hf_storage::Result<()>;
 pub(super) type CallerHook = dyn Fn(u32, Instant) -> io::Result<CallerObservation>;
 pub(super) type OwnerRetainedHook = dyn Fn(&mut OwnerRuntime);
 pub(super) type WriterRetainedHook = dyn Fn(&mut WriterRuntime);
@@ -96,6 +103,7 @@ thread_local! {
     static OWNER_ACK: Cell<OwnerAckHook> = const { RefCell::new(None) };
     static CANCEL_SIGNAL: Cell<CancelSignalHook> = const { RefCell::new(None) };
     static WRITER_POLL: Cell<WriterPollHook> = const { RefCell::new(None) };
+    static CONTROL_WRITE: Cell<ControlWriteHook> = const { RefCell::new(None) };
 }
 /// An installed hook; dropping it restores what the cell held before.
 pub(super) struct Installed<H: ?Sized + 'static> {
@@ -140,6 +148,16 @@ installer!(install_slot, SLOT, SlotHook);
 installer!(install_owner_ack, OWNER_ACK, OwnerAckHook);
 installer!(install_cancel_signal, CANCEL_SIGNAL, CancelSignalHook);
 installer!(install_writer_poll, WRITER_POLL, WriterPollHook);
+installer!(install_control_write, CONTROL_WRITE, ControlWriteHook);
+
+#[inline(never)]
+pub(super) fn control_write(
+    stage: ControlWriteStage,
+    task: &hf_domain::task_read::TaskId,
+    deadline: Instant,
+) -> hf_storage::Result<()> {
+    current(&CONTROL_WRITE).map_or(Ok(()), |hook| hook(stage, task, deadline))
+}
 
 #[inline(never)]
 pub(super) fn writer_poll(stage: WriterPollStage, poisoned: bool) -> Result<(), Error> {

@@ -97,7 +97,7 @@ impl Store {
     }
 }
 
-fn request_in(
+pub(crate) fn request_in(
     store: &Store,
     tx: &Transaction<'_>,
     request: &CancelRequest,

@@ -75,49 +75,8 @@ impl Store {
         }
         let mut db = self.admit(deadline)?;
         let tx = db.transaction()?;
-        let mut statement=tx.prepare("SELECT CASE WHEN typeof(operation)='text' AND length(CAST(operation AS BLOB))=32 THEN operation END FROM ownership_records WHERE phase!=4 OR typeof(phase)!='integer' ORDER BY operation LIMIT ?1")?;
-        let mut rows = statement.query([(limit + 1) as i64])?;
-        let mut result = Vec::new();
-        let mut excluded = false;
-        let mut count = 0;
-        while let Some(row) = rows.next()? {
-            crate::connection::check_deadline(deadline)?;
-            count += 1;
-            if count > limit {
-                return Err(Error::LimitExceeded);
-            }
-            let operation = ownership_codec::id(row.get(0)?)?;
-            let record = crate::ownership_read::load(self, &tx, &operation)?
-                .ok_or(Error::InvalidOwnership)?;
-            let participants = decoder
-                .participants(&record.request)
-                .map_err(|_| Error::InvalidOwnership)?;
-            if participants.len() > 4 {
-                return Err(Error::LimitExceeded);
-            }
-            if exclude.is_some_and(|request| request.operation == record.request.operation) {
-                if exclude != Some(&record.request) || record.phase != Phase::Prepared {
-                    return Err(Error::StaleOwnership);
-                }
-                excluded = true;
-                continue;
-            }
-            // The standalone caller is an ordinary parent, never agent evidence. Only
-            // a Prepared dispatcher is a pending coordinator; after T1 the retained
-            // owner covers every effectful probe and original child ancestry.
-            if record.phase == Phase::Prepared {
-                result.extend(participants);
-            }
-            if let Some(owner) = record.owner {
-                result.push(owner.process);
-            }
-            if let Some(child) = record.child {
-                result.push(child);
-            }
-        }
-        if exclude.is_some() && !excluded {
-            return Err(Error::OwnershipConflict);
-        }
+        let result =
+            runtime_inventory(&self.read_context(), &tx, decoder, limit, exclude, deadline)?;
         self.binding.check()?;
         crate::connection::check_deadline(deadline)?;
         Ok(result)
@@ -139,19 +98,7 @@ impl Store {
         let mut db = self.admit(deadline)?;
         let tx = db.transaction()?;
         let context = self.read_context();
-        if crate::TaskSnapshot::new(&context, &tx, deadline).damaged()? {
-            return Err(Error::MalformedRow);
-        }
-        let mut statement = tx.prepare(ORDINARY_RUNTIME_INVENTORY)?;
-        let mut rows = statement.query([(limit + 1) as i64])?;
-        let mut result = Vec::new();
-        while let Some(row) = rows.next()? {
-            crate::connection::check_deadline(deadline)?;
-            if result.len() == limit {
-                return Err(Error::LimitExceeded);
-            }
-            result.push(ordinary_runtime_identity(row)?);
-        }
+        let result = ordinary_inventory(&context, &tx, limit, deadline)?;
         self.binding.check()?;
         crate::connection::check_deadline(deadline)?;
         Ok(result)
@@ -188,4 +135,103 @@ fn ordinary_runtime_identity(row: &rusqlite::Row<'_>) -> Result<ProcessIdentity>
     let seconds = u64::try_from(row.get::<_, i64>(4)?).map_err(|_| Error::MalformedRow)?;
     let micros = u64::try_from(row.get::<_, i64>(5)?).map_err(|_| Error::MalformedRow)?;
     ProcessIdentity::new(pid, seconds, micros, boot).map_err(|_| Error::MalformedRow)
+}
+
+fn runtime_inventory(
+    context: &crate::read_context::ReadContext<'_>,
+    db: &rusqlite::Connection,
+    decoder: &dyn hf_application::task_runtime::RuntimeParticipantDecoder,
+    limit: usize,
+    exclude: Option<&PreparedRequest>,
+    deadline: Instant,
+) -> Result<Vec<ProcessIdentity>> {
+    let mut statement=db.prepare("SELECT CASE WHEN typeof(operation)='text' AND length(CAST(operation AS BLOB))=32 THEN operation END FROM ownership_records WHERE phase!=4 OR typeof(phase)!='integer' ORDER BY operation LIMIT ?1")?;
+    let mut rows = statement.query([(limit + 1) as i64])?;
+    let mut result = Vec::new();
+    let mut excluded = false;
+    let mut count = 0;
+    while let Some(row) = rows.next()? {
+        crate::connection::check_deadline(deadline)?;
+        count += 1;
+        if count > limit {
+            return Err(Error::LimitExceeded);
+        }
+        let operation = ownership_codec::id(row.get(0)?)?;
+        let record = crate::ownership_read::load_context(context, db, &operation)?
+            .ok_or(Error::InvalidOwnership)?;
+        let participants = decoder
+            .participants(&record.request)
+            .map_err(|_| Error::InvalidOwnership)?;
+        if participants.len() > 4 {
+            return Err(Error::LimitExceeded);
+        }
+        if exclude.is_some_and(|request| request.operation == record.request.operation) {
+            if exclude != Some(&record.request) || record.phase != Phase::Prepared {
+                return Err(Error::StaleOwnership);
+            }
+            excluded = true;
+            continue;
+        }
+        // The standalone caller is an ordinary parent, never agent evidence. Only
+        // a Prepared dispatcher is a pending coordinator; after T1 the retained
+        // owner covers every effectful probe and original child ancestry.
+        if record.phase == Phase::Prepared {
+            result.extend(participants);
+        }
+        if let Some(owner) = record.owner {
+            result.push(owner.process);
+        }
+        if let Some(child) = record.child {
+            result.push(child);
+        }
+    }
+    if exclude.is_some() && !excluded {
+        return Err(Error::OwnershipConflict);
+    }
+    Ok(result)
+}
+
+fn ordinary_inventory(
+    context: &crate::read_context::ReadContext<'_>,
+    db: &rusqlite::Connection,
+    limit: usize,
+    deadline: Instant,
+) -> Result<Vec<ProcessIdentity>> {
+    if crate::TaskSnapshot::new(context, db, deadline).damaged()? {
+        return Err(Error::MalformedRow);
+    }
+    let mut statement = db.prepare(ORDINARY_RUNTIME_INVENTORY)?;
+    let mut rows = statement.query([(limit + 1) as i64])?;
+    let mut result = Vec::new();
+    while let Some(row) = rows.next()? {
+        crate::connection::check_deadline(deadline)?;
+        if result.len() == limit {
+            return Err(Error::LimitExceeded);
+        }
+        result.push(ordinary_runtime_identity(row)?);
+    }
+    Ok(result)
+}
+
+impl crate::TaskSnapshot<'_> {
+    /// The same complete deny-only mutation inventory used by run, without a writer open.
+    pub fn mutation_candidates(
+        &self,
+        decoder: &dyn hf_application::task_runtime::RuntimeParticipantDecoder,
+        limit: usize,
+    ) -> Result<Vec<ProcessIdentity>> {
+        if limit == 0 || limit > 64 {
+            return Err(Error::LimitExceeded);
+        }
+        self.step()?;
+        let mut found =
+            runtime_inventory(self.context, self.db, decoder, limit, None, self.deadline)?;
+        found.extend(ordinary_inventory(
+            self.context,
+            self.db,
+            limit,
+            self.deadline,
+        )?);
+        Ok(found)
+    }
 }

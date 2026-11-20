@@ -191,3 +191,12 @@ libproc on pid, parent, effective uid and start time wherever libproc can read t
 process; tests sample that invariant. `writer_link`, `owner_entry` and recovery keep
 libproc for their own reads. See the [E2-C S1 receipt](migration-receipts/E2-C-S1-init-reader.md). No socket generation correlation, cancellation authority, runtime
 admission or external reader adoption follows from this seam.
+
+The macOS arm64 task-control source path composes `cancel TASK [--json]` through
+caller admission, existing-root read-only resolution and an independent durable
+request commit. The original owner retains sole signal/wait custody; public
+acknowledgement reports a request rather than process termination. A separate
+`task-cancel-intent.v1` capability identifies this surface. `resume TASK [TEXT]
+[--json]` performs caller, task, text and raw process-liveness checks, then refuses
+without opening a write-capable Store or spawning. Both paths create no missing
+root. These source paths do not establish new live qualification evidence.

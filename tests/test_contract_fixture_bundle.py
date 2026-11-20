@@ -40,12 +40,14 @@ class ContractFixtureBundleTests(unittest.TestCase):
         manifest = json.loads(manifest_bytes)
         cases = manifest["cases"]
         hashes = manifest["files"]
+        supplemental = BUNDLE / "cancel-intent"
+        self.assertTrue(supplemental.is_dir())
         self.assertEqual(len(cases), 334)
         self.assertEqual(set(cases), set(hashes))
         actual_names = {
             path.name
             for path in BUNDLE.iterdir()
-            if path.name not in {"manifest.json", "manifest.sha256"}
+            if path.name not in {"manifest.json", "manifest.sha256", "cancel-intent"}
         }
         self.assertEqual(actual_names, set(hashes))
         for name, expected in hashes.items():

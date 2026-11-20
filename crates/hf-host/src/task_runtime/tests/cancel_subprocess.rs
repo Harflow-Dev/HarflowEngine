@@ -24,6 +24,7 @@ const CASES: &[&str] = &[
     "task_runtime::tests::owner_cases::adoption_then_natural_exit_before_signal_is_cancelled_without_signal",
     "task_runtime::tests::owner_cases::request_after_owner_observed_exit_loses_and_remains_unadopted",
     "task_runtime::tests::writer_cases::empty_cancel_polls_leave_writer_healthy_then_adoption_preserves_result_summary",
+    "task_runtime::tests::control_busy::control_write_retries_busy_before_open_and_request_with_one_deadline",
 ];
 pub(super) const CHILD_CASE_ENV: &str = "HARFLOW_CANCEL_TEST_CASE";
 const LARGE_OUTPUT_HELPER: &str = "task_runtime::tests::cancel_subprocess::large_output_helper";

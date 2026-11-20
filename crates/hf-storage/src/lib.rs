@@ -387,6 +387,7 @@ pub fn marker_is_current(root: impl AsRef<Path>) -> bool {
 }
 
 mod cancel_request;
+mod cancel_target;
 mod lifecycle_codec;
 mod lifecycle_write;
 mod task_lifecycle;

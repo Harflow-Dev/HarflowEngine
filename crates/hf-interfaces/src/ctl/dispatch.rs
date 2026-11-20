@@ -15,6 +15,32 @@ use hf_domain::{
 use serde_json::json;
 /// Everything with an effect, supplied by the composition root.
 pub trait CtlServices {
+    fn cancel_task(
+        &self,
+        _root: &StateRoot,
+        _raw: &str,
+    ) -> Result<
+        hf_application::ctl::task_control::CancelReply,
+        hf_application::ctl::task_control::ControlFailure,
+    > {
+        Err(
+            hf_application::ctl::task_control::ControlFailure::InvalidParams(
+                "Cancellation is unavailable on this platform.".into(),
+            ),
+        )
+    }
+    fn resume_task(
+        &self,
+        _root: &StateRoot,
+        _raw: &str,
+        _text: Option<&str>,
+    ) -> Result<(), hf_application::ctl::task_control::ControlFailure> {
+        Err(
+            hf_application::ctl::task_control::ControlFailure::InvalidParams(
+                "Resume is unavailable on this platform.".into(),
+            ),
+        )
+    }
     fn run_task(
         &self,
         _root: &StateRoot,
@@ -140,7 +166,10 @@ pub fn dispatch(argv: &[String], services: &dyn CtlServices) -> Outcome {
     let json_requested = json_flagged(argv);
     let help_requested = has_flag(argv, &["--help", "-h"]);
     if !help_requested
-        && !matches!(argv.first().map(String::as_str), Some("run" | "cancel"))
+        && !matches!(
+            argv.first().map(String::as_str),
+            Some("run" | "cancel" | "resume")
+        )
         && let Err(invalid) = services.resolve_state_root()
     {
         let error = UsageError {
@@ -157,7 +186,14 @@ pub fn dispatch(argv: &[String], services: &dyn CtlServices) -> Outcome {
 fn run(parsed: Parsed, services: &dyn CtlServices, format: &str, json_requested: bool) -> Outcome {
     match parsed {
         Parsed::Run { json, request } => super::run_dispatch::run(services, &request, json),
-        Parsed::Cancel { json, .. } => super::run_dispatch::cancel(json),
+        Parsed::Cancel { json, task_id } => {
+            super::control_dispatch::cancel(services, &task_id, json)
+        }
+        Parsed::Resume {
+            json,
+            task_id,
+            text,
+        } => super::control_dispatch::resume(services, &task_id, text.as_deref(), json),
         Parsed::Help(command) => Outcome::ok(cli::help_text(command)),
         Parsed::VersionInfo { json } => version_info(services, json, format, json_requested),
         Parsed::StateInspect { json } => match services.resolve_state_root() {

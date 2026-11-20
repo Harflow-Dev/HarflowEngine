@@ -5,8 +5,8 @@ use super::{
 use hf_application::ctl::task_run::{RunFailure, RunRequest};
 use hf_domain::ctl::identity::CTL_FORMAT;
 use serde_json::json;
-const WARNING: &str = "harflow-ctl: experimental run/status checkpoint; cancellation is unavailable; launch acceptance is not completion.\n";
-const CANCEL: &str = "Cancellation is unavailable in this experimental Rust run/status checkpoint.";
+const WARNING: &str =
+    "harflow-ctl: experimental run/status checkpoint; launch acceptance is not completion.\n";
 fn failure(message: &str, unknown: bool, json_mode: bool) -> Outcome {
     let doc = if unknown {
         json!({"unknown":{"message":message}})
@@ -26,9 +26,6 @@ fn failure(message: &str, unknown: bool, json_mode: bool) -> Outcome {
         },
         code: if unknown { 3 } else { 1 },
     }
-}
-pub(super) fn cancel(json: bool) -> Outcome {
-    failure(CANCEL, false, json)
 }
 pub(super) fn run(services: &dyn CtlServices, request: &RunRequest, json_mode: bool) -> Outcome {
     if request.backend != "claude"

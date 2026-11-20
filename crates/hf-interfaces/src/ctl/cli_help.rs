@@ -1,0 +1,62 @@
+//! Usage text for the implemented ctl commands.
+use super::{cli_feeds, cli_pending};
+
+pub fn help_text(command: Option<&str>) -> String {
+    if let Some(text) =
+        command.and_then(|name| cli_feeds::help(name).or_else(|| cli_pending::help(name)))
+    {
+        return text;
+    }
+    match command {
+        Some("run") => "usage: harflow-ctl run --backend claude --freedom unrestricted --repo ABS --prompt TEXT [--json]\n".into(),
+        Some("cancel") => "usage: harflow-ctl cancel TASK [--json]\n".into(),
+        Some("resume") => "usage: harflow-ctl resume TASK [TEXT] [--json]\n".into(),
+        Some("state-recover") => "usage: harflow-ctl state-recover [-h] --operation-id OPERATION_ID\n                                 --confirmation-token CONFIRMATION_TOKEN [--json]\n".to_string(),
+        Some("version-info") => "usage: harflow-ctl version-info [-h] [--json]\n".to_string(),
+        Some("list") => "usage: harflow-ctl list [-h] [--since SINCE] [--json]\n".to_string(),
+        Some("status") => concat!(
+            "usage: harflow-ctl status [-h] [--json] [--observer-parent] [--brief]\n",
+            "                          task_id\n"
+        )
+        .to_string(),
+        Some("task-events") => concat!(
+            "usage: harflow-ctl task-events [-h] [--from {newest,oldest} | --cursor CURSOR]\n",
+            "                               [--limit LIMIT] [--kinds KINDS | --all-kinds]\n",
+            "                               [--json]\n",
+            "                               task_id\n"
+        )
+        .to_string(),
+        Some("task-prompt") => concat!(
+            "usage: harflow-ctl task-prompt [-h] [--max-bytes MAX_BYTES] [--json]\n",
+            "                               task_id\n"
+        )
+        .to_string(),
+        Some("task-artifacts") => concat!(
+            "usage: harflow-ctl task-artifacts [-h] [--cursor CURSOR] [--limit LIMIT]\n",
+            "                                  [--json]\n",
+            "                                  task_id\n"
+        )
+        .to_string(),
+        Some("status-batch") => concat!(
+            "usage: harflow-ctl status-batch [-h] --task-ids TASK_IDS [--json]\n",
+            "                                [--observer-parent]\n"
+        )
+        .to_string(),
+        Some("task-list-page") => concat!(
+            "usage: harflow-ctl task-list-page [-h] [--json] [--limit LIMIT] [--cursor CURSOR]\n",
+            "                                  [--active-only] [--session-id SESSION_ID]\n",
+            "                                  [--task-ids TASK_IDS]\n",
+            "                                  [--predecessor-task-id PREDECESSOR_TASK_ID]\n"
+        )
+        .to_string(),
+        Some(_) => "usage: harflow-ctl state-inspect [-h] [--json]\n".to_string(),
+        None => concat!(
+            "usage: harflow-ctl [-h] command ...\n\n",
+            "commands:\n",
+            "  version-info   report side-effect-free Harflow v1 compatibility\n",
+            "  state-inspect  inspect state without mutation\n\n",
+            "State root: HARFLOW_STATE_ROOT, otherwise the home directory's .harflow.\n",
+        )
+        .to_string(),
+    }
+}

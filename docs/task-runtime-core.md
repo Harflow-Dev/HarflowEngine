@@ -113,7 +113,43 @@ header/status include the adopted intent's sequence, `recorded` state and accept
 timestamp only for `cancelled`. A successful committed result witness permits its
 bounded display summary even with a nonzero or signal exit after cancellation.
 Both terminal validators recompose these exact bytes from the same evidence.
-These mechanics add no public cancel command or runtime qualification claim.
+The public macOS arm64 `cancel TASK [--json]` path admits the caller before task
+lookup, resolves a full id or unique prefix through a read-only snapshot, then
+reobserves the caller before the request commit. The complete run mutation
+inventory is shared by both paths. The storage transaction derives the exact
+task/operation/attempt/root binding and rechecks terminal, replay and phase
+outcomes before insertion. Missing or empty roots and pending-only launches answer
+unknown task without creating state. A recorded running task without a lifecycle
+row also refuses as unknown because it has no admitted writer binding; the stored
+status alone does not grant cancellation authority. Prefix replies preserve `resolved_from`.
+Only an uncertain request commit returns exit 3; other refusals return exit 1.
+The separate `task-cancel-intent.v1` capability does not advertise cascade control.
+
+`resume TASK [TEXT] [--json]` performs the same caller admission and read-only task
+resolution, then checks optional text and the recorded agent process directly.
+Python whitespace stripping includes U+001C through U+001F. A missing/invalid pid
+is not alive; a positively absent or replaced recorded process is dead; uncertain
+process observations refuse as still running even for stored terminal tasks.
+This adapter does not use status projection's forced terminal verdict. A dead
+task still refuses with `Resume is unavailable in this checkpoint.` There is no
+spawn, write-capable Store open, request record or missing-root creation on resume.
+Root selection is lexical and follows the run/cancel dispatch path; root state
+classification and task resolution follow caller observation. Public control
+source support does not establish runtime qualification or production adoption.
+
+Caller authority is cooperative admission, as for run. Both take the complete
+bounded deny inventory before a mutation and reobserve the original caller
+immediately before the commit; the inventory is not part of the request write
+transaction. Direct filesystem writers are outside that admission boundary.
+Write-side cancellation open/request attempts retry only the storage layer's exact
+pre-effect `Busy` error, with a five-millisecond backoff under the original
+15-second deadline. Every attempt retains the resolved task id and original root
+hold, revalidates the private physical root and reobserves the original caller.
+Authority/inventory failures, other storage errors and uncertain commit outcomes
+are returned immediately and never retried. A write-side open error never asserts
+that a cancellation request was committed.
+Resume opens existing root/lease files and holds a shared process lease, but
+creates no lock files and writes no task or lifecycle record.
 
 The strict participant decoder validates every retained preparation. A Prepared row
 contributes only its dispatcher identity; the qualified ordinary caller parent is

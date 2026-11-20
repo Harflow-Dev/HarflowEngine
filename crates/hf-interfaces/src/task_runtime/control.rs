@@ -64,7 +64,7 @@ pub fn cancel_response(
     observed_at: &str,
     original_settled: bool,
 ) -> Result<Vec<u8>, InvalidIntent> {
-    if !matches!(status, "running" | "completed" | "failed" | "cancelled")
+    if !(status == "running" || hf_domain::ctl::caller::TERMINAL_STATUSES.contains(&status))
         || hf_domain::timestamp::parse_micros(observed_at).is_none()
         || original_settled && status == "running"
     {
