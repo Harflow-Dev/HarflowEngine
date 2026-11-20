@@ -39,6 +39,7 @@ pub use summary::{
 };
 pub use terminal::{
     CanonicalTerminalProjection, task_finished, task_finished_observed, terminal_projection,
+    terminal_projection_with_intent,
 };
 
 mod projection;

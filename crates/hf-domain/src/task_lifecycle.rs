@@ -17,6 +17,31 @@ pub struct CancelIntent {
     pub reason: String,
     pub accepted_at: String,
 }
+/// Durable first request, independent of the writer's fenced lifecycle revisions.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CancelRequest {
+    pub binding: LifecycleBinding,
+    pub reason: String,
+    pub requested_at: String,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CancelRequestOutcome {
+    Requested(CancelRequest),
+    AlreadyRequested(CancelRequest),
+    Recorded {
+        intent: CancelIntent,
+        status: String,
+    },
+    AlreadyTerminal {
+        status: String,
+    },
+    UnknownTask,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CancelAdoption {
+    NoRequest,
+    Adopted(Box<LifecycleEvidence>),
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Completeness {
     Unknown,

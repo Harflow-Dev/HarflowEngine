@@ -5,7 +5,7 @@ use hf_application::{
 };
 use hf_domain::process::ProcessIdentity;
 use hf_interfaces::task_runtime::{
-    InitialLaunchMetadata, spawn_projection, terminal_projection_with_summary,
+    InitialLaunchMetadata, spawn_projection, terminal_projection_with_intent,
 };
 use hf_storage::{TaskCreate, TaskFacts, TaskProcess};
 pub fn create(
@@ -61,6 +61,7 @@ pub fn finish(
     exit: i64,
     at: &str,
     summary: Option<&str>,
+    cancel: Option<&hf_domain::task_lifecycle::CancelIntent>,
 ) -> Result<(), Error> {
     task.facts.status = status.into();
     task.facts.exit_code = Some(exit);
@@ -68,7 +69,7 @@ pub fn finish(
     task.facts.finished_at_us = hf_domain::timestamp::parse_micros(at);
     task.facts.output_drained = true;
     let (header, status) =
-        terminal_projection_with_summary(&terminal_facts(task, exit, at), summary)
+        terminal_projection_with_intent(&terminal_facts(task, exit, at), cancel, summary)
             .map_err(|_| Error::Refused)?;
     task.header = header;
     task.status = status;

@@ -25,6 +25,8 @@ impl Runtime {
             if self.reader.as_ref().is_some_and(CaptureReader::is_finished) {
                 return self.settle_exited();
             }
+        } else {
+            self.control_cancel(std::time::Instant::now())?;
         }
         Ok(false)
     }
@@ -58,11 +60,11 @@ impl Runtime {
     /// The agent exited and the reader finished: publish the settlement when every
     /// delivered byte is committed. Returns true when the terminal was acknowledged.
     fn settle_exited(&mut self) -> Result<bool, Error> {
-        let final_value = self
-            .reader
-            .as_mut()
-            .ok_or(Error::Refused)?
-            .join_finished()?;
+        let reader = self.reader.as_mut().ok_or(Error::Refused)?;
+        if self.reader_final.is_none() {
+            self.reader_final = Some(reader.join_finished()?);
+        }
+        let final_value = self.reader_final.as_ref().ok_or(Error::Refused)?;
         let progress = &final_value.progress;
         // Empty FIFO is checked without consuming an uncommitted batch by the proof.
         if self.stdout_end != progress.stdout.enqueued

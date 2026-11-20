@@ -5,12 +5,15 @@ use hf_application::task_runtime::TerminalProjectionValidator;
 use hf_application::task_runtime::{InvalidIntent, TerminalProjectionFacts};
 use hf_domain::{
     ownership::{Digest, Id, Phase, PreparedRequest, Snapshot},
-    task_lifecycle::{ExecutionObservation, LifecycleBinding, LifecycleEvidence, ResultWitness},
+    task_lifecycle::{
+        CancelIntent, ExecutionObservation, LifecycleBinding, LifecycleEvidence, ResultWitness,
+    },
 };
 use hf_interfaces::task_runtime::{
     BlobChunk, BlobTransfer, CHUNK_BYTES, CanonicalTerminalSummaryProjection, FRAME_BYTES,
     decode_chunk, encode_chunk, encode_live_message, successful_result_summary, task_finished,
-    task_finished_observed, terminal_projection, terminal_projection_with_summary,
+    task_finished_observed, terminal_projection, terminal_projection_with_intent,
+    terminal_projection_with_summary,
 };
 
 fn digest() -> Digest {
@@ -255,4 +258,120 @@ fn canonical_summary_projection_requires_the_committed_success_witness() {
             .validate(&evidence, &facts, &header, &status, &event, 7)
             .is_err()
     );
+}
+
+fn assert_cancelled_projection_bytes(
+    header: &[u8],
+    status: &[u8],
+    cancel: &CancelIntent,
+    summary: &str,
+) {
+    assert_eq!(
+        header, status,
+        "header and status are the same canonical bytes"
+    );
+    let header: serde_json::Value = serde_json::from_slice(header).unwrap();
+    let status: serde_json::Value = serde_json::from_slice(status).unwrap();
+    let expected_intent = serde_json::json!({
+        "sequence": 1,
+        "state": "recorded",
+        "accepted_at": cancel.accepted_at,
+    });
+    assert_eq!(header["status"], "cancelled");
+    assert_eq!(header["summary"], summary);
+    assert_eq!(header["cancel_intent"], expected_intent);
+    assert_eq!(status["summary"], summary);
+    assert_eq!(status["cancel_intent"], expected_intent);
+}
+
+#[test]
+fn cancelled_terminal_with_committed_success_witness_keeps_summary_and_intent() {
+    let task = task_id();
+    let operation = Id::new("1".repeat(32)).unwrap();
+    let attempt = Id::new("2".repeat(32)).unwrap();
+    let generation = Id::new("3".repeat(32)).unwrap();
+    let request = PreparedRequest {
+        operation: operation.clone(),
+        session: Id::new("4".repeat(32)).unwrap(),
+        reservation: Id::new("5".repeat(32)).unwrap(),
+        attempt: attempt.clone(),
+        generation: generation.clone(),
+        digest: digest(),
+        payload: Vec::new(),
+    };
+    let witness = ResultWitness {
+        turn: attempt.clone(),
+        digest: digest(),
+        source_end: 123,
+        success: true,
+    };
+    let cancel = CancelIntent {
+        sequence: 1,
+        reason: "user_requested".into(),
+        accepted_at: "2026-01-10T10:01:00Z".into(),
+    };
+    let evidence = LifecycleEvidence {
+        binding: LifecycleBinding {
+            task: task.clone(),
+            operation,
+            attempt,
+            generation,
+        },
+        revision: 3,
+        ownership: Snapshot {
+            request,
+            phase: Phase::SpawnObserved,
+            revision: 3,
+            cancelled: true,
+            owner: None,
+            child: None,
+        },
+        cancel: Some(cancel.clone()),
+        observation: ExecutionObservation {
+            result: Some(witness.clone()),
+            ..ExecutionObservation::default()
+        },
+    };
+    let facts = TerminalProjectionFacts {
+        initial: initial(&task, "cancelled"),
+        exit_code: -15,
+        finished_at: "2026-01-10T10:05:00+00:00",
+        output_drained: true,
+    };
+    let summary = "Result observed before cancellation: done";
+    let (header, status) =
+        terminal_projection_with_intent(&facts, Some(&cancel), Some(summary)).unwrap();
+    let event = task_finished_observed(&facts, 7, &evidence.observation).unwrap();
+    let validator = CanonicalTerminalSummaryProjection {
+        summary,
+        result: &witness,
+    };
+    assert_eq!(
+        validator.validate(&evidence, &facts, &header, &status, &event, 7),
+        Ok(())
+    );
+    assert_cancelled_projection_bytes(&header, &status, &cancel, summary);
+    let event: serde_json::Value = serde_json::from_slice(&event).unwrap();
+    assert_eq!(event["status"], "cancelled");
+}
+
+#[test]
+fn cancelled_terminal_without_successful_result_witness_has_no_summary() {
+    let task = task_id();
+    let cancel = CancelIntent {
+        sequence: 1,
+        reason: "user_requested".into(),
+        accepted_at: "2026-01-10T10:01:00Z".into(),
+    };
+    let facts = TerminalProjectionFacts {
+        initial: initial(&task, "cancelled"),
+        exit_code: -15,
+        finished_at: "2026-01-10T10:05:00+00:00",
+        output_drained: true,
+    };
+    let (_, status) = terminal_projection_with_intent(&facts, Some(&cancel), None).unwrap();
+    let status: serde_json::Value = serde_json::from_slice(&status).unwrap();
+    assert_eq!(status["summary"], serde_json::Value::Null);
+    assert_eq!(status["cancel_intent"]["sequence"], 1);
+    assert_eq!(status["cancel_intent"]["state"], "recorded");
 }

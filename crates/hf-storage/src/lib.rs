@@ -77,7 +77,7 @@ use std::{
 pub use verify::{RECORD_BUDGET, VERIFY_PERIOD, Verification};
 pub use writer_open::{probe, probe_with_deadline};
 
-pub const SCHEMA_VERSION: u32 = 8;
+pub const SCHEMA_VERSION: u32 = 9;
 pub const APPLICATION_ID: u32 = 1_212_560_210;
 #[derive(Debug)]
 pub enum Error {
@@ -386,7 +386,9 @@ pub fn marker_is_current(root: impl AsRef<Path>) -> bool {
         && wal::read_marker_at(root.as_ref(), true).is_ok()
 }
 
+mod cancel_request;
 mod lifecycle_codec;
+mod lifecycle_write;
 mod task_lifecycle;
 
 mod lifecycle_read;

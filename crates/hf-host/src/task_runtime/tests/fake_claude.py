@@ -7,6 +7,23 @@ import os
 import socket
 import subprocess
 import sys
+import threading
+
+
+def watch_test_parent():
+    expected = os.environ.get("FAKE_PARENT_PID")
+    if not expected:
+        return
+    import time
+
+    expected = int(expected)
+    while os.getppid() == expected:
+        time.sleep(0.05)
+    os._exit(98)
+
+
+if os.environ.get("FAKE_PARENT_PID"):
+    threading.Thread(target=watch_test_parent, daemon=True).start()
 
 
 def probe_descriptors():

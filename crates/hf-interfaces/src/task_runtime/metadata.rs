@@ -119,31 +119,7 @@ impl InitialIntentValidator for CanonicalLaunchValidator {
         {
             return Err(InvalidIntent);
         }
-        // Refuse an unpublishable canonical projection before any child can exist.
-        let initial = hf_application::task_lifecycle::InitialProjectionFacts {
-            task: &m.task,
-            backend: "claude",
-            repo_path: &m.repo,
-            session_id: m.session.as_str(),
-            status: "running",
-            started_at: "9999-12-31T23:59:59.999999+00:00",
-            title: m.title.as_deref(),
-            model: m.model.as_deref(),
-            continuation_of: None,
-            chain_root: None,
-        };
-        super::projection::spawn_projection(&initial)?;
-        super::terminal::terminal_projection(
-            &hf_application::task_runtime::TerminalProjectionFacts {
-                initial: hf_application::task_lifecycle::InitialProjectionFacts {
-                    status: "cancelled",
-                    ..initial
-                },
-                exit_code: i64::MIN,
-                finished_at: "9999-12-31T23:59:59.999999+00:00",
-                output_drained: true,
-            },
-        )?;
+        preflight_projections(&m)?;
         Ok(())
     }
 }
@@ -195,4 +171,40 @@ impl RuntimeParticipantDecoder for CanonicalLaunchValidator {
         }
         Ok(vec![v.dispatcher])
     }
+}
+
+fn preflight_projections(m: &InitialLaunchMetadata) -> Result<(), InvalidIntent> {
+    // Refuse an unpublishable canonical projection before any child can exist.
+    let initial = hf_application::task_lifecycle::InitialProjectionFacts {
+        task: &m.task,
+        backend: "claude",
+        repo_path: &m.repo,
+        session_id: m.session.as_str(),
+        status: "running",
+        started_at: "9999-12-31T23:59:59.999999+00:00",
+        title: m.title.as_deref(),
+        model: m.model.as_deref(),
+        continuation_of: None,
+        chain_root: None,
+    };
+    super::projection::spawn_projection(&initial)?;
+    super::terminal::terminal_projection_with_intent(
+        &hf_application::task_runtime::TerminalProjectionFacts {
+            initial: hf_application::task_lifecycle::InitialProjectionFacts {
+                status: "cancelled",
+                ..initial
+            },
+            exit_code: i64::MIN,
+            finished_at: "9999-12-31T23:59:59.999999+00:00",
+            output_drained: true,
+        },
+        Some(&hf_domain::task_lifecycle::CancelIntent {
+            sequence: 1,
+            reason: "user_requested".into(),
+            // Longest accepted timestamp spelling; issued UTC Z values are shorter.
+            accepted_at: "9999-12-31T23:59:59.999999+00:00".into(),
+        }),
+        None,
+    )?;
+    Ok(())
 }

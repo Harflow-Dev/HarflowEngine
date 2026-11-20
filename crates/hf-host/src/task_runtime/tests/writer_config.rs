@@ -5,7 +5,7 @@ use super::{
 };
 use super::{ctx::Ctx, harness::Retained, probe::Seed};
 use crate::task_runtime::{
-    seams::{self},
+    seams::{self, WriterPollStage},
     writer_service::Runtime as WriterRuntime,
 };
 use hf_domain::{ownership::OwnerClaim, task_runtime::WriterBootstrap};
@@ -43,6 +43,7 @@ pub(super) struct WriterConfig {
     pub(super) stream: Option<StreamFn>,
     /// A pause before each command the writer answers.
     pub(super) exchange_delay: Option<std::time::Duration>,
+    pub(super) writer_poll: Option<Arc<dyn Fn(WriterPollStage, bool) -> bool + Send + Sync>>,
 }
 impl WriterConfig {
     pub(super) fn installer(&self, scripted: Arc<Scripted>, release: Arc<AtomicBool>) -> Install {
@@ -64,6 +65,19 @@ impl WriterConfig {
             }
             if let Some(delay) = config.exchange_delay {
                 guards.push(Box::new(seams::install_delay(Rc::new(move || Some(delay)))));
+            }
+            if let Some(hook) = config.writer_poll {
+                guards.push(Box::new(seams::install_writer_poll(Rc::new(
+                    move |stage, poisoned| {
+                        if hook(stage, poisoned) {
+                            Err(crate::task_runtime::Error::Io(std::io::Error::other(
+                                "injected writer cancel poll failure",
+                            )))
+                        } else {
+                            Ok(())
+                        }
+                    },
+                ))));
             }
             let (flag, retained) = (release.clone(), config.retained);
             guards.push(Box::new(seams::install_writer_retained(Rc::new(

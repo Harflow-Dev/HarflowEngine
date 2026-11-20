@@ -10,6 +10,7 @@ use hf_domain::{
 };
 use hf_storage::{
     FixtureFacts, FixtureLine, FixturePrompt, FixtureTask, ReadSession, Store, TaskFixture,
+    WriterOptions,
 };
 use rusqlite::{Connection, OpenFlags, Params};
 use std::{
@@ -38,13 +39,18 @@ pub struct World {
 
 /// A real initialized root holding an empty, fully covered task dataset.
 pub fn world() -> World {
+    world_with_options(WriterOptions::suppressed())
+}
+
+pub fn world_with_options(options: WriterOptions) -> World {
     let scratch = Fixture::new();
     let root = scratch.path().join("store");
-    let store = Store::initialize_fixture(
+    let store = Store::initialize_fixture_with(
         &root,
         default_limits(),
         later(5),
         common::lease::lease_port(),
+        options,
     )
     .unwrap();
     let all = Coverage {

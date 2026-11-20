@@ -55,7 +55,7 @@ fn observation(exit: i32, success: bool) -> ExecutionObservation {
     }
 }
 
-fn publish(
+pub(super) fn publish(
     world: &crate::fixture_support::World,
     spawned: &SpawnedTask,
     status: &str,

@@ -212,6 +212,39 @@ impl Writer {
         );
         self.committed(result)
     }
+    /// Only an observed pending request enters the permanent write poison guard.
+    pub fn poll_cancel(
+        &mut self,
+        deadline: Instant,
+    ) -> Result<hf_domain::task_runtime::WriterOutcome, Error> {
+        use hf_domain::{task_lifecycle::CancelAdoption, task_runtime::WriterOutcome};
+        if self.poisoned {
+            return Err(Error::Poisoned);
+        }
+        #[cfg(test)]
+        super::seams::writer_poll(super::seams::WriterPollStage::BeforeRead, self.poisoned)?;
+        if !self
+            .store
+            .pending_cancel_request(&self.evidence.binding, deadline)?
+        {
+            return Ok(WriterOutcome::NoRequest);
+        }
+        self.begin()?;
+        #[cfg(test)]
+        super::seams::writer_poll(super::seams::WriterPollStage::BeforeAdopt, self.poisoned)?;
+        let fence = self.evidence.ownership.fence().ok_or(Error::Refused)?;
+        let adoption = self.store.adopt_cancel_request(
+            &self.evidence.binding,
+            &fence,
+            self.evidence.revision,
+            deadline,
+        )?;
+        let CancelAdoption::Adopted(evidence) = adoption else {
+            return Err(Error::Poisoned);
+        };
+        self.committed(Ok(*evidence))?;
+        Ok(WriterOutcome::Adopted)
+    }
     pub fn finish(
         &mut self,
         publication: &TerminalPublication<'_>,

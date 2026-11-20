@@ -84,6 +84,27 @@ fn identity(value: Option<&Value>) -> Option<Value> {
     Some(json!({"pid": pid, "start_time": start}))
 }
 
+/// A final recorded intent is small enough to retain without trimming its evidence.
+fn cancel_intent(payload: &Map<String, Value>) -> Option<Value> {
+    if payload.get("status")?.as_str()? != "cancelled" {
+        return None;
+    }
+    let intent = payload.get("cancel_intent")?.as_object()?;
+    let sequence = intent.get("sequence")?.as_u64().filter(|n| *n == 1)?;
+    if intent.get("state")?.as_str()? != "recorded" {
+        return None;
+    }
+    let at = intent.get("accepted_at")?.as_str()?;
+    if at.len() > 128
+        || at.as_bytes().get(10) != Some(&b'T')
+        || !at.ends_with('Z')
+        || hf_domain::timestamp::parse_micros(at).is_none()
+    {
+        return None;
+    }
+    Some(json!({"sequence":sequence,"state":"recorded","accepted_at":at}))
+}
+
 /// Count and state of the artifact summary, with its detail reference kept only when it is
 /// exactly the reference of this task.
 fn artifacts(payload: &Map<String, Value>) -> Option<Value> {
@@ -202,6 +223,9 @@ pub fn brief_status(payload: &Map<String, Value>, recent: &[String]) -> Map<Stri
         if let Some(value) = payload.get(key).filter(|value| value.is_object()) {
             result.insert(key.to_string(), value.clone());
         }
+    }
+    if let Some(intent) = cancel_intent(payload) {
+        result.insert("cancel_intent".into(), intent);
     }
     // Copied whole from the status document (one snapshot); without a clock stamp it is not
     // a complete observation and is left out.

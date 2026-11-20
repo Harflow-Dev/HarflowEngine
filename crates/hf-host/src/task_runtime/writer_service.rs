@@ -36,7 +36,7 @@ impl Runtime {
             terminal: false,
             not_started: false,
         };
-        if let Err(error) = runtime.ack() {
+        if let Err(error) = runtime.ack(WriterOutcome::Plain) {
             super::writer_cause::emit("service");
             return Err(Box::new((error, runtime.entry)));
         }
@@ -86,13 +86,14 @@ impl Runtime {
             ownership_revision: e.ownership.revision,
         })
     }
-    fn ack(&mut self) -> Result<(), Error> {
+    fn ack(&mut self, outcome: WriterOutcome) -> Result<(), Error> {
         let progress = self.raw.as_ref().map(RawCapture::progress);
         let source_binding = self
             .raw
             .as_ref()
             .map(|raw| super::binding::source_binding(raw, &self.entry.bootstrap().invitation));
         let ack = WriterAcknowledgement {
+            outcome,
             envelope: self.envelope()?,
             stdout_end: progress.map_or(0, |p| p.stdout_end),
             stderr_end: progress.map_or(0, |p| p.stderr_end),
@@ -118,6 +119,13 @@ impl Runtime {
             return Err(Error::Refused);
         }
         match command.operation {
+            WriterOperation::PollCancel => {
+                if self.task.is_none() || self.raw.is_none() {
+                    return Err(Error::Refused);
+                }
+                let outcome = self.entry.writer().poll_cancel(io::deadline())?;
+                return self.ack(outcome);
+            }
             WriterOperation::NotStarted { proof, reason } => {
                 if self.task.is_some() || self.raw.is_some() {
                     return Err(Error::Refused);
@@ -136,7 +144,7 @@ impl Runtime {
             } => self.capture(stderr, offset, &bytes)?,
             WriterOperation::Finish { proof, finished_at } => self.finish(proof, &finished_at)?,
         }
-        self.ack()
+        self.ack(WriterOutcome::Plain)
     }
     fn spawn(&mut self, child: hf_domain::process::ProcessIdentity, at: &str) -> Result<(), Error> {
         if self.task.is_some() {

@@ -258,3 +258,51 @@ fn a_document_under_the_bound_is_not_trimmed() {
     assert_eq!(task["recent_activity"].as_array().unwrap().len(), 3);
     assert!(dropped(&task).is_empty(), "{:?}", dropped(&task));
 }
+
+fn recorded_cancel_intent() -> Value {
+    json!({
+        "sequence": 1,
+        "state": "recorded",
+        "accepted_at": "2026-11-20T10:01:00Z"
+    })
+}
+
+#[test]
+fn cancelled_brief_retains_only_a_canonical_recorded_cancel_intent() {
+    let mut cancelled = fake("cancelled", Some(-15), PidObservation::Absent);
+    cancelled.status_extra = extras(&[("cancel_intent", recorded_cancel_intent())]);
+    let task = brief(&cancelled);
+    assert_eq!(task["cancel_intent"], recorded_cancel_intent());
+
+    let malformed = [
+        json!("recorded"),
+        json!({"sequence": 1, "state": "requested", "accepted_at": "2026-11-20T10:01:00Z"}),
+        json!({"sequence": 0, "state": "recorded", "accepted_at": "2026-11-20T10:01:00Z"}),
+        json!({"sequence": 2, "state": "recorded", "accepted_at": "2026-11-20T10:01:00Z"}),
+        json!({"sequence": 1, "state": "recorded", "accepted_at": "2026-11-20T10:01:00+00:00"}),
+        json!({"sequence": 1, "state": "recorded", "accepted_at": "2026-11-20T10:01:00z"}),
+        json!({"sequence": 1, "state": "recorded", "accepted_at": "x".repeat(129)}),
+    ];
+    for intent in malformed {
+        let mut fake = fake("cancelled", Some(-15), PidObservation::Absent);
+        fake.status_extra = extras(&[("cancel_intent", intent)]);
+        assert!(brief(&fake).get("cancel_intent").is_none());
+    }
+
+    let mut running = fake("running", None, PidObservation::Unknown);
+    running.status_extra = extras(&[("cancel_intent", recorded_cancel_intent())]);
+    assert!(brief(&running).get("cancel_intent").is_none());
+}
+
+#[test]
+fn full_status_and_batch_keep_the_same_cancel_intent_bytes() {
+    let mut fake = fake("cancelled", Some(-15), PidObservation::Absent);
+    fake.status_extra = extras(&[("cancel_intent", recorded_cancel_intent())]);
+    let single = task(&fake, &[]);
+    let batch: Value = serde_json::from_str(
+        &dispatch(&args(&["status-batch", "--task-ids", ID, "--json"]), &fake).stdout,
+    )
+    .unwrap();
+    assert_eq!(single["cancel_intent"], recorded_cancel_intent());
+    assert_eq!(batch["tasks"][0]["cancel_intent"], single["cancel_intent"]);
+}

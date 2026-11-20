@@ -60,6 +60,139 @@ fn short_completion_before_started_returns_same_task_id_and_terminal_state() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
+fn adoption_then_natural_exit_before_signal_is_cancelled_without_signal() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::owner_cases::adoption_then_natural_exit_before_signal_is_cancelled_without_signal",
+    );
+    use hf_domain::task_lifecycle::CancelRequest;
+
+    let _serial = serial_case();
+    let ctx = Ctx::new("cancel-adopt-natural-exit");
+    let seed = ctx.seed("read,gate:a,init,text,result,exit:0", VERSION);
+    let probe = seed.probe.clone();
+    let requested = Cell::new(false);
+    let signals = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let observed_signals = signals.clone();
+    let _signal_hook = seams::install_cancel_signal(Rc::new(move |_, signal| {
+        observed_signals.borrow_mut().push(signal);
+        Some(Ok(hf_platform::process::SignalOutcome::Sent))
+    }));
+    let gates = ctx.cleanup.clone();
+    let script = Rc::new(Script::default())
+        .on(
+            OwnerPoint::BeforeCancelPoll,
+            Act::Pause(Box::new(move |_| {
+                if !requested.replace(true) {
+                    let request = CancelRequest {
+                        binding: probe.binding.clone(),
+                        reason: "user_requested".into(),
+                        requested_at: "2026-11-20T10:10:00Z".into(),
+                    };
+                    assert!(matches!(
+                        probe
+                            .store()
+                            .request_cancel(&request, super::harness::deadline()),
+                        Ok(hf_domain::task_lifecycle::CancelRequestOutcome::Requested(
+                            _
+                        ))
+                    ));
+                }
+            })),
+        )
+        .on(
+            OwnerPoint::AfterCancelAdopted,
+            Act::Pause(Box::new(move |runtime| {
+                gates.gates.borrow_mut().open("a");
+                wait_for(
+                    "natural child exit after cancel adoption",
+                    Duration::from_secs(20),
+                    || exited(runtime),
+                );
+            })),
+        );
+    let case = start_owner(&ctx, &seed, &WriterConfig::default(), &script, None);
+    let (outcome, reply) = with_case(&ctx, case, |case| drive_case(&mut case.runtime));
+
+    assert_eq!(outcome, Outcome::Settled(0));
+    assert_eq!(started(reply), seed.binding.task.as_str());
+    assert_eq!(signals.borrow().len(), 0);
+    assert_eq!(seed.task_status().as_deref(), Some("cancelled"));
+    let status = seed.status_text().unwrap();
+    assert!(status.contains("\"exit_code\":0"));
+    assert!(status.contains("\"summary\":\"done\""));
+    assert_eq!(
+        seed.evidence()
+            .cancel
+            .as_ref()
+            .map(|intent| intent.sequence),
+        Some(1)
+    );
+}
+
+#[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
+fn request_after_owner_observed_exit_loses_and_remains_unadopted() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::owner_cases::request_after_owner_observed_exit_loses_and_remains_unadopted",
+    );
+    let _serial = serial_case();
+    let ctx = Ctx::new("cancel-after-exit");
+    let seed = ctx.seed("read,init,text,result,exit:0", VERSION);
+    let probe = seed.probe.clone();
+    let signals = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let observed_signals = signals.clone();
+    let _signal_hook = seams::install_cancel_signal(Rc::new(move |_, signal| {
+        observed_signals.borrow_mut().push(signal);
+        Some(Ok(hf_platform::process::SignalOutcome::Sent))
+    }));
+    let request = hf_domain::task_lifecycle::CancelRequest {
+        binding: probe.binding.clone(),
+        reason: "user_requested".into(),
+        requested_at: "2026-11-20T10:01:00Z".into(),
+    };
+    let request_for_hook = request.clone();
+    let pause = Act::Pause(Box::new(move |runtime| {
+        wait_for("agent exit", Duration::from_secs(20), || exited(runtime));
+        assert!(matches!(
+            probe
+                .store()
+                .request_cancel(&request_for_hook, super::harness::deadline()),
+            Ok(hf_domain::task_lifecycle::CancelRequestOutcome::Requested(
+                _
+            ))
+        ));
+    }));
+    let script = Rc::new(Script::default()).on(OwnerPoint::BeforeStarted, pause);
+    let case = start_owner(&ctx, &seed, &WriterConfig::default(), &script, None);
+    let (outcome, reply) = with_case(&ctx, case, |case| drive_case(&mut case.runtime));
+
+    assert_eq!(outcome, Outcome::Settled(0));
+    assert_eq!(started(reply), seed.binding.task.as_str());
+    assert_eq!(seed.task_status().as_deref(), Some("completed"));
+    assert!(seed.evidence().cancel.is_none());
+    assert_eq!(script.arrivals(OwnerPoint::BeforeCancelPoll), 0);
+    assert_eq!(
+        seed.store()
+            .request_cancel(&request, super::harness::deadline())
+            .unwrap(),
+        hf_domain::task_lifecycle::CancelRequestOutcome::AlreadyTerminal {
+            status: "completed".into()
+        }
+    );
+    assert!(
+        seed.store()
+            .pending_cancel_request(&seed.binding, super::harness::deadline())
+            .unwrap()
+    );
+    assert!(
+        signals.borrow().is_empty(),
+        "a request after observed exit must not signal"
+    );
+    seed.assert_never_accepted();
+}
+
+#[test]
 fn writer_loss_poisons_mutation_and_keeps_storage_free_drain() {
     let _serial = serial_case();
     let ctx = Ctx::new("writer-loss");

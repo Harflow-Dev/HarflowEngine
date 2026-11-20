@@ -8,7 +8,7 @@ use hf_domain::{
     task_runtime::CaptureLoss,
     task_runtime::{
         SettlementAttestation, WriterAcknowledgement, WriterCommand, WriterEnvelope,
-        WriterOperation,
+        WriterOperation, WriterOutcome,
     },
 };
 use hf_interfaces::task_runtime::{decode_writer_ack, encode_live_message, encode_writer_command};
@@ -95,15 +95,20 @@ impl Driver {
         io::send(channel, frame, deadline()).unwrap();
     }
     pub(super) fn send(&mut self, operation: WriterOperation) {
-        let spawn = u64::from(matches!(operation, WriterOperation::Spawn { .. }));
+        self.send_with_outcome(operation, WriterOutcome::Plain);
+    }
+    pub(super) fn send_with_outcome(&mut self, operation: WriterOperation, outcome: WriterOutcome) {
+        let (revision, ownership_revision) = operation
+            .revision_delta(outcome)
+            .expect("the expected outcome is legal for the command");
         let bytes = encode_writer_command(&WriterCommand {
             envelope: self.envelope.clone(),
             operation,
         })
         .unwrap();
         self.send_frame(io::frame(bytes));
-        self.envelope.revision += 1;
-        self.envelope.ownership_revision += spawn;
+        self.envelope.revision += revision;
+        self.envelope.ownership_revision += ownership_revision;
     }
     /// One acknowledgement, bounded by `within`.
     pub(super) fn receive_ack_within(
@@ -126,6 +131,14 @@ impl Driver {
     }
     pub(super) fn command(&mut self, operation: WriterOperation) -> WriterAcknowledgement {
         self.send(operation);
+        self.receive_ack().expect("writer acknowledgement")
+    }
+    pub(super) fn command_with_outcome(
+        &mut self,
+        operation: WriterOperation,
+        outcome: WriterOutcome,
+    ) -> WriterAcknowledgement {
+        self.send_with_outcome(operation, outcome);
         self.receive_ack().expect("writer acknowledgement")
     }
     /// Spawns a real long-lived child and publishes it as the agent (T2).

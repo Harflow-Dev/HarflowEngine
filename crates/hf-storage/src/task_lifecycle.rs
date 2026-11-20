@@ -159,11 +159,7 @@ impl Store {
             if current.ownership.revision!=ownership_read::load(self,tx,&binding.operation)?.ok_or(Error::OwnershipConflict)?.revision {
                 let prior=fence.map_or(0,|f|f.revision);ownership::persist(self,tx,&current.ownership,prior,None)?;
             }
-            current.revision=current.revision.checked_add(1).filter(|v|*v<=i64::MAX as u64).ok_or(Error::LimitExceeded)?;
-            let cancel=current.cancel.as_ref();
-            tx.execute("UPDATE lifecycle_records SET revision=?2,cancel_seq=?3,cancel_reason=?4,cancel_at=?5,observation=?6 WHERE task=?1",params![binding.task.as_str(),current.revision as i64,cancel.map(|c|c.sequence as i64),cancel.map(|c|c.reason.as_str()),cancel.map(|c|c.accepted_at.as_str()),evidence::encode(&current.observation)])?;
-            // Private intent/claim/cancel evidence must not invalidate the public task watch.
-            if crate::task_writer::task_valid(tx,&binding.task)?.is_some() {crate::watch_meta::publish(tx)?;}
+            crate::lifecycle_write::persist(tx, &mut current)?;
             let state=if current.ownership.child.is_some(){"spawned"}else if current.ownership.owner.is_some(){"claimed"}else{"reserved"};
             tx.execute("UPDATE launch_attempts SET state=?2 WHERE name=?1",params![binding.task.as_str(),state])?;
             Ok(current)
@@ -183,7 +179,7 @@ impl Store {
         Ok(result)
     }
 }
-fn apply(
+pub(crate) fn apply(
     current: &mut LifecycleEvidence,
     fence: Option<&Fence>,
     delta: &LifecycleDelta,

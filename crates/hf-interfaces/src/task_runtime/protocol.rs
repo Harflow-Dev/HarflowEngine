@@ -72,6 +72,7 @@ pub fn encode_writer_command(v: &WriterCommand) -> Result<Vec<u8>, InvalidIntent
     let mut out = b"HFTQ\x01".to_vec();
     envelope(&mut out, &v.envelope)?;
     match &v.operation {
+        WriterOperation::PollCancel => number(&mut out, 6),
         WriterOperation::NotStarted { proof, reason } => {
             number(&mut out, 3);
             probe(&mut out, proof)?;
@@ -112,6 +113,7 @@ pub fn decode_writer_command(bytes: &[u8]) -> Result<WriterCommand, InvalidInten
     }
     let envelope = read_envelope(&mut r)?;
     let operation = match r.number()? {
+        6 => WriterOperation::PollCancel,
         3 => WriterOperation::NotStarted {
             proof: read_probe(&mut r)?,
             reason: r.text()?,
@@ -146,7 +148,7 @@ pub fn decode_writer_command(bytes: &[u8]) -> Result<WriterCommand, InvalidInten
     Ok(v)
 }
 pub fn encode_writer_ack(v: &WriterAcknowledgement) -> Result<Vec<u8>, InvalidIntent> {
-    let mut out = b"HFTA\x01".to_vec();
+    let mut out = b"HFTA\x02".to_vec();
     envelope(&mut out, &v.envelope)?;
     number(&mut out, v.stdout_end);
     number(&mut out, v.stderr_end);
@@ -156,11 +158,16 @@ pub fn encode_writer_ack(v: &WriterAcknowledgement) -> Result<Vec<u8>, InvalidIn
         &mut out,
         v.source_binding.as_ref().map_or("", |v| v.as_str()),
     )?;
+    out.push(match v.outcome {
+        WriterOutcome::Plain => 0,
+        WriterOutcome::NoRequest => 1,
+        WriterOutcome::Adopted => 2,
+    });
     finish(out)
 }
 pub fn decode_writer_ack(bytes: &[u8]) -> Result<WriterAcknowledgement, InvalidIntent> {
     let mut r = Reader { bytes, at: 0 };
-    if r.take(5)? != b"HFTA\x01" {
+    if r.take(5)? != b"HFTA\x02" {
         return Err(InvalidIntent);
     }
     let v = WriterAcknowledgement {
@@ -176,6 +183,12 @@ pub fn decode_writer_ack(bytes: &[u8]) -> Result<WriterAcknowledgement, InvalidI
             } else {
                 Some(hf_domain::ownership::Digest::new(text).map_err(|_| InvalidIntent)?)
             }
+        },
+        outcome: match r.take(1)? {
+            [0] => WriterOutcome::Plain,
+            [1] => WriterOutcome::NoRequest,
+            [2] => WriterOutcome::Adopted,
+            _ => return Err(InvalidIntent),
         },
     };
     if r.at != bytes.len() || encode_writer_ack(&v)? != bytes {

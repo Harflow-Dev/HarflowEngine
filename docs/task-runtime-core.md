@@ -48,6 +48,9 @@ unchanged and SQL sizes are checked before allocation. Historical fixture replac
 keeps its 2048-byte cap. A 2049-byte blob seeded outside that wrapper is now within
 the production read bound; such former oversized fixtures need explicit test-owner
 reclassification. T0 preflights worst-case spawn and terminal projection sizes.
+The terminal preflight includes the adopted v1 intent with its fixed sequence and
+longest valid timestamp encoding before a child can exist. Summary text remains
+optional and falls back to the no-summary projection when it exceeds the cap.
 No missing observation is inferred from a result, timer, stored endpoint or
 successful storage call.
 
@@ -70,11 +73,47 @@ version and fixed policy/budget versions. Inherited channel, live parent/peer an
 physical source checks remain mandatory platform/host admission; decoded bytes
 alone grant nothing. HFOP fixture permissions and assignment remain unchanged.
 
-HFTCANCEL-v1 contains only exact lifecycle/request bindings and Cancel; it has no
-caller identity assertion. The bounded canonical cancel formatter preserves
-result.task_id/status/cascade, always reports incomplete descendant coverage, and
-never advertises the cascade capability. Authenticated control transport and actual
-signal/wait custody remain platform/host responsibilities.
+HFTCANCEL-v1 remains a closed legacy codec with no production caller. Durable
+requests supersede its socket peer-generation transport assumption. The bounded
+canonical cancel formatter preserves result.task_id/status/cascade, always reports
+incomplete descendant coverage, and never advertises the cascade capability.
+
+Schema 9 adds an independent `cancel_requests` row bound to task, operation,
+attempt and root generation. `request_cancel` inserts only for a public,
+nonterminal `SpawnObserved` task. It commits the fixed `user_requested` reason
+and a UTC RFC 3339 timestamp through the complete Store durability path without
+advancing the lifecycle revision, ownership fence or task watch. Replays preserve
+the first request and roll back without publication. Adopted intents and terminal
+facts are returned from the same transaction; an unadopted request on a terminal
+task reports already terminal.
+
+`pending_cancel_request` is read-only. `adopt_cancel_request` reads the request
+and applies `CancelCommitted` in one exact-fence/lifecycle-CAS transaction,
+copying its timestamp to `accepted_at`, advancing both revisions and publishing
+the task watch. An empty or already-adopted poll rolls back. Terminal projection
+ignores unadopted requests. Schema 8 and older roots refuse without migration.
+
+The original owner sends private `PollCancel` commands (HFTQ-v1 opcode 6) after
+capture exchanges and a live-child observation, at 100 ms intervals of loop time.
+The writer checks for an unadopted request read-only before entering its permanent
+write poison guard. Empty polls acknowledge `NoRequest` without a revision change;
+successful adoption acknowledges `Adopted` with both revisions advanced once.
+HFTA-v2 carries a trailing outcome byte: 0 `Plain`, 1 `NoRequest`, 2 `Adopted`.
+Unknown codes and illegal operation/outcome pairs refuse. The owner validates all
+acknowledged identities, source binding, stream ends and predicted revisions before
+updating its cached envelope. Any uncertainty stops further polls and signals.
+
+Only an acknowledged adoption permits direct-child SIGTERM, after rechecking exit.
+One SIGKILL may follow after five seconds if the child remains unreaped. No process
+group is signalled; refused signal observations remain private evidence. A natural
+exit observed before adoption prevents any later poll, and unadopted requests
+remain durable without changing that terminal result. An adoption followed by a
+natural exit still projects `cancelled` with the actual exit code. The canonical
+header/status include the adopted intent's sequence, `recorded` state and accepted
+timestamp only for `cancelled`. A successful committed result witness permits its
+bounded display summary even with a nonzero or signal exit after cancellation.
+Both terminal validators recompose these exact bytes from the same evidence.
+These mechanics add no public cancel command or runtime qualification claim.
 
 The strict participant decoder validates every retained preparation. A Prepared row
 contributes only its dispatcher identity; the qualified ordinary caller parent is

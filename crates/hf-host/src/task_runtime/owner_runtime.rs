@@ -15,6 +15,7 @@ pub(super) struct Runtime {
     pub(super) writer: Option<WriterSlot>,
     pub(super) agent: Option<RetainedOwnedChild>,
     pub(super) reader: Option<CaptureReader>,
+    pub(super) reader_final: Option<hf_platform::process::ReaderFinal>,
     pub(super) discovery: Option<PathClaudeDiscovery<hf_storage::Sha256Digest>>,
     pub(super) envelope: Option<WriterEnvelope>,
     pub(super) origin: Option<CaptureOrigin>,
@@ -25,6 +26,7 @@ pub(super) struct Runtime {
     pub(super) input_closed: bool,
     pub(super) source_binding: Option<hf_domain::ownership::Digest>,
     pub(super) cause_attempted: bool,
+    pub(super) cancel: super::owner_cancel::CancelState,
 }
 impl Runtime {
     pub(super) fn new(entry: OwnerEntry) -> Self {
@@ -33,6 +35,7 @@ impl Runtime {
             writer: None,
             agent: None,
             reader: None,
+            reader_final: None,
             discovery: None,
             envelope: None,
             origin: None,
@@ -43,6 +46,7 @@ impl Runtime {
             input_closed: false,
             source_binding: None,
             cause_attempted: false,
+            cancel: super::owner_cancel::CancelState::new(std::time::Instant::now()),
         }
     }
 }

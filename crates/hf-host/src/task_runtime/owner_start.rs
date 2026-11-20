@@ -121,7 +121,14 @@ impl Runtime {
             io::deadline(),
         )?;
         let ack = self.receive_ack()?;
-        if ack.stdout_end != 0 || ack.stderr_end != 0 || ack.close_input || ack.terminal {
+        if ack.envelope != *self.envelope.as_ref().ok_or(Error::Refused)?
+            || ack.outcome != WriterOutcome::Plain
+            || ack.source_binding.is_some()
+            || ack.stdout_end != 0
+            || ack.stderr_end != 0
+            || ack.close_input
+            || ack.terminal
+        {
             return Err(Error::Refused);
         }
         Ok(())

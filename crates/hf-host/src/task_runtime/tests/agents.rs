@@ -59,6 +59,9 @@ impl Fake {
             ("FAKE_OUTLOG".to_owned(), text(&self.outlog)),
             ("FAKE_ERRLOG".to_owned(), text(&self.errlog)),
         ];
+        if std::env::var_os(super::cancel_subprocess::CHILD_CASE_ENV).is_some() {
+            values.push(("FAKE_PARENT_PID".to_owned(), std::process::id().to_string()));
+        }
         values.sort();
         values
     }

@@ -3,7 +3,7 @@ mod wire;
 use crate::{ownership::Digest, task_lifecycle::LifecycleBinding, task_read::TaskId};
 pub use wire::{
     CaptureLoss, NotStarted, ProbeAttestation, SettlementAttestation, Started,
-    WriterAcknowledgement, WriterCommand, WriterEnvelope, WriterOperation,
+    WriterAcknowledgement, WriterCommand, WriterEnvelope, WriterOperation, WriterOutcome,
 };
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LaunchIntentCreate {

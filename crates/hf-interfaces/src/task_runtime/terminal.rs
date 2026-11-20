@@ -2,9 +2,38 @@
 use hf_application::task_runtime::{
     InvalidIntent, TerminalProjectionFacts, TerminalProjectionValidator,
 };
-use hf_domain::task_lifecycle::LifecycleEvidence;
+use hf_domain::task_lifecycle::{CancelIntent, LifecycleEvidence};
 use serde_json::{Value, json};
 pub struct CanonicalTerminalProjection;
+/// Canonical final bytes, including only the committed writer-adopted intent.
+pub fn terminal_projection_with_intent(
+    facts: &TerminalProjectionFacts<'_>,
+    cancel: Option<&CancelIntent>,
+    summary: Option<&str>,
+) -> Result<(Vec<u8>, Vec<u8>), InvalidIntent> {
+    if (facts.initial.status == "cancelled") != cancel.is_some() {
+        return Err(InvalidIntent);
+    }
+    let baseline = super::terminal_projection_with_summary(facts, summary)?;
+    let Some(intent) = cancel else {
+        return Ok(baseline);
+    };
+    if intent.sequence != 1 || hf_domain::timestamp::parse_micros(&intent.accepted_at).is_none() {
+        return Err(InvalidIntent);
+    }
+    let mut value: Value = serde_json::from_slice(&baseline.0).map_err(|_| InvalidIntent)?;
+    value["cancel_intent"] =
+        json!({"sequence":intent.sequence,"state":"recorded","accepted_at":intent.accepted_at});
+    let bytes = serde_json::to_vec(&value).map_err(|_| InvalidIntent)?;
+    if bytes.len() > 16384 {
+        return if summary.is_some() {
+            terminal_projection_with_intent(facts, cancel, None)
+        } else {
+            Err(InvalidIntent)
+        };
+    }
+    Ok((bytes.clone(), bytes))
+}
 pub fn terminal_projection(
     f: &TerminalProjectionFacts<'_>,
 ) -> Result<(Vec<u8>, Vec<u8>), InvalidIntent> {
@@ -61,7 +90,7 @@ impl TerminalProjectionValidator for CanonicalTerminalProjection {
         event_body: &[u8],
         seq: u64,
     ) -> Result<(), InvalidIntent> {
-        let (h, s) = terminal_projection(f)?;
+        let (h, s) = terminal_projection_with_intent(f, evidence.cancel.as_ref(), None)?;
         if h != header
             || s != status
             || task_finished_observed(f, seq, &evidence.observation)? != event_body

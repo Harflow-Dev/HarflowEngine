@@ -14,6 +14,7 @@ pub struct WriterEnvelope {
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WriterOperation {
+    PollCancel,
     NotStarted {
         proof: ProbeAttestation,
         reason: String,
@@ -31,6 +32,25 @@ pub enum WriterOperation {
         proof: SettlementAttestation,
         finished_at: String,
     },
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WriterOutcome {
+    Plain,
+    NoRequest,
+    Adopted,
+}
+impl WriterOperation {
+    /// Exact lifecycle/ownership revision deltas for a legal acknowledgement.
+    pub fn revision_delta(&self, outcome: WriterOutcome) -> Option<(u64, u64)> {
+        match (self, outcome) {
+            (Self::PollCancel, WriterOutcome::NoRequest) => Some((0, 0)),
+            (Self::PollCancel, WriterOutcome::Adopted) => Some((1, 1)),
+            (Self::PollCancel, WriterOutcome::Plain) => None,
+            (Self::Spawn { .. }, WriterOutcome::Plain) => Some((1, 1)),
+            (_, WriterOutcome::Plain) => Some((1, 0)),
+            _ => None,
+        }
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProbeAttestation {
@@ -80,6 +100,7 @@ pub struct WriterCommand {
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WriterAcknowledgement {
+    pub outcome: WriterOutcome,
     pub envelope: WriterEnvelope,
     pub stdout_end: u64,
     pub stderr_end: u64,

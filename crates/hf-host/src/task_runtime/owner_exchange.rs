@@ -14,19 +14,14 @@ impl Runtime {
     pub(super) fn receive_ack(&mut self) -> Result<WriterAcknowledgement, Error> {
         let frame = io::receive(self.writer_channel()?, io::deadline())?;
         let ack = decode_writer_ack(io::payload(&frame)?).map_err(|_| Error::Refused)?;
-        let expected = self.envelope.as_ref().ok_or(Error::Refused)?;
-        if &ack.envelope != expected {
-            return Err(Error::Refused);
-        }
+        #[cfg(test)]
+        let ack = super::seams::owner_ack(ack)?;
         if self
             .source_binding
             .as_ref()
             .is_some_and(|binding| ack.source_binding.as_ref() != Some(binding))
         {
             return Err(Error::Refused);
-        }
-        if self.source_binding.is_none() {
-            self.source_binding = ack.source_binding.clone();
         }
         Ok(ack)
     }
@@ -61,24 +56,34 @@ impl Runtime {
         let current = self.envelope.as_ref().ok_or(Error::Refused)?.clone();
         let (expected_out, expected_err) = self.expected_ends(&operation)?;
         let terminal = matches!(operation, WriterOperation::Finish { .. });
-        let ownership_increment = u64::from(matches!(operation, WriterOperation::Spawn { .. }));
         let command = WriterCommand {
             envelope: current.clone(),
             operation,
         };
         let bytes = encode_writer_command(&command).map_err(|_| Error::Refused)?;
         io::send(self.writer_channel()?, io::frame(bytes), io::deadline())?;
-        let mut next = current;
-        next.revision += 1;
-        next.ownership_revision += ownership_increment;
-        self.envelope = Some(next);
         let ack = self.receive_ack()?;
-        if ack.stdout_end != expected_out
+        let (revision, ownership) = command
+            .operation
+            .revision_delta(ack.outcome)
+            .ok_or(Error::Refused)?;
+        let mut next = current;
+        next.revision = next.revision.checked_add(revision).ok_or(Error::Refused)?;
+        next.ownership_revision = next
+            .ownership_revision
+            .checked_add(ownership)
+            .ok_or(Error::Refused)?;
+        if ack.envelope != next
+            || ack.stdout_end != expected_out
             || ack.stderr_end != expected_err
             || ack.terminal != terminal
             || ack.source_binding.is_none()
         {
             return Err(Error::Refused);
+        }
+        self.envelope = Some(next);
+        if self.source_binding.is_none() {
+            self.source_binding = ack.source_binding.clone();
         }
         self.stdout_end = ack.stdout_end;
         self.stderr_end = ack.stderr_end;

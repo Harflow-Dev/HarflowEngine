@@ -8,7 +8,7 @@ use hf_domain::{
     task_read::TaskId,
     task_runtime::{
         CaptureLoss, NotStarted, ProbeAttestation, SettlementAttestation, Started,
-        WriterAcknowledgement, WriterCommand, WriterEnvelope, WriterOperation,
+        WriterAcknowledgement, WriterCommand, WriterEnvelope, WriterOperation, WriterOutcome,
     },
 };
 use hf_interfaces::task_runtime::{
@@ -28,6 +28,19 @@ fn process(pid: u32) -> ProcessIdentity {
         "01234567-89ab-cdef-0123-456789abcdef".into(),
     )
     .unwrap()
+}
+
+fn bytes_from_hex(hex: &str) -> Vec<u8> {
+    assert_eq!(hex.len() % 2, 0);
+    let (pairs, remainder) = hex.as_bytes().as_chunks::<2>();
+    assert!(remainder.is_empty());
+    pairs
+        .iter()
+        .map(|pair| {
+            let digits = std::str::from_utf8(pair).unwrap();
+            u8::from_str_radix(digits, 16).unwrap()
+        })
+        .collect()
 }
 
 fn envelope() -> WriterEnvelope {
@@ -64,6 +77,34 @@ fn capture_command_roundtrip_preserves_binding_and_payload_offset() {
     let mut trailing = bytes;
     trailing.push(0);
     assert_eq!(decode_writer_command(&trailing), Err(InvalidIntent));
+}
+
+#[test]
+fn poll_cancel_uses_opcode_six_and_roundtrips_without_payload() {
+    let command = WriterCommand {
+        envelope: envelope(),
+        operation: WriterOperation::PollCancel,
+    };
+    let bytes = encode_writer_command(&command).unwrap();
+    const GOLDEN_HEX: &str = concat!(
+        "48465451010000002461616161616161612d616161612d346161612d38616161",
+        "2d61616161616161616161616100000020303030303030303030303030303030",
+        "3030303030303030303030303030303031000000203030303030303030303030",
+        "3030303030303030303030303030303030303030320000002030303030303030",
+        "3030303030303030303030303030303030303030303030303300000020303030",
+        "3030303030303030303030303030303030303030303030303030303034000000",
+        "2030303030303030303030303030303030303030303030303030303030303030",
+        "350000000000001bbd0000000069618a0a0000000000001bbd00000024303132",
+        "33343536372d383961622d636465662d303132332d3435363738396162636465",
+        "660000000000001bbe0000000069618a0a0000000000001bbe00000024303132",
+        "33343536372d383961622d636465662d303132332d3435363738396162636465",
+        "66000000000000000700000000000000060000000000000006"
+    );
+    assert_eq!(bytes, bytes_from_hex(GOLDEN_HEX));
+    assert_eq!(decode_writer_command(&bytes).unwrap(), command);
+    let mut extended = bytes;
+    extended.push(0);
+    assert_eq!(decode_writer_command(&extended), Err(InvalidIntent));
 }
 
 #[test]
@@ -113,6 +154,7 @@ fn positive_started_and_acknowledgement_roundtrip_the_source_digest() {
     let started_bytes = encode_started(&started).unwrap();
     assert_eq!(decode_started(&started_bytes).unwrap(), started);
     let ack = WriterAcknowledgement {
+        outcome: WriterOutcome::Plain,
         envelope: binding,
         stdout_end: 21,
         stderr_end: 5,
@@ -122,9 +164,60 @@ fn positive_started_and_acknowledgement_roundtrip_the_source_digest() {
     };
     let bytes = encode_writer_ack(&ack).unwrap();
     assert_eq!(decode_writer_ack(&bytes).unwrap(), ack);
+    const GOLDEN_HEX: &str = concat!(
+        "48465441020000002461616161616161612d616161612d346161612d38616161",
+        "2d61616161616161616161616100000020303030303030303030303030303030",
+        "3030303030303030303030303030303031000000203030303030303030303030",
+        "3030303030303030303030303030303030303030320000002030303030303030",
+        "3030303030303030303030303030303030303030303030303300000020303030",
+        "3030303030303030303030303030303030303030303030303030303034000000",
+        "2030303030303030303030303030303030303030303030303030303030303030",
+        "350000000000001bbd0000000069618a0a0000000000001bbd00000024303132",
+        "33343536372d383961622d636465662d303132332d3435363738396162636465",
+        "660000000000001bbe0000000069618a0a0000000000001bbe00000024303132",
+        "33343536372d383961622d636465662d303132332d3435363738396162636465",
+        "6600000000000000070000000000000006000000000000001500000000000000",
+        "0500000000000000010000000000000000000000406262626262626262626262",
+        "6262626262626262626262626262626262626262626262626262626262626262",
+        "62626262626262626262626262626262626262626200"
+    );
+    assert_eq!(bytes, bytes_from_hex(GOLDEN_HEX));
     let mut extra = bytes;
     extra.push(0);
     assert_eq!(decode_writer_ack(&extra), Err(InvalidIntent));
+}
+
+#[test]
+fn acknowledgement_outcome_is_a_required_bounded_trailing_byte() {
+    let mut ack = WriterAcknowledgement {
+        outcome: WriterOutcome::Plain,
+        envelope: envelope(),
+        stdout_end: 0,
+        stderr_end: 0,
+        close_input: false,
+        terminal: false,
+        source_binding: Some(Digest::new("d".repeat(64)).unwrap()),
+    };
+    for (outcome, code) in [
+        (WriterOutcome::Plain, 0),
+        (WriterOutcome::NoRequest, 1),
+        (WriterOutcome::Adopted, 2),
+    ] {
+        ack.outcome = outcome;
+        let bytes = encode_writer_ack(&ack).unwrap();
+        assert_eq!(bytes.last(), Some(&code));
+        assert_eq!(decode_writer_ack(&bytes).unwrap(), ack);
+        assert_eq!(
+            decode_writer_ack(&bytes[..bytes.len() - 1]),
+            Err(InvalidIntent)
+        );
+    }
+    let mut unknown = encode_writer_ack(&ack).unwrap();
+    *unknown.last_mut().unwrap() = 3;
+    assert_eq!(decode_writer_ack(&unknown), Err(InvalidIntent));
+    let mut old_magic = encode_writer_ack(&ack).unwrap();
+    old_magic[..5].copy_from_slice(b"HFTA\x01");
+    assert_eq!(decode_writer_ack(&old_magic), Err(InvalidIntent));
 }
 
 #[test]
@@ -216,4 +309,77 @@ fn unsupported_version_not_started_proof_is_typed_bounded_and_roundtrips() {
             Err(InvalidIntent)
         );
     }
+}
+
+#[test]
+fn poll_cancel_outcomes_define_exact_revision_deltas() {
+    let poll = WriterOperation::PollCancel;
+    assert_eq!(poll.revision_delta(WriterOutcome::NoRequest), Some((0, 0)));
+    assert_eq!(poll.revision_delta(WriterOutcome::Adopted), Some((1, 1)));
+    assert_eq!(poll.revision_delta(WriterOutcome::Plain), None);
+}
+
+#[test]
+fn non_poll_operations_reject_poll_outcomes() {
+    let capture = WriterOperation::Capture {
+        stderr: false,
+        offset: 0,
+        bytes: b"x".to_vec(),
+    };
+    assert_eq!(capture.revision_delta(WriterOutcome::Plain), Some((1, 0)));
+    assert_eq!(capture.revision_delta(WriterOutcome::NoRequest), None);
+    assert_eq!(capture.revision_delta(WriterOutcome::Adopted), None);
+}
+
+#[test]
+fn finish_wire_rejects_unknown_exit_subcode() {
+    let command = WriterCommand {
+        envelope: envelope(),
+        operation: WriterOperation::Finish {
+            proof: SettlementAttestation {
+                child: process(7401),
+                exit: ProcessExit::Code(0),
+                stdout_end: 0,
+                stderr_end: 0,
+                input_bytes: 0,
+                source_binding: Digest::new("a".repeat(64)).unwrap(),
+                capture_loss: CaptureLoss::None,
+            },
+            finished_at: "2026-11-20T10:07:00Z".into(),
+        },
+    };
+    let mut bytes = encode_writer_command(&command).unwrap();
+    let poll = encode_writer_command(&WriterCommand {
+        envelope: envelope(),
+        operation: WriterOperation::PollCancel,
+    })
+    .unwrap();
+    let opcode_start = poll.len() - 8;
+    assert_eq!(
+        &bytes[opcode_start..opcode_start + 8],
+        &2u64.to_be_bytes(),
+        "the top-level operation remains Finish"
+    );
+    let exit_kind_start = opcode_start + 8 + 64;
+    bytes[exit_kind_start..exit_kind_start + 8].copy_from_slice(&6u64.to_be_bytes());
+    assert_eq!(decode_writer_command(&bytes), Err(InvalidIntent));
+}
+
+#[test]
+fn finish_rejects_cancel_poll_outcome_subcodes() {
+    let finish = WriterOperation::Finish {
+        proof: SettlementAttestation {
+            child: process(7401),
+            exit: ProcessExit::Code(0),
+            stdout_end: 0,
+            stderr_end: 0,
+            input_bytes: 0,
+            source_binding: Digest::new("a".repeat(64)).unwrap(),
+            capture_loss: CaptureLoss::None,
+        },
+        finished_at: "2026-11-20T10:07:00Z".into(),
+    };
+    assert_eq!(finish.revision_delta(WriterOutcome::Plain), Some((1, 0)));
+    assert_eq!(finish.revision_delta(WriterOutcome::NoRequest), None);
+    assert_eq!(finish.revision_delta(WriterOutcome::Adopted), None);
 }

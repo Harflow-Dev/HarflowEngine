@@ -2,10 +2,15 @@
 use super::{
     driver::{Driver, init_line, result_line, text_line},
     flush::{Arm, ArmedFlush},
+    harness::deadline,
     harness::{Ctx, Probe, Seed, WriterConfig},
     serial_case,
 };
-use hf_domain::{process::ProcessExit, task_runtime::CaptureLoss};
+use hf_domain::{
+    process::ProcessExit,
+    task_lifecycle::CancelRequest,
+    task_runtime::{CaptureLoss, WriterOperation, WriterOutcome},
+};
 use hf_storage::WalMaintenance;
 use std::{
     sync::{
@@ -44,6 +49,79 @@ fn idle_counting() -> (WriterConfig, Arc<AtomicUsize>) {
 }
 fn status(probe: &Probe) -> Option<String> {
     probe.task_status()
+}
+
+#[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
+fn empty_cancel_polls_leave_writer_healthy_then_adoption_preserves_result_summary() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::writer_cases::empty_cancel_polls_leave_writer_healthy_then_adoption_preserves_result_summary",
+    );
+    let _serial = serial_case();
+    let (ctx, seed) = seeded("cancel-polls");
+    let mut driver = Driver::start(&ctx, &seed, &WriterConfig::default());
+    driver.spawn_child();
+    let before = driver.envelope.clone();
+
+    for _ in 0..8 {
+        let ack =
+            driver.command_with_outcome(WriterOperation::PollCancel, WriterOutcome::NoRequest);
+        assert_eq!(ack.outcome, WriterOutcome::NoRequest);
+        assert_eq!(
+            driver.envelope, before,
+            "an empty poll has a zero revision delta"
+        );
+    }
+
+    let request = CancelRequest {
+        binding: seed.binding.clone(),
+        reason: "user_requested".into(),
+        requested_at: "2026-11-20T10:01:00Z".into(),
+    };
+    let accepted = seed.store().request_cancel(&request, deadline()).unwrap();
+    assert!(matches!(
+        accepted,
+        hf_domain::task_lifecycle::CancelRequestOutcome::Requested(_)
+    ));
+
+    let ack = driver.command_with_outcome(WriterOperation::PollCancel, WriterOutcome::Adopted);
+    assert_eq!(ack.outcome, WriterOutcome::Adopted);
+    assert_eq!(driver.envelope.revision, before.revision + 1);
+    assert_eq!(
+        driver.envelope.ownership_revision,
+        before.ownership_revision + 1
+    );
+    // Capture remains valid after the lifecycle and ownership revisions advanced for adoption.
+    let bytes = [init_line(), result_line("\"done\"")].concat();
+    driver.capture(&bytes);
+    assert_eq!(driver.envelope.revision, before.revision + 2);
+    assert_eq!(
+        driver.envelope.ownership_revision,
+        before.ownership_revision + 1
+    );
+    assert!(
+        driver
+            .finish(ProcessExit::Code(0), CaptureLoss::None)
+            .terminal
+    );
+
+    let evidence = seed.evidence();
+    assert_eq!(
+        evidence.cancel.as_ref().map(|intent| intent.sequence),
+        Some(1)
+    );
+    assert!(
+        evidence
+            .observation
+            .result
+            .as_ref()
+            .is_some_and(|result| result.success)
+    );
+    assert_eq!(status(&seed).as_deref(), Some("cancelled"));
+    let status_text = seed.status_text().unwrap();
+    assert!(status_text.contains("\"cancel_intent\":{"));
+    assert!(status_text.contains("\"summary\":\"done\""));
+    assert_eq!(driver.wait_finished(), ProcessExit::Code(0));
 }
 
 #[test]
@@ -178,6 +256,7 @@ fn append_uncertainty_never_becomes_terminal_fact() {
             })),
             stream: None,
             exchange_delay: None,
+            writer_poll: None,
         };
         let mut driver = Driver::start(&ctx, &seed, &config);
         driver.spawn_child();

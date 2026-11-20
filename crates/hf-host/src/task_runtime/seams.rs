@@ -32,6 +32,15 @@ pub(super) enum OwnerPoint {
     AfterT1,
     AfterT2,
     BeforeStarted,
+    BeforeCancelPoll,
+    AfterCancelAdopted,
+    AfterCancelSignal,
+}
+/// Poll boundaries on opposite sides of the writer's permanent poison guard.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum WriterPollStage {
+    BeforeRead,
+    BeforeAdopt,
 }
 /// How the retained-cause write is made to fail.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -44,6 +53,7 @@ pub(super) enum CauseFault {
 type Cell<H> = RefCell<Option<Rc<H>>>;
 pub(super) type DispatchHook = dyn Fn(DispatchPoint, &LifecycleBinding) -> Result<(), Error>;
 pub(super) type OwnerHook = dyn Fn(OwnerPoint, &mut OwnerRuntime) -> Result<(), Error>;
+pub(super) type WriterPollHook = dyn Fn(WriterPollStage, bool) -> Result<(), Error>;
 pub(super) type CallerHook = dyn Fn(u32, Instant) -> io::Result<CallerObservation>;
 pub(super) type OwnerRetainedHook = dyn Fn(&mut OwnerRuntime);
 pub(super) type WriterRetainedHook = dyn Fn(&mut WriterRuntime);
@@ -57,6 +67,15 @@ pub(super) type OptionsHook = dyn Fn(WriterOptions) -> WriterOptions;
 pub(super) type IdleHook = dyn Fn() -> Option<hf_storage::Result<WalMaintenance>>;
 pub(super) type PinHook = dyn Fn(Pin) -> Pin;
 pub(super) type SlotHook = dyn Fn(&OwnerEntry, &OwnerClaim) -> Result<WriterSlot, Error>;
+pub(super) type OwnerAckHook =
+    dyn Fn(
+        hf_domain::task_runtime::WriterAcknowledgement,
+    ) -> Result<hf_domain::task_runtime::WriterAcknowledgement, Error>;
+pub(super) type CancelSignalHook =
+    dyn Fn(
+        &hf_domain::process::ProcessIdentity,
+        hf_platform::process::OwnedSignal,
+    ) -> Option<io::Result<hf_platform::process::SignalOutcome>>;
 pub(super) type Pin = Result<BinaryPin, hf_domain::task_launch::LaunchRefusal>;
 thread_local! {
     static DISPATCH: Cell<DispatchHook> = const { RefCell::new(None) };
@@ -74,6 +93,9 @@ thread_local! {
     static IDLE: Cell<IdleHook> = const { RefCell::new(None) };
     static PIN: Cell<PinHook> = const { RefCell::new(None) };
     static SLOT: Cell<SlotHook> = const { RefCell::new(None) };
+    static OWNER_ACK: Cell<OwnerAckHook> = const { RefCell::new(None) };
+    static CANCEL_SIGNAL: Cell<CancelSignalHook> = const { RefCell::new(None) };
+    static WRITER_POLL: Cell<WriterPollHook> = const { RefCell::new(None) };
 }
 /// An installed hook; dropping it restores what the cell held before.
 pub(super) struct Installed<H: ?Sized + 'static> {
@@ -115,6 +137,31 @@ installer!(install_options, OPTIONS, OptionsHook);
 installer!(install_idle, IDLE, IdleHook);
 installer!(install_pin, PIN, PinHook);
 installer!(install_slot, SLOT, SlotHook);
+installer!(install_owner_ack, OWNER_ACK, OwnerAckHook);
+installer!(install_cancel_signal, CANCEL_SIGNAL, CancelSignalHook);
+installer!(install_writer_poll, WRITER_POLL, WriterPollHook);
+
+#[inline(never)]
+pub(super) fn writer_poll(stage: WriterPollStage, poisoned: bool) -> Result<(), Error> {
+    current(&WRITER_POLL).map_or(Ok(()), |hook| hook(stage, poisoned))
+}
+
+#[inline(never)]
+pub(super) fn owner_ack(
+    ack: hf_domain::task_runtime::WriterAcknowledgement,
+) -> Result<hf_domain::task_runtime::WriterAcknowledgement, Error> {
+    match current(&OWNER_ACK) {
+        Some(hook) => hook(ack),
+        None => Ok(ack),
+    }
+}
+#[inline(never)]
+pub(super) fn cancel_signal(
+    child: &hf_domain::process::ProcessIdentity,
+    signal: hf_platform::process::OwnedSignal,
+) -> Option<io::Result<hf_platform::process::SignalOutcome>> {
+    current(&CANCEL_SIGNAL).and_then(|hook| hook(child, signal))
+}
 
 #[inline(never)]
 pub(super) fn dispatch_hit(point: DispatchPoint, binding: &LifecycleBinding) -> Result<(), Error> {

@@ -65,12 +65,21 @@ impl Runtime {
         let evidence = self.entry.writer().evidence().clone();
         let observation = self.final_observation(&proof, &evidence.observation);
         let code = exit_code(proof.exit)?;
-        let status = terminal_status(code, &observation);
+        let status = terminal_status(code, &observation, evidence.cancel.is_some());
         let task = self.task.as_mut().ok_or(Error::Refused)?;
         let summary = self.stream.summary().filter(|(_, result)| {
-            status == "completed" && evidence.observation.result.as_ref() == Some(*result)
+            matches!(status, "completed" | "cancelled")
+                && result.success
+                && evidence.observation.result.as_ref() == Some(*result)
         });
-        task_projection::finish(task, status, code, at, summary.map(|(text, _)| text))?;
+        task_projection::finish(
+            task,
+            status,
+            code,
+            at,
+            summary.map(|(text, _)| text),
+            evidence.cancel.as_ref(),
+        )?;
         let facts = task_projection::terminal_facts(task, code, at);
         let seq = self.stream.next_seq();
         let event = terminal_event(&facts, seq, &evidence.observation)?;
@@ -113,8 +122,10 @@ fn exit_code(exit: ProcessExit) -> Result<i64, Error> {
         ProcessExit::Unobserved => Err(Error::Refused),
     }
 }
-fn terminal_status(code: i64, observation: &ExecutionObservation) -> &'static str {
-    if code == 0 && observation.result.as_ref().is_some_and(|r| r.success) {
+fn terminal_status(code: i64, observation: &ExecutionObservation, cancelled: bool) -> &'static str {
+    if cancelled {
+        "cancelled"
+    } else if code == 0 && observation.result.as_ref().is_some_and(|r| r.success) {
         "completed"
     } else {
         "failed"

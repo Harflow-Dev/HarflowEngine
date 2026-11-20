@@ -580,7 +580,7 @@ manual-checkpoint limits remain unchanged; open/recover/probe no longer have a s
 
 The separate [private capture/completion foundation](capture-completion.md)
 introduced schema4; schema5 changed the locking protocol. Current fresh roots use
-schema8. Schema6 added `task_facts`, `task_processes`, `task_prompts`, `artifact_manifests`
+schema9. Schema6 added `task_facts`, `task_processes`, `task_prompts`, `artifact_manifests`
 and `artifact_items` beside the existing task/event/watch tables; schema7 replaces the
 `task_pending` id list with `launch_attempts` (pre-record launch receipts: one row per receipt
 filename stem, with invalid names, refused receipts and the status columns the ordinary
@@ -615,7 +615,11 @@ part of a terminal publication: `publish_task_terminal` admits it when the captu
 carries the same flag, the observation gap is set, and the status still follows the storage
 rule (`completed` only for exit 0 with a successful result witness). The loss and the gap are
 monotonic; no public incomplete marker exists.
-Header/status blobs remain the served bytes. Schema7 and older roots refuse as
+Schema9 adds independent `cancel_requests` bound to task, operation, attempt and root
+generation. First requests use the full durability path without publishing a watch
+revision; original-writer adoption publishes the fenced intent atomically. Replays
+and empty polls make no commit. See [task runtime](task-runtime-core.md).
+Header/status blobs remain the served bytes. Schema8 and older roots refuse as
 `unsupported_layout`, without upgrade or repair; no checked-in database fixture or
 internal root depends on an older schema. Open/recover/probe qualify in place with no size cap; public ctl
 reads use `ReadSession`, including `recovery-activity`. The internal operation-scoped

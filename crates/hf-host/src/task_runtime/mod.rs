@@ -29,6 +29,7 @@ mod dispatch_policy;
 mod dispatch_request;
 pub use dispatch::run_for_ctl_exit;
 mod caller_evidence;
+mod owner_cancel;
 mod owner_exchange;
 mod owner_loop;
 mod owner_retain;
