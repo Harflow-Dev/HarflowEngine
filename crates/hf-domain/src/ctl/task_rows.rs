@@ -123,4 +123,5 @@ pub struct UnobservedRow {
     pub status: String,
     pub exit_code: Option<i64>,
     pub process: Option<ProcessRecord>,
+    pub owner: Option<ProcessRecord>,
 }

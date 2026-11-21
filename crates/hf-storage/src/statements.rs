@@ -14,8 +14,7 @@ const COLUMNS: &str = "f.id,f.backend,f.repo_path,f.session_id,f.status,f.exit_c
     +coalesce(length(CAST(f.title AS BLOB)),0)+coalesce(length(CAST(f.model AS BLOB)),0)\
     +coalesce(length(CAST(f.continuation_of AS BLOB)),0)+coalesce(length(CAST(f.chain_root AS BLOB)),0)\
     +coalesce(length(CAST(p.boot_uuid AS BLOB)),0)";
-const JOINS: &str = "JOIN task_headers h ON h.id=f.id \
-    LEFT JOIN task_processes p ON p.task=f.id \
+const JOINS: &str = "LEFT JOIN task_processes p ON p.task=f.id \
     LEFT JOIN lifecycle_records l ON l.task=f.id \
       AND typeof(l.operation)='text' AND length(CAST(l.operation AS BLOB))=32 AND length(l.operation)=32 AND l.operation NOT GLOB '*[^0-9a-f]*' \
       AND typeof(l.attempt)='text' AND length(CAST(l.attempt AS BLOB))=32 AND length(l.attempt)=32 AND l.attempt NOT GLOB '*[^0-9a-f]*' \
@@ -39,7 +38,7 @@ pub const UNOBSERVED: &str = "f.valid=1 AND (f.status='running' OR f.exit_code I
 /// One record by id.
 pub fn record() -> String {
     format!(
-        "SELECT {} FROM task_facts f {JOINS} WHERE f.valid=1 AND f.id=?1",
+        "SELECT {} FROM task_facts f JOIN task_headers h ON h.id=f.id {JOINS} WHERE f.valid=1 AND f.id=?1",
         columns()
     )
 }
@@ -51,7 +50,7 @@ pub fn record() -> String {
 pub fn record_with_stop() -> String {
     format!(
         "SELECT {},c.kind,CASE WHEN length(CAST(c.cancelled_task_id AS BLOB)) BETWEEN 1 AND 64 \
-         THEN c.cancelled_task_id END FROM task_facts f {JOINS} \
+         THEN c.cancelled_task_id END FROM task_facts f JOIN task_headers h ON h.id=f.id {JOINS} \
          LEFT JOIN chain_stops c ON c.root=coalesce(f.chain_root,f.id) WHERE f.valid=1 AND f.id=?1",
         columns()
     )
@@ -95,7 +94,7 @@ pub fn batch(query: &BatchQuery) -> (String, Vec<Value>) {
         ""
     };
     let sql = format!(
-        "SELECT {} FROM task_facts f{index} {JOINS} WHERE {predicate} \
+        "SELECT {} FROM task_facts f{index} JOIN task_headers h ON h.id=f.id {JOINS} WHERE {predicate} \
          ORDER BY f.started_at_us DESC,f.id DESC LIMIT ?",
         columns()
     );
@@ -115,8 +114,9 @@ pub fn unobserved_rows(has_after: bool) -> String {
     format!(
         "SELECT f.id,f.started_at_us,f.session_id,f.status,f.exit_code,p.pid,p.start_seconds,\
          p.start_micros,p.boot_uuid,coalesce(length(CAST(f.session_id AS BLOB)),0),\
-         coalesce(length(CAST(f.status AS BLOB)),0),coalesce(length(CAST(p.boot_uuid AS BLOB)),0) \
-         FROM task_facts f LEFT JOIN task_processes p ON p.task=f.id \
+         coalesce(length(CAST(f.status AS BLOB)),0),coalesce(length(CAST(p.boot_uuid AS BLOB)),0),\
+         {OWNER},coalesce(length(CAST(({OWNER}) AS BLOB)),0) \
+         FROM task_facts f INDEXED BY facts_unobserved {JOINS} \
          WHERE {UNOBSERVED}{after} ORDER BY f.started_at_us DESC,f.id DESC LIMIT ?"
     )
 }

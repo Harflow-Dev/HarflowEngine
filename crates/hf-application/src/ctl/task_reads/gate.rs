@@ -120,14 +120,20 @@ impl<'a> Observer<'a> {
     /// The task with its live projection.
     pub(crate) fn view(&mut self, record: TaskRecord) -> TaskView {
         let facts = &record.facts;
-        let live = if is_unobserved(&facts.status, facts.exit_code) {
+        let unobserved = is_unobserved(&facts.status, facts.exit_code);
+        let live = if unobserved {
             self.verdict(record.process.as_ref())
         } else {
             IdentityVerdict::Dead
         };
-        let projection = project(&facts.status, facts.exit_code, live);
-        let supervision = is_unobserved(&facts.status, facts.exit_code).then(|| Supervision {
-            owner: self.verdict(record.owner.as_ref()),
+        let owner = if unobserved {
+            self.verdict(record.owner.as_ref())
+        } else {
+            IdentityVerdict::Undecidable
+        };
+        let projection = project(&facts.status, facts.exit_code, live, owner);
+        let supervision = unobserved.then_some(Supervision {
+            owner,
             process: live,
         });
         TaskView {

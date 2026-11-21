@@ -116,6 +116,10 @@ impl TaskSnapshotPort for World {
                 let unobserved = task.facts.status == "running" || task.facts.exit_code.is_none();
                 (!query.unobserved_only || unobserved)
                     && query
+                        .session
+                        .as_deref()
+                        .is_none_or(|session| task.facts.session_id == session)
+                    && query
                         .since_us
                         .is_none_or(|since| task.facts.started_at_us >= since)
                     && query.after.as_ref().is_none_or(|(stamp, id)| {
@@ -172,6 +176,7 @@ impl TaskSnapshotPort for World {
                 status: task.facts.status.clone(),
                 exit_code: task.facts.exit_code,
                 process: task.process.clone(),
+                owner: task.owner.clone(),
             })
             .collect())
     }

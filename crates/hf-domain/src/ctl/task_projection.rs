@@ -1,4 +1,4 @@
-//! The single classifier that projects a recorded task and the verdict on its process into
+//! The single classifier that projects a recorded task and process/owner verdicts into
 //! the status, activity and reconciliation fields every read reports.
 use super::caller::{IdentityVerdict, TERMINAL_STATUSES};
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,22 +39,28 @@ pub struct Projection {
     pub recovered: bool,
 }
 
-/// `verdict` is read only for an unobserved record; a record with no process row is
-/// `Undecidable`. Live verdicts decide, never a recorded value.
 const ENDED_NOTE: &str = "process ended; outcome needs inspection";
 
-pub fn project(status: &str, exit_code: Option<i64>, verdict: IdentityVerdict) -> Projection {
+/// Process and owner verdicts are read only for an unobserved record. A verified live
+/// owner keeps its dead child active while it directs the original writer to settle the outcome.
+pub fn project(
+    status: &str,
+    exit_code: Option<i64>,
+    process: IdentityVerdict,
+    owner: IdentityVerdict,
+) -> Projection {
     let unobserved = is_unobserved(status, exit_code);
     let state = if !unobserved {
         "dead"
     } else {
-        match verdict {
+        match process {
             IdentityVerdict::Alive => "alive",
             IdentityVerdict::Dead => "dead",
             IdentityVerdict::Undecidable => "uncertain",
         }
     };
-    let active = unobserved && state != "dead";
+    let active =
+        unobserved && (process != IdentityVerdict::Dead || owner == IdentityVerdict::Alive);
     let known = ["cancelled", "completed", "timed_out"].contains(&status);
     let (shown, needs, note) = if active {
         let needs = state == "uncertain" || TERMINAL_STATUSES.contains(&status);

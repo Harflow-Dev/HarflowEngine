@@ -205,7 +205,12 @@ Read-time owner supervision joins each task's complete lifecycle binding to its
 bounded recorded owner inside the read-only snapshot. The shared command observer
 supplies nonterminal capture/input overlays to status, list, page and event-log
 reads; invalid owner evidence stays undecidable without hiding the task. Terminal
-facts and persisted revisions are unchanged. Event response tokens include the
+facts and persisted revisions are unchanged. An unobserved task whose child is dead
+remains active/running while its bound owner is verified alive. The owner observes
+completion and directs the original writer to publish the outcome. The child identity
+remains dead. Missing or undecidable owner evidence adds no activity. Settled tasks
+do not probe either identity. This read-only snapshot can still report unknown if the
+owner has exited before its probe. There is no retry or inferred terminal outcome. Event response tokens include the
 derived log state, while event cursor validity does not. Process observations use
 the existing platform adapter under a soft command deadline.
 

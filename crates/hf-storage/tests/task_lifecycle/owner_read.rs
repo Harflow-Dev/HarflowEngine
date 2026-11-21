@@ -48,6 +48,14 @@ fn read_owner(
     })
 }
 
+fn read_unobserved_owner(
+    world: &crate::fixture_support::World,
+    limits: Limits,
+) -> Result<Vec<hf_domain::ctl::task_rows::UnobservedRow>, Error> {
+    let session = world.session_with_limits(limits);
+    session.snapshot(later(5), |snapshot| snapshot.unobserved_rows(None, 10))
+}
+
 #[test]
 fn valid_owner_is_joined_and_its_bytes_count_toward_the_row_budget() {
     let (world, claim) = claimed(51);
@@ -98,6 +106,21 @@ fn valid_owner_is_joined_and_its_bytes_count_toward_the_row_budget() {
         max_bytes: total,
     };
     assert!(read_owner(&world, exact).unwrap().unwrap().owner.is_some());
+}
+
+#[test]
+fn unobserved_rows_include_the_same_bound_owner_evidence() {
+    let (world, claim) = claimed(61);
+    let rows = read_unobserved_owner(&world, Limits::default()).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].id.as_str(), A);
+    assert_eq!(
+        rows[0].owner,
+        Some(hf_domain::ctl::task_rows::ProcessRecord {
+            pid: claim.process.pid(),
+            start: Some(claim.process),
+        })
+    );
 }
 
 #[test]

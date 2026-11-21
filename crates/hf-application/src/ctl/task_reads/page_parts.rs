@@ -5,7 +5,7 @@ use super::{
     page::{Counts, ItemSize},
 };
 use hf_domain::{
-    ctl::{task_rows::TaskRecord, text::py_repr},
+    ctl::{caller::IdentityVerdict, task_rows::TaskRecord, text::py_repr},
     task_read::TaskId,
 };
 use std::time::Instant;
@@ -21,7 +21,7 @@ const RELATED_MAX: usize = 32;
 const VISITS_MAX: usize = 132;
 
 /// `active` counts live-projected active rows under the session filter alone. An active row
-/// is an unobserved one that is not dead, so an uncertain row is active; if any such row
+/// is unobserved with a live/uncertain child or verified live owner; if any such row
 /// under the filter is uncertain the count is unknown. `attention` is always zero: an
 /// active row projects to `running`.
 pub(crate) fn counts(
@@ -42,8 +42,17 @@ pub(crate) fn counts(
         after = Some((last.stamp, last.id.as_str().to_string()));
         for row in rows {
             let verdict = observer.verdict(row.process.as_ref());
-            let projection =
-                hf_domain::ctl::task_projection::project(&row.status, row.exit_code, verdict);
+            let owner = if verdict == IdentityVerdict::Dead {
+                observer.verdict(row.owner.as_ref())
+            } else {
+                IdentityVerdict::Undecidable
+            };
+            let projection = hf_domain::ctl::task_projection::project(
+                &row.status,
+                row.exit_code,
+                verdict,
+                owner,
+            );
             if !projection.active {
                 continue;
             }

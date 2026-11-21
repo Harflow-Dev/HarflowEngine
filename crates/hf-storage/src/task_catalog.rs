@@ -68,15 +68,15 @@ fn record(row: &Row<'_>) -> Result<(TaskRecord, usize)> {
         header,
         status_blob,
         process,
-        owner: owner(row)?,
+        owner: owner(row, 24)?,
     };
     Ok((record, header_len + status_len + text_len + owner_len + 64))
 }
 
 /// Owner text is optional evidence. Only this bounded column tolerates bad UTF-8
 /// or a malformed identity; unrelated SQL, task and budget errors still propagate.
-fn owner(row: &Row<'_>) -> Result<Option<hf_domain::ctl::task_rows::ProcessRecord>> {
-    let rusqlite::types::ValueRef::Text(bytes) = row.get_ref(24)? else {
+fn owner(row: &Row<'_>, index: usize) -> Result<Option<hf_domain::ctl::task_rows::ProcessRecord>> {
+    let rusqlite::types::ValueRef::Text(bytes) = row.get_ref(index)? else {
         return Ok(None);
     };
     let identity = std::str::from_utf8(bytes)
@@ -175,7 +175,8 @@ impl TaskSnapshot<'_> {
             let session_len = within(row.get(9)?, 1024)?;
             let status_len = within(row.get(10)?, 256)?;
             let boot_len = within(row.get(11)?, 64)?;
-            bytes += session_len + status_len + boot_len + 64;
+            let owner_len = within(row.get(13)?, 160)?;
+            bytes += session_len + status_len + boot_len + owner_len + 64;
             self.context.check_bounds(found.len() + 1, bytes)?;
             let process = match row.get::<_, Option<i64>>(5)? {
                 Some(pid) => Some(process_record(pid, row.get(6)?, row.get(7)?, row.get(8)?)?),
@@ -188,6 +189,7 @@ impl TaskSnapshot<'_> {
                 status: row.get(3)?,
                 exit_code: row.get(4)?,
                 process,
+                owner: owner(row, 12)?,
             });
         }
         Ok(found)

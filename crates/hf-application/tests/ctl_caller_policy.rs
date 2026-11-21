@@ -138,7 +138,7 @@ fn env_markers_observe_presence_and_content() {
     assert!(!other.present);
 }
 
-/// status, exit code, verdict, wire status, identity state, needs reconciliation.
+/// status, exit code, process verdict, wire status, identity state, needs reconciliation.
 #[test]
 fn projection_table_against_the_reference_store() {
     use IdentityVerdict::{Alive, Dead, Undecidable};
@@ -157,8 +157,8 @@ fn projection_table_against_the_reference_store() {
         ("cancelled", None, Dead, "cancelled", "dead", false),
         ("cancelled", None, Undecidable, "running", "uncertain", true),
     ];
-    for (status, exit, live, wire, state, needs) in table {
-        let got = project(status, exit, live);
+    for (status, exit, process, wire, state, needs) in table {
+        let got = project(status, exit, process, Undecidable);
         assert_eq!(
             (
                 got.status.as_str(),
@@ -166,10 +166,41 @@ fn projection_table_against_the_reference_store() {
                 got.needs_reconciliation
             ),
             (wire, state, needs),
-            "{status} {exit:?} {live:?}"
+            "{status} {exit:?} {process:?}"
         );
         assert_eq!(got.active, is_unobserved(status, exit) && state != "dead");
     }
+}
+
+#[test]
+fn a_live_owner_only_keeps_a_dead_unobserved_child_active() {
+    use IdentityVerdict::{Alive, Dead, Undecidable};
+    let cases = [
+        ("running", "running", "dead", false),
+        ("completed", "running", "dead", true),
+        ("failed", "running", "dead", true),
+    ];
+    for (status, wire, state, needs) in cases {
+        let got = project(status, None, Dead, Alive);
+        assert_eq!(
+            (
+                got.status.as_str(),
+                got.identity_state,
+                got.needs_reconciliation,
+                got.active,
+                got.note,
+            ),
+            (wire, state, needs, true, None),
+            "{status}"
+        );
+    }
+
+    let still_alive = project("running", None, Alive, Dead);
+    assert_eq!(still_alive.status, "running");
+    assert_eq!(still_alive.identity_state, "alive");
+    let undecidable = project("running", None, Undecidable, Alive);
+    assert_eq!(undecidable.status, "running");
+    assert_eq!(undecidable.identity_state, "uncertain");
 }
 
 #[test]

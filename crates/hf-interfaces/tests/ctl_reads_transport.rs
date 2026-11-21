@@ -36,6 +36,26 @@ fn alive_and_running_does_not_need_reconciliation_and_the_blob_never_wins() {
 }
 
 #[test]
+fn live_owner_keeps_dead_task_running_without_claiming_its_process_is_alive() {
+    let mut fake = fake("running", None, PidObservation::Absent);
+    fake.owner = Some(hf_domain::ctl::task_rows::ProcessRecord {
+        pid: 41,
+        start: Some(identity(41)),
+    });
+    fake.owner_seen = Some(PidObservation::Present(identity(41)));
+
+    let doc = task(&fake, &[]);
+    assert_eq!(doc["status"], "running");
+    assert_eq!(doc["persisted_status"], "running");
+    assert_eq!(doc["observed_exit"], false);
+    assert_eq!(doc["exit_code"], Value::Null);
+    assert_eq!(doc["process_identity_state"], "dead");
+    assert_eq!(doc["needs_reconciliation"], false);
+    assert_eq!(doc["supervision"]["owner_state"], "alive");
+    assert_eq!(doc["supervision"]["process_state"], "dead");
+}
+
+#[test]
 fn observer_parent_fields() {
     let alive = fake("completed", Some(0), PidObservation::Absent);
     let doc = task(&alive, &["--observer-parent"]);
