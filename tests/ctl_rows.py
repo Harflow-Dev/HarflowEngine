@@ -47,6 +47,44 @@ def pending_marker(case):
     case.write(".harflow-store.json.pending", b"{}")
 
 
+OWN_LOCKS = ("store.lock", "io.lock")
+
+
+def own_locks(case):
+    """This engine's own lock files and nothing else: an empty root."""
+    make_dirs(case)
+    for name in OWN_LOCKS:
+        case.write(name, b"")
+
+
+def own_store_lock(case):
+    make_dirs(case)
+    case.write("store.lock", b"")
+
+
+def own_io_lock(case):
+    make_dirs(case)
+    case.write("io.lock", b"")
+
+
+def own_lock_is_a_directory(case):
+    make_dirs(case, "store.lock")
+
+
+def own_locks_and_stray_file(case):
+    own_locks(case)
+    case.write("stray.txt", b"x")
+
+
+def own_locks_and_legacy_dirs(case):
+    own_locks(case)
+    make_dirs(case, *LEGACY)
+
+
+def shared_memory_index_only(case):
+    case.write("store.sqlite3-shm", b"")
+
+
 def legacy_dirs(case):
     make_dirs(case, *LEGACY)
 

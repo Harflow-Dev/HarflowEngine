@@ -16,7 +16,7 @@ MEMORY_LIMIT = 256 * 1024 * 1024
 # Plan 3.3: these rows are eligible (the root is safe, no Python state, every reserved file
 # readable, verdict not ready/missing). Every other row has a hostile or special entry, an
 # unreadable or unqualified journal, Python state, or is not incompatible-with-data.
-PROPOSAL_ROWS = {"legacy directory is a symlink", "non-ascii file name"}
+PROPOSAL_ROWS = {"legacy directory is a symlink", "non-ascii file name", "python lock with mode 000"}
 MEASURE = (
     "import resource, subprocess, sys\n"
     "run = subprocess.run([sys.argv[1], 'state-inspect', '--json'], capture_output=True,\n"
@@ -71,14 +71,19 @@ class ExtraRowTests(CtlCase):
                     self.cleanup()
 
     def test_mode_000_lock_is_classified_without_opening_it(self):
-        build = {row[0]: row[1] for row in EXTRA_ROWS}["lock with mode 000"]
-        build(self)
+        rows = {row[0]: row[1] for row in EXTRA_ROWS}
+        rows["own locks with mode 000"](self)
         self.assertEqual(self.inspect()["status"], "ready")
+        self.cleanup()
+        self.setUp()
+        rows["python lock with mode 000"](self)
+        result = self.inspect()
+        self.assertEqual((result["status"], result["reason"]), ("incompatible", "unmarked_nonempty"))
 
     @unittest.skipUnless(hasattr(os, "mkfifo"), "FIFOs exist on Unix only")
     def test_no_entry_is_opened_to_classify_it(self):
         # Opening a FIFO without a writer would block a reader that opens it.
-        for name in ("pipe", ".harflow-store.lock", "workflows", "store.lock"):
+        for name in ("pipe", ".harflow-store.lock", "workflows", "store.lock", "io.lock"):
             with self.subTest(name=name):
                 self.setUp()
                 try:

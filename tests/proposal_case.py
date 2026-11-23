@@ -34,6 +34,12 @@ PROPOSED_ROWS = {
     "rust future identity", "rust older identity", "rust malformed identity",
     "rust identity without database", "rust foreign database", "rust future database",
     "rust file that is not a database", "rust truncated database header",
+    # The other engine's lock and layout names, and this engine's own locks beside other entries,
+    # are unmarked non-empty roots: a proposal is offered (recovery itself refuses them, see
+    # test_ctl_empty_root_recovery).
+    "python lock file only", "python pending marker only", "python legacy empty directories",
+    "python legacy empty directories and lock", "own locks and a stray file",
+    "own locks and legacy directories", "shared-memory index only",
 }
 # Rows whose reserved file is a symbolic link: its proposal is covered by the walk tests.
 SUSPECT_ROWS = {"identity is a symlink", "database is a symlink"}

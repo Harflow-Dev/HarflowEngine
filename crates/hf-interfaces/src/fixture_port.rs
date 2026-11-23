@@ -22,7 +22,7 @@ pub use spec::{
 };
 /// Largest request body the port accepts.
 pub const MAX_REQUEST: usize = 4 * 1024 * 1024;
-pub const OPERATIONS: [&str; 20] = [
+pub const OPERATIONS: [&str; 21] = [
     "initialize_empty",
     "remove_root",
     "make_foreign_root",
@@ -43,6 +43,7 @@ pub const OPERATIONS: [&str; 20] = [
     "stop_chain",
     "add_launch",
     "add_invalid_launch_name",
+    "make_own_lock_only_root",
 ];
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PortError(String);
@@ -91,6 +92,8 @@ pub enum Request {
     StopChain(StopSpec),
     AddLaunch(Box<LaunchSpec>),
     AddInvalidLaunchName(String),
+    /// A root holding only this engine's own lock files and nothing else.
+    MakeOwnLockOnlyRoot,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Response {
@@ -132,6 +135,7 @@ pub fn parse(operation: &str, stdin: &[u8]) -> Result<Request, PortError> {
         "initialize_empty" => none(value, Request::InitializeEmpty)?,
         "remove_root" => none(value, Request::RemoveRoot)?,
         "make_foreign_root" => none(value, Request::MakeForeignRoot)?,
+        "make_own_lock_only_root" => none(value, Request::MakeOwnLockOnlyRoot)?,
         "root_state" => none(value, Request::RootState)?,
         "authoritative_digest" => none(value, Request::AuthoritativeDigest)?,
         "seed_world" => Request::SeedWorld(world(&with(&["world"])?)?),

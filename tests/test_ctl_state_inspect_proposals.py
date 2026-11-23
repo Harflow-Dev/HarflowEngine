@@ -20,9 +20,8 @@ class MissingAndReadyTests(ProposalCase):
 
     def test_ready_roots_have_no_recovery_key(self):
         builders = (
-            ctl_rows.empty, ctl_rows.lock_only, ctl_rows.pending_marker, ctl_rows.legacy_dirs,
-            ctl_rows.legacy_dirs_with_lock, ctl_rows.rust_current,
-            ctl_rows.rust_with_other_generation_database,
+            ctl_rows.empty, ctl_rows.own_locks, ctl_rows.own_store_lock, ctl_rows.own_io_lock,
+            ctl_rows.rust_current, ctl_rows.rust_with_other_generation_database,
         )
         for builder in builders:
             with self.subTest(builder=builder.__name__):

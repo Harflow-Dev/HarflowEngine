@@ -26,6 +26,16 @@ pub(super) enum DispatchPoint {
     BeforeIntentRootCheck,
     AfterT0,
 }
+/// Open-stage points of the dispatcher's classify-acquire loop; no launch binding exists yet.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum OpenPoint {
+    /// Before each lease-free classification of the loop.
+    BeforeClassify,
+    /// Under both exclusive leases of an in-place initialization, before its recheck.
+    UnderInitLease,
+    /// After a marked store was opened, before its dataset row is looked for.
+    AfterMarkedOpen,
+}
 /// Owner-side points of the start phase.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(super) enum OwnerPoint {
@@ -68,6 +78,8 @@ pub(super) enum CauseFault {
 }
 type Cell<H> = RefCell<Option<Rc<H>>>;
 pub(super) type DispatchHook = dyn Fn(DispatchPoint, &LifecycleBinding) -> Result<(), Error>;
+pub(super) type OpenHook = dyn Fn(OpenPoint);
+pub(super) type BudgetHook = dyn Fn() -> Option<Duration>;
 pub(super) type OwnerHook = dyn Fn(OwnerPoint, &mut OwnerRuntime) -> Result<(), Error>;
 pub(super) type WriterPollHook = dyn Fn(WriterPollStage, bool) -> Result<(), Error>;
 pub(super) type ControlWriteHook =
@@ -99,6 +111,8 @@ pub(super) type CancelSignalHook =
 pub(super) type Pin = Result<BinaryPin, hf_domain::task_launch::LaunchRefusal>;
 thread_local! {
     static DISPATCH: Cell<DispatchHook> = const { RefCell::new(None) };
+    static OPEN: Cell<OpenHook> = const { RefCell::new(None) };
+    static BUDGET: Cell<BudgetHook> = const { RefCell::new(None) };
     static OWNER: Cell<OwnerHook> = const { RefCell::new(None) };
     static CALLER: Cell<CallerHook> = const { RefCell::new(None) };
     static OWNER_RETAINED: Cell<OwnerRetainedHook> = const { RefCell::new(None) };
@@ -140,12 +154,15 @@ fn current<H: ?Sized + 'static>(key: &'static LocalKey<Cell<H>>) -> Option<Rc<H>
 }
 macro_rules! installer {
     ($name:ident, $key:ident, $hook:ty) => {
+        #[allow(dead_code)]
         pub(super) fn $name(hook: Rc<$hook>) -> Installed<$hook> {
             install(&$key, hook)
         }
     };
 }
 installer!(install_dispatch, DISPATCH, DispatchHook);
+installer!(install_open, OPEN, OpenHook);
+installer!(install_budget, BUDGET, BudgetHook);
 installer!(install_owner, OWNER, OwnerHook);
 installer!(install_caller, CALLER, CallerHook);
 installer!(install_owner_retained, OWNER_RETAINED, OwnerRetainedHook);
@@ -212,6 +229,17 @@ pub(super) fn cancel_signal(
 #[inline(never)]
 pub(super) fn dispatch_hit(point: DispatchPoint, binding: &LifecycleBinding) -> Result<(), Error> {
     current(&DISPATCH).map_or(Ok(()), |hook| hook(point, binding))
+}
+#[inline(never)]
+pub(super) fn open_hit(point: OpenPoint) {
+    if let Some(hook) = current(&OPEN) {
+        hook(point);
+    }
+}
+/// The command deadline of one run: an installed budget, otherwise `default`.
+#[inline(never)]
+pub(super) fn run_budget(default: Duration) -> Duration {
+    current(&BUDGET).and_then(|hook| hook()).unwrap_or(default)
 }
 #[inline(never)]
 pub(super) fn owner_hit(point: OwnerPoint, runtime: &mut OwnerRuntime) -> Result<(), Error> {

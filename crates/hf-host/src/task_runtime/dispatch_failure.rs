@@ -1,0 +1,131 @@
+//! Run-path failures before T0: the launch reserve, the retry of a busy root and the
+//! mapping of storage errors to the run's refusal texts.
+//!
+//! `Busy` and `DeadlineExceeded` are `state_busy` (a definite refusal, before T0). Every
+//! other storage error stays `invalid_params` with text that names the root and a coarse,
+//! fixed kind, and never a prompt, environment or argument:
+//!
+//! | storage error                                  | kind                 |
+//! |------------------------------------------------|----------------------|
+//! | `Replaced`                                     | replaced             |
+//! | `Fenced`                                       | fenced               |
+//! | `CommitLost`                                   | commit lost          |
+//! | `WalMissing`                                   | WAL missing          |
+//! | `FutureSchema`                                 | newer schema         |
+//! | `RecoveryInterrupted`                          | recovery interrupted |
+//! | `InvalidRoot` (for example a hard-linked lock) | invalid root         |
+//! | `Incompatible`                                 | incompatible store   |
+//! | `ForeignStore`                                 | foreign store        |
+//! | `UnsupportedLayout`                            | unsupported layout   |
+//! | `LimitExceeded`                                | limit exceeded       |
+//! | anything else                                  | unavailable          |
+use super::Error;
+use hf_application::ctl::task_run::RunFailure;
+use std::{
+    path::Path,
+    time::{Duration, Instant},
+};
+
+/// Time kept for T0, the owner spawn and the handshake after the last acquisition. It is
+/// the owner exchange's own deadline (`io::deadline`, five seconds), the longest single
+/// stage after the root is open, so a launch that starts at the cutoff still has one full
+/// exchange left of the 15-second command deadline.
+pub(super) const LAUNCH_RESERVE: Duration = Duration::from_secs(5);
+
+/// Where in the run path a storage error arose.
+#[derive(Clone, Copy)]
+pub(super) enum Stage {
+    Open,
+    Initialize,
+    Verify,
+}
+
+pub(super) fn refused() -> RunFailure {
+    RunFailure::Refused("Standalone launch admission refused or incomplete.".into())
+}
+
+pub(super) fn busy() -> RunFailure {
+    RunFailure::Busy("State is busy; retry the run. No launch intent was recorded.".into())
+}
+
+fn busy_deadline() -> RunFailure {
+    RunFailure::Busy(
+        "State was not available before the launch deadline; retry the run. No launch intent \
+         was recorded."
+            .into(),
+    )
+}
+
+/// The failure for a root that stayed unavailable until the cutoff.
+pub(super) fn out_of_time() -> RunFailure {
+    busy_deadline()
+}
+
+fn kind(error: &hf_storage::Error) -> &'static str {
+    use hf_storage::Error as E;
+    match error {
+        E::Replaced => "replaced",
+        E::Fenced => "fenced",
+        E::CommitLost => "commit lost",
+        E::WalMissing => "WAL missing",
+        E::FutureSchema => "newer schema",
+        E::RecoveryInterrupted => "recovery interrupted",
+        E::InvalidRoot => "invalid root",
+        E::Incompatible => "incompatible store",
+        E::ForeignStore => "foreign store",
+        E::UnsupportedLayout => "unsupported layout",
+        E::LimitExceeded => "limit exceeded",
+        _ => "unavailable",
+    }
+}
+
+fn storage_failure(path: &Path, error: &hf_storage::Error, stage: Stage) -> RunFailure {
+    let kind = kind(error);
+    let path = path.display();
+    match (error, stage) {
+        (hf_storage::Error::Busy, _) => busy(),
+        (hf_storage::Error::DeadlineExceeded, _) => busy_deadline(),
+        (_, Stage::Open) => RunFailure::Refused(format!(
+            "State root {path} could not be opened as a Harflow store ({kind}). No state was \
+             changed."
+        )),
+        (_, Stage::Initialize) => RunFailure::Refused(format!(
+            "State root {path} could not be initialized as a Harflow store ({kind}). No launch \
+             intent was recorded."
+        )),
+        (_, Stage::Verify) => RunFailure::Refused(format!(
+            "State root {path} changed or has participants that cannot be verified ({kind}). No \
+             launch intent was recorded."
+        )),
+    }
+}
+
+/// A host error as a run failure; only a storage error carries a kind.
+pub(super) fn failure(path: &Path, error: &Error, stage: Stage) -> RunFailure {
+    match error {
+        Error::Storage(error) => storage_failure(path, error, stage),
+        _ => refused(),
+    }
+}
+
+pub(super) fn storage(path: &Path, error: &hf_storage::Error, stage: Stage) -> RunFailure {
+    storage_failure(path, error, stage)
+}
+
+/// Runs `attempt`, retrying a `Busy` store every `LOCK_RETRY` until `cutoff`. A busy store
+/// at the cutoff is returned as the error, to become `state_busy`.
+pub(super) fn retrying<T>(
+    cutoff: Instant,
+    mut attempt: impl FnMut() -> Result<T, Error>,
+) -> Result<T, Error> {
+    loop {
+        match attempt() {
+            Err(Error::Storage(hf_storage::Error::Busy))
+                if Instant::now() + hf_storage::LOCK_RETRY < cutoff =>
+            {
+                std::thread::sleep(hf_storage::LOCK_RETRY);
+            }
+            other => return other,
+        }
+    }
+}

@@ -20,17 +20,13 @@ use hf_domain::ctl::{
     state_recovery::StoreRecovery,
     state_root::StateRoot,
 };
+mod empty_root;
 mod proposal;
 mod records;
+pub use empty_root::{EmptyVerdict, OWN_LOCKS, reserved_store_name, root_is_empty};
 pub use proposal::{InventoryPort, OperationIdPort, ProposalPorts, RecoveryCodecPort};
 const LOCK_NAME: &str = ".harflow-store.lock";
 const PENDING_NAME: &str = ".harflow-store.json.pending";
-const LEGACY_EMPTY: [&str; 4] = [
-    "workflows",
-    "workflow-runs",
-    "workflow-leases",
-    "workflow-owners",
-];
 pub trait StateObserverPort {
     fn observe(&self, root: &StateRoot) -> RootFacts;
 }
@@ -83,7 +79,7 @@ impl Verdict {
 pub enum RootClass {
     /// The root does not exist.
     Absent,
-    /// An empty root, or Python's admissible empty set.
+    /// An empty root: nothing but this engine's own lock files (`root_is_empty`).
     Empty,
     /// A root whose marker and header name a current store.
     MarkedStore,
@@ -352,29 +348,10 @@ fn header_verdict(header: &FileState, policy: StorePolicy) -> Verdict {
     Verdict::ready()
 }
 fn empty_verdict(facts: &RootFacts) -> Verdict {
-    if facts.entries_truncated {
-        return Verdict::incompatible(InspectReason::UnmarkedNonempty);
-    }
-    let mut rest = Vec::new();
-    for entry in &facts.entries {
-        if entry.name == LOCK_NAME || entry.name == PENDING_NAME {
-            if entry.kind != EntryKind::File {
-                return Verdict::incompatible(InspectReason::InvalidMarker);
-            }
-        } else {
-            rest.push(entry);
-        }
-    }
-    let legacy = rest.len() == LEGACY_EMPTY.len()
-        && rest.iter().all(|entry| {
-            LEGACY_EMPTY.contains(&entry.name.as_str())
-                && entry.kind == EntryKind::Directory
-                && entry.empty_directory
-        });
-    if rest.is_empty() || legacy {
-        Verdict::ready()
-    } else {
-        Verdict::incompatible(InspectReason::UnmarkedNonempty)
+    match root_is_empty(&facts.entries, facts.entries_truncated) {
+        EmptyVerdict::Empty => Verdict::ready(),
+        EmptyVerdict::NotEmpty => Verdict::incompatible(InspectReason::UnmarkedNonempty),
+        EmptyVerdict::InvalidMarker => Verdict::incompatible(InspectReason::InvalidMarker),
     }
 }
 

@@ -1,4 +1,4 @@
-//! Dispatch of the twenty port operations.
+//! Dispatch of the twenty-one port operations.
 use crate::{artifacts, digest, events, fail::Result, launch, root, root::Context, tasks};
 use hf_interfaces::fixture_port::{Request, Response};
 
@@ -7,6 +7,7 @@ pub fn execute(context: &Context, request: Request) -> Result<Response> {
         Request::InitializeEmpty => root::initialize_empty(context),
         Request::RemoveRoot => root::remove_root(context),
         Request::MakeForeignRoot => root::make_foreign_root(context),
+        Request::MakeOwnLockOnlyRoot => root::make_own_lock_only_root(context),
         Request::RootState => Ok(Response::Text(root::root_state(context).to_owned())),
         Request::AuthoritativeDigest => digest::authoritative_digest(context),
         Request::SeedWorld(world) => tasks::seed_world(context, &world),

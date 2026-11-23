@@ -61,6 +61,13 @@ def lock_without_permissions(case):
     os.chmod(path, 0)
 
 
+def own_lock_without_permissions(case):
+    skip_unless_permissions_apply(case)
+    make_dirs(case)
+    for name in ("store.lock", "io.lock"):
+        os.chmod(case.write(name, b""), 0)
+
+
 def fifo_in_root(case):
     if not hasattr(os, "mkfifo"):
         case.skipTest("FIFOs exist on Unix only")
@@ -129,7 +136,9 @@ EXTRA_ROWS = [
     ("nested past 128, no operation id", nested_without_operation(200), "incompatible", "recovery_interrupted", ""),
     ("nested to 900, no operation id", nested_without_operation(900), "incompatible", "recovery_interrupted", ""),
     ("many members under a 1 MiB key", many_members_under_a_large_key, "incompatible", "unsupported_layout", "store"),
-    ("lock with mode 000", lock_without_permissions, "ready", "compatible", ""),
+    # The other engine's lock is not an empty root's lock, whatever its mode; this engine's own is.
+    ("python lock with mode 000", lock_without_permissions, "incompatible", "unmarked_nonempty", ""),
+    ("own locks with mode 000", own_lock_without_permissions, "ready", "compatible", ""),
     ("fifo beside an empty store", fifo_in_root, "incompatible", "unmarked_nonempty", ""),
     ("socket beside an empty store", socket_in_root, "incompatible", "unmarked_nonempty", ""),
     ("fifo as the lock", fifo_as_lock, "incompatible", "invalid_marker", ""),

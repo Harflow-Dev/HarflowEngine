@@ -71,7 +71,7 @@ pub fn recover(
         &hf_storage::Sha256Digest,
         &hf_platform::durability::FullFlush,
     );
-    flow::recover_qualified(
+    let outcome = flow::recover_qualified(
         &request,
         &flow::RecoveryPorts {
             session: &session,
@@ -94,7 +94,16 @@ pub fn recover(
             mutations: &archive,
             staging: &staging,
         },
-    )
+    );
+    // A refusal before any durable recovery write leaves a root this call did not
+    // initialize as it was found: the lock files the session created are removed while
+    // its exclusive guards are still held. After a journal exists nothing is removed.
+    if let Err(failure) = &outcome
+        && failure.progress.is_none()
+    {
+        let _ = session.discard_created_locks();
+    }
+    outcome
 }
 fn timestamp() -> Result<String, RecoveryError> {
     let elapsed = std::time::SystemTime::now()

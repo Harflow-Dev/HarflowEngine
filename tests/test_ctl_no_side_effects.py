@@ -92,7 +92,7 @@ class LeaseFreeTests(CtlCase):
         with self.assertRaises(OSError):
             fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
-    def check_while_locked(self, lock_name, prepare):
+    def check_while_locked(self, lock_name, prepare, expected=("ready", "compatible")):
         prepare()
         lock = os.path.join(self.state, lock_name)
         self.hold(lock)
@@ -100,14 +100,25 @@ class LeaseFreeTests(CtlCase):
         started = time.monotonic()
         result = self.inspect(timeout=10)
         self.assertLess(time.monotonic() - started, 10)
-        self.assertEqual((result["status"], result["reason"]), ("ready", "compatible"))
+        self.assertEqual((result["status"], result["reason"]), expected)
         self.assertEqual(snapshot(self.base), before)
 
     def test_inspect_succeeds_while_another_process_holds_the_store_lock(self):
         self.check_while_locked("store.lock", lambda: rust_root(self.state))
 
     def test_inspect_succeeds_while_the_python_lock_is_held(self):
-        self.check_while_locked(".harflow-store.lock", lambda: os.mkdir(self.state))
+        # The other engine's lock is not this engine's: the root is unmarked and non-empty, and
+        # the answer still needs no lease.
+        self.check_while_locked(".harflow-store.lock", lambda: os.mkdir(self.state),
+                                expected=("incompatible", "unmarked_nonempty"))
+
+    def test_inspect_succeeds_while_both_own_locks_of_an_empty_root_are_held(self):
+        def prepare():
+            os.mkdir(self.state)
+            self.write("io.lock", b"")
+            self.hold(os.path.join(self.state, "io.lock"))
+
+        self.check_while_locked("store.lock", prepare)
 
     def test_inspect_succeeds_while_a_write_lock_guards_a_marked_root(self):
         def prepare():

@@ -25,6 +25,8 @@ mod writer_service;
 pub use writer_runtime::run_writer;
 mod dispatch;
 mod dispatch_child;
+mod dispatch_failure;
+mod dispatch_open;
 mod dispatch_policy;
 mod dispatch_request;
 pub use dispatch::run_for_ctl_exit;

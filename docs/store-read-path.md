@@ -338,6 +338,17 @@ unreachable except by fixtures.
 No code or reason is added; the implementation confirms each reason against the
 existing P5 table.
 
+## Empty root predicate
+
+One predicate, `root_is_empty` (`hf-application` `state_inspect/empty_root.rs`), decides "empty"
+for `state-inspect`, every read, `run` and recovery evidence. A root is empty when it has no
+entries other than `store.lock` and `io.lock`, each a regular file. A non-regular one of those is
+`invalid_marker`; anything else, including a truncated listing, is `unmarked_nonempty`. The
+other engine's lock and pending names and its legacy four-directory layout are therefore
+`unmarked_nonempty` (a deliberate change; see `decisions/empty-root-parity.md`). Reads never
+initialize: an empty root reads as empty and nothing is created. A marked store with no
+`task_dataset` row reads as an empty store.
+
 ## `state-inspect` row (an S1 amendment landing with the read path)
 
 The inspector stays lease-free, scratch-free and SQLite-free but can `lstat`.

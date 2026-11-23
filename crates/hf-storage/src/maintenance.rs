@@ -165,6 +165,24 @@ impl MaintenanceSession {
     pub fn io_lock_created(&self) -> bool {
         self.proof.io_created
     }
+    /// Removes the lock files this session created, for a refusal made before any durable
+    /// recovery write, so a root it did not initialize is left as it was found. Runs under
+    /// the held exclusive guards: each file is unlinked only when it was absent before the
+    /// acquisition and its `lstat` identity is still the acquired one. Call it before the
+    /// session is dropped; a path swapped between the check and the unlink remains a
+    /// residual race (the same bound as `maintenance_copy`).
+    pub fn discard_created_locks(&self) -> Result<()> {
+        for (created, name, acquired) in [
+            (self.proof.store_created, STORE_LOCK, &self.proof.store_lock),
+            (self.proof.io_created, IO_LOCK, &self.proof.io_lock),
+        ] {
+            if created && listed(&self.root, name)?.as_ref() == Some(acquired) {
+                fs::remove_file(self.root.join(name))?;
+            }
+        }
+        small_file::sync_dir(&self.root)
+    }
+
     /// The lock identity to compare with a token's, as the reference does: a token that
     /// names no lock (the root had none when inspected) compares equal to whatever lock
     /// the first attempt or a retry created, so the token's null stands in; a token that

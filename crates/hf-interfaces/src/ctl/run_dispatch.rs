@@ -1,8 +1,13 @@
 use super::{
     dispatch::{CtlServices, Outcome},
+    read_dispatch,
+    read_errors::{self, ErrorDoc, ReadPath},
     render,
 };
-use hf_application::ctl::task_run::{RunFailure, RunRequest};
+use hf_application::ctl::{
+    task_reads::ReadError,
+    task_run::{RunFailure, RunRequest},
+};
 use hf_domain::ctl::identity::CTL_FORMAT;
 use serde_json::json;
 const WARNING: &str =
@@ -59,5 +64,15 @@ pub(super) fn run(services: &dyn CtlServices, request: &RunRequest, json_mode: b
         },
         Err(RunFailure::Refused(message)) => failure(&message, false, json_mode),
         Err(RunFailure::Unknown(message)) => failure(&message, true, json_mode),
+        // Definite refusals before T0: the same documents the reads give for the same root.
+        Err(RunFailure::State(inspection)) => {
+            let root = inspection.state_root.clone();
+            let doc =
+                read_errors::describe(&ReadError::State(inspection), ReadPath::Managed, &root);
+            read_dispatch::failure(json_mode, &doc)
+        }
+        Err(RunFailure::Busy(message)) => {
+            read_dispatch::failure(json_mode, &ErrorDoc::new("state_busy", message))
+        }
     }
 }

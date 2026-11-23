@@ -314,8 +314,50 @@ line within the first 4096 bytes of that stream. A failed write is not retried a
 `harflow-owner: retained cause not recorded`; diagnostic lines are one non-blocking write that
 ignores a closed or full pipe. The file is never public.
 
-Caller-policy order of the dispatcher: admission, preflight, then an existing root is opened
-and inventoried, while a missing root gets one more caller observation equal to the admitted
-one before it is created (it has no recorded participants). A refusal at those steps creates
-no root and writes no T0, probe or spawn. A change seen only at the final observation before
-T0 refuses without T0, probe or spawn, and may leave an initialized empty root.
+Caller-policy order of the dispatcher: admission, preflight, then the state root is classified
+without a lease with the same `classify_root` the reads and `state-inspect` use, inside one
+classify-acquire loop:
+
+- A missing root, or an empty one (nothing but this engine's own regular `store.lock` and
+  `io.lock`; one predicate, `root_is_empty`), has no recorded participants. The caller is observed
+  once more, equal to the admitted one, and the root is created or, for an existing empty root,
+  initialized in place under both exclusive leases. The classification is made again under those
+  leases (the identity of the directory is checked too). Only a refusal found there is final.
+- A marked store is opened, must hold its `task_dataset` row (a marked store without it is still
+  being initialized and is retried like a busy lease), and is inventoried against the caller.
+- Any other root is refused as `state_incompatible` with the reason `state-inspect` reports
+  (`unmarked_nonempty` for a stray file, the other engine's lock names or its legacy layout,
+  `invalid_marker`, `foreign_store`, `newer_store`, `unsupported_layout`, `recovery_interrupted`,
+  `infrastructure_unavailable`, and, only as a race, `unsafe_root`), with the same `data` fields the
+  reads give. `missing_root` cannot occur: a missing root is created.
+
+Every lease or write that is `Busy` is retried every 5 ms until the cutoff, the 15-second command
+deadline less `LAUNCH_RESERVE` (5 s, the owner exchange deadline). After a `Busy` a lease-free
+refusal whose reason a write in progress can explain (`unmarked_nonempty`, `invalid_marker`,
+`infrastructure_unavailable`) is not final, because a root mid-initialization looks like a stray one
+without the `store.lock` holder; a refusal built from a fully parsed marker is final at once. At
+the cutoff the result is `state_busy`, and an explicit check before T0 refuses with `state_busy`
+when less than the reserve is left, so T0 is never attempted on an exhausted deadline.
+
+A marked store that is broken (one of the reasons a write in progress could explain) while a live
+holder keeps the shared `store.lock` makes `run` wait to the cutoff and answer `state_busy`, then
+resolve when the holder exits; reads answer `state_incompatible` promptly.
+
+Residual race: if the directory at the path is swapped between the host's identity check and the
+lease acquisition, `store.lock` and `io.lock` may be left in the swapped directory, followed by
+`Replaced` and `invalid_params`. This is the same unavoidable path-based bound as the one noted
+in `maintenance_copy`.
+
+Rust-engine guarantee (not given by the Python engine): `run` answering `state_incompatible` with
+a `data.reason`, or `state_busy`, means the refusal happened before T0. Caller admission and
+preflight ran, but there was no inventory write, launch reservation, launch intent, record, T0,
+probe or spawn, and no task exists. `RunFailure::State` is built only from the classify loop's
+refusal. The reasons are `unmarked_nonempty`, `invalid_marker`, `foreign_store`, `newer_store`,
+`unsupported_layout`, `recovery_interrupted`, `infrastructure_unavailable` and the race-only
+`unsafe_root`. A `state_incompatible` without `data.reason` is not a definite refusal. Storage
+errors after classification stay `invalid_params` with a specific, path-safe text naming a coarse
+kind (replaced, fenced, commit lost, WAL missing, newer schema, recovery interrupted, invalid
+root, incompatible store, foreign store, unsupported layout, limit exceeded, unavailable);
+`refused()` text is only for `admit` and `preflight`. A refusal at these steps creates no root
+beyond the two lock files of an empty root and writes no T0 or spawn. A change seen only at the
+final observation before T0 refuses without T0 or spawn, and may leave an initialized empty root.

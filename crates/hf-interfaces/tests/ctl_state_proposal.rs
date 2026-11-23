@@ -210,7 +210,7 @@ fn unreadable_reserved_file_has_no_proposal_on_a_store_state_root() {
 
 #[test]
 fn fact_verdict_is_not_ready_or_missing() {
-    // An empty root is ready, and so is the admissible set of empty legacy directories.
+    // An empty root is ready; the legacy directory set is no longer empty (one shared predicate).
     let (ready, walks) = Case::new(RootFacts::without_files(RootStat::Present)).run();
     assert_eq!(
         verdict(&ready),
@@ -231,10 +231,11 @@ fn fact_verdict_is_not_ready_or_missing() {
         empty_directory: true,
     })
     .to_vec();
-    let (ready, walks) = Case::new(legacy).run();
-    assert_eq!(ready.status, InspectStatus::Ready);
-    assert!(ready.recovery.is_none());
-    assert_eq!(walks, 0);
+    let (refused, _) = Case::new(legacy).run();
+    assert_eq!(
+        verdict(&refused),
+        (InspectStatus::Incompatible, InspectReason::UnmarkedNonempty)
+    );
     assert!(Case::stray().inspect().recovery.is_some());
 }
 

@@ -218,15 +218,22 @@ class WatermarkPrecedenceTests(WatermarkCase):
         def empty():
             os.mkdir(self.state)
 
-        def lock_only():
-            self.write(".harflow-store.lock", b"")
+        def own_locks_only():
+            self.write("store.lock", b"")
+            self.write("io.lock", b"")
 
         def check(build):
             build()
             self.assertEqual(self.verdict(), READY)
             self.assertFalse(os.path.lexists(self.path()))
 
-        self.each((("empty directory", empty), ("lock file only", lock_only)), check)
+        self.each((("empty directory", empty), ("own lock files only", own_locks_only)), check)
+
+    def test_the_other_engines_lock_is_not_a_root_without_a_store(self):
+        os.mkdir(self.state)
+        self.write(".harflow-store.lock", b"")
+        self.assertEqual(self.verdict(), ("incompatible", "unmarked_nonempty"))
+        self.assertFalse(os.path.lexists(self.path()))
 
     def test_inspection_changes_nothing_with_any_watermark(self):
         def check(content):

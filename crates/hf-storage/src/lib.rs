@@ -17,6 +17,7 @@ mod connection;
 mod initialize;
 pub use initialize::initialize_files;
 mod recovery_initialize;
+mod runtime_init;
 pub use checkpoint::Checkpoint;
 pub use recovery_initialize::RecoveryInitializer;
 mod operations;
@@ -37,6 +38,7 @@ pub use task_read::TaskReadSession;
 mod maintenance;
 mod maintenance_copy;
 mod maintenance_evidence;
+mod maintenance_nostore;
 mod maintenance_proposal;
 mod maintenance_rows;
 mod qualify;
@@ -67,7 +69,7 @@ mod verify;
 mod watermark;
 mod writer_open;
 use binding::Binding;
-use hf_application::lease::{LeaseError, LeaseGuard, LeaseMode, LeasePort};
+use hf_application::lease::{LeaseError, LeaseGuard, LeasePort};
 use rusqlite::Connection;
 use std::{
     path::Path,
@@ -248,53 +250,9 @@ impl Store {
         leases: Arc<dyn LeasePort>,
         options: WriterOptions,
     ) -> Result<Self> {
-        connection::check_deadline(deadline)?;
-        Binding::validate_parent(root)?;
-        initialize::create_private_root(root).map_err(|error| {
-            if error.kind() == std::io::ErrorKind::AlreadyExists {
-                Error::InvalidRoot
-            } else {
-                error.into()
-            }
-        })?;
-        let claim = leases
-            .acquire(
-                &root.join("store.lock"),
-                LeaseMode::Exclusive,
-                true,
-                deadline,
-            )
-            .map_err(lease_error)?;
-        let io = leases
-            .acquire(&root.join("io.lock"), LeaseMode::Exclusive, true, deadline)
-            .map_err(lease_error)?;
-        let binding = Binding::capture(root, false, leases.clone())?;
-        initialize::new_root_files(root, options.flush.as_ref(), deadline, &|| {
-            binding.check_root()
-        })?;
-        binding.check_root()?;
-        drop(io);
-        drop(claim);
+        runtime_init::create_root(root, deadline)?;
+        runtime_init::initialize_leased(root, None, deadline, &leases, &options, &|| true)?;
         Self::open_with(root, limits, deadline, leases, options)
-    }
-    /// Initialize a new Rust-owned namespace with authoritative empty catalog coverage.
-    /// Existing roots always refuse; the caller supplies its accepted durability adapter.
-    pub fn initialize_runtime(
-        root: impl AsRef<Path>,
-        limits: Limits,
-        deadline: Instant,
-        leases: Arc<dyn LeasePort>,
-        options: WriterOptions,
-    ) -> Result<Self> {
-        let store = Self::initialize_new(root.as_ref(), limits, deadline, leases, options)?;
-        store.write(deadline, write_tx::Publish::Nothing, None, |tx| {
-            tx.execute(
-                "INSERT INTO task_dataset VALUES(1,1,lower(hex(randomblob(16))),1,1,1)",
-                [],
-            )?;
-            Ok(())
-        })?;
-        Ok(store)
     }
     pub fn identity(&self) -> &Identity {
         &self.identity

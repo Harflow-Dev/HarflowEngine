@@ -61,6 +61,14 @@ impl MaintenanceSession {
             basis: Basis::Unreadable,
             items: Vec::new(),
         };
+        // No store at all: nothing to survey and no rows to read.
+        if crate::maintenance_nostore::holds_no_store(&self.root)? {
+            self.verify()?;
+            return Ok(EvidenceSet {
+                basis: Basis::NoStore,
+                items: Vec::new(),
+            });
+        }
         let binding = match self.bind() {
             Ok(binding) => binding,
             Err(Error::Replaced) => return Err(Error::Replaced),

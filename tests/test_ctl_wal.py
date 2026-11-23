@@ -76,11 +76,18 @@ class WalRowTests(CtlCase):
         result = self.inspect()
         self.assertEqual((result["status"], result["reason"]), ("interrupted", "recovery_interrupted"))
 
-    def test_empty_and_lock_only_roots_need_no_wal(self):
+    def test_empty_and_own_lock_only_roots_need_no_wal(self):
         make_dirs(self)
         self.assertEqual(self.inspect()["status"], "ready")
-        self.write(".harflow-store.lock", b"")
+        self.write("store.lock", b"")
+        self.write("io.lock", b"")
         self.assertEqual(self.inspect()["status"], "ready")
+
+    def test_a_root_with_the_other_engines_lock_is_not_empty_so_it_needs_no_wal_verdict(self):
+        make_dirs(self)
+        self.write(".harflow-store.lock", b"")
+        result = self.inspect()
+        self.assertEqual((result["status"], result["reason"]), ("incompatible", "unmarked_nonempty"))
 
     def test_truncated_listing_cannot_hide_a_missing_wal(self):
         rust_root(self.state)

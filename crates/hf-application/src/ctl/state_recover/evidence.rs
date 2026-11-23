@@ -25,6 +25,9 @@ pub enum Basis {
     /// The rows could not be read or qualified: marker, header, identity or schema
     /// mismatch, a SQLite error, a failed copy, or a deadline.
     Unreadable,
+    /// The root holds no store of either engine: no reserved name is present, so no owner
+    /// row can exist. A factual verdict, not an unreadable one.
+    NoStore,
 }
 impl Basis {
     pub fn as_str(self) -> &'static str {
@@ -32,6 +35,7 @@ impl Basis {
             Self::Clear => "clear",
             Self::EarlierSnapshot => "earlier_snapshot",
             Self::Unreadable => "unreadable",
+            Self::NoStore => "no_store",
         }
     }
 }
@@ -111,7 +115,8 @@ pub trait OwnerEvidencePort {
 }
 
 /// Judges `set`: an `Unreadable` basis is `AmbiguousOwner` whatever the items say (the
-/// rows could not be read, so nothing proves no owner); otherwise every identity is observed, a living one is `ActiveOwner` even when other
+/// rows could not be read, so nothing proves no owner); a `NoStore` basis has no rows and
+/// passes with nothing checked; otherwise every identity is observed, a living one is `ActiveOwner` even when other
 /// items are undecidable, any undecidable item is `AmbiguousOwner`, and a set whose items
 /// are all dead passes with the identities it checked.
 pub fn assess(set: &EvidenceSet, port: &dyn IdentityPort) -> Result<OwnerEvidence, Refusal> {

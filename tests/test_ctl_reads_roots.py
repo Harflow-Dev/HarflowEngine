@@ -11,8 +11,8 @@ from reads_support import ReadsCase, day
 from seed_support import A, B, C, D
 
 NO_STORE_ROWS = {
-    "missing", "missing under a symlinked ancestor", "empty directory", "lock file only",
-    "pending marker only", "legacy empty directories", "legacy empty directories and lock",
+    "missing", "missing under a symlinked ancestor", "empty directory", "own lock files only",
+    "own store lock only", "own io lock only",
 }
 STATE_KEYS = {"engine_version", "reason", "recovery_supported", "state_root"}
 EMPTY_PAGE = {

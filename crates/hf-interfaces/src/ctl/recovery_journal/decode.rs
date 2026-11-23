@@ -127,6 +127,7 @@ fn evidence(t: &Tree, id: usize) -> Result<OwnerEvidence, JournalError> {
     let basis = match t.text(field(m, "basis")?)?.as_str() {
         "clear" => Basis::Clear,
         "earlier_snapshot" => Basis::EarlierSnapshot,
+        "no_store" => Basis::NoStore,
         _ => return Err(JournalError::Invalid),
     };
     let mut checked = Vec::new();

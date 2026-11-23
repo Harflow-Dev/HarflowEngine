@@ -113,6 +113,19 @@ pub fn make_foreign_root(context: &Context) -> Result<Response> {
     std::fs::write(context.root.join("stranger.txt"), "not harflow")?;
     Ok(Response::Null)
 }
+/// A private root holding only this engine's own `store.lock` and `io.lock`.
+pub fn make_own_lock_only_root(context: &Context) -> Result<Response> {
+    let mut builder = std::fs::DirBuilder::new();
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(&context.root)?;
+    for name in ["store.lock", "io.lock"] {
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        options.open(context.root.join(name))?;
+    }
+    Ok(Response::Null)
+}
 /// `missing`, `initialized` (a current marker and a regular `store.lock`) or `other`.
 pub fn root_state(context: &Context) -> &'static str {
     let root = &context.root;

@@ -196,6 +196,10 @@ impl Binding {
     pub(crate) fn database(&self) -> PathBuf {
         self.root.join("store.sqlite3")
     }
+    /// Whether the root is the directory `expected` names (device and inode).
+    pub(crate) fn root_matches(&self, expected: &hf_domain::capture::FileIdentity) -> bool {
+        self.root_id.device == expected.device && self.root_id.inode == expected.inode
+    }
     pub(crate) fn check_root(&self) -> Result<()> {
         if identify(&self.root, true)? != self.root_id {
             return Err(Error::Replaced);

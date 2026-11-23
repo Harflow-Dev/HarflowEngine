@@ -59,6 +59,12 @@ pub(super) fn dispatcher_hooks(
     let mut hooks: Vec<Box<dyn Any>> = vec![
         Box::new(seams::install_caller(ctx.scripted.hook())),
         Box::new(seams::install_pin(Rc::new(move |_| Ok(pin.clone())))),
+        // `dispatcher_hooks` installs a 120 s budget for every dispatcher test, because hashing the
+        // debug test binary in `admit` takes seconds. A deadline test must install its own budget
+        // after calling it.
+        Box::new(seams::install_budget(Rc::new(|| {
+            Some(std::time::Duration::from_secs(120))
+        }))),
     ];
     if let Some(fault) = fault {
         hooks.push(Box::new(seams::install_dispatch(fault)));

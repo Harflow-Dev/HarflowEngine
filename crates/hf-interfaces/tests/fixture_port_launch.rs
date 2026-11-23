@@ -52,9 +52,9 @@ fn with(key: &str, value: Value) -> Value {
 
 #[test]
 fn the_operation_list_names_the_three_new_operations() {
-    assert_eq!(OPERATIONS.len(), 20);
+    assert_eq!(OPERATIONS.len(), 21);
     assert_eq!(
-        &OPERATIONS[17..],
+        &OPERATIONS[17..20],
         ["stop_chain", "add_launch", "add_invalid_launch_name"]
     );
 }

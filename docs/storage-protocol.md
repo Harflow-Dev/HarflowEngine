@@ -238,6 +238,16 @@ relaxation and live-orphan residual are recorded in the
 [exit receipt](migration-receipts/E2-B10-exit.md); it is not a proof that all owners
 are absent. B9 in-place acceptance is deferred to E8.
 
+A non-empty root with no store of either engine (no reserved name: `store.sqlite3*`,
+`store.identity`, `store.watermark`, `store.fence`, `store.wal-acceptance`, `store.recovery*`,
+`.harflow-store.lock`, `.harflow-store.json*`, `.harflow-recovery.json*`, `tasks`, `workflow*`),
+for example a root with only a stray file, has owner evidence with the basis `no_store`: there
+are no owner rows, so the evidence passes with nothing checked and the journal records
+`no_store`. A complete listing is required; a truncated one, or any reserved name, keeps the
+`unreadable` basis and `ambiguous_owner`. The session creates `store.lock` and `io.lock` when
+absent; a refusal before any durable recovery write removes the ones this call created, under the
+held guards and only while their identity is the acquired one.
+
 ## Commit watermark
 
 `store.watermark` in the state root records the highest `commit_sequence` value whose commit was

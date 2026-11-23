@@ -1,5 +1,9 @@
 //! Public admission and a single private T0; no backend is executed here.
 use super::{HeldRoot, dispatch_request::Admitted};
+use super::{
+    dispatch_failure::{self as failure, LAUNCH_RESERVE, Stage, refused},
+    dispatch_open::{Open, open_checked},
+};
 use hf_application::{
     ctl::task_run::{RunFailure, RunRequest},
     owner_runtime::DigestPort,
@@ -10,29 +14,11 @@ use hf_domain::{
     task_runtime::{LaunchIntentCreate, ProductionInvitation},
 };
 use hf_platform::task_runtime::raw::{PrivateRootError, open_private_root, private_root_error};
-use hf_storage::{Limits, RootHold, Store};
+use hf_storage::{RootHold, Store};
 use std::{
     path::Path,
     time::{Duration, Instant},
 };
-fn refused() -> RunFailure {
-    RunFailure::Refused("Standalone launch admission refused or incomplete.".into())
-}
-/// The first check failed: the root exists but is not a private directory of the user.
-fn root_mode_refused(path: &Path, error: &std::io::Error) -> RunFailure {
-    if private_root_error(error) == PrivateRootError::LooseMode {
-        return RunFailure::Refused(format!(
-            "State root {} allows group or other access; it must be a directory owned by the \
-             current user with no group or other permissions. No state was changed.",
-            path.display()
-        ));
-    }
-    RunFailure::Refused(format!(
-        "State root {} must be an existing, non-symlinked directory at its canonical path, \
-         owned by the current user, with no group or other permissions. No state was changed.",
-        path.display()
-    ))
-}
 /// The root failed the same predicate after initialization or changed identity.
 fn root_changed_refused(path: &Path, error: Option<&std::io::Error>) -> RunFailure {
     if error.is_some_and(|e| private_root_error(e) == PrivateRootError::LooseMode) {
@@ -57,63 +43,47 @@ fn unknown() -> RunFailure {
 /// Process-bound entry: the caller must exit ctl immediately after rendering its reply.
 /// Retained original owner wait custody is intentionally kept until that process exit.
 pub fn run_for_ctl_exit(root: &StateRoot, request: &RunRequest) -> Result<String, RunFailure> {
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let budget = Duration::from_secs(15);
+    #[cfg(test)]
+    let budget = super::seams::run_budget(budget);
+    let deadline = Instant::now() + budget;
+    // Busy roots are retried only until the launch reserve begins.
+    let cutoff = deadline
+        .checked_sub(LAUNCH_RESERVE)
+        .unwrap_or_else(Instant::now);
     let admitted = super::dispatch_request::admit(request, deadline).map_err(|_| refused())?;
     let path = Path::new(root.as_str());
     super::dispatch_policy::preflight(path, &admitted.repo).map_err(|_| refused())?;
-    let store = open_checked(path, &admitted, deadline)?;
-    commit_and_launch(path, store, admitted, request, deadline)
-}
-/// Opens the root and applies the caller-policy inventory. An existing root is inventoried
-/// before anything changes. A missing root has no recorded participants, so the caller is
-/// observed once more and only then is the root created; a refusal creates no root.
-fn open_checked(path: &Path, admitted: &Admitted, deadline: Instant) -> Result<Store, RunFailure> {
-    let options = super::store_options::suppressed();
-    match std::fs::symlink_metadata(path) {
-        Ok(_) => {
-            open_private_root(path).map_err(|error| root_mode_refused(path, &error))?;
-            let store = Store::open_with(
-                path,
-                Limits::default(),
-                deadline,
-                hf_platform::lease::shared(),
-                options,
-            )
-            .map_err(|_| refused())?;
-            super::dispatch_policy::inventory(path, &store, &admitted.caller, deadline)
-                .map_err(|_| refused())?;
-            Ok(store)
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            super::dispatch_policy::reobserve(&admitted.caller, deadline).map_err(|_| refused())?;
-            Store::initialize_runtime(
-                path,
-                Limits::default(),
-                deadline,
-                hf_platform::lease::shared(),
-                options,
-            )
-            .map_err(|_| refused())
-        }
-        Err(_) => Err(refused()),
-    }
+    let store = open_checked(&Open {
+        root,
+        admitted: &admitted,
+        deadline,
+        cutoff,
+    })?;
+    commit_and_launch(path, store, admitted, request, (deadline, cutoff))
 }
 /// Commits the prepared launch intent and hands custody to the original owner.
+/// `times` is the command deadline and the cutoff of busy retries before the launch reserve.
 fn commit_and_launch(
     path: &Path,
     store: Store,
     admitted: Admitted,
     request: &RunRequest,
-    deadline: Instant,
+    times: (Instant, Instant),
 ) -> Result<String, RunFailure> {
-    let original =
-        RootHold::open(path, deadline, hf_platform::lease::shared()).map_err(|_| refused())?;
+    let (deadline, cutoff) = times;
+    let verify = |error: &super::Error| failure::failure(path, error, Stage::Verify);
+    let original = failure::retrying(cutoff, || {
+        RootHold::open(path, deadline, hf_platform::lease::shared()).map_err(super::Error::from)
+    })
+    .map_err(|error| verify(&error))?;
     let Launch {
         invitation,
         preparation,
         intent,
     } = build_launch(&admitted, request, original.source_stamp().clone())?;
-    let hold = HeldRoot::open(path, &invitation, deadline).map_err(|_| refused())?;
+    let hold = failure::retrying(cutoff, || HeldRoot::open(path, &invitation, deadline))
+        .map_err(|error| verify(&error))?;
     if super::caller_evidence::current(deadline).ok().as_ref() != Some(&admitted.caller) {
         return Err(refused());
     }
@@ -130,6 +100,10 @@ fn commit_and_launch(
         Ok(root) if root.identity() == &original.source_stamp().root => {}
         Ok(_) => return Err(root_changed_refused(path, None)),
         Err(error) => return Err(root_changed_refused(path, Some(&error))),
+    }
+    // T0 is never attempted on a nearly exhausted deadline: `state_busy` stays pre-T0.
+    if Instant::now() >= cutoff {
+        return Err(failure::out_of_time());
     }
     drop(store);
     // Once attempted, a missing transaction acknowledgement is conservatively unknown.
