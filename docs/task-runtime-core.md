@@ -323,8 +323,11 @@ classify-acquire loop:
   once more, equal to the admitted one, and the root is created or, for an existing empty root,
   initialized in place under both exclusive leases. The classification is made again under those
   leases (the identity of the directory is checked too). Only a refusal found there is final.
-- A marked store is opened, must hold its `task_dataset` row (a marked store without it is still
-  being initialized and is retried like a busy lease), and is inventoried against the caller.
+- A marked store is opened and inventoried against the caller. One without its `task_dataset` row
+  (an initializer that crashed before publishing it, or is about to) gets the row from this run,
+  through the same idempotent write the initializer uses: the existence check is the first
+  statement of the transaction, so a racing initializer and run leave exactly one row and neither
+  fails.
 - Any other root is refused as `state_incompatible` with the reason `state-inspect` reports
   (`unmarked_nonempty` for a stray file, the other engine's lock names or its legacy layout,
   `invalid_marker`, `foreign_store`, `newer_store`, `unsupported_layout`, `recovery_interrupted`,
@@ -332,12 +335,28 @@ classify-acquire loop:
   reads give. `missing_root` cannot occur: a missing root is created.
 
 Every lease or write that is `Busy` is retried every 5 ms until the cutoff, the 15-second command
-deadline less `LAUNCH_RESERVE` (5 s, the owner exchange deadline). After a `Busy` a lease-free
+deadline less `LAUNCH_RESERVE` (5 s, the owner exchange deadline). A busy `io.lock` is part of that:
+the run's store open and its T0 commit retry the acquisition every 5 ms, before any effect, until
+the same cutoff (`WriterOptions::with_io_cutoff`), so a sibling run's commit never turns this run
+into an unknown outcome, and no poll outlives the cutoff. While it polls, the open holds a shared
+`store.lock`, which lengthens an exclusive acquirer's wait; every exclusive acquirer already
+retries. The owner's validation open and the task writer's open poll to their own 5-second
+deadline less a 1-second reserve. After a lease `Busy`, and on a first look too, a lease-free
 refusal whose reason a write in progress can explain (`unmarked_nonempty`, `invalid_marker`,
-`infrastructure_unavailable`) is not final, because a root mid-initialization looks like a stray one
-without the `store.lock` holder; a refusal built from a fully parsed marker is final at once. At
-the cutoff the result is `state_busy`, and an explicit check before T0 refuses with `state_busy`
-when less than the reserve is left, so T0 is never attempted on an exhausted deadline.
+`infrastructure_unavailable`) is not final while an initializer may be active, because a root
+mid-initialization looks like a stray one without the `store.lock` holder. The run probes the root:
+no `store.lock` means none can be active and the refusal stands (nothing is created); a held one is
+waited for; one that can be taken exclusively is classified again under it, and that refusal is final
+at once, so a crashed initializer gives a prompt `unmarked_nonempty` and not `state_busy` at the
+cutoff. A refusal built from a fully parsed marker is final at once. At the cutoff the result is
+`state_busy`, and an explicit check before T0 refuses with `state_busy` when less than the reserve is
+left, so T0 is never attempted on an exhausted deadline.
+
+A `Busy` or `DeadlineExceeded` from the T0 preparation itself is also `state_busy` (and no launch
+intent exists). Such an error arises only before the transaction begins: from the `io.lock` or claim
+acquisition, from SQLite's `BUSY` during the read-only qualification (`scan.rs`, mapped to `Busy`), or
+from the deadline checks before the commit. Everything after `BEGIN` on this path is `Sqlite`, never
+`Busy`, and any other failure of the preparation stays an unknown outcome.
 
 A marked store that is broken (one of the reasons a write in progress could explain) while a live
 holder keeps the shared `store.lock` makes `run` wait to the cutoff and answer `state_busy`, then

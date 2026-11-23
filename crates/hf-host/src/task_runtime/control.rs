@@ -205,6 +205,8 @@ impl Control<'_> {
             self.deadline,
         )
         .map_err(AttemptFailure::Open)?;
+        // `suppressed()` takes `io.lock` once: a busy lock is `Busy` here, and this caller
+        // retries a `Busy` open itself, so no second wait mechanism is added.
         let store = Store::open_with(
             self.root.as_str(),
             Limits::default(),

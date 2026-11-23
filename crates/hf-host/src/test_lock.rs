@@ -7,8 +7,9 @@ use std::time::{Duration, Instant};
 static FIXTURE_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 /// How long a case waits: cases that hold the lock include real child processes, so a
-/// queued case waits for whole cases rather than for a unit step.
-const ADMISSION: Duration = Duration::from_secs(180);
+/// queued case waits for whole cases rather than for a unit step. The lock is not fair, so
+/// the bound covers the whole serial suite (about 300 s with two test threads), not one case.
+const ADMISSION: Duration = Duration::from_secs(600);
 
 /// Blocks, tolerating a poisoned lock, until the shared lock is free.
 pub(crate) fn serial_case() -> MutexGuard<'static, ()> {

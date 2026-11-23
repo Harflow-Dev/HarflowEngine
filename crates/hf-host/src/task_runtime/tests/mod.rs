@@ -3,6 +3,7 @@
 mod ack_loss;
 mod agents;
 mod burst_cases;
+mod busy_io_run;
 mod caller_policy;
 mod caller_source;
 mod cancel_owner_cases;
@@ -17,6 +18,7 @@ mod failure_map;
 mod flush;
 mod harness;
 mod held;
+mod io_lock_opens;
 mod observer;
 mod open_race;
 mod open_stage;

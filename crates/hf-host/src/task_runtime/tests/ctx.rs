@@ -71,6 +71,14 @@ impl Ctx {
     }
     /// As `seed`, with the prompt the agent is sent.
     pub(super) fn seed_prompt(&self, steps: &str, version: &str, prompt: &str) -> Seed {
+        let seed = self.seed_unprepared(steps, version, prompt);
+        let hold = HeldRoot::open(&seed.root, &seed.invitation, deadline()).unwrap();
+        let at = deadline();
+        crate::task_runtime::prepare(&hold, &seed.preparation, &seed.intent, at, at).unwrap();
+        seed
+    }
+    /// As `seed_prompt`, but no T0 is recorded: the root is initialized and the launch is built.
+    pub(super) fn seed_unprepared(&self, steps: &str, version: &str, prompt: &str) -> Seed {
         let root = self.root();
         drop(
             Store::initialize_runtime(
@@ -87,10 +95,7 @@ impl Ctx {
             .source_stamp()
             .clone();
         let env = self.fake.environment(steps, version);
-        let seed = self.build(root, source, env, prompt.to_owned());
-        let hold = HeldRoot::open(&seed.root, &seed.invitation, deadline()).unwrap();
-        crate::task_runtime::prepare(&hold, &seed.preparation, &seed.intent, deadline()).unwrap();
-        seed
+        self.build(root, source, env, prompt.to_owned())
     }
     fn build(
         &self,

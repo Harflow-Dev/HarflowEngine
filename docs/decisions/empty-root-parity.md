@@ -50,13 +50,13 @@ root; Python's equivalent reads as empty.
 
 Further known gaps:
 
-- (a) A permanently rowless marked store. A crash between the initialization releasing its leases
-  and `open_runtime` committing the `task_dataset` row leaves a root that reads `ready`, but on which
-  `run` answers `state_busy` at the cutoff. The follow-up is for `open_marked` to insert the row
-  when it is absent.
-- (b) A live shared holder on a broken marked store. Reads answer `state_incompatible` promptly;
-  `run` waits to the cutoff and answers `state_busy`, then resolves when the holder exits. Also,
-  after a `Busy` was seen, a crashed initializer gives `state_busy`, not `unmarked_nonempty`.
+- (a) Closed. A marked store without its `task_dataset` row (a crash between the initialization
+  releasing its leases and `open_runtime` committing the row) gets the row from `run`, through the
+  same idempotent write the initializer uses. A racing initializer and run leave one row.
+- (b) Half closed. A crashed initializer, seen after a `Busy`, now gives a prompt `unmarked_nonempty`:
+  the run probes `store.lock` again on every pass. Still open: a live shared holder on a broken
+  marked store. Reads answer `state_incompatible` promptly; `run` waits to the cutoff and answers
+  `state_busy`, then resolves when the holder exits. This is by design.
 - (c) `state-inspect` offers recovery (`recovery_supported: true`) for roots holding only the
   Python lock or only the pending marker, which `state-recover` always refuses
   (`ambiguous_owner`) because those names are reserved by design (R4).
@@ -68,4 +68,5 @@ Further known gaps:
   `unreadable`. `Basis::NoStore` is Rust-private (journal field value `no_store`), not contract surface.
 - Busy handling: every lease acquisition on the run path is retried until the command deadline
   less a 5-second launch reserve, then `state_busy`. A marked store without its `task_dataset` row
-  is treated as initialization in progress and retried the same way; reads report an empty store.
+  gets the row from `run`; reads report an empty store. A busy `io.lock` is retried the same way, until
+  the cutoff; `Busy` from the T0 preparation is `state_busy`.

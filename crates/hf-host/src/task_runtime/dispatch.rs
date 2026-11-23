@@ -40,6 +40,17 @@ fn unknown() -> RunFailure {
         "Launch outcome is unknown; execution may exist. Do not retry automatically.".into(),
     )
 }
+/// A failed T0. `Busy` and `DeadlineExceeded` come only before the transaction begins (the
+/// `io.lock` or claim acquisition, or the read-only qualification), so nothing was
+/// recorded: `state_busy`. Any other failure leaves the outcome unknown.
+fn prepare_failure(error: super::Error) -> RunFailure {
+    match error {
+        super::Error::Storage(
+            error @ (hf_storage::Error::Busy | hf_storage::Error::DeadlineExceeded),
+        ) => failure::busy_before_t0(&error),
+        _ => unknown(),
+    }
+}
 /// Process-bound entry: the caller must exit ctl immediately after rendering its reply.
 /// Retained original owner wait custody is intentionally kept until that process exit.
 pub fn run_for_ctl_exit(root: &StateRoot, request: &RunRequest) -> Result<String, RunFailure> {
@@ -107,7 +118,7 @@ fn commit_and_launch(
     }
     drop(store);
     // Once attempted, a missing transaction acknowledgement is conservatively unknown.
-    super::prepare(&hold, &preparation, &intent, deadline).map_err(|_| unknown())?;
+    super::prepare(&hold, &preparation, &intent, deadline, cutoff).map_err(prepare_failure)?;
     #[cfg(test)]
     super::seams::dispatch_hit(super::seams::DispatchPoint::AfterT0, &invitation.binding)
         .map_err(|_| unknown())?;

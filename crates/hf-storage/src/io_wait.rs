@@ -1,9 +1,15 @@
-//! The pre-effect wait for `io.lock` of a commit under `IoWait::PollUntilDeadline`.
+//! The pre-effect wait for `io.lock` of an open or a commit under `IoWait::PollUntilDeadline`
+//! or `IoWait::PollUntil`.
 //!
 //! `io.lock` acquisition never blocks: a held lock is `Busy`. The task writer would
 //! otherwise fail a command (and be discarded) because a sibling holds the lock for
-//! maintenance. Such a commit retries only the acquisition, before any transaction starts,
-//! every `IO_POLL` until `IO_RESERVE` before its deadline. Nothing after the acquisition is
+//! maintenance, and a run would be refused because a sibling holds it for a commit. Such an
+//! open or commit retries only the acquisition, before any transaction starts, every
+//! `IO_POLL` until `IO_RESERVE` before its deadline (`PollUntilDeadline`) or until a cutoff
+//! the caller names (`PollUntil`). An open holds a shared `store.lock` while it polls, which
+//! lengthens the wait of an exclusive acquirer; every exclusive acquirer already retries.
+//! The scan an open makes while it holds `io.lock` widens that window under load; it is not
+//! changed. Nothing after the acquisition is
 //! retried: not the connection-mutex `Busy` of admission, not an identity, sidecar or fence
 //! error, not SQLite `BUSY` inside the transaction.
 //!
@@ -15,7 +21,7 @@
 //! `IO_RESERVE` is a heuristic allowance for the immediate transaction, the action, the
 //! closing checks, the watermark flush and the acknowledgement's transit; it is not an
 //! established completion bound.
-use crate::{Error, Result, Store, wal_owner::IoWait};
+use crate::{Error, Result, Store, binding::Binding, wal_owner::IoWait};
 use hf_application::lease::LeaseGuard;
 use std::time::{Duration, Instant};
 
@@ -58,16 +64,28 @@ pub(crate) fn poll_until<T>(
     }
 }
 
+/// `io.lock` under `wait`, with whether it waited. The operation `deadline` goes to every
+/// attempt; under `PollUntilDeadline` the retry cutoff is `deadline` minus `IO_RESERVE`, and
+/// without one (an unrepresentable instant) there is one attempt.
+pub(crate) fn acquire(
+    binding: &Binding,
+    wait: IoWait,
+    deadline: Instant,
+) -> Result<(Box<dyn LeaseGuard>, bool)> {
+    let cutoff = match wait {
+        IoWait::Immediate => None,
+        IoWait::PollUntilDeadline => deadline.checked_sub(IO_RESERVE),
+        IoWait::PollUntil(cutoff) => Some(cutoff),
+    };
+    match cutoff {
+        Some(cutoff) => binding.io_polling(deadline, IO_POLL, Some(cutoff)),
+        None => Ok((binding.io(deadline)?, false)),
+    }
+}
+
 impl Store {
-    /// `io.lock` for a commit under this handle's `IoWait`, with whether it waited. The
-    /// operation `deadline` goes to every attempt; the retry cutoff is `deadline` minus
-    /// `IO_RESERVE`, and without one (an unrepresentable instant) there is one attempt.
+    /// `io.lock` for a commit under this handle's `IoWait`, with whether it waited.
     pub(crate) fn acquire_io(&self, deadline: Instant) -> Result<(Box<dyn LeaseGuard>, bool)> {
-        if self.options.io_wait == IoWait::PollUntilDeadline
-            && let Some(cutoff) = deadline.checked_sub(IO_RESERVE)
-        {
-            return self.binding.io_polling(deadline, IO_POLL, Some(cutoff));
-        }
-        Ok((self.binding.io(deadline)?, false))
+        acquire(&self.binding, self.options.io_wait, deadline)
     }
 }

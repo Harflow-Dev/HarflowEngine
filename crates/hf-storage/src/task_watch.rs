@@ -51,6 +51,8 @@ impl<C: WatchCodecPort, T: WatchControl> WatchSession<C, T> {
         if !exists {
             return Ok(None);
         }
+        // `suppressed()` takes `io.lock` once: a busy lock is `StateBusy` for the watcher,
+        // which delays its reply rather than failing it, so no second wait is added.
         let opened = Store::open_with(
             &self.root,
             self.limits,

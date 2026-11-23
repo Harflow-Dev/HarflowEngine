@@ -65,6 +65,9 @@ pub(crate) enum IoWait {
     Immediate,
     /// Retry a busy lock before any effect until `IO_RESERVE` before the deadline.
     PollUntilDeadline,
+    /// Retry a busy lock before any effect until this instant, whatever the operation's
+    /// own deadline (a caller whose command has a reserve of its own to keep).
+    PollUntil(Instant),
 }
 
 /// Chosen by the caller of `Store::open_with`; `Store::open` is `WriterOptions::suppressed()`.
@@ -135,6 +138,15 @@ impl WriterOptions {
             maintenance: Maintenance::Idle,
             io_wait: IoWait::PollUntilDeadline,
             ..Self::owner()
+        }
+    }
+    /// The same policy with every `io.lock` acquisition (the open and each commit) retried
+    /// while it is `Busy`, before any effect, until `cutoff`. The first attempt always
+    /// happens; the operation's own deadline still bounds every attempt.
+    pub fn with_io_cutoff(self, cutoff: Instant) -> Self {
+        Self {
+            io_wait: IoWait::PollUntil(cutoff),
+            ..self
         }
     }
     /// The same policy with `flush` as the watermark flush.

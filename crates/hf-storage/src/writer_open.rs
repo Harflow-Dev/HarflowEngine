@@ -41,7 +41,9 @@ impl Store {
     /// connection gets `journal_size_limit`. Under `Maintenance::AfterCommit` one PASSIVE
     /// checkpoint runs under `io.lock` after qualification and `Store::write` then calls
     /// `maintain_wal`; under `Maintenance::Idle` open performs validation only and the
-    /// holder's idle loop maintains (`wal_idle.rs`).
+    /// holder's idle loop maintains (`wal_idle.rs`). A busy `io.lock` is retried before any
+    /// effect when the options poll (`io_wait.rs`); `recover` stays single-attempt, because
+    /// its exclusive `store.lock` means no handle, and so no `io.lock` holder, exists.
     pub fn open_with(
         root: impl AsRef<Path>,
         limits: Limits,
@@ -55,7 +57,8 @@ impl Store {
         // Refusals in read-session order come before `io()`, whose full sidecar check
         // would otherwise report a defective `-wal` as `InvalidRoot`.
         let (expected, _) = qualify::precheck(&binding)?;
-        let _io = binding.io(deadline)?;
+        // A held `io.lock` is retried before any effect, as the options say (`io_wait.rs`).
+        let (_io, _) = crate::io_wait::acquire(&binding, options.io_wait, deadline)?;
         // A database below the watermark is fenced `commit_lost` under `io.lock`.
         let (identity, wal) = qualify::in_place(&binding, deadline, Scan::Identity)
             .map_err(|error| fence::on_commit_lost(&binding, &expected.generation, error))?;

@@ -45,9 +45,22 @@ impl HeldRoot {
     pub fn source(&self) -> &hf_domain::recovery::SourceStamp {
         self.hold.source_stamp()
     }
-    /// Dispatcher T0 and the owner's validation open: `Suppressed`, so neither checkpoints.
+    /// The owner's validation open: `Suppressed`, so it never checkpoints, and a busy
+    /// `io.lock` is retried until `IO_RESERVE` before `deadline`.
     pub(super) fn open_validation_store(&self, deadline: Instant) -> Result<Store, Error> {
-        self.open_store(deadline, super::store_options::suppressed())
+        let cutoff = deadline
+            .checked_sub(hf_storage::IO_RESERVE)
+            .unwrap_or_else(Instant::now);
+        self.open_validation_store_until(deadline, cutoff)
+    }
+    /// Dispatcher T0 (and the owner's validation open): `Suppressed`, polling `io.lock`
+    /// until `cutoff` for the open and for the commit made through the handle.
+    pub(super) fn open_validation_store_until(
+        &self,
+        deadline: Instant,
+        cutoff: Instant,
+    ) -> Result<Store, Error> {
+        self.open_store(deadline, super::store_options::validation(cutoff))
     }
     /// The task writer's handle, held for the task: `Owner` with idle maintenance.
     pub(super) fn open_writer_store(&self, deadline: Instant) -> Result<Store, Error> {
@@ -83,18 +96,22 @@ impl RawRootHold for HeldRoot {
 }
 /// Exactly one private T0. A failure is not permission to prepare again.
 /// The caller must have completed option/caller admission before opening this seam.
+/// A busy `io.lock` is retried before any effect until `cutoff` (never past `deadline`).
+/// `Storage(Busy)` and `Storage(DeadlineExceeded)` come only from before the transaction
+/// begins, so nothing was recorded.
 pub fn prepare(
     hold: &HeldRoot,
     request: &PreparedRequest,
     intent: &LaunchIntentCreate,
     deadline: Instant,
+    cutoff: Instant,
 ) -> Result<LifecycleEvidence, Error> {
     let invitation = hf_interfaces::task_runtime::decode_invitation(&request.payload)
         .map_err(|_| Error::Refused)?;
     if &invitation.source != hold.source() {
         return Err(Error::Refused);
     }
-    let store = hold.open_validation_store(deadline)?;
+    let store = hold.open_validation_store_until(deadline, cutoff)?;
     let evidence = store.prepare_launch_intent(
         request,
         intent,

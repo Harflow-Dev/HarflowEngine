@@ -26,6 +26,7 @@ pub use writer_runtime::run_writer;
 mod dispatch;
 mod dispatch_child;
 mod dispatch_failure;
+mod dispatch_marked;
 mod dispatch_open;
 mod dispatch_policy;
 mod dispatch_request;

@@ -3,9 +3,10 @@
 //!
 //! Both paths take `store.lock` and `io.lock` exclusively, create the fixed store files
 //! (`initialize_leased`, shared with `Store::initialize_fixture_with`), release the leases,
-//! then open the store and publish its empty `task_dataset` row. A lease or a write that
-//! is `Busy` in that last stage is retried until the deadline, so the process that created
-//! the files also publishes the row.
+//! then open the store and publish its empty `task_dataset` row (`ensure_task_dataset`,
+//! idempotent, shared with a run that finds a marked store without one). A lease or a write
+//! that is `Busy` in that last stage is retried until the deadline, so the process that
+//! created the files normally also publishes the row.
 use crate::{
     Error, LOCK_RETRY, Limits, Result, Store, WriterOptions, binding::Binding, connection,
     initialize, lease_error, write_tx,
@@ -128,16 +129,31 @@ impl Store {
         let store = until_deadline(deadline, || {
             Self::open_with(root, limits, deadline, leases.clone(), options.clone())
         })?;
-        until_deadline(deadline, || {
-            store.write(deadline, write_tx::Publish::Nothing, None, |tx| {
-                tx.execute(
-                    "INSERT INTO task_dataset VALUES(1,1,lower(hex(randomblob(16))),1,1,1)",
-                    [],
-                )?;
-                Ok(())
-            })
-        })?;
+        until_deadline(deadline, || store.ensure_task_dataset(deadline))?;
         Ok(store)
+    }
+
+    /// Publishes the empty `task_dataset` row unless it exists. The existence check is the
+    /// first statement of the write transaction, so racing callers (the initializer and a
+    /// run that found the marked store without a row) leave exactly one row, and the loser
+    /// is a no-op that advances nothing. It publishes nothing: a generation rotation would
+    /// require the row.
+    pub fn ensure_task_dataset(&self, deadline: Instant) -> Result<()> {
+        self.write_unless(deadline, write_tx::Publish::Nothing, None, |tx| {
+            let present: bool =
+                tx.query_row("SELECT EXISTS(SELECT 1 FROM task_dataset)", [], |row| {
+                    row.get(0)
+                })?;
+            if present {
+                return Ok(None);
+            }
+            tx.execute(
+                "INSERT INTO task_dataset VALUES(1,1,lower(hex(randomblob(16))),1,1,1)",
+                [],
+            )?;
+            Ok(Some(()))
+        })?;
+        Ok(())
     }
 
     /// Whether the `task_dataset` row exists. A marked store without it is still being

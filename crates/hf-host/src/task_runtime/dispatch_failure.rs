@@ -1,8 +1,12 @@
 //! Run-path failures before T0: the launch reserve, the retry of a busy root and the
 //! mapping of storage errors to the run's refusal texts.
 //!
-//! `Busy` and `DeadlineExceeded` are `state_busy` (a definite refusal, before T0). Every
-//! other storage error stays `invalid_params` with text that names the root and a coarse,
+//! `Busy` and `DeadlineExceeded` are `state_busy` (a definite refusal, before T0). That
+//! includes the same two errors from the T0 preparation itself (`busy_before_t0`): they
+//! arise only from the `io.lock` or claim acquisition before the transaction begins, or from
+//! the deadline checks before its commit, so no intent was recorded. SQLite's own `BUSY`
+//! inside the transaction is `Sqlite`, never `Busy`, and any other T0 failure stays unknown.
+//! Every other storage error stays `invalid_params` with text that names the root and a coarse,
 //! fixed kind, and never a prompt, environment or argument:
 //!
 //! | storage error                                  | kind                 |
@@ -46,6 +50,14 @@ pub(super) fn refused() -> RunFailure {
 
 pub(super) fn busy() -> RunFailure {
     RunFailure::Busy("State is busy; retry the run. No launch intent was recorded.".into())
+}
+
+/// A `Busy` or `DeadlineExceeded` from the T0 preparation: refused before its transaction.
+pub(super) fn busy_before_t0(error: &hf_storage::Error) -> RunFailure {
+    match error {
+        hf_storage::Error::DeadlineExceeded => busy_deadline(),
+        _ => busy(),
+    }
 }
 
 fn busy_deadline() -> RunFailure {

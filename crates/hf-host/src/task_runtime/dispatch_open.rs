@@ -6,12 +6,15 @@
 //!
 //! * `Absent` creates the root; `Empty` initializes it in place under both exclusive
 //!   leases, rechecking the classification under them. A refusal is final only there.
-//! * `MarkedStore` is opened, its `task_dataset` row required (a marked store without one
-//!   is still being initialized) and inventoried against the caller.
-//! * `Refused` is returned, unless a `Busy` was seen in this invocation and the reason is
-//!   one a write still in progress can explain (`unmarked_nonempty`, `invalid_marker`,
-//!   `infrastructure_unavailable`): without the `store.lock` holder, a root that is
-//!   mid-initialization looks like a stray one, so the pass repeats.
+//! * `MarkedStore` is opened and inventoried against the caller (`dispatch_marked.rs`); a
+//!   marked store without its `task_dataset` row gets the row from this run.
+//! * `Refused` is final, unless the reason is one a write still in progress can explain
+//!   (`unmarked_nonempty`, `invalid_marker`, `infrastructure_unavailable`). Then the root is
+//!   probed (`probe_initializer`) on every pass, first or later: no `store.lock` means no
+//!   initializer can be active and the refusal stands; one that is held means wait, and one
+//!   that can be taken exclusively gives the final classification under it. A crashed
+//!   initializer therefore ends in a prompt refusal, not `state_busy` at the cutoff. A live
+//!   holder on a broken store still waits until the cutoff, by design.
 //!
 //! Every `Busy` is retried every `LOCK_RETRY` until the cutoff (the command deadline less
 //! `LAUNCH_RESERVE`), then it is `state_busy`.
@@ -46,12 +49,10 @@ pub(super) struct Open<'a> {
     pub deadline: Instant,
     pub cutoff: Instant,
 }
-enum Step {
+pub(super) enum Step {
     Done(Box<Store>),
-    /// Classify again; `busy` says a lease, or an unfinished initialization, was seen.
-    Again {
-        busy: bool,
-    },
+    /// Classify again.
+    Again,
 }
 
 /// The first check failed: the root exists but is not a private directory of the user.
@@ -101,39 +102,32 @@ fn private_identity(path: &Path) -> Result<Option<FileIdentity>, RunFailure> {
 
 /// Opens the root's store, or initializes the root, within the cutoff.
 pub(super) fn open_checked(open: &Open<'_>) -> Result<Store, RunFailure> {
-    let mut busy_seen = false;
     loop {
         if Instant::now() >= open.cutoff {
             return Err(failure::out_of_time());
         }
         #[cfg(test)]
         super::seams::open_hit(super::seams::OpenPoint::BeforeClassify);
-        match step(open, busy_seen)? {
+        match step(open)? {
             Step::Done(store) => return Ok(*store),
-            Step::Again { busy } => {
-                busy_seen |= busy;
-                std::thread::sleep(hf_storage::LOCK_RETRY);
-            }
+            Step::Again => std::thread::sleep(hf_storage::LOCK_RETRY),
         }
     }
 }
 
-fn step(open: &Open<'_>, busy_seen: bool) -> Result<Step, RunFailure> {
+fn step(open: &Open<'_>) -> Result<Step, RunFailure> {
     let path = Path::new(open.root.as_str());
     let identity = private_identity(path)?;
     match (classify(open.root), identity) {
         (RootClass::Absent, None) => create_missing(open, path),
         (RootClass::Empty, Some(identity)) => initialize_in_place(open, path, &identity),
-        (RootClass::MarkedStore, Some(_)) => open_marked(open, path),
-        (RootClass::Refused(inspection), _) if busy_seen && unfinished_write(inspection.reason) => {
-            Ok(Step::Again { busy: false })
-        }
+        (RootClass::MarkedStore, Some(_)) => super::dispatch_marked::open_marked(open, path),
         (RootClass::Refused(inspection), _) if unfinished_write(inspection.reason) => {
             probe_initializer(open, path, inspection)
         }
         (RootClass::Refused(inspection), _) => Err(RunFailure::State(inspection)),
         // The root changed between the two observations.
-        _ => Ok(Step::Again { busy: false }),
+        _ => Ok(Step::Again),
     }
 }
 
@@ -152,14 +146,14 @@ fn probe_initializer(
         return Err(RunFailure::State(inspection));
     }
     match hf_platform::lease::shared().acquire(&lock, LeaseMode::Exclusive, false, open.deadline) {
-        Err(LeaseError::Busy) => Ok(Step::Again { busy: true }),
+        Err(LeaseError::Busy) => Ok(Step::Again),
         Err(_) => Err(RunFailure::State(inspection)),
         Ok(guard) => {
             let class = classify(open.root);
             drop(guard);
             match class {
                 RootClass::Refused(inspection) => Err(RunFailure::State(inspection)),
-                _ => Ok(Step::Again { busy: false }),
+                _ => Ok(Step::Again),
             }
         }
     }
@@ -179,10 +173,10 @@ fn create_missing(open: &Open<'_>, path: &Path) -> Result<Step, RunFailure> {
     );
     match created {
         Ok(store) => Ok(Step::Done(Box::new(store))),
-        Err(hf_storage::Error::Busy) => Ok(Step::Again { busy: true }),
+        Err(hf_storage::Error::Busy) => Ok(Step::Again),
         // The root appeared between the classification and the create: classify again.
         Err(hf_storage::Error::InvalidRoot) if std::fs::symlink_metadata(path).is_ok() => {
-            Ok(Step::Again { busy: false })
+            Ok(Step::Again)
         }
         Err(error) => Err(failure::storage(path, &error, Stage::Initialize)),
     }
@@ -219,38 +213,9 @@ fn initialize_in_place(
         Ok(None) => match seen.take() {
             Some(RootClass::Refused(inspection)) => Err(RunFailure::State(inspection)),
             // A store appeared, or the root vanished: the next pass opens or creates it.
-            _ => Ok(Step::Again { busy: false }),
+            _ => Ok(Step::Again),
         },
-        Err(hf_storage::Error::Busy) => Ok(Step::Again { busy: true }),
+        Err(hf_storage::Error::Busy) => Ok(Step::Again),
         Err(error) => Err(failure::storage(path, &error, Stage::Initialize)),
-    }
-}
-
-/// Opens a marked store and inventories it. A store without its `task_dataset` row is
-/// still being initialized: the pass repeats, like a busy lease, until the cutoff.
-fn open_marked(open: &Open<'_>, path: &Path) -> Result<Step, RunFailure> {
-    let mut stage = Stage::Open;
-    let result = failure::retrying(open.cutoff, || {
-        stage = Stage::Open;
-        let store = Store::open_with(
-            path,
-            Limits::default(),
-            open.deadline,
-            hf_platform::lease::shared(),
-            super::store_options::suppressed(),
-        )?;
-        #[cfg(test)]
-        super::seams::open_hit(super::seams::OpenPoint::AfterMarkedOpen);
-        if !store.task_dataset_present(open.deadline)? {
-            return Ok(None);
-        }
-        stage = Stage::Verify;
-        dispatch_policy::inventory(path, &store, &open.admitted.caller, open.deadline)?;
-        Ok(Some(store))
-    });
-    match result {
-        Ok(Some(store)) => Ok(Step::Done(Box::new(store))),
-        Ok(None) => Ok(Step::Again { busy: true }),
-        Err(error) => Err(failure::failure(path, &error, stage)),
     }
 }
