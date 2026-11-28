@@ -88,6 +88,7 @@ impl Store {
                 snapshot.cancelled = true;
                 codec::next(&mut snapshot)?;
                 write::persist(self, tx, &snapshot, revision, None)?;
+                crate::lifecycle_write::publish_if_linked(tx, operation.as_str())?;
             }
             Ok(snapshot)
         })
@@ -138,6 +139,7 @@ impl Store {
             snapshot.phase = desired;
             codec::next(&mut snapshot)?;
             write::persist(self, tx, &snapshot, fence.revision, None)?;
+            crate::lifecycle_write::publish_if_linked(tx, fence.operation.as_str())?;
             Ok(snapshot)
         })
     }
@@ -162,6 +164,7 @@ impl Store {
             snapshot.phase = Phase::Released;
             codec::next(&mut snapshot)?;
             write::persist(self, tx, &snapshot, revision, Some(&audit))?;
+            crate::lifecycle_write::publish_if_linked(tx, operation.as_str())?;
             Ok(snapshot)
         })
     }

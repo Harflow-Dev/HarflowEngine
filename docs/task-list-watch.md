@@ -60,20 +60,48 @@ safe. A later wait from the retained cursor observes the commit. Python needs
 pre/post file fences because metadata replacement and catalog transactions are not
 one atomic write; those private mechanics are not copied into Rust.
 
-Every row below commits through the single `Store::write` path (see the commit path in
-[storage-protocol](storage-protocol.md)); its publication variant is the participation named in the row.
+Every writer commits through the single `Store::write` path (see the commit path in
+[storage-protocol](storage-protocol.md)). The table is derived from the production call graph
+(`hf-host` `task_runtime/{writer,bootstrap,control}`, owner capture, ctl task control) and is
+exercised by `tests/task_watch_tests/writers*.rs`. "Header-visible" means a change to anything
+the `list`, `task-list-page` and `status-batch` reads serve: `task_headers`, `task_facts`,
+`task_processes`, the owner joined from `lifecycle_records` and `ownership_records`
+(`statements.rs`: `phase IN(2,3)`, `o.revision=phase+cancelled`, `l.revision>=o.revision`, no
+release proof), the chain stop (`chain_stops`, status-batch `stop`) and the artifact manifest and
+items (status-batch artifact summary). A task record that exists, valid or not, makes
+`lifecycle_write::persist` publish; a commit with no task record never does. The storage tests
+also compare the served projection (`record_with_stop` plus the manifest summary) before and
+after each no-publish step.
 
-| Current path | Participation |
-| --- | --- |
-| replace_task_fixture | Republishes task_headers and advances revision atomically, even for identical bytes. Pending values in that whole replacement do not make it a pending-only operation. |
-| add_task_fixture / damage_task_fixture | Changes task metadata, rotates the paging dataset generation and advances revision in the same transaction. |
-| replace_launch_fixture / put_launch_attempt | Write only launch_attempts and advance the paging dataset generation; no task metadata invalidation. A launch may share its id with an ordinary record (the record wins); duplicate launch names refuse atomically. |
-| put_chain_stop / remove_chain_stop | Write only chain_stops; neither the paging generation nor task metadata changes. |
-| Task/status/list reads and watch observations | Read only; no revision/lease/fence writes or observation-side publication completion. |
-| Stored event fixture DML | Separate namespace; no task metadata publication. |
-| Prompt blob / artifact manifest fixture DML | Separate namespace; no task metadata publication. |
-| B1/B2 ownership/claim/cancel/release and generic fixture_records | Separate namespace; no task metadata publication. |
-| Future production lifecycle/catalog writers | Not implemented. Must join the same atomic metadata/revision commit before watch coverage can be claimed. |
+| Writer | Header-visible | Verdict |
+| --- | --- | --- |
+| publish_launch_spawn (first public task record) | yes | Publishes: generation and revision. |
+| publish_task_terminal | yes | Publishes: generation and revision. |
+| apply_lifecycle, apply_lifecycle_events, adopt_cancel_request | no | Allowed false positive: publishes through `lifecycle_write::persist` once a task record exists, though evidence is not served; before one exists (owner claim) it publishes nothing. |
+| ownership_cancel, ownership_release, ownership_record_spawn, ownership_record_acceptance | yes, on a lifecycle-linked task | Gap fixed: they change the served owner (the join predicate) and previously committed with Nothing. `ownership_record_acceptance` moves the ownership revision past the lifecycle revision; the others set a cancel flag, a release proof or the phase. They now publish a revision when the operation is linked to a task record (`lifecycle_write::publish_if_linked`). No production caller exists today (`OwnershipService`/`OwnershipPort` are not constructed outside hf-application; the only `OwnerPort` user is the hf-host fixture capture), so this closes a latent gap on a public `Store` seam. Unlinked operations publish nothing. |
+| ownership_prepare, ownership_claim | no | Out of watch scope (before any task record; fixture capture only). Production launches reach the same ownership rows through `apply_lifecycle`, `publish_launch_spawn` and `record_launch_acceptance`. |
+| prepare_launch_intent, record_launch_not_started | no | Out of watch scope: reservation and launch row only; pending launches are excluded. |
+| record_launch_acceptance | no | Out of watch scope: it touches the join predicate, but raises the lifecycle and ownership revisions together, so the owner stays served with the same value (tested). |
+| request_task_cancel, request_cancel | no | Out of watch scope: cancel request row only (tested). The header changes at the terminal publication. |
+| capture_begin, capture_publish, capture_finish | no | Out of watch scope: capture namespace (tested on a linked task). |
+| conversation_enroll, conversation_apply | no | Out of watch scope: private conversation namespace. |
+| append_event, append_events | no | Out of watch scope: event log namespace (tested). |
+| apply_batch (operations), put_launch_attempt | no | Out of watch scope: generic records and pending launch row. |
+| ensure_task_dataset | no | Out of watch scope by design (`runtime_init.rs`): the INSERT branch creates the empty dataset row without publishing (tested: no revision change); an existing row is a no-op. |
+| create_task, republish_header | yes | Test-only (no production caller); both publish. |
+| register_artifact, put_chain_stop, remove_chain_stop | yes (status-batch artifact summary, `stop`) | Test-only today; does not publish; must publish before any production use. `register_artifact` is classified by code, not driven by a test. |
+| prepare_lifecycle | yes, it creates a task | Test-only legacy foundation; publishes with the task it creates. Classified by code, not driven by a test. |
+| replace_task_fixture, add_task_fixture, damage_task_fixture | yes | Test-only fixtures; republish headers and advance revision atomically, even for identical bytes. |
+| replace_artifacts_fixture | yes (artifact summary) | Test-only fixture; does not publish. |
+| replace_launch_fixture | no | Test-only fixture; pending launch rows only. |
+| remove_event_log_fixture, event/prompt fixture DML, create_storage_participant | no | Test-only; separate namespaces. |
+| maintain_wal, maintain_wal_with | no | Maintenance commit, no task data. |
+| Task/status/list reads and watch observations | no | Read only; no revision, lease or fence writes. |
+
+The audit found one gap, `ownership_cancel`/`ownership_release` on a linked task (fixed above).
+The three writers above marked "does not publish; must publish before any production use" are test-only.
+Persisted lifecycle observation, pending launches, continuation reservations and read-side
+liveness stay excluded below.
 
 Current task header/status/observation fields are stored fixture metadata. They are
 not dynamic OS liveness overlays. Pending launches, continuation reservations and
