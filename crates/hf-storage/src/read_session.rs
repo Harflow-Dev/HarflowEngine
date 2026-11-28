@@ -26,6 +26,8 @@ use std::{
     sync::{Arc, Mutex, TryLockError},
     time::{Duration, Instant},
 };
+mod watch_source;
+
 /// Cap on shared-lease acquisition.
 pub const LEASE_BUDGET: Duration = Duration::from_secs(2);
 /// Default deadline for one read, for callers that have none of their own.

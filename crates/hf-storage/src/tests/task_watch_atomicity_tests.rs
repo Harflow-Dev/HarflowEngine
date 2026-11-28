@@ -104,18 +104,19 @@ fn independent_live_publishers_observe_busy_then_explicit_commit_with_atomic_row
     assert!(header(&raw).is_none());
     drop(raw);
 
-    // A fresh observer is not a publisher right: root qualification is busy while A owns I/O.
-    let observer = watch(&fixture.root()).execute(
-        &WatchRequest {
-            cursor: None,
-            wait_seconds: 0,
-        },
-        deadline(),
-    );
-    assert!(matches!(
-        observer,
-        Err(WatchError::StateBusy) | Err(WatchError::DeadlineExceeded)
-    ));
+    // The observer reads through a read session: it takes no `io.lock`, so writer A holding it
+    // neither refuses the observer nor exposes A's uncommitted rows.
+    let observer = watch(&fixture.root())
+        .execute(
+            &WatchRequest {
+                cursor: None,
+                wait_seconds: 0,
+            },
+            deadline(),
+        )
+        .unwrap();
+    assert_eq!(observer.state, hf_domain::task_watch::WatchState::Baseline);
+    assert_eq!(observer.cursor, baseline.cursor);
     second.send("PUBLISH_B");
     second.expect("RESULT:BUSY");
     let raw = fixture.raw();

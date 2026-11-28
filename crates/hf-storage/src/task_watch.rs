@@ -1,14 +1,18 @@
-use crate::{Error, Limits, Store, binding::Binding};
+use crate::{
+    Limits, ReadSession,
+    binding::Binding,
+    watch_errors::{PollFailure, is_contention, poll_failure, probe_error},
+};
 use hf_application::lease::LeasePort;
 use hf_application::task_watch::{TaskWatchPort, WatchCodecPort, WatchControl, WatchError};
 use hf_domain::task_watch::{WatchCursor, WatchReason, WatchRequest, WatchResult, WatchState};
-use sha2::{Digest, Sha256};
 use std::sync::Arc;
 use std::{
     path::PathBuf,
     time::{Duration, Instant},
 };
 const POLL: Duration = Duration::from_millis(50);
+const SETUP: Duration = Duration::from_secs(2);
 pub struct WatchSession<C, T> {
     leases: Arc<dyn LeasePort>,
     root: PathBuf,
@@ -40,10 +44,12 @@ impl<C: WatchCodecPort, T: WatchControl> WatchSession<C, T> {
             Ok(())
         }
     }
-    fn qualify(&self, deadline: Instant) -> Result<Option<Store>, WatchError> {
+    /// Opens the read session, which takes the shared lease and never `io.lock`. Contention
+    /// retries at the poll interval until the setup deadline, then is `StateBusy`.
+    fn qualify(&self, deadline: Instant) -> Result<Option<ReadSession>, WatchError> {
         let validated = Binding::validate_probe_path(&self.root);
         self.check(deadline)?;
-        validated.map_err(root_error)?;
+        validated.map_err(probe_error)?;
         let exists = self.root.try_exists();
         self.check(deadline)?;
         let exists = exists.map_err(|_| WatchError::ControlUnavailable)?;
@@ -51,17 +57,25 @@ impl<C: WatchCodecPort, T: WatchControl> WatchSession<C, T> {
         if !exists {
             return Ok(None);
         }
-        // `suppressed()` takes `io.lock` once: a busy lock is `StateBusy` for the watcher,
-        // which delays its reply rather than failing it, so no second wait is added.
-        let opened = Store::open_with(
-            &self.root,
-            self.limits,
-            deadline,
-            self.leases.clone(),
-            crate::WriterOptions::suppressed(),
-        );
-        self.check(deadline)?;
-        opened.map(Some).map_err(root_error)
+        loop {
+            let sampled = self.control.now();
+            let opened = ReadSession::open(&self.root, self.limits, deadline, self.leases.clone());
+            self.control.check()?;
+            match opened {
+                Ok(session) => {
+                    self.check(deadline)?;
+                    return Ok(Some(session));
+                }
+                Err(error) if is_contention(&error) => {
+                    // The setup deadline, not the generic deadline error, ends contention.
+                    if self.control.now() >= deadline {
+                        return Err(WatchError::StateBusy);
+                    }
+                    self.control.wait_until((sampled + POLL).min(deadline))?;
+                }
+                Err(_) => return Err(WatchError::StateIncompatible),
+            }
+        }
     }
     fn result(
         &self,
@@ -78,25 +92,56 @@ impl<C: WatchCodecPort, T: WatchControl> WatchSession<C, T> {
             reason,
         })
     }
+    /// One poll in its own short read, within `min(deadline, now + 50 ms)`. A poll that meets
+    /// contention or overruns that budget before the operation deadline is a retry; only the
+    /// operation deadline ends the watch as busy.
     fn observe(
         &self,
-        store: &Store,
+        session: &ReadSession,
+        root: &str,
+        deadline: Instant,
+    ) -> Result<Observation, WatchError> {
+        self.check(deadline)?;
+        let admission = deadline.min(self.control.now() + POLL);
+        let revision = session.watch_revision(admission);
+        self.check(deadline)?;
+        match revision {
+            Ok(revision) => Ok(Observation::Cursor(WatchCursor {
+                root: root.to_owned(),
+                epoch: session.identity().generation.clone(),
+                revision,
+            })),
+            Err(error) => match poll_failure(&error) {
+                PollFailure::Retry => Ok(Observation::Retry),
+                PollFailure::Unavailable => Ok(Observation::Unavailable),
+                PollFailure::Incompatible => Err(WatchError::StateIncompatible),
+            },
+        }
+    }
+    /// The first successful observation. Retries run to the operation deadline.
+    fn first(
+        &self,
+        session: &ReadSession,
         root: &str,
         deadline: Instant,
     ) -> Result<Option<WatchCursor>, WatchError> {
+        loop {
+            let sampled = self.control.now();
+            match self.observe(session, root, deadline)? {
+                Observation::Cursor(cursor) => return Ok(Some(cursor)),
+                Observation::Unavailable => return Ok(None),
+                Observation::Retry => self.pause(sampled, deadline, deadline)?,
+            }
+        }
+    }
+    fn pause(&self, sampled: Instant, until: Instant, deadline: Instant) -> Result<(), WatchError> {
         self.check(deadline)?;
-        let admission = deadline.min(self.control.now() + POLL);
-        let revision = snapshot(store, admission);
-        self.check(deadline)?;
-        Ok(revision.ok().map(|revision| WatchCursor {
-            root: root.to_owned(),
-            epoch: store.identity().generation.clone(),
-            revision,
-        }))
+        self.control.wait_until((sampled + POLL).min(until))?;
+        self.check(deadline)
     }
     fn wait(
         &self,
-        store: &Store,
+        session: &ReadSession,
         root: &str,
         previous: WatchCursor,
         wait: u32,
@@ -105,8 +150,15 @@ impl<C: WatchCodecPort, T: WatchControl> WatchSession<C, T> {
         let ceiling = deadline.min(self.control.now() + Duration::from_secs(u64::from(wait)));
         loop {
             let sampled = self.control.now();
-            let Some(current) = self.observe(store, root, deadline)? else {
-                return Ok(unavailable(WatchReason::ObservationUnavailable));
+            let current = match self.observe(session, root, deadline)? {
+                Observation::Cursor(current) => current,
+                Observation::Unavailable => {
+                    return Ok(unavailable(WatchReason::ObservationUnavailable));
+                }
+                Observation::Retry => {
+                    self.pause(sampled, deadline, deadline)?;
+                    continue;
+                }
             };
             if current.epoch != previous.epoch {
                 return self.result(
@@ -128,13 +180,19 @@ impl<C: WatchCodecPort, T: WatchControl> WatchSession<C, T> {
                 return self.result(WatchState::Changed, &current, None, deadline);
             }
             self.check(deadline)?;
-            if self.control.now() >= ceiling {
+            // A timeout rests on a successful poll that started at or after the ceiling.
+            if sampled >= ceiling {
                 return self.result(WatchState::Timeout, &current, None, deadline);
             }
             self.control.wait_until((sampled + POLL).min(ceiling))?;
             self.check(deadline)?;
         }
     }
+}
+enum Observation {
+    Cursor(WatchCursor),
+    Retry,
+    Unavailable,
 }
 impl<C: WatchCodecPort, T: WatchControl> TaskWatchPort for WatchSession<C, T> {
     fn execute(
@@ -154,16 +212,16 @@ impl<C: WatchCodecPort, T: WatchControl> TaskWatchPort for WatchSession<C, T> {
         };
         let deadline = caller_deadline.min(start + Duration::from_secs(u64::from(wait) + 2));
         self.check(deadline)?;
-        let qualified = match self.qualify(deadline.min(start + Duration::from_secs(2))) {
+        let qualified = match self.qualify(deadline.min(start + SETUP)) {
             Err(WatchError::ControlUnavailable) => {
                 return Ok(unavailable(WatchReason::ObservationUnavailable));
             }
             other => other?,
         };
-        let Some(store) = qualified else {
+        let Some(session) = qualified else {
             return Ok(unavailable(WatchReason::StateMissing));
         };
-        let root = root_key(&store);
+        let root = session.root_key();
         self.check(deadline)?;
         let root = match root {
             Ok(root) => root,
@@ -175,42 +233,18 @@ impl<C: WatchCodecPort, T: WatchControl> TaskWatchPort for WatchSession<C, T> {
                 return Err(WatchError::InvalidCursor);
             }
             self.check(deadline)?;
-            return self.wait(&store, &root, previous, wait, deadline);
+            return self.wait(&session, &root, previous, wait, deadline);
         }
-        match self.observe(&store, &root, deadline)? {
+        match self.first(&session, &root, deadline)? {
             Some(cursor) => self.result(WatchState::Baseline, &cursor, None, deadline),
             None => Ok(unavailable(WatchReason::ObservationUnavailable)),
         }
     }
-}
-fn root_key(store: &Store) -> crate::Result<String> {
-    let root = std::fs::canonicalize(store.binding.root())?;
-    store.binding.check()?;
-    let digest = Sha256::digest(root.as_os_str().as_encoded_bytes());
-    Ok(format!("{digest:x}")[..32].to_owned())
-}
-fn snapshot(store: &Store, deadline: Instant) -> crate::Result<i64> {
-    let connection = store.admit(deadline)?;
-    let revision = crate::watch_meta::revision(&connection)?;
-    store.binding.check()?;
-    crate::connection::check_deadline(deadline)?;
-    Ok(revision)
 }
 fn unavailable(reason: WatchReason) -> WatchResult {
     WatchResult {
         state: WatchState::Unavailable,
         cursor: None,
         reason: Some(reason),
-    }
-}
-fn root_error(error: Error) -> WatchError {
-    match error {
-        Error::Busy => WatchError::StateBusy,
-        Error::DeadlineExceeded => WatchError::DeadlineExceeded,
-        Error::Io(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            WatchError::StateIncompatible
-        }
-        Error::Io(_) | Error::Sqlite(_) => WatchError::ControlUnavailable,
-        _ => WatchError::StateIncompatible,
     }
 }

@@ -269,6 +269,7 @@ fn lease_error(error: LeaseError) -> Error {
     }
 }
 mod task_watch;
+mod watch_errors;
 mod watch_meta;
 pub use task_watch::WatchSession;
 mod watch_control;

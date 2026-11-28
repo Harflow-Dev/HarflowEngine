@@ -2,5 +2,8 @@ mod atomicity;
 mod behavior;
 mod control;
 mod metadata;
+mod poll_retry;
+mod read_source;
 mod root_identity;
 mod support;
+mod wait_lease;

@@ -172,6 +172,77 @@ fn cursor_codec_rejects_wrong_scope_root_and_non_integer_or_overflow_scalars() {
 }
 
 #[test]
+fn cursor_codec_accepts_padded_base64_in_either_alphabet_and_refuses_unpadded() {
+    use base64::{
+        Engine,
+        engine::general_purpose::{STANDARD, URL_SAFE, URL_SAFE_NO_PAD},
+    };
+    let codec = WatchJsonCodec;
+    let root = "a".repeat(32);
+    // A revision whose JSON length is not a multiple of three, so the encoding is padded.
+    let json = (0..10)
+        .map(|revision| {
+            serde_json::to_vec(&serde_json::json!({
+                "v": 1, "scope": "task-list-watch.v1", "root": root,
+                "epoch": "b".repeat(32), "revision": revision,
+            }))
+            .unwrap()
+        })
+        .find(|bytes| bytes.len() % 3 != 0)
+        .unwrap();
+    for padded in [URL_SAFE.encode(&json), STANDARD.encode(&json)] {
+        assert!(padded.ends_with('='));
+        assert!(codec.decode(&padded, &root).is_ok(), "{padded}");
+    }
+    let mixed = STANDARD.encode(&json).replace('+', "-");
+    assert!(codec.decode(&mixed, &root).is_ok());
+    assert_eq!(
+        codec.decode(&URL_SAFE_NO_PAD.encode(&json), &root),
+        Err(WatchError::InvalidCursor)
+    );
+}
+
+#[test]
+fn cursor_codec_decodes_payloads_whose_encodings_differ_between_alphabets() {
+    use base64::{
+        Engine,
+        engine::general_purpose::{STANDARD, URL_SAFE},
+    };
+    let codec = WatchJsonCodec;
+    let root = "a".repeat(32);
+    let expected = WatchCursor {
+        root: root.clone(),
+        epoch: "b".repeat(32),
+        revision: 7,
+    };
+    // An ignored extra field whose '?' and '>' bytes land on sextets 63 and 62 (`/` and `+`
+    // in the standard alphabet, `_` and `-` in the URL-safe one) at any alignment.
+    let json = serde_json::to_vec(&serde_json::json!({
+        "v": 1, "scope": "task-list-watch.v1", "root": root,
+        "epoch": "b".repeat(32), "revision": 7, "pad": "?>".repeat(8),
+    }))
+    .unwrap();
+    let standard = STANDARD.encode(&json);
+    let url_safe = URL_SAFE.encode(&json);
+    assert_ne!(standard, url_safe);
+    assert!(standard.contains('+') && standard.contains('/'));
+    assert!(url_safe.contains('-') && url_safe.contains('_'));
+    assert!(!url_safe.contains('+') && !url_safe.contains('/'));
+    // Mixed alphabets: URL-safe `-` with standard `/`, and standard `+` with URL-safe `_`.
+    let dash_slash = standard.replace('+', "-");
+    let plus_underscore = standard.replace('/', "_");
+    assert!(dash_slash.contains('-') && dash_slash.contains('/'));
+    assert!(plus_underscore.contains('+') && plus_underscore.contains('_'));
+    for cursor in [&standard, &url_safe, &dash_slash, &plus_underscore] {
+        assert_eq!(
+            codec.decode(cursor, &root),
+            Ok(expected.clone()),
+            "{cursor}"
+        );
+    }
+}
+
+#[test]
 fn producer_result_mapping_enforces_state_cursor_and_reason_shape() {
     let cursor = WatchCursor {
         root: "a".repeat(32),

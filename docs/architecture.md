@@ -16,7 +16,7 @@ The domain metadata check rejects build scripts and custom target source roots; 
 
 Inline modules gated by the exact #[cfg(test)] attribute are exempt from source purity analysis, allowing ordinary unit-test attributes and assertion macros. Out-of-line test modules and files named tests.rs receive no exemption. Production cfg modules and cfg_attr remain subject to the policy. Keep test-specific Clippy allowances inside the inline test module; production denies remain inherited. Non-domain crate roots allow unwrap/expect/panic only under cfg(test).
 
-hf-storage also provides a read session that answers task and event reads from the real store read-only under a shared lease; it is specified in the [read-path design](store-read-path.md) and the [storage protocol](storage-protocol.md); the ctl reads listed above are its only production callers. Internal task-read values, ports, fixture queries and consumer-only mappings are
+hf-storage also provides a read session that answers task and event reads from the real store read-only under a shared lease; it is specified in the [read-path design](store-read-path.md) and the [storage protocol](storage-protocol.md); the ctl reads listed above are its production callers, and the internal task-list watch source ([task-list watch](task-list-watch.md)) is built on it, holding the lease across a wait with one short read transaction per poll and never taking `io.lock`. Internal task-read values, ports, fixture queries and consumer-only mappings are
 described in [task reads](task-reads.md). They are the internal seam beneath the ctl read
 commands and add no host command of their own or production lifecycle verification.
 

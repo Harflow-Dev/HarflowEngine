@@ -326,7 +326,7 @@ Neither falls back to the other: at the port, a `FullFlush` the file system or d
 `DEFAULT_DURABILITY` is `FullFlush` (since A7b). Only the host's writer handles take it
 (`hf-host/src/durability.rs`). The fixture seed uses `FsyncOnly`, because seeded roots are test
 data, not acknowledged history. Handles opened inside hf-storage with `WriterOptions::suppressed()`
-or `owner()` unchanged (for example the read-only watch session in `task_watch.rs`) and
+or `owner()` unchanged and
 `Store::open` keep hf-storage's own default, `SyncAllFlush` (`sync_all`).
 
 Measured at A7b (Apple M3 Pro, internal APFS): `create_task` through a fresh writer child with
@@ -428,8 +428,8 @@ production opener (the dispatcher, the owner's validation open, readers, watcher
 `WriterOptions { checkpoint, flush, maintenance, passive_budget }` picks the policy per
 handle: `Store::open_with` takes it explicitly and `Store::open` is
 `WriterOptions::suppressed()`. `Suppressed` is the behaviour above (no checkpoint of any kind)
-and is what the fixture seed, the host fixture modes, the dispatcher, the owner's validation
-open and the watch seam use, so seeded roots keep a nonempty `-wal`. `Owner` keeps both
+and is what the fixture seed, the host fixture modes, the dispatcher, and the owner's validation
+open use (the watch seam reads through a read session instead), so seeded roots keep a nonempty `-wal`. `Owner` keeps both
 suppressions (`wal_autocheckpoint=0`, no checkpoint on close) and checkpoints only through
 explicit PASSIVE: `PRAGMA journal_size_limit` 16 MiB (`JOURNAL_SIZE_LIMIT`) is set in
 `open_source`. It has two maintenance modes: `Maintenance::AfterCommit` (`owner()`, below) and

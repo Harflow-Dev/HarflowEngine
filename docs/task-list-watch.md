@@ -4,7 +4,10 @@ This is an internal Rust store/wait seam plus consumer mapping, not a supported 
 command, production task catalog or caller verifier. The scaffold remains
 unsupported; `harflow-ctl` now provides read-only commands and advertises their
 capabilities, but no watch command or `task-list-watch.v1` capability is available
-until E2. HarflowMCP remains the canonical contract
+until E2. The watch source is a [read session](store-read-path.md): it holds the shared
+`store.lock` lease for the whole wait, never takes `io.lock`, and reads the revision in a
+separate short transaction per poll, so a watcher neither delays the live writer's commits nor
+holds back a checkpoint. HarflowMCP remains the canonical contract
 owner until accepted O04. See the [receipt](migration-receipts/R02-W.md).
 
 ## Exact adopted contract
@@ -94,20 +97,40 @@ StateBusy. Watch-source malformed/unavailable observation returns unavailable/
 observation_unavailable. Cancellation and caller deadline are distinct errors and
 never successful empty timeouts.
 
-Each operation opens one qualified Store handle. Setup uses at most two seconds of
-admission budget, bounded by the caller deadline. Wait ceiling starts after root
+Each operation opens one `ReadSession` (shared `store.lock` lease, no `io.lock`, no
+`quick_check`, no size cap) and holds it, with its lease, until the operation ends.
+Setup uses at most two seconds of admission budget, bounded by the caller deadline;
+lease or SQLite contention during setup retries every 50ms until that setup deadline and
+is then StateBusy. The seam itself reports an empty or own-lock-only root as StateIncompatible; ctl
+classifies such roots first and answers `unavailable/state_missing` (C4). Any other open refusal follows the read path's mapping: an unmarked,
+foreign, newer, recovering or `-wal`-less root is StateIncompatible. Wait ceiling starts after root
 qualification and decoding but remains within the overall wait+two-second/caller
-budget. Every source observation receives at most50ms SQLite admission/busy budget,
-not the full30second wait. Cancellation/deadline checks follow blocking work and
+budget. Every poll is its own read transaction with at most 50ms of SQLite admission/busy budget,
+not the full30second wait; no transaction is open between polls. A poll that meets
+contention (a busy lease or raw SQLite busy or locked, classified by the read path's
+`ReadRefusal::Busy` rule) or overruns its own budget before the operation deadline is retried at the next
+poll; only running out the operation deadline ends the watch, with DeadlineExceeded (ctl reports it
+as `state_busy`, C3; only qualification returns StateBusy directly). Sustained slow I/O, where every poll
+exceeds its 50ms budget and is refused and retried, therefore ends in `state_busy`: a known limitation. Poll-time
+unreadable files and non-contention SQLite or I/O failures, a malformed watch row and a store
+replaced during the wait are `unavailable/observation_unavailable` (Python reports a replacement as
+`reset/discontinuity`; this is a recorded difference); other store refusals are
+StateIncompatible. A `timeout` is returned only after a successful poll that started at or after the
+ceiling (a poll straddling it triggers one more); polls that keep failing past the ceiling continue to
+the operation deadline and then end with DeadlineExceeded. The seam currently discards the underlying
+error when it reports StateIncompatible; C3 must give `WatchError` a payload and preserve it, at
+qualification and for poll-time incompatibilities. Cancellation/deadline checks follow blocking work and
 cursor encoding, before returning a result.
 
 Source reads project at most two rows of integer scalars, with type checks before
 allocation. They do not scan task headers or recursively snapshot catalog JSON.
-Routine root/identity qualification and source binding checks still occur; the
-initial Store qualification runs in place with no size cap (the watch seam opens the Store with marker, header, journal, `-wal` and identity checks and no `quick_check`; public ctl reads use the read session). No memory/RSS,
+Routine root/identity qualification and source binding checks still occur on every
+poll, as for any read session. No memory/RSS,
 scan throughput, p99 or scale qualification is inferred from these structural bounds.
 
-Readers drop the Store mutex/transaction before waiting. RealWatchControl has a
+The session drops its read transaction before waiting and keeps only its shared lease. An
+exclusive recovery or initialization waits for that lease to be released until its own deadline,
+then reports StateBusy. RealWatchControl has a
 cloneable shared cancellation flag and Condvar. Spurious wakes remain inside its
 absolute-target loop; within one waiting operation, source polling is at most once per50ms, with no background
 thread or queued late work. Injected controls must honor the same wait-until
@@ -121,7 +144,8 @@ stalls. Contention, cancellation and uncertainty never become unchanged facts.
 
 ## Consumer mapping and busy refresh
 
-WatchJsonCodec uses bounded URL-safe-base64 JSON carrying v1, fixed scope, root
+WatchJsonCodec emits bounded padded URL-safe-base64 JSON; it decodes padded base64 in either the URL-safe or the
+standard alphabet (including a mix, as Python's `b64decode(altchars=b"-_", validate=True)`) and refuses unpadded input. The JSON carries v1, fixed scope, root
 hash, epoch and signed-range nonnegative revision. The root digest reveals no path.
 Known fields and scalar types are strict; bool is not integer. The representation
 is opaque producer detail, not a public credential format or Python persistence.
