@@ -271,7 +271,7 @@ fn lease_error(error: LeaseError) -> Error {
 mod task_watch;
 mod watch_errors;
 mod watch_meta;
-pub use task_watch::WatchSession;
+pub use task_watch::{OpenWatch, WatchSession};
 mod watch_control;
 pub use watch_control::RealWatchControl;
 
@@ -288,6 +288,8 @@ mod capture_schema;
 
 mod read_context;
 mod read_refusal;
+mod store_failure;
+pub use store_failure::store_failure;
 mod read_session;
 pub use read_refusal::ReadRefusal;
 pub use read_session::{LEASE_BUDGET, READ_BUDGET, ReadSession};

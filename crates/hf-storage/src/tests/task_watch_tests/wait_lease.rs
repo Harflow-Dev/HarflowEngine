@@ -44,7 +44,7 @@ fn id(path: &Path) -> FileIdentity {
 }
 
 /// The exclusive acquisition state recovery makes, retried until `budget` runs out.
-fn exclusive(root: &Path, budget: Duration) -> crate::Result<MaintenanceSession> {
+pub(super) fn exclusive(root: &Path, budget: Duration) -> crate::Result<MaintenanceSession> {
     let request = SessionRequest {
         root_identity: id(root),
         lock_identity: Some(id(&root.join("store.lock"))),
@@ -53,7 +53,7 @@ fn exclusive(root: &Path, budget: Duration) -> crate::Result<MaintenanceSession>
     MaintenanceSession::acquire_within(root, &request, Arc::new(TestFs), leases, budget)
 }
 
-fn writer(fixture: &Fixture) -> Arc<Mutex<Store>> {
+pub(super) fn writer(fixture: &Fixture) -> Arc<Mutex<Store>> {
     let store = Store::open_with(
         fixture.root(),
         Limits::default(),

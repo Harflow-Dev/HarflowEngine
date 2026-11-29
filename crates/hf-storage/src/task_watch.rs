@@ -1,7 +1,8 @@
 use crate::{
     Limits, ReadSession,
     binding::Binding,
-    watch_errors::{PollFailure, is_contention, poll_failure, probe_error},
+    store_failure,
+    watch_errors::{PollFailure, poll_failure, probe_error},
 };
 use hf_application::lease::LeasePort;
 use hf_application::task_watch::{TaskWatchPort, WatchCodecPort, WatchControl, WatchError};
@@ -11,6 +12,8 @@ use std::{
     path::PathBuf,
     time::{Duration, Instant},
 };
+mod open;
+pub use open::OpenWatch;
 const POLL: Duration = Duration::from_millis(50);
 const SETUP: Duration = Duration::from_secs(2);
 pub struct WatchSession<C, T> {
@@ -57,25 +60,10 @@ impl<C: WatchCodecPort, T: WatchControl> WatchSession<C, T> {
         if !exists {
             return Ok(None);
         }
-        loop {
-            let sampled = self.control.now();
-            let opened = ReadSession::open(&self.root, self.limits, deadline, self.leases.clone());
-            self.control.check()?;
-            match opened {
-                Ok(session) => {
-                    self.check(deadline)?;
-                    return Ok(Some(session));
-                }
-                Err(error) if is_contention(&error) => {
-                    // The setup deadline, not the generic deadline error, ends contention.
-                    if self.control.now() >= deadline {
-                        return Err(WatchError::StateBusy);
-                    }
-                    self.control.wait_until((sampled + POLL).min(deadline))?;
-                }
-                Err(_) => return Err(WatchError::StateIncompatible),
-            }
-        }
+        self.retry_open(deadline, || {
+            ReadSession::open(&self.root, self.limits, deadline, self.leases.clone())
+        })
+        .map(Some)
     }
     fn result(
         &self,
@@ -114,7 +102,9 @@ impl<C: WatchCodecPort, T: WatchControl> WatchSession<C, T> {
             Err(error) => match poll_failure(&error) {
                 PollFailure::Retry => Ok(Observation::Retry),
                 PollFailure::Unavailable => Ok(Observation::Unavailable),
-                PollFailure::Incompatible => Err(WatchError::StateIncompatible),
+                PollFailure::Incompatible => {
+                    Err(WatchError::StateIncompatible(store_failure(&error)))
+                }
             },
         }
     }
@@ -194,6 +184,10 @@ enum Observation {
     Retry,
     Unavailable,
 }
+/// A one-shot open-plus-watch for standalone use and fixtures. It opens a fresh session per
+/// call, so it is never the session behind `WatchSessionPort`: the gate and the watch must share
+/// one `OpenWatch`. The operation deadline is computed once, before qualification, as
+/// `min(caller, start + wait-if-cursor + 2 s)`, and bounds setup and wait alike.
 impl<C: WatchCodecPort, T: WatchControl> TaskWatchPort for WatchSession<C, T> {
     fn execute(
         &self,
@@ -212,32 +206,13 @@ impl<C: WatchCodecPort, T: WatchControl> TaskWatchPort for WatchSession<C, T> {
         };
         let deadline = caller_deadline.min(start + Duration::from_secs(u64::from(wait) + 2));
         self.check(deadline)?;
-        let qualified = match self.qualify(deadline.min(start + SETUP)) {
+        match self.open_by(deadline.min(start + SETUP)) {
             Err(WatchError::ControlUnavailable) => {
-                return Ok(unavailable(WatchReason::ObservationUnavailable));
+                Ok(unavailable(WatchReason::ObservationUnavailable))
             }
-            other => other?,
-        };
-        let Some(session) = qualified else {
-            return Ok(unavailable(WatchReason::StateMissing));
-        };
-        let root = session.root_key();
-        self.check(deadline)?;
-        let root = match root {
-            Ok(root) => root,
-            Err(_) => return Ok(unavailable(WatchReason::ObservationUnavailable)),
-        };
-        if let Some(raw) = &request.cursor {
-            let previous = self.codec.decode(raw, &root)?;
-            if !previous.validate() || previous.root != root {
-                return Err(WatchError::InvalidCursor);
-            }
-            self.check(deadline)?;
-            return self.wait(&session, &root, previous, wait, deadline);
-        }
-        match self.first(&session, &root, deadline)? {
-            Some(cursor) => self.result(WatchState::Baseline, &cursor, None, deadline),
-            None => Ok(unavailable(WatchReason::ObservationUnavailable)),
+            Ok(None) => Ok(unavailable(WatchReason::StateMissing)),
+            Ok(Some(open)) => open.watch(request, deadline),
+            Err(error) => Err(error),
         }
     }
 }

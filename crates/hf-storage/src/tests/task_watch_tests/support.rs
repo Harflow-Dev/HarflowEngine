@@ -3,7 +3,7 @@ use crate::tests::fixture_guard;
 use crate::{Limits, Store, TaskFixture};
 use hf_application::{
     task_read::TaskRow,
-    task_watch::{WatchCodecPort, WatchControl, WatchError},
+    task_watch::{WatchCodecPort, WatchControl, WatchError, cursor_message},
 };
 use hf_domain::{
     task_read::{Coverage, StoredObservation, TaskId},
@@ -115,12 +115,14 @@ impl WatchCodecPort for Codec {
     fn decode(&self, raw: &str, expected_root: &str) -> Result<WatchCursor, WatchError> {
         let fields = raw.split(':').collect::<Vec<_>>();
         if fields.len() != 3 || fields[0] != expected_root {
-            return Err(WatchError::InvalidCursor);
+            return Err(WatchError::InvalidCursor(cursor_message::FIELDS));
         }
         Ok(WatchCursor {
             root: fields[0].into(),
             epoch: fields[1].into(),
-            revision: fields[2].parse().map_err(|_| WatchError::InvalidCursor)?,
+            revision: fields[2]
+                .parse()
+                .map_err(|_| WatchError::InvalidCursor(cursor_message::FIELDS))?,
         })
     }
     fn encode(&self, cursor: &WatchCursor) -> Result<String, WatchError> {
@@ -133,7 +135,7 @@ impl WatchCodecPort for Codec {
 pub(super) struct EncodeActionCodec(pub(super) Action);
 impl WatchCodecPort for EncodeActionCodec {
     fn decode(&self, _: &str, _: &str) -> Result<WatchCursor, WatchError> {
-        Err(WatchError::InvalidCursor)
+        Err(WatchError::InvalidCursor(cursor_message::FIELDS))
     }
     fn encode(&self, cursor: &WatchCursor) -> Result<String, WatchError> {
         (self.0)();

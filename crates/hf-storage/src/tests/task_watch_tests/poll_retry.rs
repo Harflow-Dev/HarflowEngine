@@ -21,7 +21,7 @@ const LAG: Duration = Duration::from_millis(300);
 /// Reads the real clock minus a lag. `wait_until` sleeps until its own clock reaches the target,
 /// records the target, and drops the lag after `release_after` waits when one is given.
 #[derive(Clone)]
-struct Lagged {
+pub(super) struct Lagged {
     lag: Arc<Mutex<Duration>>,
     waits: Arc<AtomicUsize>,
     targets: Arc<Mutex<Vec<Instant>>>,
@@ -29,7 +29,7 @@ struct Lagged {
     release_after: Option<usize>,
 }
 impl Lagged {
-    fn new(release_after: Option<usize>) -> Self {
+    pub(super) fn new(release_after: Option<usize>) -> Self {
         Self {
             lag: Arc::new(Mutex::new(LAG)),
             waits: Arc::new(AtomicUsize::new(0)),
@@ -70,7 +70,7 @@ impl WatchControl for Lagged {
 }
 
 /// Records the control-clock time of the cursor decode, which the wait's ceiling follows.
-struct RecordingCodec(Lagged);
+pub(super) struct RecordingCodec(Lagged);
 impl WatchCodecPort for RecordingCodec {
     fn decode(&self, raw: &str, expected_root: &str) -> Result<WatchCursor, WatchError> {
         *self.0.armed_at.lock().unwrap() = Some(self.0.now());
@@ -81,7 +81,10 @@ impl WatchCodecPort for RecordingCodec {
     }
 }
 
-fn session(fixture: &Fixture, control: Lagged) -> crate::WatchSession<RecordingCodec, Lagged> {
+pub(super) fn session(
+    fixture: &Fixture,
+    control: Lagged,
+) -> crate::WatchSession<RecordingCodec, Lagged> {
     crate::WatchSession::new(
         fixture.root(),
         Limits::default(),

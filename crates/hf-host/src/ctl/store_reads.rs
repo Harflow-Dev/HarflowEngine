@@ -6,7 +6,6 @@ use hf_application::ctl::{
 use hf_domain::{
     ctl::{
         continuation_stop::StopRow,
-        inspect::{InspectReason, InspectStatus},
         state_root::StateRoot,
         task_rows::{BatchQuery, CallerRow, TaskRecord, TaskSummary, UnobservedRow},
     },
@@ -16,7 +15,6 @@ use hf_interfaces::ctl::state_codec::JsonStateCodec;
 use hf_platform::ctl::state_observer::FsStateObserver;
 use hf_storage::Error;
 use hf_storage::Limits;
-use hf_storage::ReadRefusal;
 use hf_storage::ReadSession;
 use hf_storage::TaskSnapshot;
 use std::time::Instant;
@@ -34,68 +32,9 @@ impl RootPort for FsRoots {
     }
 }
 
-fn incompatible(reason: InspectReason, message: String) -> StoreFailure {
-    StoreFailure::Incompatible { reason, message }
-}
-
-fn standard(reason: InspectReason) -> StoreFailure {
-    incompatible(reason, reason.message(InspectStatus::Incompatible))
-}
-
-/// Query errors are matched before the session's refusal table, whose default row would
-/// otherwise swallow them.
+/// The read path's mapping of a store error, shared with the task-list watch.
 pub(super) fn failure(error: &Error) -> StoreFailure {
-    use InspectReason::{
-        ForeignStore, InfrastructureUnavailable, InvalidMarker, NewerStore, RecoveryInterrupted,
-        UnsupportedLayout,
-    };
-    match error {
-        Error::DeadlineExceeded | Error::Busy => return StoreFailure::Busy,
-        Error::LimitExceeded
-        | Error::MalformedRow
-        | Error::TaskReadUnavailable
-        | Error::InvalidTaskQuery
-        | Error::StaleTaskCursor
-        | Error::InvalidEventQuery
-        | Error::EventReadUnavailable => {
-            return incompatible(
-                InfrastructureUnavailable,
-                "Task history cannot be read".to_string(),
-            );
-        }
-        _ => {}
-    }
-    match ReadRefusal::from(error) {
-        ReadRefusal::Busy => StoreFailure::Busy,
-        ReadRefusal::WalMissing => incompatible(
-            InfrastructureUnavailable,
-            "write-ahead log missing; the history cannot be trusted".to_string(),
-        ),
-        ReadRefusal::Unavailable { file } => {
-            incompatible(InfrastructureUnavailable, format!("{file} cannot be read"))
-        }
-        ReadRefusal::Corrupt { message } | ReadRefusal::Other { message } => {
-            incompatible(InfrastructureUnavailable, message)
-        }
-        ReadRefusal::InvalidMarker => standard(InvalidMarker),
-        ReadRefusal::ForeignStore => standard(ForeignStore),
-        ReadRefusal::UnsupportedLayout => standard(UnsupportedLayout),
-        ReadRefusal::FutureSchema => standard(NewerStore),
-        ReadRefusal::NonemptyJournal => standard(InfrastructureUnavailable),
-        ReadRefusal::Replaced => incompatible(
-            InfrastructureUnavailable,
-            "the store was replaced during the read; retry".to_string(),
-        ),
-        ReadRefusal::Fenced => incompatible(
-            InfrastructureUnavailable,
-            "store verification failed; the history cannot be trusted".to_string(),
-        ),
-        ReadRefusal::CommitLost => incompatible(
-            InfrastructureUnavailable,
-            "acknowledged commits are missing; the history cannot be trusted".to_string(),
-        ),
-        ReadRefusal::RecoveryInterrupted => standard(RecoveryInterrupted),
-    }
+    hf_storage::store_failure(error)
 }
 
 pub(super) fn read<T>(result: Result<T, Error>) -> Result<T, StoreFailure> {

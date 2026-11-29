@@ -71,8 +71,8 @@ fn empty_unmarked_and_missing_marker_roots_are_refused_without_initialization() 
     let empty = fixture.root();
     fs::create_dir(&empty).unwrap();
     assert_eq!(
-        watch(&empty, Clock::default()).execute(&request(None, 0), deadline()),
-        Err(hf_application::task_watch::WatchError::StateIncompatible)
+        incompatible(watch(&empty, Clock::default()).execute(&request(None, 0), deadline())),
+        invalid_marker()
     );
     assert_eq!(fs::read_dir(&empty).unwrap().count(), 0);
     fs::remove_dir_all(&empty).unwrap();
@@ -82,8 +82,8 @@ fn empty_unmarked_and_missing_marker_roots_are_refused_without_initialization() 
     fs::write(unmarked.join("foreign-note"), b"not a store").unwrap();
     let before = directory_bytes(&unmarked);
     assert_eq!(
-        watch(&unmarked, Clock::default()).execute(&request(None, 0), deadline()),
-        Err(hf_application::task_watch::WatchError::StateIncompatible)
+        incompatible(watch(&unmarked, Clock::default()).execute(&request(None, 0), deadline())),
+        invalid_marker()
     );
     assert_eq!(directory_bytes(&unmarked), before);
 
@@ -92,8 +92,10 @@ fn empty_unmarked_and_missing_marker_roots_are_refused_without_initialization() 
     fs::remove_file(fixture.root().join("store.identity")).unwrap();
     let before = directory_bytes(&fixture.root());
     assert_eq!(
-        watch(&fixture.root(), Clock::default()).execute(&request(None, 0), deadline()),
-        Err(hf_application::task_watch::WatchError::StateIncompatible)
+        incompatible(
+            watch(&fixture.root(), Clock::default()).execute(&request(None, 0), deadline())
+        ),
+        invalid_marker()
     );
     assert_eq!(directory_bytes(&fixture.root()), before);
 }
@@ -139,8 +141,10 @@ fn uppercase_generation_paired_with_its_marker_is_not_a_cursor_refusal() {
     .unwrap();
     let before = directory_bytes(&fixture.root());
     assert_eq!(
-        watch(&fixture.root(), Clock::default()).execute(&request(None, 0), deadline()),
-        Err(hf_application::task_watch::WatchError::StateIncompatible)
+        incompatible(
+            watch(&fixture.root(), Clock::default()).execute(&request(None, 0), deadline())
+        ),
+        invalid_marker()
     );
     assert_eq!(
         directory_bytes(&fixture.root()),
@@ -227,4 +231,21 @@ fn root_replacement_during_wait_is_unavailable_and_fresh_operation_resets() {
             .state,
         WatchState::Reset
     );
+}
+
+fn incompatible(
+    result: Result<hf_domain::task_watch::WatchResult, hf_application::task_watch::WatchError>,
+) -> hf_application::ctl::task_reads::StoreFailure {
+    match result {
+        Err(hf_application::task_watch::WatchError::StateIncompatible(failure)) => failure,
+        other => panic!("expected state_incompatible, got {other:?}"),
+    }
+}
+
+fn invalid_marker() -> hf_application::ctl::task_reads::StoreFailure {
+    use hf_domain::ctl::inspect::{InspectReason, InspectStatus};
+    hf_application::ctl::task_reads::StoreFailure::Incompatible {
+        reason: InspectReason::InvalidMarker,
+        message: InspectReason::InvalidMarker.message(InspectStatus::Incompatible),
+    }
 }

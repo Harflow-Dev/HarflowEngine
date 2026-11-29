@@ -23,6 +23,8 @@ mod resolve;
 mod single;
 mod statistics;
 mod statistics_page;
+mod watch;
+pub mod watch_ports;
 
 pub use artifacts::{
     ArtifactCursorArg, ArtifactEntry, ArtifactPage, ArtifactRequest, NextCursor, artifacts,
@@ -52,6 +54,8 @@ pub use statistics::{
     statistics_limited, statistics_within,
 };
 pub use statistics_page::{StatsMeta, StatsOut, StatsPage, StatsSizing};
+pub use watch::task_list_watch;
+pub use watch_ports::{WatchOpenPort, WatchSessionPort};
 
 use hf_domain::ctl::{
     caller::{EnvMarkers, RefusalKind},

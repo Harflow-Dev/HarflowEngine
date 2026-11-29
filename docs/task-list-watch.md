@@ -4,7 +4,8 @@ This is an internal Rust store/wait seam plus consumer mapping, not a supported 
 command, production task catalog or caller verifier. The scaffold remains
 unsupported; `harflow-ctl` now provides read-only commands and advertises their
 capabilities, but no watch command or `task-list-watch.v1` capability is available
-until E2. The watch source is a [read session](store-read-path.md): it holds the shared
+until E2. The application caller gate is in place (see "Caller gate"); the ctl command, the
+host composition and the capability are not. The watch source is a [read session](store-read-path.md): it holds the shared
 `store.lock` lease for the whole wait, never takes `io.lock`, and reads the revision in a
 separate short transaction per poll, so a watcher neither delays the live writer's commits nor
 holds back a checkpoint. HarflowMCP remains the canonical contract
@@ -137,18 +138,71 @@ budget. Every poll is its own read transaction with at most 50ms of SQLite admis
 not the full30second wait; no transaction is open between polls. A poll that meets
 contention (a busy lease or raw SQLite busy or locked, classified by the read path's
 `ReadRefusal::Busy` rule) or overruns its own budget before the operation deadline is retried at the next
-poll; only running out the operation deadline ends the watch, with DeadlineExceeded (ctl reports it
-as `state_busy`, C3; only qualification returns StateBusy directly). Sustained slow I/O, where every poll
+poll; only running out the operation deadline ends the watch, with DeadlineExceeded (the caller gate reports it
+as `state_busy`; only qualification returns StateBusy directly). Sustained slow I/O, where every poll
 exceeds its 50ms budget and is refused and retried, therefore ends in `state_busy`: a known limitation. Poll-time
 unreadable files and non-contention SQLite or I/O failures, a malformed watch row and a store
 replaced during the wait are `unavailable/observation_unavailable` (Python reports a replacement as
 `reset/discontinuity`; this is a recorded difference); other store refusals are
 StateIncompatible. A `timeout` is returned only after a successful poll that started at or after the
 ceiling (a poll straddling it triggers one more); polls that keep failing past the ceiling continue to
-the operation deadline and then end with DeadlineExceeded. The seam currently discards the underlying
-error when it reports StateIncompatible; C3 must give `WatchError` a payload and preserve it, at
-qualification and for poll-time incompatibilities. Cancellation/deadline checks follow blocking work and
+the operation deadline and then end with DeadlineExceeded. `StateIncompatible` carries the
+`StoreFailure` the read path reports for the underlying error (`hf_storage::store_failure`, the one
+mapping shared with the snapshot reads), at qualification and for poll-time incompatibilities.
+`InvalidCursor` carries the contract owner's message (`task_watch::cursor_message`: size, base64
+JSON, field and root-mismatch texts). Cancellation/deadline checks follow blocking work and
 cursor encoding, before returning a result.
+
+## Caller gate
+
+`hf_application::ctl::task_reads::task_list_watch` is the one production entry. Its order is: usage
+(`wait_seconds` above 30), environment markers (any present marker, empty included, is
+`agent_caller`; before the root, as in `statistics`), root classification (an absent root or one
+holding only this engine's lock files answers `unavailable/state_missing` without opening
+anything; a refused root is a state error), the session open, then in one snapshot of that session
+the root-wide damage check and the lineage detection (`DirectOnly`, complete family), and only then
+the wait. `GateAdmitted` is a private token that gives `TaskWatcher` its `Global` authority after
+the gate. A cursor is decoded only after the gate, so an invalid cursor on a missing root is
+`state_missing`.
+
+The gate and the watch share one session. `WatchOpenPort::open` opens the shared lease once;
+`WatchSessionPort::with_snapshot` runs the gate in a read transaction that closes before it
+returns, and the session, as `TaskWatchPort`, then runs the wait with one short read per poll. The
+session is bound to the store it opened: a root replaced between the gate and the first poll, or
+during the wait, ends as `unavailable/observation_unavailable` and is never watched under the
+first store's authorization. `hf_storage::WatchSession::open` provides the session
+(`OpenWatch::snapshot`, and `OpenWatch::watch`, also its `TaskWatchPort`; `WatchSession::execute` is a
+one-shot open-plus-watch for fixtures and is never the session behind `WatchSessionPort`); the host adapter that implements the ports is part
+of the ctl command work.
+
+The damage check is kept. Damage refuses as `caller_undecidable`, matching Python's lineage scan: the
+contract owner's caller detection reads every `*.meta.json` document (`lineage._candidates`, then
+`store.scan(...).require_complete()`), so any unreadable one, terminal or not, refuses before ancestry
+is looked at. Rust's root-wide `damaged()` also trips on incomplete dataset coverage flags
+(discovery, ownership, source), which Python has no counterpart for; that is a recorded difference.
+Rust's `ReadError::Damaged` maps to the same code on a direct-only path; only an environment marker,
+checked first, still answers `agent_caller` over damage.
+
+| `WatchError` | Read result |
+| --- | --- |
+| `InvalidCursor(message)` | `task_list_watch_cursor_invalid` with that message |
+| `StateBusy`, `DeadlineExceeded`, `Cancelled` | `state_busy` |
+| `StateIncompatible(failure)` | the failure's `state_incompatible` envelope |
+| `ControlUnavailable` | `unavailable/observation_unavailable` |
+| `Preparing`, `Refused` | `caller_undecidable` |
+| `InvalidWait` | invalid params |
+
+One operation deadline, `start + (wait if cursor) + 2 s` computed once before setup, bounds the open,
+the gate snapshot and the wait; the use case and `OpenWatch::watch` take it as given and never
+recompute it from a later start. The ctl command (C4) builds it and enforces the 16 KiB document
+bound.
+
+Setup contention (the lease or SQLite busy or locked, classified by `ReadRefusal::Busy`) retries
+until the setup deadline and then is `StateBusy`; a store replaced while opening is also `StateBusy`
+(no cursor has been issued yet, so retrying is correct, unlike a mid-wait replacement); poll-time contention retries to the operation
+deadline. Qualification-time store errors use `store_failure`; only poll-time unreadable files and
+non-contention SQLite or I/O failures, and a store replaced mid-wait, are
+`unavailable/observation_unavailable`.
 
 Source reads project at most two rows of integer scalars, with type checks before
 allocation. They do not scan task headers or recursively snapshot catalog JSON.

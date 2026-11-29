@@ -120,6 +120,8 @@ pub struct World {
     pub unobserved_total: Option<u64>,
     pub open_error: Option<StoreFailure>,
     pub log: RefCell<Vec<String>>,
+    /// The deadline each process-view call received.
+    pub view_deadlines: RefCell<Vec<Instant>>,
     pub history: History,
     pub feed: FeedWorld,
     pub pending_world: PendingWorld,
@@ -145,6 +147,7 @@ impl World {
             unobserved_total: None,
             open_error: None,
             log: RefCell::new(Vec::new()),
+            view_deadlines: RefCell::new(Vec::new()),
             history: History::default(),
             feed: FeedWorld::default(),
             pending_world: PendingWorld::default(),
@@ -190,8 +193,9 @@ impl RootPort for World {
 }
 
 impl ProcessViewPort for World {
-    fn view(&self, _deadline: Instant) -> Result<ProcessView, ViewFailure> {
+    fn view(&self, deadline: Instant) -> Result<ProcessView, ViewFailure> {
         self.note("view".into());
+        self.view_deadlines.borrow_mut().push(deadline);
         self.view.clone()
     }
     fn observe(&self, pid: u32) -> PidObservation {

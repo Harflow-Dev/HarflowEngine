@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use hf_application::task_watch::{WatchCodecPort, WatchError};
+use hf_application::task_watch::{WatchCodecPort, WatchError, cursor_message};
 use hf_domain::task_watch::{WatchCursor, WatchReason, WatchResult, WatchState};
 use hf_interfaces::{
     task_consumer::VersionLine,
@@ -151,12 +151,17 @@ fn cursor_codec_rejects_wrong_scope_root_and_non_integer_or_overflow_scalars() {
     assert_eq!(codec.decode(&encoded, &valid.root).unwrap(), valid);
     assert_eq!(
         codec.decode(&encoded, &"c".repeat(32)),
-        Err(WatchError::InvalidCursor)
+        Err(WatchError::InvalidCursor(cursor_message::ROOT))
     );
-    for cursor in ["not-base64", &"x".repeat(2049), "é"] {
+    for (cursor, message) in [
+        ("not-base64", cursor_message::ENCODING),
+        ("é", cursor_message::ENCODING),
+        ("", cursor_message::SIZE),
+        (&*"x".repeat(2049), cursor_message::SIZE),
+    ] {
         assert_eq!(
             codec.decode(cursor, &valid.root),
-            Err(WatchError::InvalidCursor)
+            Err(WatchError::InvalidCursor(message))
         );
     }
     for cursor in [
@@ -166,7 +171,7 @@ fn cursor_codec_rejects_wrong_scope_root_and_non_integer_or_overflow_scalars() {
     ] {
         assert_eq!(
             codec.decode(cursor, &valid.root),
-            Err(WatchError::InvalidCursor)
+            Err(WatchError::InvalidCursor(cursor_message::FIELDS))
         );
     }
 }
@@ -198,7 +203,7 @@ fn cursor_codec_accepts_padded_base64_in_either_alphabet_and_refuses_unpadded() 
     assert!(codec.decode(&mixed, &root).is_ok());
     assert_eq!(
         codec.decode(&URL_SAFE_NO_PAD.encode(&json), &root),
-        Err(WatchError::InvalidCursor)
+        Err(WatchError::InvalidCursor(cursor_message::ENCODING))
     );
 }
 
@@ -275,4 +280,50 @@ fn producer_result_mapping_enforces_state_cursor_and_reason_shape() {
         reason: None,
     };
     assert!(encode_result(&invalid, "0.0.10").is_err());
+}
+
+/// Which refusal gives which text. The strings are HarflowMCP `task_list_watch.py` `_decode_cursor`
+/// (line 99 size, 103 base64 or JSON failure, 115 fields, 117 root); `json.loads` failures are
+/// `ValueError`, which line 102-103 catches together with the base64 errors.
+#[test]
+fn cursor_refusals_carry_the_contract_owners_messages() {
+    use base64::{Engine, engine::general_purpose::URL_SAFE};
+    assert_eq!(
+        cursor_message::SIZE,
+        "Cursor must be a UTF-8 string of at most 2048 bytes"
+    );
+    assert_eq!(cursor_message::ENCODING, "Cursor is not valid base64 JSON");
+    assert_eq!(cursor_message::FIELDS, "Cursor fields are malformed");
+    assert_eq!(
+        cursor_message::ROOT,
+        "Cursor belongs to another selected root"
+    );
+    let codec = WatchJsonCodec;
+    let root = "a".repeat(32);
+    let fields = |value: serde_json::Value| URL_SAFE.encode(serde_json::to_vec(&value).unwrap());
+    let valid = serde_json::json!({"v": 1, "scope": "task-list-watch.v1", "root": root,
+        "epoch": "b".repeat(32), "revision": 3});
+    let other_root = serde_json::json!({"v": 1, "scope": "task-list-watch.v1",
+        "root": "c".repeat(32), "epoch": "b".repeat(32), "revision": 3});
+    let cases = [
+        (String::new(), cursor_message::SIZE),
+        ("x".repeat(2049), cursor_message::SIZE),
+        ("!!!!".to_owned(), cursor_message::ENCODING),
+        (URL_SAFE.encode(b"not json"), cursor_message::ENCODING),
+        (URL_SAFE.encode([0xff, 0xfe]), cursor_message::ENCODING),
+        (fields(serde_json::json!([1, 2])), cursor_message::FIELDS),
+        (
+            fields(serde_json::json!({"v": 2, "scope": "task-list-watch.v1"})),
+            cursor_message::FIELDS,
+        ),
+        (fields(other_root), cursor_message::ROOT),
+    ];
+    for (cursor, message) in cases {
+        assert_eq!(
+            codec.decode(&cursor, &root),
+            Err(WatchError::InvalidCursor(message)),
+            "{cursor}"
+        );
+    }
+    assert!(codec.decode(&fields(valid), &root).is_ok());
 }

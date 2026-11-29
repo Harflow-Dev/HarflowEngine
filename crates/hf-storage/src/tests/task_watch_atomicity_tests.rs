@@ -2,7 +2,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use crate::{Limits, Store, TaskFixture};
-use hf_application::task_watch::{TaskWatchPort, WatchCodecPort, WatchControl, WatchError};
+use hf_application::task_watch::{
+    TaskWatchPort, WatchCodecPort, WatchControl, WatchError, cursor_message,
+};
 use hf_domain::{
     task_read::{Coverage, StoredObservation, TaskId},
     task_watch::{WatchCursor, WatchRequest},
@@ -184,12 +186,14 @@ impl WatchCodecPort for Codec {
     fn decode(&self, raw: &str, root: &str) -> Result<WatchCursor, WatchError> {
         let parts: Vec<_> = raw.split(':').collect();
         if parts.len() != 3 || parts[0] != root {
-            return Err(WatchError::InvalidCursor);
+            return Err(WatchError::InvalidCursor(cursor_message::FIELDS));
         }
         Ok(WatchCursor {
             root: parts[0].into(),
             epoch: parts[1].into(),
-            revision: parts[2].parse().map_err(|_| WatchError::InvalidCursor)?,
+            revision: parts[2]
+                .parse()
+                .map_err(|_| WatchError::InvalidCursor(cursor_message::FIELDS))?,
         })
     }
     fn encode(&self, value: &WatchCursor) -> Result<String, WatchError> {

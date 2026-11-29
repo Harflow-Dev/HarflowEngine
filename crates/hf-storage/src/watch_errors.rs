@@ -41,10 +41,22 @@ pub(crate) fn probe_error(error: Error) -> WatchError {
     match error {
         Error::Busy => WatchError::StateBusy,
         Error::DeadlineExceeded => WatchError::DeadlineExceeded,
-        Error::Io(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            WatchError::StateIncompatible
+        // Contention first: raw SQLite busy or locked is a retryable state, not an infrastructure fault.
+        Error::Sqlite(_) if is_contention(&error) => WatchError::StateBusy,
+        Error::Io(ref io) if io.kind() != std::io::ErrorKind::NotFound => {
+            WatchError::ControlUnavailable
         }
-        Error::Io(_) | Error::Sqlite(_) => WatchError::ControlUnavailable,
-        _ => WatchError::StateIncompatible,
+        Error::Sqlite(_) => WatchError::ControlUnavailable,
+        other => WatchError::StateIncompatible(crate::store_failure(&other)),
+    }
+}
+
+/// A failed root token after the session opened: a replaced store is busy, as when it is
+/// replaced while opening (no cursor has been issued yet); anything else is not observable.
+pub(crate) fn root_key_error(error: &Error) -> WatchError {
+    if matches!(error, Error::Replaced) {
+        WatchError::StateBusy
+    } else {
+        WatchError::ControlUnavailable
     }
 }

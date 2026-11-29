@@ -16,7 +16,7 @@ The domain metadata check rejects build scripts and custom target source roots; 
 
 Inline modules gated by the exact #[cfg(test)] attribute are exempt from source purity analysis, allowing ordinary unit-test attributes and assertion macros. Out-of-line test modules and files named tests.rs receive no exemption. Production cfg modules and cfg_attr remain subject to the policy. Keep test-specific Clippy allowances inside the inline test module; production denies remain inherited. Non-domain crate roots allow unwrap/expect/panic only under cfg(test).
 
-hf-storage also provides a read session that answers task and event reads from the real store read-only under a shared lease; it is specified in the [read-path design](store-read-path.md) and the [storage protocol](storage-protocol.md); the ctl reads listed above are its production callers, and the internal task-list watch source ([task-list watch](task-list-watch.md)) is built on it, holding the lease across a wait with one short read transaction per poll and never taking `io.lock`. Internal task-read values, ports, fixture queries and consumer-only mappings are
+hf-storage also provides a read session that answers task and event reads from the real store read-only under a shared lease; it is specified in the [read-path design](store-read-path.md) and the [storage protocol](storage-protocol.md); the ctl reads listed above are its production callers, and the internal task-list watch source ([task-list watch](task-list-watch.md)) is built on it, holding the lease across a wait with one short read transaction per poll and never taking `io.lock`. The application `task_list_watch` use case runs the caller gate and the wait on one such session (`WatchOpenPort`, `WatchSessionPort`); no host composition or ctl command wires it yet. Internal task-read values, ports, fixture queries and consumer-only mappings are
 described in [task reads](task-reads.md). They are the internal seam beneath the ctl read
 commands and add no host command of their own or production lifecycle verification.
 
@@ -45,8 +45,9 @@ or public capability is introduced by these private modes.
 The [task-list invalidation foundation](task-list-watch.md) introduced
 fresh schema3 roots and joins admitted task metadata writes to the same atomic
 revision commit. It adds bounded waits and strict corrected0.0.10 consumer mappings;
-the full207-case bundle is now selected with exhaustive provenance. No watch CLI,
-production caller authority, task catalog lifecycle or public capability is added.
+the full207-case bundle is now selected with exhaustive provenance. The application
+layer now owns the watch's caller gate ([task-list watch](task-list-watch.md)); no watch CLI,
+host composition, task catalog lifecycle or public capability is added.
 
 The [private capture/completion foundation](capture-completion.md) extends that
 fixed owner with synced raw bytes, fenced private offset/events and terminal
