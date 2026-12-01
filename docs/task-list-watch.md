@@ -1,8 +1,10 @@
 # Task-list invalidation
 
 The experimental Rust `harflow-ctl task-list-watch --json` command is wired on macOS
-arm64. Clients still require the `task-list-watch.v1` capability, which remains
-unadvertised pending conformance. The [read session](store-read-path.md) holds a
+arm64 and advertises `task-list-watch.v1` through the existing store-backed host
+gate. Other platforms do not advertise it. The [E2-W receipt](migration-receipts/E2-W.md)
+records the capability evidence and remaining qualification gates. The
+[read session](store-read-path.md) holds a
 shared `store.lock` lease for the whole wait. Each poll uses a short read transaction
 and leaves `io.lock` available to the writer. HarflowMCP owns the canonical contract
 until accepted O04. The [R02-W receipt](migration-receipts/R02-W.md) records the
@@ -266,9 +268,11 @@ It checks a gated terminal publication and requires 20 separate observations of
 output growth while a watch that had opened the store was still pending. It also checks
 settled timeouts, cursor refusals and resets, caller markers, and missing and
 lock-only state. The `task_watch_roundtrip` and `task_watch_process` fixtures
-provide internal storage and process evidence. The comparative conformance oracle
-and caller/runtime qualification remain prerequisites for capability advertisement
-and client adoption.
+provide internal storage and process evidence. The independent Python lifecycle
+and authority cases passed against the corrected canonical source pinned in the
+[E2-W receipt](migration-receipts/E2-W.md). That receipt separately tracks the
+comparative check against the exact Rust development executable. Advertisement
+does not qualify a released artifact, a selected client runtime or client adoption.
 B2c capture durability/lifecycle, R04 faults, B10/B11/B17 and R14 acceptance remain
 outstanding. Corrected Python's owner-accepted mixed-legacy-writer exclusion applies
 only to that temporary producer; it is not permission to weaken Rust continuity.

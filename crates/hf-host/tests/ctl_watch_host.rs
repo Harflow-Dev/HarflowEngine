@@ -17,7 +17,7 @@ fn cursor(document: &str) -> String {
 }
 
 #[test]
-fn missing_root_is_not_created_and_version_info_does_not_advertise_watch() {
+fn missing_root_is_not_created_and_version_info_advertises_watch() {
     let _one = exclusive();
     let scratch = scratch("watch-missing");
     let missing = scratch.0.join("missing");
@@ -30,7 +30,7 @@ fn missing_root_is_not_created_and_version_info_does_not_advertise_watch() {
     assert!(!missing.exists(), "watch must not create a missing root");
 
     let version = body(&ctl(&missing, &["version-info"]));
-    assert!(!version.contains("\"task-list-watch.v1\""));
+    assert!(version.contains("\"task-list-watch.v1\""));
 }
 
 #[test]

@@ -28,7 +28,7 @@ const fn gated(name: &'static str) -> Capability {
 }
 /// Advertised capabilities in the order of the canonical Python list (`wire_contracts.py`
 /// `CAPABILITIES`). The list grows only when a path and its evidence land.
-pub const CAPABILITIES: [Capability; 12] = [
+pub const CAPABILITIES: [Capability; 13] = [
     gated("task-pending-launch.v1"),
     gated("interaction-events.v1"),
     always("ctl.v1"),
@@ -38,6 +38,7 @@ pub const CAPABILITIES: [Capability; 12] = [
     gated("task-event-page.v1"),
     gated("task-prompt.v1"),
     gated("task-successors.v1"),
+    gated("task-list-watch.v1"),
     gated("task-artifacts.v1"),
     gated("task-continuation-stop.v1"),
     gated("task-cancel-intent.v1"),
