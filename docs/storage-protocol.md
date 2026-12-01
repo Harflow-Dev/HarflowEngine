@@ -887,6 +887,15 @@ do not attest to keys outside the selected range against a deliberately
 rewritten database. Version 1 opaque payloads remain independent of the
 ordered companion.
 
+For generation inputs outside a Statistics window, the same snapshot can
+probe the unique task key directly. A lookup accepts up to 100 requested IDs
+within the session row limit, preserves input order and reports a missing ID
+in its corresponding slot. Repeated IDs consume a row slot and payload budget
+on each hit. The lookup checks the source stamp once per batch and validates
+each selected row. It returns no partial batch on damage, byte overflow or
+observed deadline expiry. The foreground deadline is sampled between storage
+operations within the enclosing session's deadline.
+
 Available row payloads and scoped diagnostic metadata are inputs for the
 Statistics reader. They are not a public cursor or a claim of complete history
 for any particular date window. The live reader still uses the ordinary

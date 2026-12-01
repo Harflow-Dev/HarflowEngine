@@ -6,10 +6,78 @@ use super::{StatisticsSourceStamp, ordered_schema};
 use crate::{Error, Result, TaskSnapshot};
 use hf_domain::task_read::TaskId;
 use rusqlite::OptionalExtension;
+use std::time::Instant;
 struct Manifest {
     metadata_digest: String,
 }
+const ROW_PROJECTION: &str = "started_at,CASE WHEN typeof(task)='text' AND length(CAST(task AS BLOB)) BETWEEN 1 AND 64 THEN task END,CASE WHEN typeof(payload)='blob' THEN length(payload) END,CASE WHEN typeof(payload)='blob' AND length(payload)<=min(?1,262144) THEN payload END,CASE WHEN typeof(digest)='text' AND length(CAST(digest AS BLOB))=64 THEN digest END";
+fn payload_length(raw: &rusqlite::Row<'_>) -> Result<usize> {
+    let length: Option<i64> = raw.get(2)?;
+    let length = usize::try_from(length.ok_or(Error::StatisticsIndexUnavailable)?)
+        .map_err(|_| Error::StatisticsIndexUnavailable)?;
+    if length > 256 * 1024 {
+        return Err(Error::StatisticsIndexUnavailable);
+    }
+    Ok(length)
+}
 impl TaskSnapshot<'_> {
+    /// Look up selected rows by exact task ID while preserving input order and duplicates.
+    /// An absent or stale optional derivative returns `None`; a missing task is an empty slot.
+    pub fn statistics_index_lookup(
+        &self,
+        tasks: &[TaskId],
+        deadline: Instant,
+    ) -> Result<Option<Vec<Option<StatisticsIndexRow>>>> {
+        let bound = self
+            .context
+            .limits
+            .max_bytes
+            .min(super::STATISTICS_INDEX_MAX_BYTES);
+        if tasks.len() > 100 || tasks.len() > self.context.limits.max_rows {
+            return Err(Error::InvalidTaskQuery);
+        }
+        crate::connection::check_deadline(deadline)?;
+        let Some(stamp) = self.statistics_source_stamp()? else {
+            crate::connection::check_deadline(deadline)?;
+            return Ok(None);
+        };
+        crate::connection::check_deadline(deadline)?;
+        if manifest(self, &stamp)?.is_none() {
+            crate::connection::check_deadline(deadline)?;
+            return Ok(None);
+        }
+        crate::connection::check_deadline(deadline)?;
+        // Exact task lookup uses the unique task key, and one prepared statement serves all probes.
+        let sql =
+            format!("SELECT {ROW_PROJECTION} FROM main.statistics_ordered_rows WHERE task=?2");
+        let mut statement = self.db.prepare(&sql)?;
+        let mut result = Vec::with_capacity(tasks.len());
+        let mut remaining = bound;
+        for task in tasks {
+            crate::connection::check_deadline(deadline)?;
+            self.step()?;
+            let mut rows = statement.query(rusqlite::params![remaining as i64, task.as_str()])?;
+            let Some(raw) = rows.next()? else {
+                result.push(None);
+                continue;
+            };
+            let length = payload_length(raw)?;
+            if length > remaining {
+                return Err(Error::LimitExceeded);
+            }
+            // Payload is only materialized after both the per-row and aggregate budget checks.
+            let (row, expected) = decode(raw)?;
+            if row.task != *task || row_digest(&stamp, &row) != expected {
+                return Err(Error::StatisticsIndexUnavailable);
+            }
+            remaining -= length;
+            result.push(Some(row));
+        }
+        self.step()?;
+        crate::connection::check_deadline(deadline)?;
+        Ok(Some(result))
+    }
+
     /// Read bounded diagnostic metadata independently of a page payload budget.
     pub fn statistics_index_metadata(&self) -> Result<Option<Vec<u8>>> {
         let Some(stamp) = self.statistics_source_stamp()? else {
@@ -59,32 +127,32 @@ impl TaskSnapshot<'_> {
             .limits
             .max_bytes
             .min(super::STATISTICS_INDEX_MAX_BYTES);
-        let selection = "SELECT started_at,CASE WHEN typeof(task)='text' AND length(CAST(task AS BLOB)) BETWEEN 1 AND 64 THEN task END,CASE WHEN typeof(payload)='blob' THEN length(payload) END,CASE WHEN typeof(payload)='blob' AND length(payload)<=min(?3,262144) THEN payload END,CASE WHEN typeof(digest)='text' AND length(CAST(digest AS BLOB))=64 THEN digest END FROM main.statistics_ordered_rows";
+        let selection = format!("SELECT {ROW_PROJECTION} FROM main.statistics_ordered_rows");
         let after = after.filter(|key| key.started_at >= since);
         let sql = if after.is_some() {
             format!(
-                "{selection} WHERE (started_at,task)>(?5,?6) AND started_at<?2 ORDER BY started_at,task LIMIT ?4"
+                "{selection} WHERE (started_at,task)>(?5,?6) AND started_at<?3 ORDER BY started_at,task LIMIT ?4"
             )
         } else {
             format!(
-                "{selection} WHERE started_at>=?1 AND started_at<?2 ORDER BY started_at,task LIMIT ?4"
+                "{selection} WHERE started_at>=?2 AND started_at<?3 ORDER BY started_at,task LIMIT ?4"
             )
         };
         let mut statement = self.db.prepare(&sql)?;
         let mut cursor = if let Some(key) = after {
             statement.query(rusqlite::params![
+                bound as i64,
                 since,
                 before,
-                bound as i64,
                 (limit + 1) as i64,
                 normalized(key.started_at),
                 key.task.as_str()
             ])?
         } else {
             statement.query(rusqlite::params![
+                bound as i64,
                 since,
                 before,
-                bound as i64,
                 (limit + 1) as i64
             ])?
         };
@@ -107,12 +175,7 @@ fn collect(
             has_more = true;
             break;
         }
-        let length: Option<i64> = raw.get(2)?;
-        let length = usize::try_from(length.ok_or(Error::StatisticsIndexUnavailable)?)
-            .map_err(|_| Error::StatisticsIndexUnavailable)?;
-        if length > 256 * 1024 {
-            return Err(Error::StatisticsIndexUnavailable);
-        }
+        let length = payload_length(raw)?;
         if length > remaining {
             if rows.is_empty() {
                 return Err(Error::LimitExceeded);
@@ -162,13 +225,14 @@ fn manifest(
     Ok(Some(Manifest { metadata_digest }))
 }
 fn decode(raw: &rusqlite::Row<'_>) -> Result<(StatisticsIndexRow, String)> {
-    let started_at: f64 = raw.get(0)?;
+    let invalid = |_| Error::StatisticsIndexUnavailable;
+    let started_at: f64 = raw.get(0).map_err(invalid)?;
     if !started_at.is_finite() {
         return Err(Error::StatisticsIndexUnavailable);
     }
-    let task: Option<String> = raw.get(1)?;
+    let task: Option<String> = raw.get(1).map_err(invalid)?;
     let payload: Option<Vec<u8>> = raw.get(3)?;
-    let digest: Option<String> = raw.get(4)?;
+    let digest: Option<String> = raw.get(4).map_err(invalid)?;
     let task = TaskId::new(task.ok_or(Error::StatisticsIndexUnavailable)?)
         .map_err(|_| Error::StatisticsIndexUnavailable)?;
     Ok((

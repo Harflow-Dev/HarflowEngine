@@ -49,6 +49,9 @@ fn page(
     Ok(result.unwrap())
 }
 
+#[path = "statistics_ordered_index/lookup.rs"]
+mod lookup_tests;
+
 #[test]
 fn ordered_rows_use_half_open_bounds_and_exclusive_stable_task_id_keysets() {
     let root = make_root(vec![task("seed")]);
