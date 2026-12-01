@@ -165,6 +165,45 @@ impl Writer {
         );
         self.committed(result)
     }
+    pub(super) fn publish_survivors(
+        &mut self,
+        bytes: &[u8],
+        deadline: Instant,
+    ) -> Result<hf_domain::task_runtime::WriterOutcome, Error> {
+        use hf_domain::task_runtime::WriterOutcome;
+        use hf_storage::Error as StoreError;
+        let child = self
+            .evidence
+            .ownership
+            .child
+            .as_ref()
+            .ok_or(Error::Refused)?;
+        if !hf_interfaces::survivor::archive_matches(
+            bytes,
+            child,
+            self.evidence.binding.attempt.as_str(),
+        ) {
+            return Err(Error::Refused);
+        }
+        self.begin()?;
+        let outcome = match self
+            .store
+            .record_survivor_evidence(&self.evidence, bytes, deadline)
+        {
+            Ok(()) => WriterOutcome::Plain,
+            // Store::commit maps commit and durability failures separately.
+            Err(
+                StoreError::Busy
+                | StoreError::DeadlineExceeded
+                | StoreError::LimitExceeded
+                | StoreError::Sqlite(_),
+            ) if !self.store.is_poisoned() => WriterOutcome::SurvivorSkipped,
+            Err(error) => return Err(error.into()),
+        };
+        self.hold.revalidate()?;
+        self.poisoned = false;
+        Ok(outcome)
+    }
     pub fn publish_spawn(
         &mut self,
         task: &TaskCreate,

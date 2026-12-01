@@ -15,7 +15,7 @@ use nix::{errno::Errno, sys::signal::kill, unistd::Pid};
 use std::{
     io::Read,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::{Child, Command, Stdio},
     sync::mpsc,
     thread,
     time::{Duration, Instant},
@@ -59,10 +59,57 @@ impl PsProcessView {
         self.program.as_deref().unwrap_or(Path::new(PS))
     }
 
+    /// Bounded discovery input only; rows supply no identity or ancestry authority.
+    pub(super) fn discovery_table(
+        &self,
+        deadline: Instant,
+        pending: &mut Option<Child>,
+    ) -> (Option<Vec<(u32, u32)>>, bool) {
+        if let Some(child) = pending.as_mut() {
+            match child.try_wait() {
+                Ok(Some(_)) => *pending = None,
+                Ok(None) | Err(_) => return (None, true),
+            }
+        }
+        let now = Instant::now();
+        if now >= deadline {
+            return (None, true);
+        }
+        let budget = Duration::from_millis(25);
+        let view = Self {
+            program: self.program.clone(),
+            budget,
+        };
+        let mut exhausted = false;
+        let bytes = view.run_with_reap(
+            deadline,
+            Some(Duration::from_millis(10)),
+            &mut exhausted,
+            pending,
+        );
+        let rows = bytes.and_then(|bytes| parse_table(&bytes));
+        (rows, exhausted)
+    }
+
     /// Runs the helper and returns its standard output, or `None` on timeout, overrun or
     /// failure. One absolute deadline covers the read, the wait and the kill:
     /// `min(remaining / 2, budget)`, so the snapshot keeps budget of its own.
     fn run(&self, deadline: Instant) -> Option<Vec<u8>> {
+        self.run_with_reap(deadline, None, &mut false, &mut None)
+    }
+
+    fn run_with_reap(
+        &self,
+        deadline: Instant,
+        reap: Option<Duration>,
+        exhausted: &mut bool,
+        pending: &mut Option<Child>,
+    ) -> Option<Vec<u8>> {
+        let cleanup = || {
+            reap.map_or(REAP, |cap| {
+                cap.min(deadline.saturating_duration_since(Instant::now()))
+            })
+        };
         let now = Instant::now();
         let allowed = (deadline.saturating_duration_since(now) / 2).min(self.budget);
         let helper_deadline = now + allowed;
@@ -76,7 +123,7 @@ impl PsProcessView {
             .spawn()
             .ok()?;
         let Some(stdout) = child.stdout.take() else {
-            terminate(&mut child);
+            terminate(child, cleanup(), pending);
             return None;
         };
         let (sender, receiver) = mpsc::channel();
@@ -88,7 +135,7 @@ impl PsProcessView {
                 let _ = sender.send(outcome.ok().map(|_| bytes));
             });
         let Ok(reader) = spawned else {
-            terminate(&mut child);
+            terminate(child, cleanup(), pending);
             return None;
         };
         let output = receiver
@@ -99,21 +146,28 @@ impl PsProcessView {
             .as_ref()
             .and_then(|_| wait_until(&mut child, helper_deadline));
         if finished.is_none() {
-            terminate(&mut child);
+            terminate(child, cleanup(), pending);
         }
         // The pipe closes when the helper is gone; a reader still stuck is abandoned.
         if reader.is_finished() || finished.is_some() {
             let _ = reader.join();
         }
+        *exhausted |= pending.is_some()
+            || Instant::now() >= helper_deadline
+            || output
+                .as_ref()
+                .is_some_and(|bytes| bytes.len() > OUTPUT_CAP);
         let output = output?;
         (finished? && output.len() <= OUTPUT_CAP).then_some(output)
     }
 }
 
-/// Kills the helper and waits a bounded time for it; never blocks without a limit.
-fn terminate(child: &mut std::process::Child) {
+/// Requests helper termination and retains its exact handle if bounded reap fails.
+fn terminate(mut child: Child, reap: Duration, pending: &mut Option<Child>) {
     let _ = child.kill();
-    let _ = wait_until(child, Instant::now() + REAP);
+    if wait_until(&mut child, Instant::now() + reap).is_none() {
+        *pending = Some(child);
+    }
 }
 
 /// `Some(true)` when the child exited successfully, `Some(false)` when it failed and

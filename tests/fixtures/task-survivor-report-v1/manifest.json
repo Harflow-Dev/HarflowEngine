@@ -1,0 +1,321 @@
+{
+  "advertised": false,
+  "candidate": "task-survivor-report-v1",
+  "capability": "task-survivor-report.v1",
+  "decision_basis": {
+    "plan_D12": "recommended_not_approved",
+    "reporting_only": "owner_approved_2026-12-01",
+    "signalling": "excluded",
+    "slot_retention": "excluded"
+  },
+  "files": [
+    {
+      "bytes": 3010,
+      "expected": {
+        "parse": "valid",
+        "state": "unknown"
+      },
+      "filename": "all-dead-sample-is-unknown.json",
+      "sha256": "db3dff3dc3158c61b7cea64ce054b44c5da2c3bf7a5aae36baa19b45b02d787a"
+    },
+    {
+      "bytes": 3013,
+      "expected": {
+        "parse": "invalid",
+        "reason": "coverage"
+      },
+      "filename": "complete-sampling-forbidden.json",
+      "sha256": "ff4ba58fe1896b99e28cc67260ca6199b1ee87d0ac28e428ab0ae98cfb6f63fd"
+    },
+    {
+      "bytes": 3012,
+      "expected": {
+        "parse": "valid",
+        "state": "present"
+      },
+      "filename": "current-sample-before-report-boundary.json",
+      "sha256": "4ea6ac2c3298fe066f79328ea1d84ffe0c37413086b51b520510a404c01583e7"
+    },
+    {
+      "bytes": 3027,
+      "expected": {
+        "parse": "invalid",
+        "reason": "ancestry"
+      },
+      "filename": "cyclic-chain.json",
+      "sha256": "0b6405ed14ecde2df9290592fc5cea2e9ff4abed850be8755a7ee5d1fcf90eb0"
+    },
+    {
+      "bytes": 3955,
+      "expected": {
+        "parse": "invalid",
+        "reason": "duplicate_identity"
+      },
+      "filename": "duplicate-identity.json",
+      "sha256": "ae7c4252731628f57e1428037ee3949d4fb9aab7bbc597473f57a9afadf4068c"
+    },
+    {
+      "bytes": 611,
+      "expected": {
+        "parse": "invalid",
+        "reason": "coverage"
+      },
+      "filename": "empty-sample-cannot-prove-none.json",
+      "sha256": "10d9840b9fbe92fde1831c0b4a381cd52fc95af965498956df481996d98daa20"
+    },
+    {
+      "bytes": 605,
+      "expected": {
+        "parse": "valid",
+        "state": "unknown"
+      },
+      "filename": "empty-sample-unknown.json",
+      "sha256": "add957b356cce312968e160b1fa467a3dbf52cbd152a7408e33a5ddfafc1adb8"
+    },
+    {
+      "bytes": 3012,
+      "expected": {
+        "parse": "valid",
+        "state": "present"
+      },
+      "filename": "escaped-recorded-descendant-alive.json",
+      "sha256": "302446cb6af4786662a2ba187ba8c7240dcb891695787be347fdf28638090fbe"
+    },
+    {
+      "bytes": 2668,
+      "expected": {
+        "parse": "invalid",
+        "reason": "item_state"
+      },
+      "filename": "failed-refresh-not-alive.json",
+      "sha256": "9e661e1abcc7518d87f94ce19fdc4ccc1023e82fa48694c09e9019ff970e8678"
+    },
+    {
+      "bytes": 3012,
+      "expected": {
+        "parse": "invalid",
+        "reason": "ancestry"
+      },
+      "filename": "foreign-boot-ancestry.json",
+      "sha256": "65d866f37249be4696f6e3d261a27de90b389c54bc2a9315951f5ab4c31cb5bb"
+    },
+    {
+      "bytes": 3756,
+      "expected": {
+        "parse": "valid",
+        "state": "present"
+      },
+      "filename": "full-intermediate-chain.json",
+      "sha256": "edd61546de14ae1c3f99cd466ff0f0afe83862f839140954752e4190955e6fb9"
+    },
+    {
+      "bytes": 3012,
+      "expected": {
+        "parse": "invalid",
+        "reason": "fields"
+      },
+      "filename": "future-refresh-sequence.json",
+      "sha256": "f7f9b5845e4d9ac8dd4edc207c7539f0ad5cc3282b8d7777fa55369f5be7a270"
+    },
+    {
+      "bytes": 3012,
+      "expected": {
+        "parse": "invalid",
+        "reason": "fields"
+      },
+      "filename": "future-refresh-time.json",
+      "sha256": "2c13b2af2e40f7e27ebe7439a8e5d72d01d17e0a2e2613476149b1cc8bcd839b"
+    },
+    {
+      "bytes": 3012,
+      "expected": {
+        "parse": "invalid",
+        "reason": "generation"
+      },
+      "filename": "generation-mismatch.json",
+      "sha256": "8543bbbd9609fdfe624b9f3b53d7824a150cd7c6c8406c558641e8f301f431be"
+    },
+    {
+      "bytes": 3012,
+      "expected": {
+        "parse": "invalid",
+        "reason": "freshness"
+      },
+      "filename": "historical-alive-invalid.json",
+      "sha256": "237d03780f0af8a95fbf8be115296600bb8f8d20ed82c0ecd9bee8069c28448d"
+    },
+    {
+      "bytes": 3017,
+      "expected": {
+        "parse": "valid",
+        "state": "unknown"
+      },
+      "filename": "historical-observation-is-unknown.json",
+      "sha256": "6166729cef274d6497ebcb19c965dab4c36ca642ef6ba74c44d93257acb069b3"
+    },
+    {
+      "bytes": 3003,
+      "expected": {
+        "parse": "invalid",
+        "reason": "ancestry"
+      },
+      "filename": "identity-recheck-changed.json",
+      "sha256": "c00a29ebb95c487e4ede54502fdaae58229249e13589a2b2c5d19ff09bd87fe6"
+    },
+    {
+      "bytes": 3753,
+      "expected": {
+        "parse": "invalid",
+        "reason": "ancestry"
+      },
+      "filename": "intermediate-edge-stable-endpoints.json",
+      "sha256": "2a6437ee5f2bc524955f446b8ab675a72328d0cdd125f1f12211db0bdd0f7224"
+    },
+    {
+      "bytes": 3756,
+      "expected": {
+        "parse": "invalid",
+        "reason": "ancestry"
+      },
+      "filename": "intermediate-reuse-stable-endpoints.json",
+      "sha256": "dd058d3b7ec49b5031033edc399df337d08e7b5742a35210e68ae852060a0a4c"
+    },
+    {
+      "bytes": 17272,
+      "expected": {
+        "parse": "invalid",
+        "reason": "budget"
+      },
+      "filename": "items-over-bound.json",
+      "sha256": "76d71417533da7fa9182c0d4d6066964fd0a32660d2b058c2b4123c1868869df"
+    },
+    {
+      "bytes": 2665,
+      "expected": {
+        "parse": "valid",
+        "state": "unknown"
+      },
+      "filename": "missing-is-unknown.json",
+      "sha256": "7ae25c675dc03111043e8088180a310c8f90fae4b42115e6ae7ebf8d0d75c19c"
+    },
+    {
+      "bytes": 3194,
+      "expected": {
+        "parse": "valid",
+        "state": "present"
+      },
+      "filename": "name-64-utf8-bytes.json",
+      "sha256": "8bb97b2ee66e39f0dcf69ff720bffca17117d8a9daeb0d171cfa2894854c0e1a"
+    },
+    {
+      "bytes": 3200,
+      "expected": {
+        "parse": "invalid",
+        "reason": "fields"
+      },
+      "filename": "name-over-byte-bound.json",
+      "sha256": "fd0120d6ed8cb3dc74e746a8925faa0905b99cb686042c743744efd14758a282"
+    },
+    {
+      "bytes": 3009,
+      "expected": {
+        "parse": "invalid",
+        "reason": "ancestry"
+      },
+      "filename": "parent-edge-changed.json",
+      "sha256": "b32877fa1489043500bb4feb0c2c86a2cffe2dd3dfd10cbcfead70a67965ffab"
+    },
+    {
+      "bytes": 3005,
+      "expected": {
+        "parse": "valid",
+        "state": "unknown"
+      },
+      "filename": "pid-reuse-is-unknown.json",
+      "sha256": "5606a84a8e152c5cd34018a7a8988a0548376078359a7a7dc15cc9fdcb555c54"
+    },
+    {
+      "bytes": 3003,
+      "expected": {
+        "parse": "invalid",
+        "reason": "item_state"
+      },
+      "filename": "pid-reuse-not-alive.json",
+      "sha256": "5050d503bc7c3f1e7ec5f19bc7c0af2f3b1dc2bf39e81ed030168a01a4603c34"
+    },
+    {
+      "bytes": 3012,
+      "expected": {
+        "parse": "invalid",
+        "reason": "summary"
+      },
+      "filename": "summary-disagrees-with-alive.json",
+      "sha256": "bc774ec63b8069c8146b9ce3f67cefcd000f011e1a9bf695988f5246bc47fa69"
+    },
+    {
+      "bytes": 3011,
+      "expected": {
+        "parse": "invalid",
+        "reason": "coverage"
+      },
+      "filename": "truncated-unknown-inconsistent.json",
+      "sha256": "421376b47cc9e24115cf61793fc73bac9d996e974de9a843a956bf88e81ff676"
+    },
+    {
+      "bytes": 3012,
+      "expected": {
+        "parse": "valid",
+        "state": "present"
+      },
+      "filename": "unknown-coverage-alive.json",
+      "sha256": "529ace3e62f73ed05f32ddf106f574ec362f0ca26ab35276f5f0ad795fb4cc5c"
+    },
+    {
+      "bytes": 3735,
+      "expected": {
+        "parse": "invalid",
+        "reason": "ancestry"
+      },
+      "filename": "unused-node-foreign-boot.json",
+      "sha256": "90398a558638f0f5af677f795b07dc3ec4980cc5a3730c2e3bcc962e065882aa"
+    },
+    {
+      "bytes": 3735,
+      "expected": {
+        "parse": "invalid",
+        "reason": "ancestry"
+      },
+      "filename": "unused-node-unstable.json",
+      "sha256": "313fa6ad0a312690a9bcb89dc582d9933a9b7c3f4b6cc05b7f8e6ac784e5a65c"
+    },
+    {
+      "bytes": 3734,
+      "expected": {
+        "parse": "invalid",
+        "reason": "ancestry"
+      },
+      "filename": "unused-node-zombie.json",
+      "sha256": "214553d942ba08b3e6b3306cf65607a268311313b16d35a6d0d6679e88da6dff"
+    },
+    {
+      "bytes": 3011,
+      "expected": {
+        "parse": "invalid",
+        "reason": "item_state"
+      },
+      "filename": "zombie-not-alive.json",
+      "sha256": "ee149b2e7e27f37342d9968f1a89983c048a297dfa10258759c1d045cfb2d5a7"
+    }
+  ],
+  "format": "harflow.c1.candidate.component",
+  "provenance": "synthetic_specification",
+  "python_runtime_support": false,
+  "specifications": [
+    {
+      "path": "docs/decisions/task-survivor-report-v1.md",
+      "sha256": "1ac7520dd32ecc8dbc9c9859e9d9f23d950ca638ada773107bd863b23dfb9487"
+    }
+  ],
+  "status": "specified_unimplemented",
+  "v": 1
+}

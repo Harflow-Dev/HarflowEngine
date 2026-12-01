@@ -26,6 +26,7 @@ pub(super) struct Runtime {
     pub(super) input_closed: bool,
     pub(super) source_binding: Option<hf_domain::ownership::Digest>,
     pub(super) cause_attempted: bool,
+    pub(super) survivors: super::owner_survivors::Survivors,
     pub(super) cancel: super::owner_cancel::CancelState,
 }
 impl Runtime {
@@ -46,6 +47,7 @@ impl Runtime {
             input_closed: false,
             source_binding: None,
             cause_attempted: false,
+            survivors: super::owner_survivors::Survivors::default(),
             cancel: super::owner_cancel::CancelState::new(std::time::Instant::now()),
         }
     }

@@ -50,6 +50,20 @@ impl HostServices {
 }
 
 impl CtlServices for HostServices {
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    fn survivor_report(
+        &self,
+        evidence: &[u8],
+        deadline: std::time::Instant,
+    ) -> Option<hf_interfaces::survivor::Report> {
+        let bound = deadline.min(std::time::Instant::now() + std::time::Duration::from_millis(60));
+        hf_interfaces::survivor::project(
+            evidence,
+            |pid| hf_platform::process::sample_survivor(pid, bound),
+            || self.now_micros().and_then(|at| u64::try_from(at).ok()),
+        )
+    }
+
     fn cancel_task(
         &self,
         root: &StateRoot,

@@ -192,6 +192,11 @@ impl Runtime {
             return Err(Error::Refused);
         }
         match command.operation {
+            WriterOperation::SurvivorEvidence(bytes) => {
+                let deadline = std::time::Instant::now() + std::time::Duration::from_millis(75);
+                let outcome = self.entry.writer().publish_survivors(&bytes, deadline)?;
+                return self.ack(outcome);
+            }
             WriterOperation::PollCancel => {
                 if self.task.is_none() || self.raw.is_none() {
                     return Err(Error::Refused);

@@ -47,3 +47,5 @@ pub mod workflow;
 pub mod task_lifecycle;
 
 pub mod task_runtime;
+
+pub mod survivor;

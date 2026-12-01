@@ -73,6 +73,41 @@ fn page_request(args: &PageArgs) -> PageRequest {
     }
 }
 
+fn with_survivors(
+    mut task: Value,
+    json: bool,
+    evidence: Option<Vec<u8>>,
+    services: &dyn CtlServices,
+    deadline: std::time::Instant,
+) -> Value {
+    if json
+        && let (Some(evidence), Some(object)) = (evidence, task.as_object_mut())
+        && let Some(report) = services.survivor_report(&evidence, deadline)
+    {
+        object.insert("survivors".into(), report);
+    }
+    task
+}
+
+fn status(
+    read: &reads::Reads<'_>,
+    root: &StateRoot,
+    services: &dyn CtlServices,
+    task_id: &str,
+    json: bool,
+    observer_parent: bool,
+    brief: bool,
+) -> Outcome {
+    let now = services.now_micros();
+    let outcome = reads::status_with(read, root, task_id, brief);
+    let parent = observer_parent.then(|| services.observer_parent());
+    rendered(json, root, outcome, ReadPath::Managed, |out| {
+        let task = read_docs::status_task(&out, now, &parent, brief)?;
+        let task = with_survivors(task, json, out.survivor_evidence, services, read.deadline);
+        Ok((json!({"task": task.clone()}), task))
+    })
+}
+
 /// `root` is the selected state root. The caller has already refused platforms without reads.
 pub(super) fn run_read(
     parsed: &Parsed,
@@ -114,14 +149,15 @@ pub(super) fn run_read(
             task_id,
             observer_parent,
             brief,
-        } => {
-            let outcome = reads::status_with(&read, root, task_id, *brief);
-            let parent = observer_parent.then(|| services.observer_parent());
-            rendered(*json, root, outcome, ReadPath::Managed, |out| {
-                let task = read_docs::status_task(&out, now, &parent, *brief)?;
-                Ok((json!({"task": task.clone()}), task))
-            })
-        }
+        } => status(
+            &read,
+            root,
+            services,
+            task_id,
+            *json,
+            *observer_parent,
+            *brief,
+        ),
         Parsed::StatusBatch {
             json,
             task_ids,

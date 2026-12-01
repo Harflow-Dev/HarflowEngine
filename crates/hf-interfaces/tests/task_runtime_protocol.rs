@@ -202,6 +202,7 @@ fn acknowledgement_outcome_is_a_required_bounded_trailing_byte() {
         (WriterOutcome::Plain, 0),
         (WriterOutcome::NoRequest, 1),
         (WriterOutcome::Adopted, 2),
+        (WriterOutcome::SurvivorSkipped, 3),
     ] {
         ack.outcome = outcome;
         let bytes = encode_writer_ack(&ack).unwrap();
@@ -213,11 +214,33 @@ fn acknowledgement_outcome_is_a_required_bounded_trailing_byte() {
         );
     }
     let mut unknown = encode_writer_ack(&ack).unwrap();
-    *unknown.last_mut().unwrap() = 3;
+    *unknown.last_mut().unwrap() = 4;
     assert_eq!(decode_writer_ack(&unknown), Err(InvalidIntent));
     let mut old_magic = encode_writer_ack(&ack).unwrap();
     old_magic[..5].copy_from_slice(b"HFTA\x01");
     assert_eq!(decode_writer_ack(&old_magic), Err(InvalidIntent));
+}
+
+#[test]
+fn survivor_evidence_command_uses_bounded_opcode_seven_and_roundtrips() {
+    let command = WriterCommand {
+        envelope: envelope(),
+        operation: WriterOperation::SurvivorEvidence(b"proof".to_vec()),
+    };
+    let bytes = encode_writer_command(&command).unwrap();
+    let payload = bytes
+        .windows(5)
+        .position(|window| window == b"proof")
+        .unwrap();
+    assert_eq!(&bytes[payload - 16..payload - 8], &7_u64.to_be_bytes());
+    assert_eq!(&bytes[payload - 8..payload], &5_u64.to_be_bytes());
+    assert_eq!(decode_writer_command(&bytes).unwrap(), command);
+
+    let oversized = WriterCommand {
+        operation: WriterOperation::SurvivorEvidence(vec![b'x'; 16_001]),
+        ..command
+    };
+    assert_eq!(encode_writer_command(&oversized), Err(InvalidIntent));
 }
 
 #[test]
@@ -329,6 +352,18 @@ fn non_poll_operations_reject_poll_outcomes() {
     assert_eq!(capture.revision_delta(WriterOutcome::Plain), Some((1, 0)));
     assert_eq!(capture.revision_delta(WriterOutcome::NoRequest), None);
     assert_eq!(capture.revision_delta(WriterOutcome::Adopted), None);
+}
+
+#[test]
+fn survivor_evidence_allows_only_zero_delta_plain_or_skipped_acknowledgements() {
+    let evidence = WriterOperation::SurvivorEvidence(b"archive".to_vec());
+    assert_eq!(evidence.revision_delta(WriterOutcome::Plain), Some((0, 0)));
+    assert_eq!(
+        evidence.revision_delta(WriterOutcome::SurvivorSkipped),
+        Some((0, 0))
+    );
+    assert_eq!(evidence.revision_delta(WriterOutcome::NoRequest), None);
+    assert_eq!(evidence.revision_delta(WriterOutcome::Adopted), None);
 }
 
 #[test]

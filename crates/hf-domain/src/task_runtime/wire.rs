@@ -15,6 +15,7 @@ pub struct WriterEnvelope {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WriterOperation {
     PollCancel,
+    SurvivorEvidence(Vec<u8>),
     NotStarted {
         proof: ProbeAttestation,
         reason: String,
@@ -38,6 +39,7 @@ pub enum WriterOutcome {
     Plain,
     NoRequest,
     Adopted,
+    SurvivorSkipped,
 }
 impl WriterOperation {
     /// Exact lifecycle/ownership revision deltas for a legal acknowledgement.
@@ -46,6 +48,9 @@ impl WriterOperation {
             (Self::PollCancel, WriterOutcome::NoRequest) => Some((0, 0)),
             (Self::PollCancel, WriterOutcome::Adopted) => Some((1, 1)),
             (Self::PollCancel, WriterOutcome::Plain) => None,
+            (Self::SurvivorEvidence(_), WriterOutcome::Plain | WriterOutcome::SurvivorSkipped) => {
+                Some((0, 0))
+            }
             (Self::Spawn { .. }, WriterOutcome::Plain) => Some((1, 1)),
             (_, WriterOutcome::Plain) => Some((1, 0)),
             _ => None,

@@ -15,6 +15,14 @@ use hf_domain::{
 use serde_json::json;
 /// Everything with an effect, supplied by the composition root.
 pub trait CtlServices {
+    fn survivor_report(
+        &self,
+        _evidence: &[u8],
+        _deadline: std::time::Instant,
+    ) -> Option<serde_json::Value> {
+        None
+    }
+
     fn cancel_task(
         &self,
         _root: &StateRoot,

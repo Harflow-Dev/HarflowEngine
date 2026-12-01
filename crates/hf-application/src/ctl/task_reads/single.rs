@@ -22,6 +22,7 @@ pub struct StatusOut {
     pub stop: ContinuationStop,
     /// For `--brief`: stored event bodies from the log's last megabyte, oldest first.
     pub recent_bodies: Option<Vec<Vec<u8>>>,
+    pub survivor_evidence: Option<Vec<u8>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,6 +88,11 @@ pub fn status_with(
                 artifacts,
                 stop,
                 recent_bodies,
+                survivor_evidence: if brief {
+                    None
+                } else {
+                    snapshot.survivor_evidence(&found)
+                },
             });
             Ok(())
         })?;

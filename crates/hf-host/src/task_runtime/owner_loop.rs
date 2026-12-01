@@ -27,6 +27,7 @@ impl Runtime {
             }
         } else {
             self.control_cancel(std::time::Instant::now())?;
+            self.collect_survivors()?;
         }
         Ok(false)
     }

@@ -8,6 +8,8 @@ mod identity;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod owned;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod survivors;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod table;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use capture::{Capture, StreamCapture};
@@ -15,6 +17,8 @@ pub use capture::{Capture, StreamCapture};
 pub use identity::{MacIdentity, current_parent_identity, observed_executable_path};
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use owned::*;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+pub use survivors::{SurvivorAttribution, SurvivorDiscovery, SurvivorSample, sample_survivor};
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use table::PsProcessView;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -72,6 +72,14 @@ pub fn encode_writer_command(v: &WriterCommand) -> Result<Vec<u8>, InvalidIntent
     let mut out = b"HFTQ\x01".to_vec();
     envelope(&mut out, &v.envelope)?;
     match &v.operation {
+        WriterOperation::SurvivorEvidence(bytes) => {
+            if bytes.is_empty() || bytes.len() > crate::survivor::ARCHIVE_LIMIT {
+                return Err(InvalidIntent);
+            }
+            number(&mut out, 7);
+            number(&mut out, bytes.len() as u64);
+            out.extend_from_slice(bytes);
+        }
         WriterOperation::PollCancel => number(&mut out, 6),
         WriterOperation::NotStarted { proof, reason } => {
             number(&mut out, 3);
@@ -114,6 +122,13 @@ pub fn decode_writer_command(bytes: &[u8]) -> Result<WriterCommand, InvalidInten
     let envelope = read_envelope(&mut r)?;
     let operation = match r.number()? {
         6 => WriterOperation::PollCancel,
+        7 => {
+            let n = usize::try_from(r.number()?).map_err(|_| InvalidIntent)?;
+            if n == 0 || n > crate::survivor::ARCHIVE_LIMIT {
+                return Err(InvalidIntent);
+            }
+            WriterOperation::SurvivorEvidence(r.take(n)?.to_vec())
+        }
         3 => WriterOperation::NotStarted {
             proof: read_probe(&mut r)?,
             reason: r.text()?,
@@ -162,6 +177,7 @@ pub fn encode_writer_ack(v: &WriterAcknowledgement) -> Result<Vec<u8>, InvalidIn
         WriterOutcome::Plain => 0,
         WriterOutcome::NoRequest => 1,
         WriterOutcome::Adopted => 2,
+        WriterOutcome::SurvivorSkipped => 3,
     });
     finish(out)
 }
@@ -188,6 +204,7 @@ pub fn decode_writer_ack(bytes: &[u8]) -> Result<WriterAcknowledgement, InvalidI
             [0] => WriterOutcome::Plain,
             [1] => WriterOutcome::NoRequest,
             [2] => WriterOutcome::Adopted,
+            [3] => WriterOutcome::SurvivorSkipped,
             _ => return Err(InvalidIntent),
         },
     };

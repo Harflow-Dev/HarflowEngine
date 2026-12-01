@@ -9,3 +9,6 @@ request; it does not acknowledge process termination. The original owner adopts
 the request before signalling its direct child. `harflow-ctl resume TASK [TEXT]
 [--json]` performs caller, task and liveness checks, then refuses because resume
 is unavailable in this checkpoint. Both commands create no missing state root.
+
+Full JSON status on macOS arm64 includes [sampled survivor reporting](docs/task-survivor-report.md)
+when the owner recorded evidence for the task.

@@ -1,0 +1,113 @@
+{
+  "candidate": "task-survivor-report-v1",
+  "document": {
+    "survivors": {
+      "at": 30,
+      "atomic": false,
+      "generation": "77777777777777777777777777777777",
+      "inventory": "partial",
+      "items": [
+        {
+          "chain": [
+            0,
+            1
+          ],
+          "generation": "77777777777777777777777777777777",
+          "identity": {
+            "boot_uuid": "12345678-1234-1234-1234-123456789abc",
+            "pid": 4001,
+            "start_microseconds": 5,
+            "start_seconds": 1700004001
+          },
+          "name": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+          "refresh": {
+            "at": 30,
+            "freshness": "current",
+            "observation": {
+              "at": 30,
+              "identity": {
+                "boot_uuid": "12345678-1234-1234-1234-123456789abc",
+                "pid": 4001,
+                "start_microseconds": 5,
+                "start_seconds": 1700004001
+              },
+              "ppid": 1,
+              "sequence": 30,
+              "zombie": false
+            },
+            "result": "observed",
+            "sequence": 30
+          },
+          "state": "alive"
+        }
+      ],
+      "method": "sampled_ancestry",
+      "nodes": [
+        {
+          "after": {
+            "at": 20,
+            "identity": {
+              "boot_uuid": "12345678-1234-1234-1234-123456789abc",
+              "pid": 4001,
+              "start_microseconds": 5,
+              "start_seconds": 1700004001
+            },
+            "ppid": 4000,
+            "sequence": 20,
+            "zombie": false
+          },
+          "before": {
+            "at": 10,
+            "identity": {
+              "boot_uuid": "12345678-1234-1234-1234-123456789abc",
+              "pid": 4001,
+              "start_microseconds": 5,
+              "start_seconds": 1700004001
+            },
+            "ppid": 4000,
+            "sequence": 10,
+            "zombie": false
+          }
+        },
+        {
+          "after": {
+            "at": 21,
+            "identity": {
+              "boot_uuid": "12345678-1234-1234-1234-123456789abc",
+              "pid": 4000,
+              "start_microseconds": 5,
+              "start_seconds": 1700004000
+            },
+            "ppid": 1,
+            "sequence": 21,
+            "zombie": false
+          },
+          "before": {
+            "at": 11,
+            "identity": {
+              "boot_uuid": "12345678-1234-1234-1234-123456789abc",
+              "pid": 4000,
+              "start_microseconds": 5,
+              "start_seconds": 1700004000
+            },
+            "ppid": 1,
+            "sequence": 11,
+            "zombie": false
+          }
+        }
+      ],
+      "root": {
+        "boot_uuid": "12345678-1234-1234-1234-123456789abc",
+        "pid": 4000,
+        "start_microseconds": 5,
+        "start_seconds": 1700004000
+      },
+      "sequence": 30,
+      "state": "present",
+      "truncated": false
+    }
+  },
+  "format": "harflow.c1.candidate",
+  "kind": "report",
+  "v": 1
+}

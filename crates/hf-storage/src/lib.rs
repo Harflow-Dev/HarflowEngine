@@ -28,6 +28,8 @@ mod ownership_read;
 mod ownership_release;
 mod ownership_schema;
 mod ownership_write;
+mod survivor_evidence;
+pub use survivor_evidence::SurvivorEvidence;
 mod task_fixture;
 mod task_page;
 mod task_query;

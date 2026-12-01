@@ -33,6 +33,9 @@ pub enum StoreFailure {
 
 /// The named queries of one read transaction. Every answer comes from the same snapshot.
 pub trait TaskSnapshotPort: HistoryPort + FeedPort + PendingPort {
+    fn survivor_evidence(&self, _id: &TaskId) -> Option<Vec<u8>> {
+        None
+    }
     /// Whether any task record is damaged, root-wide.
     fn damaged(&self) -> Result<bool, StoreFailure>;
     /// Unfinished tasks whose recorded session is `session` or whose process is one of
