@@ -9,13 +9,14 @@ use crate::{
     task_catalog::{task_id, within},
 };
 use hf_application::{
-    ctl::task_reads::{ScanBatch, ScanRow},
+    ctl::task_reads::{STATISTICS_SOURCE_LIMIT, ScanBatch, ScanRow},
     owner_runtime::DigestPort,
 };
 use hf_domain::{
     ctl::{
         feed::FeedSource,
         statistics::{GenerationEntry, StatFacts},
+        statistics_time::Bounds,
         task_rows::ChainRoot,
     },
     event_read::CaptureState,
@@ -127,21 +128,39 @@ impl TaskSnapshot<'_> {
         usize::try_from(count).map_err(|_| Error::MalformedRow)
     }
 
+    /// Count authoritative keys in the ordered projection's exact half-open window.
+    pub fn statistics_window_count(&self, bounds: &Bounds) -> Result<usize> {
+        self.step()?;
+        let (since, before) = bounds.seek_micros();
+        let count: i64 = self.db.query_row(
+            "SELECT count(*) FROM (SELECT 1 FROM main.task_facts INDEXED BY facts_started
+             WHERE started_at_us>=?1 AND started_at_us<?2 AND valid=1 LIMIT ?3)",
+            params![since, before, (STATISTICS_SOURCE_LIMIT + 1) as i64],
+            |row| row.get(0),
+        )?;
+        usize::try_from(count).map_err(|_| Error::MalformedRow)
+    }
+
     /// The next batch of valid tasks after `after`. A row over 4 MiB or over the query budget
     /// is returned as oversized without being read; a batch ends before the row that would
     /// pass the budget; once `deadline` passes the rows read so far are returned with `expired`.
     pub fn statistics_batch(&self, after: Option<&str>, deadline: Instant) -> Result<ScanBatch> {
         self.context.check_bounds(SCAN_ROWS as usize, 0)?;
         self.step()?;
+        let after_filter = if after.is_some() { "AND f.id>?2" } else { "" };
         let sql = format!(
             "SELECT f.id,f.status,f.started_at,f.started_at_us,f.finished_at,f.finished_at_us,\
              f.exit_code,f.title,f.backend,f.model,f.repo_path,f.continuation_of,f.chain_root,\
              {STAT_BYTES} \
              FROM task_facts f \
-             WHERE f.valid=1 AND (?1 IS NULL OR f.id>?1) ORDER BY f.id LIMIT ?2"
+             WHERE f.valid=1 {after_filter} ORDER BY f.id LIMIT ?1"
         );
         let mut statement = self.db.prepare(&sql)?;
-        let mut rows = statement.query(params![after, SCAN_ROWS])?;
+        let mut rows = if let Some(after) = after {
+            statement.query(params![SCAN_ROWS, after])?
+        } else {
+            statement.query([SCAN_ROWS])?
+        };
         let budget = self.context.limits.max_bytes;
         let mut found = Vec::new();
         let mut bytes = 0usize;

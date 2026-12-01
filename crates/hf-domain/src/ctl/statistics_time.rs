@@ -39,6 +39,32 @@ pub struct Bounds {
     pub before: f64,
 }
 
+impl Bounds {
+    /// Integer seek bounds equivalent to comparisons using normalized seconds.
+    /// Near the extremes, adjacent microseconds can share the same floating-point value.
+    pub fn seek_micros(&self) -> (i64, i64) {
+        (seconds_floor(self.since_us), seconds_floor(self.before_us))
+    }
+}
+
+fn seconds_floor(micros: i64) -> i64 {
+    let seconds = micros_to_seconds(micros);
+    if micros == i64::MIN || micros_to_seconds(micros - 1) < seconds {
+        return micros;
+    }
+    let mut low = i64::MIN;
+    let mut high = micros;
+    while low < high {
+        let middle = low + (low.abs_diff(high) / 2) as i64;
+        if micros_to_seconds(middle) < seconds {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    low
+}
+
 /// `None` unless both bounds are qualified instants and `since` is below `before`, compared
 /// as seconds.
 pub fn bounds(since: &str, before: &str) -> Option<Bounds> {

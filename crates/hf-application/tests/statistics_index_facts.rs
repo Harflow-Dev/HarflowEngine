@@ -5,7 +5,7 @@
 use hf_domain::{
     ctl::{
         statistics::{StatFacts, StatOutcome, StatSource, analyze},
-        statistics_time::bound_micros,
+        statistics_time::{Bounds, bound_micros, bounds, micros_to_seconds},
         task_rows::ChainRoot,
     },
     task_read::TaskId,
@@ -164,4 +164,56 @@ fn unreadable_sources_export_global_diagnostics_in_source_order() {
     );
     assert_eq!(unreadable[0].message, "task:a-bad");
     assert_eq!(unreadable[1].message, "task:c-bad");
+}
+
+fn assert_seek_floor(bound: i64, floor: i64) {
+    let normalized = micros_to_seconds(bound);
+    assert_eq!(
+        micros_to_seconds(floor),
+        normalized,
+        "bound {bound}, floor {floor}"
+    );
+    assert!(
+        floor == i64::MIN || micros_to_seconds(floor - 1) < normalized,
+        "floor {floor} is not minimal for bound {bound}"
+    );
+}
+
+#[test]
+fn statistics_seek_bounds_are_minimal_normalized_thresholds_across_integer_range() {
+    let modern = bounds("2026-01-10T10:00:00.123456Z", "2026-01-10T10:00:02.654321Z").unwrap();
+    assert_eq!(
+        modern.seek_micros(),
+        (modern.since_us, modern.before_us),
+        "modern microseconds each have a distinct normalized second value"
+    );
+
+    let beyond_exact_integer =
+        bounds("2300-01-01T00:00:00.000001Z", "2300-01-01T00:00:00.000009Z").unwrap();
+    assert!(beyond_exact_integer.since_us > (1_i64 << 53));
+
+    let extreme = Bounds {
+        since_us: i64::MIN,
+        before_us: i64::MAX,
+        since: micros_to_seconds(i64::MIN),
+        before: micros_to_seconds(i64::MAX),
+    };
+    let near_low = Bounds {
+        since_us: i64::MIN + 1,
+        before_us: i64::MIN + 10_000,
+        since: micros_to_seconds(i64::MIN + 1),
+        before: micros_to_seconds(i64::MIN + 10_000),
+    };
+    let near_high = Bounds {
+        since_us: i64::MAX - 10_000,
+        before_us: i64::MAX,
+        since: micros_to_seconds(i64::MAX - 10_000),
+        before: micros_to_seconds(i64::MAX),
+    };
+
+    for bounds in [modern, beyond_exact_integer, extreme, near_low, near_high] {
+        let (since_floor, before_floor) = bounds.seek_micros();
+        assert_seek_floor(bounds.since_us, since_floor);
+        assert_seek_floor(bounds.before_us, before_floor);
+    }
 }

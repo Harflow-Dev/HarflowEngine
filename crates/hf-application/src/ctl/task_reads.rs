@@ -50,8 +50,9 @@ pub use recovery::{RecoveryOut, recovery_activity};
 pub use resolve::missing_resolution;
 pub use single::{BatchOut, BatchRow, StatusOut, status, status_batch, status_with};
 pub use statistics::{
-    EMPTY_GENERATION, SESSION_MARGIN, STATISTICS_BUDGET, StatsCursorArg, StatsRequest, statistics,
-    statistics_limited, statistics_within,
+    EMPTY_GENERATION, SESSION_MARGIN, STATISTICS_BUDGET, STATISTICS_RAW_ENTRY_LIMIT,
+    STATISTICS_SOURCE_LIMIT, StatsCursorArg, StatsRequest, statistics, statistics_limited,
+    statistics_within,
 };
 pub use statistics_page::{StatsMeta, StatsOut, StatsPage, StatsSizing};
 pub use watch::task_list_watch;

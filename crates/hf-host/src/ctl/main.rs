@@ -10,6 +10,8 @@ mod store_pending;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod store_reads;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod store_statistics;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod store_watch;
 use std::{io::Write, process::ExitCode};
 fn main() -> ExitCode {

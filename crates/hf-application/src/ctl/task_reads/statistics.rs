@@ -15,7 +15,7 @@ use super::{
 use hf_domain::ctl::{
     caller::{GatePath, marker_refusal},
     state_root::StateRoot,
-    statistics::{Diagnostic, KNOWN_STATUSES, StatSource, generation_entries, project},
+    statistics::{Diagnostic, KNOWN_STATUSES, Projection, StatSource, generation_entries, project},
     statistics_time::Bounds,
 };
 use std::time::{Duration, Instant};
@@ -29,9 +29,9 @@ pub const SESSION_MARGIN: Duration = Duration::from_millis(250);
 /// The generation of an empty projection: SHA-256 of `["rs-statistics-1",null,[]]`.
 pub const EMPTY_GENERATION: &str =
     "20fd013481cc79458c65358246d976f939e27afcf80cf6bb4996b48070ae21d3";
-const SOURCE_LIMIT: usize = 10_000;
+pub const STATISTICS_SOURCE_LIMIT: usize = 10_000;
 /// Task rows of any validity the scan will count before it reads one.
-const RAW_ENTRY_LIMIT: usize = 100_000;
+pub const STATISTICS_RAW_ENTRY_LIMIT: usize = 100_000;
 const FAILURE_LIMIT: usize = 16;
 
 /// What a bound cursor claims: the generation it was issued under and where it stopped.
@@ -178,15 +178,15 @@ fn scan(feeds: &dyn FeedPort, budget: Budget, sizing: &dyn StatsSizing) -> Resul
     let incomplete =
         |code: &str, message: &str| Ok(Scan::Incomplete(Diagnostic::new(code, message)));
     let counted = feeds
-        .history_rows(RAW_ENTRY_LIMIT + 1)
+        .history_rows(STATISTICS_RAW_ENTRY_LIMIT + 1)
         .map_err(ReadError::from)?;
-    if counted > RAW_ENTRY_LIMIT {
+    if counted > STATISTICS_RAW_ENTRY_LIMIT {
         return incomplete("history_limit", "Raw history name limit exceeded");
     }
     let valid = feeds
-        .valid_rows(SOURCE_LIMIT + 1)
+        .valid_rows(STATISTICS_SOURCE_LIMIT + 1)
         .map_err(ReadError::from)?;
-    if valid > SOURCE_LIMIT {
+    if valid > STATISTICS_SOURCE_LIMIT {
         return incomplete("history_limit", "Statistics source history limit exceeded");
     }
     let mut sources: Vec<StatSource> = Vec::new();
@@ -235,7 +235,7 @@ fn scan(feeds: &dyn FeedPort, budget: Budget, sizing: &dyn StatsSizing) -> Resul
         if batch.expired {
             return stop(&sources, failures);
         }
-        if sources.len() > SOURCE_LIMIT {
+        if sources.len() > STATISTICS_SOURCE_LIMIT {
             return incomplete("history_limit", "Statistics source history limit exceeded");
         }
     }
@@ -329,6 +329,15 @@ fn read(
     old: &Option<Claim>,
     sizing: &dyn StatsSizing,
 ) -> Result<StatsOut, ReadError> {
+    let timed_out = || Instant::now() >= budget.statistics;
+    if budget.expire_after_rows.is_none()
+        && !timed_out()
+        && let Some(sources) = feeds.statistics_index_sources(bounds, budget.statistics)?
+        && let Ok(projection) = project(&sources, bounds, &timed_out)
+        && projection.complete
+    {
+        return projected(feeds, &sources, projection, limit, old, sizing, &timed_out);
+    }
     let sources = match scan(feeds, budget, sizing)? {
         Scan::Sources(sources) => sources,
         Scan::Incomplete(_) | Scan::Pending { .. } if old.is_some() => {
@@ -340,20 +349,31 @@ fn read(
         Scan::Incomplete(found) => return Ok(StatsOut::Unavailable(vec![found])),
         Scan::Pending { read, failures } => return Ok(pending(read, failures)),
     };
-    let timed_out = || Instant::now() >= budget.statistics;
     let Ok(projection) = project(&sources, bounds, &timed_out) else {
         return Ok(unavailable(
             "discovery_budget",
             "Statistics foreground deadline exhausted",
         ));
     };
+    projected(feeds, &sources, projection, limit, old, sizing, &timed_out)
+}
+
+fn projected(
+    feeds: &dyn FeedPort,
+    sources: &[StatSource],
+    projection: Projection,
+    limit: usize,
+    old: &Option<Claim>,
+    sizing: &dyn StatsSizing,
+    timed_out: &dyn Fn() -> bool,
+) -> Result<StatsOut, ReadError> {
     if !projection.complete {
         return Ok(StatsOut::Unavailable(projection.diagnostics));
     }
     if projection.relevant.is_empty() {
         return empty_page(old);
     }
-    let entries = generation_entries(&sources, &projection.relevant);
+    let entries = generation_entries(sources, &projection.relevant);
     let generation = feeds
         .statistics_generation(&entries)
         .map_err(ReadError::from)?;
@@ -373,6 +393,6 @@ fn read(
         old.as_ref().map_or(0, |claim| claim.offset),
         limit,
         sizing,
-        &timed_out,
+        timed_out,
     )
 }

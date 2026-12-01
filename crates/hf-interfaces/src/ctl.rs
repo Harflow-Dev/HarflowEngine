@@ -41,6 +41,7 @@ pub mod recovery_journal;
 pub mod render;
 mod run_dispatch;
 pub mod state_codec;
+pub mod statistics_index;
 mod supervision;
 mod task_docs;
 mod watch_dispatch;

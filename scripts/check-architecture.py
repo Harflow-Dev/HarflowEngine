@@ -44,6 +44,8 @@ HOST_STORAGE_ALLOWED = {
     # The read-only session and its typed snapshot: no writer, opener of a mutable store or fixture surface.
     "hf_storage::ReadSession", "hf_storage::Limits", "hf_storage::Error",
     "hf_storage::ReadRefusal", "hf_storage::TaskSnapshot",
+    # Snapshot-bound Statistics view and its read values. They expose no writer.
+    "hf_storage::StatisticsIndexView", "hf_storage::StatisticsIndexKey", "hf_storage::StatisticsIndexRow",
     # The reviewed read-only watch session, opener and bounded monotonic control.
     "hf_storage::OpenWatch", "hf_storage::WatchSession", "hf_storage::RealWatchControl",
     # The pure mapping of a store error to the ctl read failure; it opens and writes nothing.

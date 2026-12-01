@@ -271,9 +271,31 @@ fn payload(facts: &StatFacts) -> Value {
     })
 }
 
+pub(super) fn oversized_statistics_source(facts: &StatFacts) -> bool {
+    // The fixed keys, separators, quotes, nulls and signed exit code fit in 512 bytes.
+    // Each input UTF-8 byte expands to at most six bytes in the compact ASCII encoding.
+    let text = [
+        Some(facts.id.as_str()),
+        Some(facts.backend.as_str()),
+        facts.model.as_deref(),
+        Some(facts.repo_path.as_str()),
+        Some(facts.started_at.as_str()),
+        facts.finished_at.as_deref(),
+        Some(facts.status.as_str()),
+        facts.title.as_deref(),
+        facts.continuation_of.as_ref().map(|id| id.as_str()),
+        facts.chain_root.raw(),
+    ];
+    let text_bytes = text.into_iter().flatten().map(str::len).sum::<usize>();
+    if text_bytes <= (PAYLOAD_BYTES - 512) / 6 {
+        return false;
+    }
+    compact_size_with(&payload(facts), None) > PAYLOAD_BYTES
+}
+
 impl StatsSizing for StatsDoc<'_> {
     fn source_oversized(&self, facts: &StatFacts) -> bool {
-        compact_size_with(&payload(facts), None) > PAYLOAD_BYTES
+        oversized_statistics_source(facts)
     }
     fn candidate(&self, meta: &StatsMeta, items: &[StatItem]) -> usize {
         compact_size_with(

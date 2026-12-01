@@ -1,6 +1,6 @@
 use super::{
     STATISTICS_INDEX_MAX_BYTES, StatisticsIndexPublish, StatisticsSourceStamp, ordered_schema,
-    source_stamp,
+    ordered_source_stamp, source_stamp,
 };
 use crate::{Error, Result, Sha256Digest, Store, write_tx::Publish};
 use hf_application::owner_runtime::DigestPort;
@@ -77,6 +77,31 @@ impl Store {
         rows: &[StatisticsIndexRow],
         deadline: Instant,
     ) -> Result<StatisticsIndexPublish> {
+        self.publish_ordered_rows(stamp, metadata, rows, deadline, false)
+    }
+
+    /// Publish against the existing task-watch revision without installing triggers.
+    pub fn publish_statistics_rows_from_watch(
+        &self,
+        stamp: &StatisticsSourceStamp,
+        metadata: &[u8],
+        rows: &[StatisticsIndexRow],
+        deadline: Instant,
+    ) -> Result<StatisticsIndexPublish> {
+        self.publish_ordered_rows(stamp, metadata, rows, deadline, true)
+    }
+
+    fn publish_ordered_rows(
+        &self,
+        stamp: &StatisticsSourceStamp,
+        metadata: &[u8],
+        rows: &[StatisticsIndexRow],
+        deadline: Instant,
+        watch: bool,
+    ) -> Result<StatisticsIndexPublish> {
+        if stamp.watch != watch {
+            return Err(Error::StatisticsIndexUnavailable);
+        }
         let generation = &self.identity().generation;
         let physical = self.binding.physical_source()?;
         if stamp.generation != *generation || stamp.physical != physical {
@@ -91,14 +116,15 @@ impl Store {
             metadata_digest.as_bytes(),
         );
         let published = self.write_unless(deadline, Publish::Nothing, None, |tx| {
-            if source_stamp(tx, generation, physical)?.as_ref() != Some(stamp) { return Ok(None); }
+            let current = if watch { ordered_source_stamp(tx, generation, physical)? } else { source_stamp(tx, generation, physical)? };
+            if current.as_ref() != Some(stamp) { return Ok(None); }
             if !ordered_schema::enabled(tx)? { ordered_schema::install(tx)?; }
             tx.execute("DELETE FROM main.statistics_ordered_rows", [])?;
             for row in rows {
                 crate::connection::check_deadline(deadline)?;
                 tx.execute("INSERT INTO main.statistics_ordered_rows VALUES(?1,?2,?3,?4)", (normalized(row.started_at), row.task.as_str(), &row.payload, row_digest(stamp, row)))?;
             }
-            tx.execute("INSERT OR REPLACE INTO main.statistics_ordered_manifest VALUES(1,2,?1,?2,?3,?4,?5,?6,?7)", (&stamp.epoch, stamp.revision, rows.len() as i64, bytes as i64, &manifest, metadata, &metadata_digest))?;
+            tx.execute("INSERT OR REPLACE INTO main.statistics_ordered_manifest VALUES(1,2,?1,?2,?3,?4,?5,?6,?7)", (&stamp.stored_epoch(), stamp.revision, rows.len() as i64, bytes as i64, &manifest, metadata, &metadata_digest))?;
             Ok(Some(()))
         })?;
         Ok(if published.is_some() {

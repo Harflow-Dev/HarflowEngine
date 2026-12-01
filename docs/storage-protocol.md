@@ -849,9 +849,8 @@ public ctl command. Only the internal private-copy `RecoveryReadSession` keeps a
 ## Statistics derivative publication
 
 The Statistics storage component is optional in layout 9. An admitted writer
-installs it explicitly in one normal store commit. Opening a read session or
-an older root does not install it. The current public Statistics reader still
-uses the ordinary projector.
+installs the original trigger-tracked variant explicitly in one normal store
+commit. Opening a read session or an older root installs nothing.
 
 A build carries a source stamp from the same read transaction as its fact
 inputs. The stamp binds the store generation and physical root and database,
@@ -896,7 +895,21 @@ each selected row. It returns no partial batch on damage, byte overflow or
 observed deadline expiry. The foreground deadline is sampled between storage
 operations within the enclosing session's deadline.
 
-Available row payloads and scoped diagnostic metadata are inputs for the
-Statistics reader. They are not a public cursor or a claim of complete history
-for any particular date window. The live reader still uses the ordinary
-projection and authority gate.
+The host refresh path uses the existing task-watch revision and task dataset
+generation as its source fence. It requires a fully covered snapshot with
+bounded, readable facts and complete, bounded continuation chains. It installs
+only the ordered tables. Normal task writes have no dependency on them. If the
+snapshot changes before publication, the candidate is discarded inside the
+writer transaction. A damaged derivative cannot be implicitly replaced with a
+different schema. Refresh runs separately from task execution and is not yet
+scheduled automatically.
+
+After the existing damage and caller checks, Statistics can use a current
+ordered manifest and read its range and ancestor keys in one snapshot. The
+selected row count must match the authoritative count for the same window.
+Windows with more than 100 source rows use the ordinary scan. The fixture
+comparison found the ordered read faster for a narrow single-page window and
+slower for a full-corpus walk.
+The application uses the existing projector, generation encoder and public
+cursor. An absent, stale or unusable derivative leaves the ordinary scan under
+the same deadline.

@@ -4,7 +4,8 @@ use super::StoreFailure;
 use hf_domain::{
     ctl::{
         feed::FeedSource,
-        statistics::{GenerationEntry, StatFacts},
+        statistics::{GenerationEntry, StatFacts, StatSource},
+        statistics_time::Bounds,
     },
     event_read::CaptureState,
     task_read::TaskId,
@@ -71,6 +72,14 @@ pub trait FeedPort {
         after: Option<&str>,
         deadline: Instant,
     ) -> Result<ScanBatch, ScanFailure>;
+    /// Complete indexed window facts and their ancestry, or `None` to use the scan.
+    fn statistics_index_sources(
+        &self,
+        _bounds: &Bounds,
+        _deadline: Instant,
+    ) -> Result<Option<Vec<StatSource>>, StoreFailure> {
+        Ok(None)
+    }
     /// The generation digest of the relevant tasks of a non-empty projection.
     fn statistics_generation(&self, entries: &[GenerationEntry]) -> Result<String, StoreFailure>;
 }

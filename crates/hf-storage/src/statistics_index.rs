@@ -1,6 +1,7 @@
 //! Optional Statistics derivative. A writer pins builds to one authoritative source stamp.
 mod ordered;
 mod ordered_read;
+pub use ordered_read::StatisticsIndexView;
 mod ordered_schema;
 mod schema;
 pub use ordered::{StatisticsIndexKey, StatisticsIndexPage, StatisticsIndexRow};
@@ -20,6 +21,7 @@ pub struct StatisticsSourceStamp {
     physical: [u64; 4],
     epoch: String,
     revision: i64,
+    watch: bool,
 }
 
 impl StatisticsSourceStamp {
@@ -35,10 +37,22 @@ impl StatisticsSourceStamp {
         self.revision
     }
 
+    fn stored_epoch(&self) -> String {
+        if self.watch {
+            format!("watch:{}", self.epoch)
+        } else {
+            self.epoch.clone()
+        }
+    }
+
     fn digest(&self, bytes: &[u8]) -> String {
         Sha256Digest
             .digest_parts(&[
-                b"harflow.statistics.index.v1",
+                if self.watch {
+                    b"harflow.statistics.watch.v1"
+                } else {
+                    b"harflow.statistics.index.v1"
+                },
                 self.generation.as_bytes(),
                 self.epoch.as_bytes(),
                 &self.physical[0].to_be_bytes(),
@@ -99,7 +113,35 @@ fn read_stamp(
         physical,
         epoch,
         revision,
+        watch: false,
     })
+}
+
+fn ordered_source_stamp(
+    db: &Connection,
+    generation: &str,
+    physical: [u64; 4],
+) -> Result<Option<StatisticsSourceStamp>> {
+    let Some((epoch, _)) = crate::task_read::dataset_optional(db)? else {
+        return Ok(None);
+    };
+    let watch_columns: i64 = db.query_row(
+        "SELECT count(*) FROM pragma_table_info('task_watch_meta','main')
+         WHERE name IN ('singleton','version','revision')",
+        [],
+        |row| row.get(0),
+    )?;
+    if watch_columns != 3 {
+        return Err(Error::TaskWatchUnavailable);
+    }
+    let revision = crate::watch_meta::revision(db)?;
+    Ok(Some(StatisticsSourceStamp {
+        generation: generation.to_owned(),
+        physical,
+        epoch,
+        revision,
+        watch: true,
+    }))
 }
 
 impl Store {
@@ -163,6 +205,20 @@ impl Store {
 }
 
 impl TaskSnapshot<'_> {
+    /// Capture the existing task-watch revision and qualified dataset generation.
+    /// This read installs no optional component or invalidation triggers.
+    pub fn statistics_ordered_source_stamp(&self) -> Result<Option<StatisticsSourceStamp>> {
+        self.step()?;
+        let Some(binding) = self.context.binding else {
+            return Ok(None);
+        };
+        ordered_source_stamp(
+            self.db,
+            &self.context.identity.generation,
+            binding.physical_source()?,
+        )
+    }
+
     /// Capture this stamp alongside the authoritative input facts, inside the same snapshot.
     pub fn statistics_source_stamp(&self) -> Result<Option<StatisticsSourceStamp>> {
         self.step()?;

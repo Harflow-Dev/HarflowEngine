@@ -8,7 +8,8 @@ use hf_domain::{
     ctl::{
         feed::FeedSource,
         history::{ArtifactItem, LogObject, ManifestHead, StoredPrompt},
-        statistics::GenerationEntry,
+        statistics::{GenerationEntry, StatSource},
+        statistics_time::Bounds,
         task_rows::TaskRecord,
     },
     event_read::{CaptureState, EventQuery},
@@ -94,6 +95,13 @@ impl FeedPort for Snapshot<'_, '_> {
                 Error::LimitExceeded => ScanFailure::Limit,
                 other => ScanFailure::Store(failure(&other)),
             })
+    }
+    fn statistics_index_sources(
+        &self,
+        bounds: &Bounds,
+        deadline: Instant,
+    ) -> Result<Option<Vec<StatSource>>, StoreFailure> {
+        super::store_statistics::sources(self.0, bounds, deadline)
     }
     fn statistics_generation(&self, entries: &[GenerationEntry]) -> Result<String, StoreFailure> {
         read(self.0.statistics_generation(entries))
