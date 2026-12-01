@@ -13,7 +13,6 @@ pub(super) struct Walk<'a> {
     pub(super) unknown: BTreeSet<String>,
     pub(super) ancestry: BTreeMap<String, BTreeSet<String>>,
     pub(super) issues: Vec<(Vec<String>, Diagnostic)>,
-    pub(super) expired: &'a dyn Fn() -> bool,
 }
 
 impl Walk<'_> {
@@ -23,8 +22,13 @@ impl Walk<'_> {
 
     /// The ancestry of one task, memoized when the walk ends normally. The depth, cycle and
     /// missing-parent outcomes are not memoized, so each caller meets them again.
-    pub(super) fn owner(&mut self, id: &str, mut seen: BTreeSet<String>) -> Result<(), Expired> {
-        if (self.expired)() {
+    pub(super) fn owner(
+        &mut self,
+        id: &str,
+        mut seen: BTreeSet<String>,
+        expired: &dyn Fn() -> bool,
+    ) -> Result<(), Expired> {
+        if expired() {
             return Err(Expired);
         }
         if self.resolved.contains(id) {
@@ -64,7 +68,7 @@ impl Walk<'_> {
                 self.issue("ownership_ambiguous", message, [id.to_string()].to_vec());
             } else {
                 linked.insert(parent.to_string());
-                self.owner(parent, seen.clone())?;
+                self.owner(parent, seen.clone(), expired)?;
                 if self.unknown.contains(parent) {
                     self.unknown.insert(id.to_string());
                 }

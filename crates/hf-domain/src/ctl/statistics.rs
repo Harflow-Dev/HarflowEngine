@@ -148,8 +148,7 @@ impl Found {
 /// The finished tasks of the window: items for those with a bounded span, the relevant ids
 /// and the failures no ancestry could explain.
 fn finished(
-    walk: &Walk<'_>,
-    ordered: &[&StatFacts],
+    qualified: &QualifiedStatistics<'_>,
     bounds: &Bounds,
     expired: &dyn Fn() -> bool,
 ) -> Result<Found, Expired> {
@@ -159,7 +158,7 @@ fn finished(
         fatal: false,
         diagnostics: Vec::new(),
     };
-    for facts in ordered {
+    for facts in &qualified.ordered {
         if expired() {
             return Err(Expired);
         }
@@ -168,19 +167,15 @@ fn finished(
             continue;
         }
         let start = micros_to_seconds(facts.started_at_us);
-        let in_window = bounds.since <= start && start < bounds.before;
-        let above = walk.ancestry.get(id).cloned().unwrap_or_default();
-        if walk.unknown.contains(id) {
-            if in_window {
-                found.relevant.insert(id.to_string());
-                found.relevant.extend(above);
-            }
+        if !(bounds.since <= start && start < bounds.before) {
             continue;
         }
-        if !in_window {
-            continue;
-        }
+        let above = qualified.ancestry.get(id).into_iter().flatten().cloned();
         found.relevant.insert(id.to_string());
+        if qualified.unknown.contains(id) {
+            found.relevant.extend(above);
+            continue;
+        }
         let Some((start, end)) = finished_span(facts) else {
             let message = "Finished task lacks bounded completion timestamps";
             found.note(Diagnostic::new("completion_unavailable", message));
@@ -192,20 +187,27 @@ fn finished(
     Ok(found)
 }
 
-/// Projects the sources, which must be in id order, over `bounds`. `expired` is asked between
-/// units of work.
-pub fn project(
-    sources: &[StatSource],
-    bounds: &Bounds,
+/// Window-independent results of walking the ancestry of one source snapshot.
+pub struct QualifiedStatistics<'a> {
+    sources: &'a [StatSource],
+    ordered: Vec<&'a StatFacts>,
+    unknown: BTreeSet<String>,
+    ancestry: BTreeMap<String, BTreeSet<String>>,
+    issues: Vec<(Vec<String>, Diagnostic)>,
+}
+
+/// Qualifies sources supplied in task id order. The returned analysis belongs to this
+/// snapshot and can be reused across windows without repeating the ancestry walk.
+pub fn analyze<'a>(
+    sources: &'a [StatSource],
     expired: &dyn Fn() -> bool,
-) -> Result<Projection, Expired> {
+) -> Result<QualifiedStatistics<'a>, Expired> {
     let mut walk = Walk {
         tasks: BTreeMap::new(),
         resolved: BTreeSet::new(),
         unknown: BTreeSet::new(),
         ancestry: BTreeMap::new(),
         issues: Vec::new(),
-        expired,
     };
     for source in sources {
         if let StatSource::Task(facts) = source {
@@ -214,34 +216,62 @@ pub fn project(
     }
     let ordered: Vec<&StatFacts> = walk.tasks.values().copied().collect();
     for facts in &ordered {
-        walk.owner(facts.id.as_str(), BTreeSet::new())?;
+        walk.owner(facts.id.as_str(), BTreeSet::new(), expired)?;
     }
-    let mut found = finished(&walk, &ordered, bounds, expired)?;
-    for (scope, diagnostic) in &walk.issues {
-        if scope.iter().any(|id| found.relevant.contains(id)) {
-            found.note(diagnostic.clone());
-        }
-    }
-    for source in sources {
-        if let StatSource::Unreadable { id, code } = source {
-            let mut message = String::from("task:");
-            message.push_str(id);
-            found.note(Diagnostic::new(code, &message));
-        }
-    }
-    let mut items = found.items;
-    items.sort_by(|left, right| {
-        let order = left.started_at.partial_cmp(&right.started_at);
-        order
-            .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| left.task.as_str().cmp(right.task.as_str()))
-    });
-    Ok(Projection {
-        items,
-        relevant: found.relevant.into_iter().collect(),
-        complete: !found.fatal,
-        diagnostics: found.diagnostics,
+    Ok(QualifiedStatistics {
+        sources,
+        ordered,
+        unknown: walk.unknown,
+        ancestry: walk.ancestry,
+        issues: walk.issues,
     })
+}
+
+impl QualifiedStatistics<'_> {
+    /// Projects an arbitrary window from the same qualified snapshot. Only ancestry failures
+    /// relevant to this window are reported. Unreadable sources still affect every window.
+    pub fn project_window(
+        &self,
+        bounds: &Bounds,
+        expired: &dyn Fn() -> bool,
+    ) -> Result<Projection, Expired> {
+        let mut found = finished(self, bounds, expired)?;
+        for (scope, diagnostic) in &self.issues {
+            if scope.iter().any(|id| found.relevant.contains(id)) {
+                found.note(diagnostic.clone());
+            }
+        }
+        for source in self.sources {
+            if let StatSource::Unreadable { id, code } = source {
+                let mut message = String::from("task:");
+                message.push_str(id);
+                found.note(Diagnostic::new(code, &message));
+            }
+        }
+        let mut items = found.items;
+        items.sort_by(|left, right| {
+            let order = left.started_at.partial_cmp(&right.started_at);
+            order
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| left.task.as_str().cmp(right.task.as_str()))
+        });
+        Ok(Projection {
+            items,
+            relevant: found.relevant.into_iter().collect(),
+            complete: !found.fatal,
+            diagnostics: found.diagnostics,
+        })
+    }
+}
+
+/// Projects the sources, which must be in id order, over `bounds`. `expired` is asked between
+/// units of work.
+pub fn project(
+    sources: &[StatSource],
+    bounds: &Bounds,
+    expired: &dyn Fn() -> bool,
+) -> Result<Projection, Expired> {
+    analyze(sources, expired)?.project_window(bounds, expired)
 }
 
 /// One relevant task as a generation reads it: every fact, or only the identity of an
