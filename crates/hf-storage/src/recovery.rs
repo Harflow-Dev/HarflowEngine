@@ -48,6 +48,7 @@ impl RecoveryReadSession {
                 crate::capture_schema::check(db, &identity.generation)?;
                 let context = ReadContext {
                     identity,
+                    binding: None,
                     limits: self.limits,
                 };
                 let Some(ownership) = crate::ownership_read::load_context(&context, db, operation)?

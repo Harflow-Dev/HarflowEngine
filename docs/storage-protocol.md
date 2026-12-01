@@ -845,3 +845,32 @@ mapping below is by statement owner, not an exhaustive per-command contract.
 `task_watch_meta` and the ownership, capture and conversation tables are not read by any
 public ctl command. Only the internal private-copy `RecoveryReadSession` keeps a 64MiB cap; `Store::open`,
 `recover`, `probe` and the read session have none.
+
+## Statistics derivative publication
+
+The Statistics storage component is optional in layout 9. An admitted writer
+installs it explicitly in one normal store commit. Opening a read session or
+an older root does not install it. The current public Statistics reader still
+uses the ordinary projector.
+
+A build carries a source stamp from the same read transaction as its fact
+inputs. The stamp binds the store generation and physical root and database,
+a component epoch, and a monotone source revision. The revision advances in
+the transaction that changes Statistics fact inputs or their coverage.
+Output-only and watch-generation changes do not advance it. This revision
+is a conservative rebuild fence. The public Statistics generation continues
+to describe the facts relevant to the requested window.
+
+Publication compares the stamp inside the admitted writer transaction. A
+stale build rolls back without advancing the commit sequence. A successful
+publication uses the existing watermark and replaces the previous bounded
+payload atomically. Snapshot readers accept the supported format only when
+its stamp and digest match. Missing, stale, and unsupported payloads are
+eligible for the ordinary read path.
+
+An installed component with a partial or amended schema cannot substantiate
+freshness. The component refuses reads and installation in that condition.
+If its revision table is externally damaged while its triggers remain, normal
+fact writes can fail in SQLite. The writer does not repair that situation
+implicitly. This component must have a recovery disposition before it is
+enabled automatically.

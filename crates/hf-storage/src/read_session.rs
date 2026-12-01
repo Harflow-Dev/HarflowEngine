@@ -154,6 +154,7 @@ impl ReadSession {
         watermark::not_ahead(mark, &transaction)?;
         let context = ReadContext {
             identity: &self.identity,
+            binding: Some(&self.binding),
             limits: self.limits,
         };
         let value = action(&context, &transaction)?;

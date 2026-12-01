@@ -1,6 +1,8 @@
-use crate::{Error, Identity, Limits, Result, Store};
+use crate::{Error, Identity, Limits, Result, Store, binding::Binding};
 pub(crate) struct ReadContext<'a> {
     pub identity: &'a Identity,
+    /// Private recovery copies do not carry the authoritative database binding.
+    pub binding: Option<&'a Binding>,
     pub limits: Limits,
 }
 impl ReadContext<'_> {
@@ -16,6 +18,7 @@ impl Store {
     pub(crate) fn read_context(&self) -> ReadContext<'_> {
         ReadContext {
             identity: &self.identity,
+            binding: Some(&self.binding),
             limits: self.limits,
         }
     }

@@ -140,6 +140,17 @@ impl Binding {
             io_lock: convert(&self.io_id),
         })
     }
+    /// The captured directory and database device/inode pairs. Callers must use
+    /// their enclosing store admission or read snapshot to recheck the binding.
+    pub(crate) fn physical_source(&self) -> Result<[u64; 4]> {
+        let database = self.database_id.as_ref().ok_or(Error::Replaced)?;
+        Ok([
+            self.root_id.device,
+            self.root_id.inode,
+            database.device,
+            database.inode,
+        ])
+    }
     pub(crate) fn root(&self) -> &Path {
         &self.root
     }
