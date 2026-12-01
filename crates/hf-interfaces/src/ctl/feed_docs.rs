@@ -121,7 +121,7 @@ fn link(id: &Option<hf_domain::task_read::TaskId>) -> Value {
     id.as_ref().map_or(Value::Null, |id| json!(id.as_str()))
 }
 
-fn item_value(item: &StatItem) -> Value {
+pub(super) fn item_value(item: &StatItem) -> Value {
     let task = item.task.as_str();
     let value = json!({
         "id": format!("execution:{task}"),
@@ -187,7 +187,7 @@ impl StatsDoc<'_> {
         }
     }
 
-    fn ready(&self, meta: &StatsMeta, items: &[StatItem], next: Option<&str>) -> Value {
+    pub(super) fn ready(&self, meta: &StatsMeta, items: &[StatItem], next: Option<&str>) -> Value {
         let coverage = json!({"eligible_executions": meta.eligible, "available_executions": 0});
         json!({
             "projection_version": 1,

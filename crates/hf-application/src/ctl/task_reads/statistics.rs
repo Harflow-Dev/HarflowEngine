@@ -7,15 +7,14 @@
 use super::{
     ReadError, Reads, StoreFailure,
     feed_ports::{FeedPort, ScanFailure, ScanRow},
-    gate::{Entry, Family, Observer, authorize, check_damage, enter},
+    statistics_observation::{StatisticsObservation, observed, within_snapshot},
     statistics_page::{
         StatsMeta, StatsOut, StatsPage, StatsSizing, bad_order, coded, page, unavailable,
     },
 };
 use hf_domain::ctl::{
-    caller::{GatePath, marker_refusal},
     state_root::StateRoot,
-    statistics::{Diagnostic, KNOWN_STATUSES, Projection, StatSource, generation_entries, project},
+    statistics::{Diagnostic, KNOWN_STATUSES, Projection, StatSource, project},
     statistics_time::Bounds,
 };
 use std::time::{Duration, Instant};
@@ -132,8 +131,8 @@ enum Scan {
 
 /// The deadlines of a statistics read, and the debug seam that expires its budget early.
 #[derive(Clone, Copy)]
-struct Budget {
-    statistics: Instant,
+pub(super) struct Budget {
+    pub(super) statistics: Instant,
     session: Instant,
     expire_after_rows: Option<usize>,
 }
@@ -283,42 +282,36 @@ pub fn statistics_limited(
     budget: Duration,
     expire_after_rows: Option<usize>,
 ) -> Result<StatsOut, ReadError> {
+    let limits = limits_for(reads, budget, expire_after_rows);
+    within_snapshot(
+        reads,
+        root,
+        || empty_page(&prepared(request)?.2),
+        &mut |snapshot| {
+            let (bounds, limit, old) = prepared(request)?;
+            read(snapshot, limits, &bounds, limit, &old, sizing)
+        },
+    )
+}
+
+pub(super) fn limits_for(reads: &Reads<'_>, duration: Duration, seam: Option<usize>) -> Budget {
     let session = reads.deadline;
     let cap = session.checked_sub(SESSION_MARGIN).unwrap_or(session);
-    let limits = Budget {
+    Budget {
         statistics: Instant::now()
-            .checked_add(budget)
+            .checked_add(duration)
             .map_or(cap, |end| end.min(cap)),
         session,
-        expire_after_rows,
-    };
-    if let Some(kind) = marker_refusal(GatePath::DirectOnly, reads.markers) {
-        return Err(ReadError::Refused(kind));
+        expire_after_rows: seam,
     }
-    let (marker, view) = match enter(reads, root, GatePath::DirectOnly)? {
-        Entry::NoStore => return empty_page(&prepared(request)?.2),
-        Entry::Store { marker, view } => (marker, view),
-    };
-    let mut observer = Observer::new(reads.process, reads.deadline);
-    let mut out = None;
-    reads
-        .store
-        .with_snapshot(root, reads.deadline, &mut |snapshot| {
-            check_damage(snapshot)?;
-            let path = GatePath::DirectOnly;
-            authorize(
-                path,
-                snapshot,
-                marker,
-                &view,
-                Family::Complete,
-                &mut observer,
-            )?;
-            let (bounds, limit, old) = prepared(request)?;
-            out = Some(read(snapshot, limits, &bounds, limit, &old, sizing)?);
-            Ok(())
-        })?;
-    out.ok_or(ReadError::Internal)
+}
+
+pub(super) enum Built {
+    Complete {
+        sources: Vec<StatSource>,
+        projection: Projection,
+    },
+    Other(StatsOut),
 }
 
 fn read(
@@ -329,6 +322,24 @@ fn read(
     old: &Option<Claim>,
     sizing: &dyn StatsSizing,
 ) -> Result<StatsOut, ReadError> {
+    match build(feeds, budget, bounds, old.is_some(), sizing)? {
+        Built::Other(out) => Ok(out),
+        Built::Complete {
+            sources,
+            projection,
+        } => projected(feeds, &sources, projection, limit, old, sizing, &|| {
+            Instant::now() >= budget.statistics
+        }),
+    }
+}
+
+pub(super) fn build(
+    feeds: &dyn FeedPort,
+    budget: Budget,
+    bounds: &Bounds,
+    has_cursor: bool,
+    sizing: &dyn StatsSizing,
+) -> Result<Built, ReadError> {
     let timed_out = || Instant::now() >= budget.statistics;
     if budget.expire_after_rows.is_none()
         && !timed_out()
@@ -336,26 +347,32 @@ fn read(
         && let Ok(projection) = project(&sources, bounds, &timed_out)
         && projection.complete
     {
-        return projected(feeds, &sources, projection, limit, old, sizing, &timed_out);
+        return Ok(Built::Complete {
+            sources,
+            projection,
+        });
     }
     let sources = match scan(feeds, budget, sizing)? {
         Scan::Sources(sources) => sources,
-        Scan::Incomplete(_) | Scan::Pending { .. } if old.is_some() => {
+        Scan::Incomplete(_) | Scan::Pending { .. } if has_cursor => {
             return Err(coded(
                 "snapshot_expired",
                 "Statistics source coverage changed; restart the page walk",
             ));
         }
-        Scan::Incomplete(found) => return Ok(StatsOut::Unavailable(vec![found])),
-        Scan::Pending { read, failures } => return Ok(pending(read, failures)),
+        Scan::Incomplete(found) => return Ok(Built::Other(StatsOut::Unavailable(vec![found]))),
+        Scan::Pending { read, failures } => return Ok(Built::Other(pending(read, failures))),
     };
     let Ok(projection) = project(&sources, bounds, &timed_out) else {
-        return Ok(unavailable(
+        return Ok(Built::Other(unavailable(
             "discovery_budget",
             "Statistics foreground deadline exhausted",
-        ));
+        )));
     };
-    projected(feeds, &sources, projection, limit, old, sizing, &timed_out)
+    Ok(Built::Complete {
+        sources,
+        projection,
+    })
 }
 
 fn projected(
@@ -367,28 +384,24 @@ fn projected(
     sizing: &dyn StatsSizing,
     timed_out: &dyn Fn() -> bool,
 ) -> Result<StatsOut, ReadError> {
-    if !projection.complete {
-        return Ok(StatsOut::Unavailable(projection.diagnostics));
-    }
-    if projection.relevant.is_empty() {
+    if projection.complete && projection.relevant.is_empty() {
         return empty_page(old);
     }
-    let entries = generation_entries(sources, &projection.relevant);
-    let generation = feeds
-        .statistics_generation(&entries)
-        .map_err(ReadError::from)?;
+    let out = observed(feeds, sources, projection)?;
+    let StatisticsObservation::Ready { meta, items } = out else {
+        return Ok(match out {
+            StatisticsObservation::Unavailable(d) => StatsOut::Unavailable(d),
+            StatisticsObservation::Preparing(d) => StatsOut::Preparing(d),
+            StatisticsObservation::Ready { .. } => return Err(ReadError::Internal),
+        });
+    };
     if let Some(claim) = old
-        && claim.generation.as_deref() != Some(generation.as_str())
+        && claim.generation.as_deref() != Some(meta.generation.as_str())
     {
         return Err(expired_history());
     }
-    let meta = StatsMeta {
-        generation,
-        eligible: projection.items.len(),
-        diagnostics: projection.diagnostics,
-    };
     page(
-        &projection.items,
+        &items,
         meta,
         old.as_ref().map_or(0, |claim| claim.offset),
         limit,

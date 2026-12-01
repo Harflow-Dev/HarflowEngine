@@ -42,6 +42,7 @@ pub mod render;
 mod run_dispatch;
 pub mod state_codec;
 pub mod statistics_index;
+pub mod statistics_stream;
 mod supervision;
 mod task_docs;
 mod watch_dispatch;

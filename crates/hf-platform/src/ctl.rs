@@ -3,6 +3,8 @@
 mod artifact_authority;
 #[cfg(target_os = "macos")]
 pub mod artifact_target;
+#[cfg(target_os = "macos")]
+pub mod bounded_output;
 pub mod inventory;
 #[cfg(target_os = "macos")]
 mod kernel_spelling;

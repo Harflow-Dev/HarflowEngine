@@ -22,6 +22,7 @@ mod recovery;
 mod resolve;
 mod single;
 mod statistics;
+mod statistics_observation;
 mod statistics_page;
 mod watch;
 pub mod watch_ports;
@@ -54,6 +55,7 @@ pub use statistics::{
     STATISTICS_SOURCE_LIMIT, StatsCursorArg, StatsRequest, statistics, statistics_limited,
     statistics_within,
 };
+pub use statistics_observation::{StatisticsObservation, statistics_observation};
 pub use statistics_page::{StatsMeta, StatsOut, StatsPage, StatsSizing};
 pub use watch::task_list_watch;
 pub use watch_ports::{WatchOpenPort, WatchSessionPort};
