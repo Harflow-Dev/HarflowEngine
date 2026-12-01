@@ -137,10 +137,22 @@ pub fn encode_result(
     result: &hf_domain::task_watch::WatchResult,
     version: &str,
 ) -> Result<Vec<u8>, DecodeError> {
-    use hf_domain::task_watch::{WatchReason as R, WatchState as S};
     if release(version) != Some((0, 0)) {
         return Err(DecodeError::Version);
     }
+    let payload = result_payload(result)?;
+    let bytes = serde_json::to_vec(&serde_json::json!({"format":"harflow.ctl","v":1,"product":"harflow","product_version":version,"result":payload})).map_err(|_| DecodeError::Json)?;
+    if bytes.len() > 16384 {
+        return Err(DecodeError::Size);
+    }
+    Ok(bytes)
+}
+
+/// Shared validated producer payload; this does not advertise watch support.
+pub(crate) fn result_payload(
+    result: &hf_domain::task_watch::WatchResult,
+) -> Result<Value, DecodeError> {
+    use hf_domain::task_watch::{WatchReason as R, WatchState as S};
     let state = match result.state {
         S::Baseline => "baseline",
         S::Changed => "changed",
@@ -161,9 +173,5 @@ pub fn encode_result(
         );
     }
     validate_result(&payload)?;
-    let bytes = serde_json::to_vec(&serde_json::json!({"format":"harflow.ctl","v":1,"product":"harflow","product_version":version,"result":payload})).map_err(|_| DecodeError::Json)?;
-    if bytes.len() > 16384 {
-        return Err(DecodeError::Size);
-    }
-    Ok(bytes)
+    Ok(payload)
 }

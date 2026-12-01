@@ -1,15 +1,12 @@
-# Internal task-list invalidation foundation (R02-W)
+# Task-list invalidation
 
-This is an internal Rust store/wait seam plus consumer mapping, not a supported ctl
-command, production task catalog or caller verifier. The scaffold remains
-unsupported; `harflow-ctl` now provides read-only commands and advertises their
-capabilities, but no watch command or `task-list-watch.v1` capability is available
-until E2. The application caller gate is in place (see "Caller gate"); the ctl command, the
-host composition and the capability are not. The watch source is a [read session](store-read-path.md): it holds the shared
-`store.lock` lease for the whole wait, never takes `io.lock`, and reads the revision in a
-separate short transaction per poll, so a watcher neither delays the live writer's commits nor
-holds back a checkpoint. HarflowMCP remains the canonical contract
-owner until accepted O04. See the [receipt](migration-receipts/R02-W.md).
+The experimental Rust `harflow-ctl task-list-watch --json` command is wired on macOS
+arm64. Clients still require the `task-list-watch.v1` capability, which remains
+unadvertised pending conformance. The [read session](store-read-path.md) holds a
+shared `store.lock` lease for the whole wait. Each poll uses a short read transaction
+and leaves `io.lock` available to the writer. HarflowMCP owns the canonical contract
+until accepted O04. The [R02-W receipt](migration-receipts/R02-W.md) records the
+original store and consumer foundation.
 
 ## Exact adopted contract
 
@@ -22,8 +19,9 @@ The entire207-fixture bundle is vendored, manifest
 old/new hash and classification. Prior199-fixture receipts remain historical.
 
 The canonical operation is one ctlv1 invalidation wait, not a daemon, transcript or
-MCP tool. Wait is0..30seconds (default30 in a future host; ignored without cursor),
-cursor at most2048 UTF8 bytes and whole success document at most16384bytes.
+MCP tool. The wait is 0 to 30 seconds and defaults to 30. An invocation without
+`--cursor` returns a baseline without waiting. The cursor is limited to 2,048 UTF-8 bytes,
+and the Rust success document is limited to 16 KiB including its trailing newline.
 States are baseline/changed/timeout/reset/unavailable. Every non-unavailable result
 has a nonempty next cursor; unavailable has null cursor. Reset/unavailable require
 a bounded reason; the other states omit reason. Unknown additive fields survive
@@ -172,8 +170,8 @@ session is bound to the store it opened: a root replaced between the gate and th
 during the wait, ends as `unavailable/observation_unavailable` and is never watched under the
 first store's authorization. `hf_storage::WatchSession::open` provides the session
 (`OpenWatch::snapshot`, and `OpenWatch::watch`, also its `TaskWatchPort`; `WatchSession::execute` is a
-one-shot open-plus-watch for fixtures and is never the session behind `WatchSessionPort`); the host adapter that implements the ports is part
-of the ctl command work.
+one-shot open-plus-watch for fixtures). The macOS arm64 host adapter holds the
+opened session across both the gate and the wait.
 
 The damage check is kept. Damage refuses as `caller_undecidable`, matching Python's lineage scan: the
 contract owner's caller detection reads every `*.meta.json` document (`lineage._candidates`, then
@@ -181,7 +179,8 @@ contract owner's caller detection reads every `*.meta.json` document (`lineage._
 is looked at. Rust's root-wide `damaged()` also trips on incomplete dataset coverage flags
 (discovery, ownership, source), which Python has no counterpart for; that is a recorded difference.
 Rust's `ReadError::Damaged` maps to the same code on a direct-only path; only an environment marker,
-checked first, still answers `agent_caller` over damage.
+checked first, still answers `agent_caller` over damage. The CLI uses the canonical
+command-specific refusal prefix with the existing Rust reason text.
 
 | `WatchError` | Read result |
 | --- | --- |
@@ -194,8 +193,8 @@ checked first, still answers `agent_caller` over damage.
 
 One operation deadline, `start + (wait if cursor) + 2 s` computed once before setup, bounds the open,
 the gate snapshot and the wait; the use case and `OpenWatch::watch` take it as given and never
-recompute it from a later start. The ctl command (C4) builds it and enforces the 16 KiB document
-bound.
+recompute it from a later start. The CLI also caps open and gate setup at two seconds and enforces the 16 KiB
+document bound.
 
 Setup contention (the lease or SQLite busy or locked, classified by `ReadRefusal::Busy`) retries
 until the setup deadline and then is `StateBusy`; a store replaced while opening is also `StateBusy`
@@ -261,8 +260,8 @@ is matched to the registry and Cargo.lock. Existing storage-only sha2 computes t
 root key; domain remains serialization/effect free. No new native/async runtime or
 global tool is installed.
 
-Actual supported watch CLI, fresh caller/runtime qualification, production task
-catalog writers and client adapters remain gates before capability advertising.
+Real-writer conformance and caller/runtime qualification remain prerequisites for
+capability advertisement and client adoption.
 B2c capture durability/lifecycle, R04 faults, B10/B11/B17 and R14 acceptance remain
 outstanding. Corrected Python's owner-accepted mixed-legacy-writer exclusion applies
 only to that temporary producer; it is not permission to weaken Rust continuity.

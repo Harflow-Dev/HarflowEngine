@@ -74,7 +74,15 @@ fn page_request(args: &PageArgs) -> PageRequest {
 }
 
 /// `root` is the selected state root. The caller has already refused platforms without reads.
-pub(super) fn run_read(parsed: &Parsed, root: &StateRoot, services: &dyn CtlServices) -> Outcome {
+pub(super) fn run_read(
+    parsed: &Parsed,
+    root: &StateRoot,
+    services: &dyn CtlServices,
+    json_requested: bool,
+) -> Outcome {
+    if let Parsed::Watch(args) = parsed {
+        return super::watch_dispatch::run(root, args, services, json_requested);
+    }
     let Some(read) = services.reads() else {
         return invalid_choice(command_name(parsed), false);
     };
@@ -168,6 +176,7 @@ fn command_name(parsed: &Parsed) -> &'static str {
         Parsed::Recovery(_) => "recovery-activity",
         Parsed::Interactions(_) => "interaction-events",
         Parsed::Statistics(_) => "statistics-page",
+        Parsed::Watch(_) => "task-list-watch",
         Parsed::PendingPage(_) => "task-pending-page",
         Parsed::PendingStatus(_) => "task-pending-status",
         Parsed::StateInspect { .. } => "state-inspect",

@@ -44,6 +44,8 @@ HOST_STORAGE_ALLOWED = {
     # The read-only session and its typed snapshot: no writer, opener of a mutable store or fixture surface.
     "hf_storage::ReadSession", "hf_storage::Limits", "hf_storage::Error",
     "hf_storage::ReadRefusal", "hf_storage::TaskSnapshot",
+    # The reviewed read-only watch session, opener and bounded monotonic control.
+    "hf_storage::OpenWatch", "hf_storage::WatchSession", "hf_storage::RealWatchControl",
     # The pure mapping of a store error to the ctl read failure; it opens and writes nothing.
     "hf_storage::store_failure",
     # The pure SHA-256 adapter: no I/O and no authority; it hashes a recovery inventory.

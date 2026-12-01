@@ -154,6 +154,20 @@ impl CtlServices for HostServices {
     fn store_reads_supported(&self) -> bool {
         cfg!(all(target_os = "macos", target_arch = "aarch64"))
     }
+    fn task_watch(
+        &self,
+        root: &StateRoot,
+    ) -> Option<Box<dyn hf_application::ctl::task_reads::WatchOpenPort + '_>> {
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        {
+            Some(Box::new(super::store_watch::StoreWatch::new(root)))
+        }
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        {
+            let _ = root;
+            None
+        }
+    }
     fn reads(&self) -> Option<Reads<'_>> {
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         {

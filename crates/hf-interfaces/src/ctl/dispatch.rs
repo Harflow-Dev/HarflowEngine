@@ -72,6 +72,13 @@ pub trait CtlServices {
     fn store_reads_supported(&self) -> bool {
         false
     }
+    /// The root-bound session opener for the task-list wait.
+    fn task_watch(
+        &self,
+        _root: &StateRoot,
+    ) -> Option<Box<dyn hf_application::ctl::task_reads::WatchOpenPort + '_>> {
+        None
+    }
     /// The ports of the store-backed reads, with the deadline and markers of this invocation.
     fn reads(&self) -> Option<Reads<'_>> {
         None
@@ -163,7 +170,11 @@ pub fn dispatch(argv: &[String], services: &dyn CtlServices) -> Outcome {
             Err(error) => usage(VERSION_INFO_FORMAT, json_requested, &error),
         };
     }
-    let json_requested = json_flagged(argv);
+    let json_requested = if cli::is_watch_invocation(argv) {
+        has_flag(argv, &["--json"])
+    } else {
+        json_flagged(argv)
+    };
     let help_requested = has_flag(argv, &["--help", "-h"]);
     if !help_requested
         && !matches!(
@@ -222,7 +233,7 @@ fn run(parsed: Parsed, services: &dyn CtlServices, format: &str, json_requested:
             Err(invalid) => root_error(invalid, format, json_requested),
         },
         read => match services.resolve_state_root() {
-            Ok(root) => read_dispatch::run_read(&read, &root, services),
+            Ok(root) => read_dispatch::run_read(&read, &root, services, json_requested),
             Err(invalid) => root_error(invalid, format, json_requested),
         },
     }

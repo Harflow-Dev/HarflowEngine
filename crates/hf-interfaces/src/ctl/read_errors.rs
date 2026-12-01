@@ -23,6 +23,8 @@ pub enum ReadPath {
     Interactions,
     /// `statistics-page`, a direct-only read.
     Statistics,
+    /// `task-list-watch`, a direct-only bounded wait.
+    Watch,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -105,7 +107,7 @@ fn refusal(path: ReadPath, kind: RefusalKind) -> ErrorDoc {
             "artifact_error",
             format!("Task artifacts are refused: {who}"),
         ),
-        (ReadPath::Interactions | ReadPath::Statistics, _) => {
+        (ReadPath::Interactions | ReadPath::Statistics | ReadPath::Watch, _) => {
             read_errors_feeds::refusal(path, kind, who)
         }
     }

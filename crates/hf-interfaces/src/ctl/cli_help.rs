@@ -2,6 +2,9 @@
 use super::{cli_feeds, cli_pending};
 
 pub fn help_text(command: Option<&str>) -> String {
+    if command == Some("task-list-watch") {
+        return super::cli_watch::help();
+    }
     if let Some(text) =
         command.and_then(|name| cli_feeds::help(name).or_else(|| cli_pending::help(name)))
     {

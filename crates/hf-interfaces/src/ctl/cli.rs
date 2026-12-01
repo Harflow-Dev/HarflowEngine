@@ -8,12 +8,14 @@ use super::cli_pending::{self, PAGE_OPTIONS as PENDING_PAGE, STATUS_OPTIONS as P
 pub use super::cli_pending::{PendingPageArgs, PendingStatusArgs};
 use super::cli_scan::{Opt, Scan, duration_seconds, error, int_option, py_repr, scan};
 
+pub use super::cli_watch::WatchArgs;
+
 pub const PROGRAM: &str = "harflow-ctl";
 pub const VERSION_PROGRAM: &str = "harflow-ctl version-info";
 /// Commands that need no store.
 pub const COMMANDS: [&str; 2] = ["version-info", "state-inspect"];
 /// Commands that read the store, in the order the usage text lists them.
-pub const READ_COMMANDS: [&str; 13] = [
+pub const READ_COMMANDS: [&str; 14] = [
     "state-recover",
     "list",
     "status",
@@ -25,6 +27,7 @@ pub const READ_COMMANDS: [&str; 13] = [
     "recovery-activity",
     "interaction-events",
     "statistics-page",
+    "task-list-watch",
     "task-pending-page",
     "task-pending-status",
 ];
@@ -94,6 +97,7 @@ pub enum Parsed {
     Recovery(RecoveryArgs),
     Interactions(InteractionArgs),
     Statistics(StatisticsArgs),
+    Watch(WatchArgs),
     PendingPage(PendingPageArgs),
     PendingStatus(PendingStatusArgs),
 }
@@ -251,6 +255,11 @@ fn split_command(argv: &[String]) -> Result<Option<Split<'_>>, UsageError> {
         argv.get(index..).unwrap_or_default(),
     )))
 }
+/// Selects the watch-specific literal JSON usage policy without changing other commands.
+pub(super) fn is_watch_invocation(argv: &[String]) -> bool {
+    matches!(split_command(argv), Ok(Some((_, command, _))) if command == "task-list-watch")
+}
+
 fn command_options(name: &str) -> Vec<Opt> {
     match name {
         "state-recover" => super::cli_recover::OPTIONS.to_vec(),
@@ -340,6 +349,9 @@ pub fn parse_ctl(argv: &[String], reads: bool) -> Result<Parsed, UsageError> {
     } else {
         format!("{PROGRAM} {name}")
     };
+    if name == "task-list-watch" {
+        return super::cli_watch::parse(&program, rest, extras);
+    }
     let parsed = scan(&program, &command_options(name), rest)?;
     if parsed.help {
         return Ok(Parsed::Help(Some(name)));

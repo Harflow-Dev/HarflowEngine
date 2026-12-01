@@ -77,6 +77,24 @@ fn option_like(token: &str) -> bool {
 }
 
 pub(super) fn scan(program: &str, options: &[Opt], args: &[String]) -> Result<Scan, UsageError> {
+    scan_mode(program, options, args, false)
+}
+
+/// Watch alone converts integers during scanning and preserves all surplus token order.
+pub(super) fn scan_watch(
+    program: &str,
+    options: &[Opt],
+    args: &[String],
+) -> Result<Scan, UsageError> {
+    scan_mode(program, options, args, true)
+}
+
+fn scan_mode(
+    program: &str,
+    options: &[Opt],
+    args: &[String],
+    watch: bool,
+) -> Result<Scan, UsageError> {
     let mut all = vec![JSON, HELP];
     all.extend_from_slice(options);
     let mut result = Scan::default();
@@ -85,8 +103,15 @@ pub(super) fn scan(program: &str, options: &[Opt], args: &[String]) -> Result<Sc
     while let Some(token) = args.get(index) {
         index += 1;
         if bare_only || !token.starts_with('-') || token == "-" {
-            result.positionals.push(token.clone());
+            if watch {
+                result.extras.push(token.clone());
+            } else {
+                result.positionals.push(token.clone());
+            }
         } else if token == "--" {
+            if watch {
+                result.extras.push(token.clone());
+            }
             bare_only = true;
         } else if token == "-h" {
             result.help = true;
@@ -118,25 +143,44 @@ pub(super) fn scan(program: &str, options: &[Opt], args: &[String]) -> Result<Sc
                 }
                 continue;
             }
-            let value = match explicit {
-                Some(value) => value.to_string(),
-                None => match args.get(index) {
-                    Some(next) if !option_like(next) => {
-                        index += 1;
-                        next.clone()
-                    }
-                    _ => {
-                        let message = format!("argument {}: expected one argument", option.flag);
-                        return Err(error(program, message));
-                    }
-                },
-            };
+            let value = take_value(program, option, explicit, args, &mut index, watch)?;
+            if watch && option.flag == "--wait-seconds" {
+                int_option(program, option.flag, &value)?;
+            }
             result.values.push((option.flag, value));
         } else {
             result.extras.push(token.clone());
         }
     }
     Ok(result)
+}
+
+fn take_value(
+    program: &str,
+    option: Opt,
+    explicit: Option<&str>,
+    args: &[String],
+    index: &mut usize,
+    watch: bool,
+) -> Result<String, UsageError> {
+    if let Some(value) = explicit {
+        return Ok(value.to_string());
+    }
+    if let Some(next) = args.get(*index) {
+        let is_option = if watch {
+            super::cli_watch::option_like(next)
+        } else {
+            option_like(next)
+        };
+        if !is_option {
+            *index += 1;
+            return Ok(next.clone());
+        }
+    }
+    Err(error(
+        program,
+        format!("argument {}: expected one argument", option.flag),
+    ))
 }
 
 pub(super) fn int_option(program: &str, flag: &str, text: &str) -> Result<i64, UsageError> {

@@ -11,8 +11,10 @@ pub(super) fn refusal(path: ReadPath, kind: RefusalKind, who: &str) -> ErrorDoc 
         RefusalKind::Agent => "agent_caller",
         RefusalKind::Undecidable => "caller_undecidable",
     };
-    ErrorDoc::new(
-        code,
-        format!("Statistics require a verified direct caller: {who}"),
-    )
+    let prefix = if path == ReadPath::Watch {
+        "Task-list watch requires"
+    } else {
+        "Statistics require"
+    };
+    ErrorDoc::new(code, format!("{prefix} a verified direct caller: {who}"))
 }
