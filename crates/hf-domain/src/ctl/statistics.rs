@@ -11,6 +11,9 @@ use super::{
 use crate::task_read::TaskId;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod export;
+pub use export::{QualifiedStatFacts, StatOutcome};
+
 /// Statuses a stored task may have.
 pub const KNOWN_STATUSES: [&str; 5] = ["running", "completed", "failed", "cancelled", "timed_out"];
 /// Statuses of a finished execution.
@@ -172,17 +175,18 @@ fn finished(
         }
         let above = qualified.ancestry.get(id).into_iter().flatten().cloned();
         found.relevant.insert(id.to_string());
-        if qualified.unknown.contains(id) {
-            found.relevant.extend(above);
-            continue;
+        match qualified.completion(facts) {
+            export::Classification::NonTerminal => {}
+            export::Classification::UnknownAncestry => found.relevant.extend(above),
+            export::Classification::InvalidCompletion => {
+                let message = "Finished task lacks bounded completion timestamps";
+                found.note(Diagnostic::new("completion_unavailable", message));
+            }
+            export::Classification::Ready(start, end) => {
+                found.relevant.extend(above);
+                found.items.push(item(facts, start, end));
+            }
         }
-        let Some((start, end)) = finished_span(facts) else {
-            let message = "Finished task lacks bounded completion timestamps";
-            found.note(Diagnostic::new("completion_unavailable", message));
-            continue;
-        };
-        found.relevant.extend(above);
-        found.items.push(item(facts, start, end));
     }
     Ok(found)
 }
@@ -243,9 +247,7 @@ impl QualifiedStatistics<'_> {
         }
         for source in self.sources {
             if let StatSource::Unreadable { id, code } = source {
-                let mut message = String::from("task:");
-                message.push_str(id);
-                found.note(Diagnostic::new(code, &message));
+                found.note(export::unreadable_diagnostic(id, code));
             }
         }
         let mut items = found.items;

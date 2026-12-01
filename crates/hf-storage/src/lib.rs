@@ -30,7 +30,8 @@ mod ownership_schema;
 mod ownership_write;
 mod statistics_index;
 pub use statistics_index::{
-    STATISTICS_INDEX_MAX_BYTES, StatisticsIndexPublish, StatisticsSourceStamp,
+    STATISTICS_INDEX_MAX_BYTES, StatisticsIndexKey, StatisticsIndexPage, StatisticsIndexPublish,
+    StatisticsIndexRow, StatisticsSourceStamp,
 };
 mod survivor_evidence;
 pub use survivor_evidence::SurvivorEvidence;

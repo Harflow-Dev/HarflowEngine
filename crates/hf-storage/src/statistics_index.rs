@@ -1,5 +1,9 @@
 //! Optional Statistics derivative. A writer pins builds to one authoritative source stamp.
+mod ordered;
+mod ordered_read;
+mod ordered_schema;
 mod schema;
+pub use ordered::{StatisticsIndexKey, StatisticsIndexPage, StatisticsIndexRow};
 
 use crate::{Error, Result, Sha256Digest, Store, TaskSnapshot, write_tx::Publish};
 use hf_application::owner_runtime::DigestPort;

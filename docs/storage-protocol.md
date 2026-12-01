@@ -874,3 +874,20 @@ If its revision table is externally damaged while its triggers remain, normal
 fact writes can fail in SQLite. The writer does not repair that situation
 implicitly. This component must have a recovery disposition before it is
 enabled automatically.
+
+The ordered derivative is a separate optional companion. An admitted writer
+publishes one manifest, its bounded metadata, and the complete ordered row
+set under the same source stamp. Its key is the task start expressed as
+normalized projection seconds, followed by the stable task ID. The reader
+uses a half-open time range and an exclusive two-column seek. It bounds row
+count and bytes before materializing payloads. The manifest binds the source
+stamp and row count, and each selected row binds its key and contents. Missing
+rows or damaged selected records prevent a successful result. The digest checks
+do not attest to keys outside the selected range against a deliberately
+rewritten database. Version 1 opaque payloads remain independent of the
+ordered companion.
+
+Available row payloads and scoped diagnostic metadata are inputs for the
+Statistics reader. They are not a public cursor or a claim of complete history
+for any particular date window. The live reader still uses the ordinary
+projection and authority gate.

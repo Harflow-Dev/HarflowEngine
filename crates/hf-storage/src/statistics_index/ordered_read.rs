@@ -1,0 +1,182 @@
+use super::ordered::{
+    StatisticsIndexKey, StatisticsIndexPage, StatisticsIndexRow, digest, manifest_digest,
+    normalized, row_digest,
+};
+use super::{StatisticsSourceStamp, ordered_schema};
+use crate::{Error, Result, TaskSnapshot};
+use hf_domain::task_read::TaskId;
+use rusqlite::OptionalExtension;
+struct Manifest {
+    metadata_digest: String,
+}
+impl TaskSnapshot<'_> {
+    /// Read bounded diagnostic metadata independently of a page payload budget.
+    pub fn statistics_index_metadata(&self) -> Result<Option<Vec<u8>>> {
+        let Some(stamp) = self.statistics_source_stamp()? else {
+            return Ok(None);
+        };
+        let Some(manifest) = manifest(self, &stamp)? else {
+            return Ok(None);
+        };
+        self.step()?;
+        let metadata: Option<Vec<u8>> = self.db.query_row("SELECT CASE WHEN typeof(metadata)='blob' AND length(metadata)<=?1 THEN metadata END FROM main.statistics_ordered_manifest WHERE singleton=1", [self.context.limits.max_bytes.min(256 * 1024) as i64], |r| r.get(0))?;
+        let metadata = metadata.ok_or(Error::LimitExceeded)?;
+        if digest(&stamp, &[b"metadata", &metadata]) != manifest.metadata_digest {
+            return Err(Error::StatisticsIndexUnavailable);
+        }
+        Ok(Some(metadata))
+    }
+    /// Ordered finite-second half-open range and exclusive tuple seek. Each
+    /// returned row is digest checked. Count checks detect missing rows;
+    /// arbitrary external key changes outside the selected page are not audited.
+    /// Digests detect accidental damage, not hostile database rewriting.
+    pub fn statistics_index_page(
+        &self,
+        since: f64,
+        before: f64,
+        after: Option<&StatisticsIndexKey>,
+        limit: usize,
+    ) -> Result<Option<StatisticsIndexPage>> {
+        if !since.is_finite()
+            || !before.is_finite()
+            || since >= before
+            || limit == 0
+            || limit > 100
+            || limit > self.context.limits.max_rows
+            || after.is_some_and(|k| !k.started_at.is_finite())
+        {
+            return Err(Error::InvalidTaskQuery);
+        }
+        let Some(stamp) = self.statistics_source_stamp()? else {
+            return Ok(None);
+        };
+        if manifest(self, &stamp)?.is_none() {
+            return Ok(None);
+        }
+        self.step()?;
+        let bound = self
+            .context
+            .limits
+            .max_bytes
+            .min(super::STATISTICS_INDEX_MAX_BYTES);
+        let selection = "SELECT started_at,CASE WHEN typeof(task)='text' AND length(CAST(task AS BLOB)) BETWEEN 1 AND 64 THEN task END,CASE WHEN typeof(payload)='blob' THEN length(payload) END,CASE WHEN typeof(payload)='blob' AND length(payload)<=min(?3,262144) THEN payload END,CASE WHEN typeof(digest)='text' AND length(CAST(digest AS BLOB))=64 THEN digest END FROM main.statistics_ordered_rows";
+        let after = after.filter(|key| key.started_at >= since);
+        let sql = if after.is_some() {
+            format!(
+                "{selection} WHERE (started_at,task)>(?5,?6) AND started_at<?2 ORDER BY started_at,task LIMIT ?4"
+            )
+        } else {
+            format!(
+                "{selection} WHERE started_at>=?1 AND started_at<?2 ORDER BY started_at,task LIMIT ?4"
+            )
+        };
+        let mut statement = self.db.prepare(&sql)?;
+        let mut cursor = if let Some(key) = after {
+            statement.query(rusqlite::params![
+                since,
+                before,
+                bound as i64,
+                (limit + 1) as i64,
+                normalized(key.started_at),
+                key.task.as_str()
+            ])?
+        } else {
+            statement.query(rusqlite::params![
+                since,
+                before,
+                bound as i64,
+                (limit + 1) as i64
+            ])?
+        };
+        collect(self, &stamp, &mut cursor, limit, bound).map(Some)
+    }
+}
+fn collect(
+    snapshot: &TaskSnapshot<'_>,
+    stamp: &StatisticsSourceStamp,
+    cursor: &mut rusqlite::Rows<'_>,
+    limit: usize,
+    bound: usize,
+) -> Result<StatisticsIndexPage> {
+    let mut rows = Vec::new();
+    let mut remaining = bound;
+    let mut has_more = false;
+    while let Some(raw) = cursor.next()? {
+        snapshot.step()?;
+        if rows.len() == limit {
+            has_more = true;
+            break;
+        }
+        let length: Option<i64> = raw.get(2)?;
+        let length = usize::try_from(length.ok_or(Error::StatisticsIndexUnavailable)?)
+            .map_err(|_| Error::StatisticsIndexUnavailable)?;
+        if length > 256 * 1024 {
+            return Err(Error::StatisticsIndexUnavailable);
+        }
+        if length > remaining {
+            if rows.is_empty() {
+                return Err(Error::LimitExceeded);
+            }
+            has_more = true;
+            break;
+        }
+        let (row, expected) = decode(raw)?;
+        if row_digest(stamp, &row) != expected {
+            return Err(Error::StatisticsIndexUnavailable);
+        }
+        remaining -= length;
+        rows.push(row);
+    }
+    Ok(StatisticsIndexPage { rows, has_more })
+}
+
+fn manifest(
+    snapshot: &TaskSnapshot<'_>,
+    stamp: &StatisticsSourceStamp,
+) -> Result<Option<Manifest>> {
+    snapshot.step()?;
+    if !ordered_schema::enabled(snapshot.db)? {
+        return Ok(None);
+    }
+    let row = snapshot.db.query_row("SELECT count,bytes,CASE WHEN typeof(digest)='text' AND length(CAST(digest AS BLOB))=64 THEN digest END, CASE WHEN typeof(metadata_digest)='text' AND length(CAST(metadata_digest AS BLOB))=64 THEN metadata_digest END, CASE WHEN typeof(metadata)='blob' AND length(metadata)<=262144 THEN length(metadata) END FROM main.statistics_ordered_manifest WHERE singleton=1 AND version=2 AND epoch=?1 AND revision=?2", (&stamp.epoch,stamp.revision), |r| Ok((r.get::<_,i64>(0)?,r.get::<_,i64>(1)?,r.get::<_,Option<String>>(2)?,r.get::<_,Option<String>>(3)?,r.get::<_,Option<i64>>(4)?))).optional()?;
+    let Some((count, bytes, expected, metadata_digest, metadata_bytes)) = row else {
+        return Ok(None);
+    };
+    let metadata_bytes = metadata_bytes.ok_or(Error::StatisticsIndexUnavailable)?;
+    let expected = expected.ok_or(Error::StatisticsIndexUnavailable)?;
+    let metadata_digest = metadata_digest.ok_or(Error::StatisticsIndexUnavailable)?;
+    let actual: i64 = snapshot.db.query_row(
+        "SELECT count(*) FROM (SELECT task FROM main.statistics_ordered_rows LIMIT 10001)",
+        [],
+        |r| r.get(0),
+    )?;
+    if !(0..=10000).contains(&count)
+        || !(0..=super::STATISTICS_INDEX_MAX_BYTES as i64).contains(&bytes)
+        || !(0..=262144).contains(&metadata_bytes)
+        || actual != count
+        || metadata_bytes > bytes
+        || manifest_digest(stamp, count, bytes, metadata_digest.as_bytes()) != expected
+    {
+        return Err(Error::StatisticsIndexUnavailable);
+    }
+    Ok(Some(Manifest { metadata_digest }))
+}
+fn decode(raw: &rusqlite::Row<'_>) -> Result<(StatisticsIndexRow, String)> {
+    let started_at: f64 = raw.get(0)?;
+    if !started_at.is_finite() {
+        return Err(Error::StatisticsIndexUnavailable);
+    }
+    let task: Option<String> = raw.get(1)?;
+    let payload: Option<Vec<u8>> = raw.get(3)?;
+    let digest: Option<String> = raw.get(4)?;
+    let task = TaskId::new(task.ok_or(Error::StatisticsIndexUnavailable)?)
+        .map_err(|_| Error::StatisticsIndexUnavailable)?;
+    Ok((
+        StatisticsIndexRow {
+            started_at: normalized(started_at),
+            task,
+            payload: payload.ok_or(Error::StatisticsIndexUnavailable)?,
+        },
+        digest.ok_or(Error::StatisticsIndexUnavailable)?,
+    ))
+}
