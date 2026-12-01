@@ -260,8 +260,15 @@ is matched to the registry and Cargo.lock. Existing storage-only sha2 computes t
 root key; domain remains serialization/effect free. No new native/async runtime or
 global tool is installed.
 
-Real-writer conformance and caller/runtime qualification remain prerequisites for
-capability advertisement and client adoption.
+The macOS arm64 `run_real_watch` integration test exercises the public CLI and
+ordinary Rust owner and writer against a scripted local agent in private scratch.
+It checks a gated terminal publication and requires 20 separate observations of
+output growth while a watch that had opened the store was still pending. It also checks
+settled timeouts, cursor refusals and resets, caller markers, and missing and
+lock-only state. The `task_watch_roundtrip` and `task_watch_process` fixtures
+provide internal storage and process evidence. The comparative conformance oracle
+and caller/runtime qualification remain prerequisites for capability advertisement
+and client adoption.
 B2c capture durability/lifecycle, R04 faults, B10/B11/B17 and R14 acceptance remain
 outstanding. Corrected Python's owner-accepted mixed-legacy-writer exclusion applies
 only to that temporary producer; it is not permission to weaken Rust continuity.
