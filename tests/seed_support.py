@@ -1,8 +1,8 @@
 """Shared helpers for the hf-fixture-seed black-box tests.
 
 The oracle is Python's own json, os, hashlib and sqlite3 plus `ps` and `sysctl`: nothing is
-shared with the Rust codecs. The binary is built the way ctl_support.binary() builds
-harflow-ctl. Every call runs with the environment exactly `PATH=/usr/bin:/bin`, as the
+shared with the Rust codecs. Release pins are validated on every selection; only the
+ordinary debug build is cached. Every call runs with the environment exactly `PATH=/usr/bin:/bin`, as the
 conformance runner invokes an adapter. The tool's production lease works on macOS arm64 only.
 """
 
@@ -16,6 +16,8 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from binary_support import pinned_binary
 
 ROOT = Path(__file__).resolve().parents[1]
 ENVIRONMENT = {"PATH": "/usr/bin:/bin"}
@@ -37,7 +39,10 @@ LEGACY = (
 
 
 def binary():
-    """Build once, then return the path of the debug hf-fixture-seed executable."""
+    """Select the release seed pin, or cache an ordinary debug build outside the lane."""
+    selected = pinned_binary("HF_RELEASE_SEED")
+    if selected is not None:
+        return selected
     global _binary
     if _binary is None:
         environment = os.environ.copy()

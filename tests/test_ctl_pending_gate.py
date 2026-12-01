@@ -1,6 +1,8 @@
 """Black-box tests of the pending launch reads: the caller gate, the limit seam, ordinary reads
 of a receipt and usage."""
 
+from ctl_support import debug_binary
+
 from pending_support import *  # noqa: F401,F403
 from pending_support import PendingCase
 
@@ -83,6 +85,8 @@ class GateTests(PendingCase):
 
 class SeamTests(PendingCase):
     """The debug build's limit seam: the environment variables only a debug binary reads."""
+
+    ctl_binary_selector = staticmethod(debug_binary)
 
     def test_the_namespace_bounds_are_reached_through_the_seam(self):
         self.add_launch(A)

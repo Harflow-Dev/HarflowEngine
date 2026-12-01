@@ -8,6 +8,8 @@ failures of the rows already read (statistics_index.py of HarflowMCP commit a426
 the scan. The budget seam is the debug-only HARFLOW_STATISTICS_BUDGET_MS.
 """
 
+from ctl_support import debug_binary, debug_ctl
+
 import json
 
 import seed_support as seeds
@@ -22,6 +24,8 @@ BASE_KEYS = {"projection_version", "state", "snapshot_id", "generation", "observ
 
 
 class NoProgressTests(FeedsCase):
+    ctl_binary_selector = staticmethod(debug_binary)
+
     def setUp(self):
         super().setUp()
         self.world(settled("b1", 0), settled("b2", 10))
@@ -48,6 +52,8 @@ class PreparingTests(FeedsCase):
     N=250 inside the second."""
 
     BAD = (0, 10, 49, 50, 200, 249, 250, 280)
+
+    ctl_binary_selector = staticmethod(debug_binary)
 
     def setUp(self):
         super().setUp()
@@ -159,6 +165,7 @@ class RawCapTests(FeedsCase):
         error = self.stats_error("--cursor", stats_cursor(self.state, WIDE, "g", 0), code="snapshot_expired")
         self.assertEqual(error["message"], STATS_COVERAGE)
 
+    @debug_ctl
     def test_the_cap_is_judged_before_the_scan_even_with_an_expired_budget(self):
         self.fill(self.CAP + 1)
         page = self.stats(env={"HARFLOW_STATISTICS_BUDGET_MS": "0"})

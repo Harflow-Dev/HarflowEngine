@@ -1,7 +1,8 @@
 """Shared helpers for the harflow-ctl black-box tests.
 
 The oracle here is Python's own json, os and sqlite3: nothing is shared with the
-Rust codec. The binary is located or built the way test_domain_guard.py does it.
+Rust codec. Caller-supplied release pins are validated on every selection; only
+the ordinary debug build is cached.
 """
 
 import json
@@ -11,7 +12,10 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from functools import wraps
 from pathlib import Path
+
+from binary_support import executable_path, pinned_binary, qualification_lane
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "contracts-v1"
@@ -39,7 +43,42 @@ def storage_constants():
 
 
 def binary():
-    """Build once, then return the path of the debug harflow-ctl executable."""
+    """Select the release pin, or the cached ordinary debug build outside the lane."""
+    selected = pinned_binary("HF_RELEASE_CTL")
+    return selected if selected is not None else debug_binary()
+
+
+def recovery_binary():
+    """Retain the B6 per-instance alias while keeping release provenance authoritative."""
+    selected = pinned_binary("HF_RELEASE_CTL")
+    legacy = os.environ.get("HARFLOW_B6_CTL_BIN")
+    if legacy is not None and (legacy or qualification_lane()):
+        compatible = executable_path(legacy, "HARFLOW_B6_CTL_BIN")
+        if selected is not None and compatible != selected:
+            raise RuntimeError("HARFLOW_B6_CTL_BIN conflicts with HF_RELEASE_CTL")
+        if selected is None:
+            return compatible
+    return selected if selected is not None else debug_binary()
+
+
+def debug_ctl(method):
+    """Scope a debug-only ctl route to one test method and its instance."""
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        previous = self.__dict__.get("ctl_binary_selector")
+        self.ctl_binary_selector = debug_binary
+        try:
+            return method(self, *args, **kwargs)
+        finally:
+            if previous is None:
+                self.__dict__.pop("ctl_binary_selector", None)
+            else:
+                self.ctl_binary_selector = previous
+    return wrapped
+
+
+def debug_binary():
+    """Build once and select debug ctl only for explicitly routed seam tests."""
     global _binary
     if _binary is None:
         environment = os.environ.copy()
@@ -70,7 +109,7 @@ def real(path):
     return os.path.realpath(path)
 
 
-def run(args, root=None, home=None, cwd=None, env=None, unset=(), timeout=TIMEOUT):
+def run(args, root=None, home=None, cwd=None, env=None, unset=(), timeout=TIMEOUT, binary_selector=None):
     """Run harflow-ctl with a scrubbed environment and decoded UTF-8 output."""
     environment = {key: value for key, value in os.environ.items() if key not in SCRIPTED_ENV}
     for key in unset:
@@ -82,7 +121,7 @@ def run(args, root=None, home=None, cwd=None, env=None, unset=(), timeout=TIMEOU
         environment["USERPROFILE"] = str(home)
     environment.update(env or {})
     return subprocess.run(
-        [str(binary()), *args], cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
+        [str((binary_selector or binary)()), *args], cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
         capture_output=True, encoding="utf-8", timeout=timeout,
     )
 
@@ -121,6 +160,8 @@ def snapshot(path):
 class CtlCase(unittest.TestCase):
     """Per-test scratch area: base/home, base/work and base/state (not created)."""
 
+    ctl_binary_selector = staticmethod(binary)
+
     def setUp(self):
         self.base = real(tempfile.mkdtemp(prefix="harflow-ctl-test-"))
         self.addCleanup(self.cleanup)
@@ -143,6 +184,7 @@ class CtlCase(unittest.TestCase):
         root = self.state if root == "default" else root
         options.setdefault("home", self.home)
         options.setdefault("cwd", self.work)
+        options.setdefault("binary_selector", self.ctl_binary_selector)
         return run(list(args), root=root, **options)
 
     def inspect(self, root=None, **options):

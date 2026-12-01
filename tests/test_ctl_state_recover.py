@@ -1,7 +1,8 @@
 """Public B6 recovery against isolated Rust roots, never Python-owned state.
 
-Set HARFLOW_B6_CTL_BIN to exercise the coordinator's exact release artifact;
-otherwise use the suite's usual debug binary. No binary is built at import time.
+HF_RELEASE_CTL selects the release artifact. HARFLOW_B6_CTL_BIN remains a per-instance
+compatibility alias outside qualification and must agree with any release pin.
+No binary is built at import time.
 """
 import json
 import os
@@ -23,11 +24,7 @@ SUPPORTED = platform.system() == "Darwin" and platform.machine() == "arm64"
 class RecoveryCase(CtlCase):
     def setUp(self):
         super().setUp()
-        selected = os.environ.get("HARFLOW_B6_CTL_BIN")
-        if selected:
-            previous = ctl_support._binary
-            ctl_support._binary = Path(selected).resolve(strict=True)
-            self.addCleanup(setattr, ctl_support, "_binary", previous)
+        self.ctl_binary_selector = ctl_support.recovery_binary
 
     def recover(self, proposal, *extra, root="default", operation=None, token=None):
         return self.ctl("state-recover", "--operation-id",

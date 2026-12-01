@@ -90,6 +90,7 @@ class ReadsCase(CtlCase):
         root = self.state if root == "default" else root
         options.setdefault("home", self.home)
         options.setdefault("cwd", self.work)
+        options.setdefault("binary_selector", self.ctl_binary_selector)
         return run(list(args), root=root, env=env, unset=UNSET, **options)
 
     def good(self, *args, **options):

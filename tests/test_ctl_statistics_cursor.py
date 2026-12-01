@@ -7,6 +7,8 @@ which no store has, so the answer is snapshot_expired); every other text is "Inv
 cursor". Binding compares integer microseconds and so is not Python's; those rows follow the plan.
 """
 
+from ctl_support import debug_binary
+
 import os
 
 import seed_support as seeds
@@ -218,6 +220,8 @@ class BudgetTests(FeedsCase):
     """`HARFLOW_STATISTICS_BUDGET_MS` shortens the two-second statistics budget so that it can run out."""
 
     ENV = {"HARFLOW_STATISTICS_BUDGET_MS": "0"}
+
+    ctl_binary_selector = staticmethod(debug_binary)
 
     def setUp(self):
         super().setUp()
