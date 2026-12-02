@@ -26,6 +26,7 @@ class Guardian:
         self.observer = None
         self.control = None
         self.launch = None
+        self.launch_result = None
         self.commands = []
         self.driver = selectors.DefaultSelector()
         self.driver.register(sys.stdin, selectors.EVENT_READ)
@@ -51,6 +52,14 @@ class Guardian:
                          code=code, stdout=out.decode(), stderr=err.decode())
         return code, finite_json(out, cap=1024 * 1024)
 
+    def capture_launch(self, args):
+        if self.launch_result is None:
+            self.launch_result = self.launch.wait()
+            code, out, err = self.launch_result
+            self.audit.write('launch', argv=args, pid=self.launch.child.pid, code=code,
+                             stdout=out.decode(), stderr=err.decode())
+        return self.launch_result
+
     def register(self):
         self.observer = Observer(str(self.spec['observer']), self.spec['observer_sha256'])
         self.audit.write('observer-start', pid=self.observer.child.pid)
@@ -69,26 +78,29 @@ class Guardian:
         self.observer.phase_deadline = deadline
         try:
             while time.monotonic() < deadline:
-                self.launch.step()
+                if self.launch.step():
+                    self.capture_launch(args)
                 try:
                     self.control, _ = server.accept()
                     break
                 except socket.timeout:
-                    if self.launch.child.poll() is not None:
-                        raise CustodyError('launch exited without fake registration')
+                    # Started acknowledges the owner's handoff, not that the fake
+                    # has finished interpreter startup and connected to this gate.
+                    continue
             if self.control is None:
                 raise CustodyError('fake registration deadline')
             self.control.settimeout(1)
             ready = read_record(self.control, deadline)
             if ready != (self.spec['nonce'] + ' ready').encode():
                 raise CustodyError('fake nonce/gate differs')
+            # Reap our dispatcher before sampling the detached owner's metadata:
+            # its expected reparenting must not race the identity bookends.
+            self.capture_launch(args)
             self.roles = enroll(self.observer, self.control, self.spec['ctl'],
                                 self.spec['fake'], self.base / 'state', deadline,
                                 self.start_command)
             self.audit.write('registered', roles=self.roles)
-            code, out, err = self.launch.wait()
-            self.audit.write('launch', argv=args, pid=self.launch.child.pid, code=code,
-                             stdout=out.decode(), stderr=err.decode())
+            code, out, err = self.capture_launch(args)
             reply = finite_json(out)
             if code or not isinstance(reply.get('result', {}).get('task_id'), str):
                 raise CustodyError('launch outcome unreconciled')

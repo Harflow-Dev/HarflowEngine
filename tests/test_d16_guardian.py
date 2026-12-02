@@ -1,12 +1,13 @@
 """Mock-only guardian disconnect and cleanup-order regressions."""
 import tempfile
+import socket
 import unittest
 from pathlib import Path
 import time
 from unittest import mock
 
 from d16_runtime.guardian import Guardian
-from d16_runtime.policy import CustodyError
+from d16_runtime.policy import CustodyError, Identity
 from d16_runtime import registration
 
 
@@ -43,6 +44,94 @@ class GuardianCleanupTests(unittest.TestCase):
         guardian.driver.select.return_value = [object()]
         with mock.patch("d16_runtime.guardian.read_record", side_effect=CustodyError("control EOF")):
             self.assertEqual(guardian.driver_action(), "disconnect")
+
+    def test_successful_ctl_exit_before_fake_gate_is_audited_and_registration_continues(self):
+        with tempfile.TemporaryDirectory() as directory:
+            guardian = Guardian.__new__(Guardian)
+            guardian.spec = {
+                "base": Path(directory), "nonce": "n" * 32,
+                "observer": "/pinned/observer", "observer_sha256": "observer-pin",
+                "ctl": "/pinned/ctl", "ctl_sha256": "ctl-pin", "fake": "/fake/claude",
+            }
+            guardian.base = Path(directory)
+            guardian.deadline = time.monotonic() + 100
+            guardian.environment = {"PATH": "/usr/bin:/bin"}
+            guardian.audit = mock.Mock()
+            timeline = []
+            early_out = b'{"result":{"task_id":"task-early"}}'
+            early_err = b"ctl exited before fake gate"
+
+            def audit_event(event, **fields):
+                if event == "launch":
+                    timeline.append(("launch_audit", fields))
+
+            guardian.audit.write.side_effect = audit_event
+            guardian.roles = None
+            guardian.observer = None
+            guardian.control = None
+            guardian.launch = None
+            guardian.launch_result = None
+            connection = mock.Mock()
+            accept_calls = []
+
+            class Listener:
+                def bind(self, _path):
+                    pass
+
+                def listen(self, _count):
+                    pass
+
+                def settimeout(self, _timeout):
+                    pass
+
+                def close(self):
+                    pass
+
+            listener = Listener()
+            launch = mock.Mock()
+            launch.child.pid = 987
+            launch.child.poll.return_value = 0
+            launch.step.side_effect = lambda: timeline.append("launch_step") or True
+            launch.wait.return_value = (0, early_out, early_err)
+            guardian.start_command = mock.Mock(return_value=launch)
+            observer = mock.Mock()
+            observer.child.pid = 654
+            roles = {
+                "owner": {"identity": Identity(100, 10, 20, "12345678-1234-4234-8234-123456789abc")},
+                "writer": {"identity": Identity(102, 10, 20, "12345678-1234-4234-8234-123456789abc")},
+                "fake": {"identity": Identity(101, 10, 20, "12345678-1234-4234-8234-123456789abc")},
+            }
+            with mock.patch("d16_runtime.guardian.Observer", return_value=observer), \
+                 mock.patch("d16_runtime.guardian.socket.socket", return_value=listener), \
+                 mock.patch("d16_runtime.guardian.read_record", return_value=b"n" * 32 + b" ready"), \
+                 mock.patch("d16_runtime.guardian.enroll", return_value=roles), \
+                 mock.patch("d16_runtime.guardian.corroborate", return_value={"oracle": "mock"}):
+                # The first accept always times out after ctl completion. The
+                # second succeeds only after the launch result was audited.
+                def accept_after_early_audit():
+                    accept_calls.append(len(accept_calls) + 1)
+                    if len(accept_calls) == 1:
+                        timeline.append("accept_timeout")
+                        raise socket.timeout()
+                    launch_audits = [item for item in timeline
+                                     if isinstance(item, tuple) and item[0] == "launch_audit"]
+                    if not launch_audits:
+                        raise AssertionError("second accept preceded early launch audit")
+                    timeline.append("fake_gate_accepted")
+                    return connection, None
+
+                listener.accept = accept_after_early_audit
+                guardian.register()
+
+            accepted_at = timeline.index("fake_gate_accepted")
+            early_events = [item for item in timeline[:accepted_at]
+                            if isinstance(item, tuple) and item[0] == "launch_audit"]
+            self.assertEqual(len(early_events), 1)
+            self.assertEqual(early_events[0][1]["stdout"], early_out.decode())
+            self.assertEqual(early_events[0][1]["stderr"], early_err.decode())
+            self.assertEqual(accept_calls, [1, 2])
+            self.assertEqual(guardian.task, "task-early")
+            launch.wait.assert_called_once_with()
 
     def test_cleanup_closes_fake_channel_then_writer_then_owner_then_direct_helpers(self):
         with tempfile.TemporaryDirectory() as directory:
