@@ -146,14 +146,18 @@ class Guardian:
     def wait_gone(self, role, seconds):
         deadline = min(self.deadline, getattr(self, 'cleanup_deadline', self.deadline),
                        time.monotonic() + seconds)
+        last = 'unknown'
         while time.monotonic() < deadline:
             self.observer.phase_deadline = deadline
             state = self.observe(role)
             if state in GONE:
                 return True
-            if state != 'matching':
+            if state not in ('matching', 'unknown'):
                 raise CustodyError('unknown cleanup identity')
-            time.sleep(.1)
+            last = state
+            time.sleep(min(.1, max(0, deadline - time.monotonic())))
+        if last == 'unknown':
+            raise CustodyError('unknown cleanup identity at deadline')
         return False
 
     def stop(self, role):
