@@ -7,6 +7,10 @@ from .policy import CustodyError, Identity
 from .protocol import read_record
 
 
+class ExactRefusal:
+    """Only the complete bare observer policy-refusal frame."""
+
+
 class Observer:
     def __init__(self, executable, sha256, *, lifetime=300):
         if not os.path.isabs(executable) or not 0 < lifetime <= 300:
@@ -26,10 +30,13 @@ class Observer:
             close_fds=True, env={"PATH": "/usr/bin:/bin", "RUST_TEST_NOCAPTURE": "1"},
             bufsize=0)
 
-    def request(self, command, timeout=2):
+    def request(self, command, timeout=2, *, exact_refusal=False):
+        if getattr(self, "output_accounting_uncertain", False):
+            raise CustodyError("helper output accounting uncertain; preserve")
         if (not isinstance(command, str) or not command.isascii()
                 or any(ord(c) < 32 for c in command) or len(command) > 8191
                 or self.requests >= 512
+                or self.output_bytes >= getattr(self, "output_cap", 1024 * 1024)
                 or time.monotonic() >= min(self.deadline, self.phase_deadline)):
             raise CustodyError("observer request bounds")
         self.requests += 1
@@ -43,9 +50,19 @@ class Observer:
             raise CustodyError("helper request unavailable") from exc
         deadline = min(self.deadline, self.phase_deadline, time.monotonic() + timeout)
         while True:
-            record = read_record(self.child.stdout, deadline)
+            remaining = getattr(self, "output_cap", 1024 * 1024) - self.output_bytes
+            if remaining <= 0:
+                raise CustodyError("helper total output cap")
+            try:
+                record = read_record(self.child.stdout, deadline, cap=min(8192, remaining - 1))
+            except Exception as exc:
+                if hasattr(self, "output_cap"):
+                    self.output_accounting_uncertain = True
+                    raise CustodyError("helper raw read failed; output accounting uncertain; preserve: "
+                                       + str(exc)[:2048]) from exc
+                raise
             self.output_bytes += len(record) + 1
-            if self.output_bytes > 1024 * 1024:
+            if self.output_bytes > getattr(self, "output_cap", 1024 * 1024):
                 raise CustodyError("helper total output cap")
             # libtest may prefix its current test name on the first protocol line.
             marker = record.find(b"D16/1 ")
@@ -56,6 +73,8 @@ class Observer:
                 raise CustodyError("ambiguous protocol framing")
             response = record[marker + 6:].decode("ascii")
             if response.startswith("refused"):
+                if exact_refusal and response == "refused" and not prefix:
+                    return ExactRefusal()
                 fields = response.split()
                 if len(fields) == 3 and fields[1] == "pending-helper" and fields[2].isdigit():
                     self.pending_helpers.add(int(fields[2]))
@@ -90,16 +109,24 @@ class Observer:
         except subprocess.TimeoutExpired as exc:
             raise CustodyError(f"helper wait unresolved; preserve; pending={sorted(self.pending_helpers)}") from exc
         if result:
+            if getattr(self, "output_accounting_uncertain", False):
+                raise CustodyError("helper failed; raw read accounting uncertain; preserve")
             tail = bytearray()
             os.set_blocking(self.child.stdout.fileno(), False)
             for _ in range(16):
+                cap = getattr(self, "output_cap", None)
+                remaining = 4096 if cap is None else min(4096, cap - self.output_bytes)
+                if remaining <= 0:
+                    break
                 try:
-                    chunk = os.read(self.child.stdout.fileno(), 4096)
+                    chunk = os.read(self.child.stdout.fileno(), remaining)
                 except BlockingIOError:
                     break
                 if not chunk:
                     break
                 tail.extend(chunk)
+                if cap is not None:
+                    self.output_bytes += len(chunk)
             raise CustodyError("helper failed; preserve; " + tail.decode("ascii", errors="replace"))
         self.child.stdout.close()
         return result
