@@ -78,3 +78,15 @@ a pass requires the expected measurement, settled cleanup and actual guardian
 exit. On any preserved or unknown result, inspect that case before another run.
 No mode arms a filesystem fault. Driver-loss EOF and bounded fake abortion are
 fixture cleanup, not product cancellation or settlement evidence.
+
+`--mode output-control` selects one separate no-image healthy stdout control.
+The selected mode is pinned in `spec.json`. It waits for a published schema-9,
+ownership-v1 lifecycle init checkpoint, releases four bounded nonce-tagged stdout frames,
+records the fake's pipe-write reply and a second raw/lifecycle checkpoint, then
+releases the result. The new phase has one absolute 90-second deadline within
+the case budget, checks driver liveness throughout waits and before releases,
+and uses cooperative closure plus observations only on cleanup. It requests no
+observer signals. A live or unknown survivor preserves the case. Query-only
+SQLite access may rebuild scratch shared memory. These observations prove
+neither an in-memory writer acknowledgement nor crash durability, individual
+syncs, ENOSPC attribution, mounted layout or fault qualification.

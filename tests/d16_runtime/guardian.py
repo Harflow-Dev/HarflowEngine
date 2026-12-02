@@ -7,6 +7,7 @@ import socket
 import sys
 import time
 from .binding import corroborate
+from .output_control import driver_live, run_control
 from .case import Audit, load_spec, pin
 from .commands import Command
 from .observer import Observer
@@ -34,7 +35,7 @@ class Guardian:
                                 HOME=str(self.base / 'home'), TMPDIR=str(self.base / 'tmp'),
                                 HARFLOW_STATE_ROOT=str(self.base / 'state'),
                                 D16_CONTROL_SOCKET=str(self.base / 'control.sock'),
-                                D16_NONCE=spec['nonce'])
+                                D16_NONCE=spec['nonce'], D16_MODE=spec['mode'])
 
     def start_command(self, argv, env, **options):
         owned = Command(argv, env, **options)
@@ -47,6 +48,10 @@ class Guardian:
         argv = [str(self.spec['ctl']), *args, '--json']
         owned = self.start_command(argv, self.environment, cwd=self.base / 'repo',
                         deadline=min(self.deadline, time.monotonic() + timeout))
+        if self.spec.get('mode') == 'output-control':
+            while not owned.step():
+                driver_live(self, owned.deadline)
+            driver_live(self, owned.deadline)
         code, out, err = owned.wait()
         self.audit.write('command', argv=argv, pid=owned.child.pid,
                          code=code, stdout=out.decode(), stderr=err.decode())
@@ -91,7 +96,13 @@ class Guardian:
                 raise CustodyError('fake registration deadline')
             self.control.settimeout(1)
             ready = read_record(self.control, deadline)
-            if ready != (self.spec['nonce'] + ' ready').encode():
+            expected = (self.spec['nonce'] + ' ready').encode()
+            if self.spec['mode'] == 'output-control':
+                count = ready[len(expected) + 1:] if ready.startswith(expected + b' ') else b''
+                if not count.isdigit() or count.startswith(b'0') or not 0 < int(count) < 16384:
+                    raise CustodyError('fake init reply differs')
+                self.init_length = int(count)
+            elif ready != expected:
                 raise CustodyError('fake nonce/gate differs')
             # Reap our dispatcher before sampling the detached owner's metadata:
             # its expected reparenting must not race the identity bookends.
@@ -110,6 +121,7 @@ class Guardian:
                                   self.roles['fake']['identity'])
             if time.monotonic() >= deadline:
                 raise CustodyError('registration completed after deadline')
+            self.binding = binding
             self.audit.write('binding', **binding)
         finally:
             server.close()
@@ -126,13 +138,18 @@ class Guardian:
             return 'abort'
         return 'finish'
 
-    def completion(self):
-        self.control.sendall(b'release\n')
-        deadline = min(self.deadline, time.monotonic() + 35)
+    def completion(self, deadline=None, release=True):
+        deadline = min(self.deadline, deadline or self.deadline, time.monotonic() + 35)
+        if release:
+            self.control.sendall(b'release\n')
         while time.monotonic() < deadline:
             if self.driver.select(0):
                 raise CustodyError('driver disconnected during completion')
-            code, status = self.command(['status', self.task])
+            timeout = (max(.001, deadline - time.monotonic())
+                       if self.spec.get('mode') == 'output-control' else 10)
+            code, status = self.command(['status', self.task], timeout=timeout)
+            if self.spec.get('mode') == 'output-control':
+                driver_live(self, deadline)
             if code == 0 and status.get('task', {}).get('status') == 'completed':
                 return
             time.sleep(.1)
@@ -186,8 +203,13 @@ class Guardian:
             raise CustodyError('fake watchdog exit unobserved')
         self.cleanup_deadline = min(self.deadline, time.monotonic() + 30)
         self.audit.write('external-cleanup-begin', deadline=self.cleanup_deadline)
-        self.stop('writer')
-        self.stop('owner')
+        if self.spec.get('mode') == 'output-control':
+            for role in ('writer', 'owner'):
+                if not self.wait_gone(role, 10):
+                    raise CustodyError('cooperative cleanup survivor; preserve')
+        else:
+            self.stop('writer')
+            self.stop('owner')
         deadline = min(self.cleanup_deadline, time.monotonic() + 5)
         while True:
             try:
@@ -214,8 +236,12 @@ class Guardian:
             action = self.driver_action()
             self.audit.write('driver-action', action=action)
             if action == 'finish':
-                self.completion()
-                result['measurement'] = 'healthy_completed'
+                if self.spec['mode'] == 'output-control':
+                    run_control(self)
+                else:
+                    self.completion()
+                result['measurement'] = ('healthy_output_control' if self.spec['mode'] == 'output-control'
+                                         else 'healthy_completed')
             else:
                 result['measurement'] = 'driver_' + action
         except Exception as exc:

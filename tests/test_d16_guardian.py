@@ -23,6 +23,7 @@ class GuardianCleanupTests(unittest.TestCase):
         guardian.launch = mock.Mock()
         guardian.commands = []
         guardian.start_command = mock.Mock()
+        guardian.spec = {"mode": "normal"}
         return guardian
 
     def test_guardian_command_factory_retains_the_actual_owned_handle(self):
@@ -50,6 +51,7 @@ class GuardianCleanupTests(unittest.TestCase):
             guardian = Guardian.__new__(Guardian)
             guardian.spec = {
                 "base": Path(directory), "nonce": "n" * 32,
+                "mode": "normal",
                 "observer": "/pinned/observer", "observer_sha256": "observer-pin",
                 "ctl": "/pinned/ctl", "ctl_sha256": "ctl-pin", "fake": "/fake/claude",
             }

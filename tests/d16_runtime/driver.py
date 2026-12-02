@@ -42,7 +42,9 @@ def await_guardian(child, deadline):
     return code
 
 
-def prepare(parent, ctl, ctl_sha256, observer, observer_sha256, subject_commit):
+def prepare(parent, ctl, ctl_sha256, observer, observer_sha256, subject_commit, mode="normal"):
+    if mode not in ('normal', 'disconnect', 'output-control'):
+        raise CustodyError('case mode')
     parent = Path(parent)
     if (not parent.is_absolute() or parent.resolve() != parent or not parent.is_dir()
             or parent.stat().st_uid != os.getuid() or parent.stat().st_mode & 0o077):
@@ -64,7 +66,7 @@ def prepare(parent, ctl, ctl_sha256, observer, observer_sha256, subject_commit):
     target.chmod(0o700)
     nonce = secrets.token_hex(16)
     (base / '.d16-case').write_text(nonce)
-    spec = dict(nonce=nonce, ctl=str(ctl), ctl_sha256=ctl_sha256,
+    spec = dict(mode=mode, nonce=nonce, ctl=str(ctl), ctl_sha256=ctl_sha256,
                 observer=str(observer), observer_sha256=observer_sha256,
                 subject_source_commit=subject_commit,
                 fake_sha256=hashlib.sha256(target.read_bytes()).hexdigest(),
@@ -77,6 +79,8 @@ def prepare(parent, ctl, ctl_sha256, observer, observer_sha256, subject_commit):
 
 
 def run(base, spec, mode):
+    if json.loads(Path(spec).read_text()).get('mode') != mode:
+        raise CustodyError('driver/spec mode differs')
     tests = Path(__file__).resolve().parents[1]
     environment = dict(PATH='/usr/bin:/bin', PYTHONPATH=str(tests),
                        PYTHONDONTWRITEBYTECODE='1')
@@ -92,7 +96,7 @@ def run(base, spec, mode):
         records.append(ready.decode())
         if ready != b'D16-GUARDIAN ready':
             raise CustodyError('guardian did not reach registration barrier')
-        if mode == 'normal':
+        if mode in ('normal', 'output-control'):
             child.stdin.write(b'finish\n')
             child.stdin.flush()
         else:
@@ -103,7 +107,8 @@ def run(base, spec, mode):
             raise CustodyError('guardian final framing')
         code = child.wait(timeout=max(.001, deadline - time.monotonic()))
         receipt = json.loads((base / 'receipt.json').read_text())
-        expected = 'healthy_completed' if mode == 'normal' else 'driver_disconnect'
+        expected = {'normal': 'healthy_completed', 'output-control': 'healthy_output_control',
+                    'disconnect': 'driver_disconnect'}[mode]
         if (code or receipt.get('cleanup') != 'settled'
                 or receipt.get('measurement') != expected or receipt.get('fault_armed') is not False):
             raise CustodyError('custody qualification failed; inspect receipt')
@@ -127,10 +132,10 @@ def main():
         parser.add_argument('--' + name, type=Path, required=True)
     for name in ('ctl-sha256', 'observer-sha256', 'subject-source-commit'):
         parser.add_argument('--' + name, required=True)
-    parser.add_argument('--mode', choices=('normal', 'disconnect'), required=True)
+    parser.add_argument('--mode', choices=('normal', 'disconnect', 'output-control'), required=True)
     args = parser.parse_args()
     base, spec = prepare(args.evidence, args.ctl, args.ctl_sha256,
-                         args.observer, args.observer_sha256, args.subject_source_commit)
+                         args.observer, args.observer_sha256, args.subject_source_commit, args.mode)
     try:
         result = run(base, spec, args.mode)
     except Exception as exc:

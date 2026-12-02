@@ -1,5 +1,6 @@
 """Driver failure cleanup tests using fake child handles only."""
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -66,12 +67,14 @@ class DriverFailureTests(unittest.TestCase):
         output = iter((b"D16-GUARDIAN final {\"cleanup\":\"settled\"}\n", b""))
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
+            spec = base / "spec.json"
+            spec.write_text(json.dumps({"mode": "disconnect"}))
             with mock.patch("d16_runtime.driver.subprocess.Popen", return_value=child), \
                  mock.patch("d16_runtime.driver.read_record", side_effect=CustodyError("not ready")), \
                  mock.patch("d16_runtime.driver.selectors.DefaultSelector", return_value=selector), \
                  mock.patch("d16_runtime.driver.os.read", side_effect=lambda _fd, _size: next(output)):
                 with self.assertRaisesRegex(CustodyError, "not ready"):
-                    driver.run(base, base / "spec.json", "disconnect")
+                    driver.run(base, spec, "disconnect")
             self.assertTrue(child.stdin.closed)
             self.assertEqual(len(child.wait_timeouts), 1)
             self.assertGreater(child.wait_timeouts[0], 0)

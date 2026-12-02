@@ -64,6 +64,8 @@ def load_spec(path):
     spec = json.loads(path.read_text())
     if spec['nonce'] != (base / '.d16-case').read_text() or len(spec['nonce']) != 32:
         raise CustodyError('case marker differs')
+    if spec.get('mode') not in ('normal', 'disconnect', 'output-control'):
+        raise CustodyError('case mode')
     spec['base'] = base
     spec['ctl'] = pin(spec['ctl'], spec['ctl_sha256'])
     spec['observer'] = pin(spec['observer'], spec['observer_sha256'])

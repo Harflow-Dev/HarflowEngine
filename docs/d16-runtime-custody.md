@@ -203,3 +203,54 @@ an uncertain product obligation. Those remain separate D16 assertions.
 
 All stages preserve unrelated working files and S4 seals. Commits are local;
 pushes, releases, live-provider runs and aggregate acceptance are separate actions.
+
+## No-image stdout control
+
+The test-only `output-control` mode adds one healthy stdout interval with no
+filesystem fault mechanism. Its immutable case mode selects distinct one-shot
+nonce-bound output and result gates. The independent fake control thread aborts
+on EOF, invalid sequence or watchdog expiry even while stdout blocks. A reply
+reports completed pipe writes, separately from committed lifecycle publication.
+
+Before output release and before result release, bounded no-follow raw snapshots
+are reconciled with one query-only schema-9 transaction over the ordinary
+writer's lifecycle and ownership rows, pinned to ownership metadata version 1.
+Task, operation, attempt, generation and exact owner/fake instances match the
+registered launch binding. SQLite type and byte-length guards bound observation
+text before it crosses into the driver. Each checkpoint records observation time,
+hashes, raw device/inode and lengths, lifecycle and ownership revisions, observed
+ownership phase and lifecycle traits. The two revisions are independent: the
+ownership revision may initially be ahead of lifecycle. Across checkpoints,
+ownership revision and phase stay unchanged while lifecycle revision and stdout
+offset advance. Both SpawnObserved (2) and AcceptanceRecorded (3) are admitted.
+Cancellation is absent in both records. Neither checkpoint admits a committed
+result, exit, drain, loss, gap or truncated event projection; input closure may
+vary. The raw prefix retains the init and four controlled frame identities.
+Stderr remains empty with unchanged identity. Database and raw files share the
+private case root's device. Query-only SQLite may rebuild scratch SHM.
+
+Lifecycle rows have neither per-stream EOF bits nor raw device/inode bindings.
+The separate fixture capture tables are not the ordinary writer's observation
+source. Raw identities are independent pathname/descriptor snapshots, stable
+across checkpoints; they do not establish membership in the live writer's file
+descriptors. The authenticated fake and distinct result gate establish the
+controlled pre-result protocol. This is a no-image layout observation only.
+
+Every new wait and pre-release check shares one 90-second phase bound inside the
+300-second case budget. Driver EOF or unexpected extra input aborts the sequence.
+Failure closes fake control and permits no later gate. Cleanup in this mode
+requests no observer signal, preserving any matching or unknown survivor or
+unresolved helper. A pass requires completed terminal status, settled fixture
+custody and actual guardian exit. It does not qualify TERM/KILL, a mounted layout,
+individual syncs, crash durability or errno attribution. The writer's append
+validates its retained hold/root, both raw files and loss record, writes and syncs
+stdout, performs the empty stderr append and full sync, then checks hold/root
+again. The checkpoints do not distinguish these individual operations.
+
+Any later attribution of ENOSPC to the stdout append requires bounded,
+independent observation of errno 28 at the original immutable writer identity,
+on the exact stdout descriptor bound to its path, device and inode, during the
+stdout-only measurement window. Evidence must distinguish an actual write from
+acquisition, sync, disappearance and unknown context. Filler ENOSPC, a raw gap, generic failed
+status or a best-effort retained cause alone is insufficient. Privileged tracing
+requires a separate owner decision; this healthy control grants no such access.
