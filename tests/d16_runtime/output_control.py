@@ -18,7 +18,9 @@ def _wait_checkpoint(guardian, deadline, previous=None, expected_length=None):
     while True:
         driver_live(guardian, deadline)
         try:
-            result = checkpoint(guardian.base, guardian.binding, guardian.roles, previous)
+            options = ({'mounted_layout': guardian.spec['mounted_layout']}
+                       if guardian.spec.get('mounted_layout') is not None else {})
+            result = checkpoint(guardian.base, guardian.binding, guardian.roles, previous, **options)
             driver_live(guardian, deadline)
             if expected_length is not None:
                 if result['stdout']['length'] > expected_length:
@@ -63,6 +65,12 @@ def _frames(value):
     return [finite_json(line, cap=16384) for line in data.splitlines()]
 
 
+def _layout(guardian):
+    if guardian.spec.get('mounted_layout') is not None:
+        from .mounted_layout import layout_checkpoint
+        layout_checkpoint(guardian.base, guardian.spec['mounted_layout'])
+
+
 def run_control(guardian):
     deadline = min(guardian.deadline, time.monotonic() + 90)
     guardian.observer.phase_deadline = deadline
@@ -73,6 +81,7 @@ def run_control(guardian):
     _audit(guardian, 'baseline', baseline)
     nonce = guardian.spec['nonce']
     driver_live(guardian, deadline)
+    _layout(guardian)
     guardian.control.sendall((nonce + ' output\n').encode())
     guardian.audit.write('output-gate', command=nonce + ' output')
     reply = _reply(guardian, deadline)
@@ -95,6 +104,7 @@ def run_control(guardian):
         raise CustodyError('controlled stdout frames differ')
     _audit(guardian, 'gated', gated)
     driver_live(guardian, deadline)
+    _layout(guardian)
     guardian.control.sendall((nonce + ' result\n').encode())
     guardian.audit.write('result-gate', command=nonce + ' result')
     guardian.completion(deadline=deadline, release=False)

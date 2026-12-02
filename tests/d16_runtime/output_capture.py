@@ -192,8 +192,11 @@ def _record(database, binding, roles):
         connection.close()
 
 
-def checkpoint(base, binding, roles, previous=None):
+def checkpoint(base, binding, roles, previous=None, mounted_layout=None):
     base = Path(base)
+    if mounted_layout is not None:
+        from .mounted_layout import layout_checkpoint
+        layout_checkpoint(base, mounted_layout)
     if any(not isinstance(binding.get(key), str)
            or not re.fullmatch('[A-Za-z0-9_-]{1,64}', binding[key])
            for key in ('task', 'attempt', 'generation', 'operation')):
@@ -219,7 +222,8 @@ def checkpoint(base, binding, roles, previous=None):
     root_device = base.stat().st_dev
     for stream in ('stdout', 'stderr'):
         value = snapshot(base, payload / (stream + '.raw'))
-        if value['device'] != root_device or database_identity[0] != root_device:
+        expected_device = (mounted_layout['payload']['device'] if mounted_layout else root_device)
+        if value['device'] != expected_device or database_identity[0] != root_device:
             raise CustodyError('healthy no-image layout differs')
         if result[stream + '_offset'] > value['length']:
             raise CustodyError('lifecycle offset beyond raw')
@@ -255,4 +259,6 @@ def checkpoint(base, binding, roles, previous=None):
                   owner=roles['owner']['identity'], fake=roles['fake']['identity'],
                   observation_source="schema9-lifecycle-ownership-v1", database_identity=database_identity,
                   shared_memory_rebuild_possible=True)
+    if mounted_layout is not None:
+        layout_checkpoint(base, mounted_layout)
     return result

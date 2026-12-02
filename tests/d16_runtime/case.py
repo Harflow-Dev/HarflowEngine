@@ -70,4 +70,9 @@ def load_spec(path):
     spec['ctl'] = pin(spec['ctl'], spec['ctl_sha256'])
     spec['observer'] = pin(spec['observer'], spec['observer_sha256'])
     spec['fake'] = pin(base / 'bin' / 'claude', spec['fake_sha256'])
+    if 'mounted_layout' in spec:
+        from .mounted_layout import layout_checkpoint
+        if spec['mode'] != 'output-control':
+            raise CustodyError('mounted layout requires output-control')
+        layout_checkpoint(base, spec['mounted_layout'])
     return spec

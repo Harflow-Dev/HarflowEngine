@@ -254,3 +254,76 @@ stdout-only measurement window. Evidence must distinguish an actual write from
 acquisition, sync, disappearance and unknown context. Filler ENOSPC, a raw gap, generic failed
 status or a best-effort retained cause alone is insufficient. Privileged tracing
 requires a separate owner decision; this healthy control grants no such access.
+
+## Prepared mounted healthy stdout control
+
+`tests/d16_runtime/mounted.py` is a separate explicit wrapper around the existing
+`output-control` actor. Its static CLI is:
+
+```sh
+PYTHONPATH=tests /absolute/pinned/python3 -S -m d16_runtime.mounted --packet /absolute/packet.json
+```
+
+Static validation reads the exact packet, pins, source manifest and parent
+filesystem identities and performs a bounded read-only parent ACL inspection.
+It creates no files or case, and never starts an initializer, image or actor.
+The execution path independently inspects the exact parent,
+reserved case and mounted root with bounded `ls -lde`; prior home ACL evidence
+is not substituted. The owner-facing run packet must include its separately
+observed parent ACL evidence. Execution is selected only by adding
+`--execute EXACT_PACKET_BYTE_SHA256`; this selector is an operator guard and
+supplies no owner authorization. No image, mount or actor execution is authorized
+by preparing the wrapper or passing its mock checks.
+
+The packet pins one direct child case of an existing UID 503 home-directory
+parent, owned by UID 503 and mode 0700. Exclusive `mkdir` consumes that case once;
+contention, replay and failures preserve the reservation. Packet fields include
+source and harness commits, complete runtime Python source hashes, real Python
+3.13.5 path/hash, component paths/hashes/source commits, parent device/inode and
+the fixed `healthy-no-fill-v1` policy. Parent identity must match. Copied ctl,
+observer and initializer live in `case/pins`, outside the guardian's PATH;
+`case/bin` contains only the pinned fake Claude executable. HOME, TMPDIR, repo,
+state database, control socket, backing image and evidence stay on the host.
+The complete manifested runtime Python package is also copied into the private
+case and verified before the guardian imports it through its private PYTHONPATH.
+The selected packet's exact bytes and SHA-256 selector are retained in the case.
+
+The initializer receives exact bytes `{}` with no LF through its ordinary
+`initialize_empty --root CASE/state` fixture operation. The wrapper checks the
+schema-9 marker, application ID, WAL-aware query-only metadata and empty task,
+launch, ownership and lifecycle catalogs, before creating the empty owned payload
+mountpoint. This FsyncOnly fixture does not qualify product durability. The
+retained initializer/release ctl/precreated payload pairing remains unexercised
+until the separately approved mounted run; a refusal preserves the case.
+
+The only image operation is a fixed 1 GiB APFS UDIF healthy volume. Host free
+capacity must exceed image size plus 1 GiB headroom; initial and final image free
+capacity must remain at least 512 MiB. Independent hdiutil mapping, diskutil APFS
+UUID, backing identity and distinct payload device corroborate the image. The
+payload inode/device is checked at both lifecycle checkpoints and immediately
+before each gate send. DB and root identity checks remain separate. The inventory
+allows only the exact generation/task/attempt raw and lock files; the named
+`.fseventsd`, `.Spotlight-V100` and `.Trashes` OS directories are recorded without
+descending into them. Unknown top-level metadata is a refusal. No filler,
+sentinel, pressure allocation, signal or fault mechanism exists in this wrapper.
+
+Every host child has a durable intent, PID and actual wait record. Commands have
+fixed 8/10/30-second deadlines and a combined 1 MiB output cap. A missed deadline
+retains the original handle through at most five seconds of additional bounded
+observation. Even a successful late attach is fatal and permits no subsequent
+effect or detach. Still-running commands receive a bounded directed Darwin `ps`
+observation; missing metadata remains unknown. The wrapper reports unresolved
+PIDs and explicitly ends handle custody when its process exits. Global hdiutil
+inventory is represented only by its digest and case-relevant matching rows.
+
+Normal detach requires actual guardian exit zero, matching successful receipt,
+complete cooperative-only audit and gate sequence, matching registered boot,
+unchanged identities, bounded final raw copies with audited prefix hashes and
+empty stderr/loss, same-boot absence of recorded process PIDs and original owner
+group candidates, and warning-free empty lsof scopes for state and the mounted
+filesystem. These are observations visible to UID 503, not system-wide proof.
+After a final independent mount attestation, detach is attempted once without
+force; attachment absence and the original empty mountpoint identity are then
+checked. Backing and evidence remain. No exception/finally branch detaches,
+retries, deletes or signals. Any uncertainty requires read-only inspection and a
+fresh owner decision before any later normal detach.

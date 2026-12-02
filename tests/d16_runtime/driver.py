@@ -56,6 +56,20 @@ def prepare(parent, ctl, ctl_sha256, observer, observer_sha256, subject_commit, 
         raise CustodyError('full subject source revision required')
     base = Path(tempfile.mkdtemp(prefix='d16-custody-', dir=parent))
     os.chmod(base, 0o700)
+    return prepare_reserved(base, ctl, ctl_sha256, observer, observer_sha256,
+                            subject_commit, mode)
+
+
+def prepare_reserved(base, ctl, ctl_sha256, observer, observer_sha256, subject_commit,
+                     mode='output-control', *, metadata=()):
+    """Populate an already exclusively reserved empty private case."""
+    base = Path(base)
+    if (base.resolve(strict=True) != base or base.is_symlink() or not base.is_dir()
+            or base.stat().st_uid != os.getuid() or base.stat().st_mode & 0o077
+            or {p.name for p in base.iterdir()} != set(metadata)
+            or mode not in ('normal', 'disconnect', 'output-control')):
+        raise CustodyError('reserved case must be empty and private')
+    ctl, observer = pin(ctl, ctl_sha256), pin(observer, observer_sha256)
     if len(os.fsencode(base / 'control.sock')) > 100:
         raise CustodyError('use a shorter private evidence parent for the Unix socket')
     for name in ('bin', 'home', 'tmp', 'repo'):
@@ -78,20 +92,29 @@ def prepare(parent, ctl, ctl_sha256, observer, observer_sha256, subject_commit, 
     return base, path
 
 
-def run(base, spec, mode):
+def run(base, spec, mode, *, journal=None, interpreter=None, harness_path=None):
     if json.loads(Path(spec).read_text()).get('mode') != mode:
         raise CustodyError('driver/spec mode differs')
-    tests = Path(__file__).resolve().parents[1]
+    tests = Path(harness_path) if harness_path else Path(__file__).resolve().parents[1]
     environment = dict(PATH='/usr/bin:/bin', PYTHONPATH=str(tests),
                        PYTHONDONTWRITEBYTECODE='1')
+    executable = interpreter or sys.executable
+    argv = [executable, '-S', *(['-P'] if harness_path else []), '-m', 'd16_runtime.guardian', str(spec)]
+    cwd = base if harness_path else None
     err = (base / 'guardian.stderr').open('xb')
-    child = subprocess.Popen([sys.executable, '-S', '-m', 'd16_runtime.guardian', str(spec)],
-                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
-                             env=environment, close_fds=True, start_new_session=True,
-                             bufsize=0)
+    child = None
     deadline = time.monotonic() + 305
     records = []
     try:
+        if journal:
+            journal('guardian-intent', argv=argv, cwd=str(cwd) if cwd else None,
+                    environment=environment)
+        child = subprocess.Popen(argv,
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
+                                 env=environment, close_fds=True, start_new_session=True,
+                                 bufsize=0, cwd=cwd)
+        if journal:
+            journal('guardian-spawn', pid=child.pid)
         ready = read_record(child.stdout, min(deadline, time.monotonic() + 40))
         records.append(ready.decode())
         if ready != b'D16-GUARDIAN ready':
@@ -106,6 +129,8 @@ def run(base, spec, mode):
         if not final.startswith(b'D16-GUARDIAN final '):
             raise CustodyError('guardian final framing')
         code = child.wait(timeout=max(.001, deadline - time.monotonic()))
+        if journal:
+            journal('guardian-wait', pid=child.pid, actual_exit=code)
         receipt = json.loads((base / 'receipt.json').read_text())
         expected = {'normal': 'healthy_completed', 'output-control': 'healthy_output_control',
                     'disconnect': 'driver_disconnect'}[mode]
@@ -116,14 +141,18 @@ def run(base, spec, mode):
                     guardian_exit=code, evidence=str(base), receipt=receipt)
     finally:
         try:
-            if child.poll() is None:
+            if child is not None and child.poll() is None:
                 await_guardian(child, deadline)
-            elif not child.stdin.closed:
+            elif child is not None and not child.stdin.closed:
                 child.stdin.close()
         finally:
-            (base / 'driver.json').write_text(json.dumps(dict(mode=mode, guardian_pid=child.pid,
-                        guardian_exit=child.poll(), records=records), indent=2) + '\n')
-            err.close()
+            try:
+                (base / 'driver.json').write_text(json.dumps(dict(mode=mode,
+                            guardian_pid=child.pid if child is not None else None,
+                            guardian_exit=child.poll() if child is not None else None,
+                            records=records), indent=2) + '\n')
+            finally:
+                err.close()
 
 
 def main():
