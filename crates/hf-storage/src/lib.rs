@@ -34,7 +34,6 @@ pub use statistics_index::{
     StatisticsIndexRow, StatisticsIndexView, StatisticsSourceStamp,
 };
 mod survivor_evidence;
-pub use survivor_evidence::SurvivorEvidence;
 mod task_fixture;
 mod task_page;
 mod task_query;

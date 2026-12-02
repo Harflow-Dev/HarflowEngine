@@ -1,10 +1,11 @@
 //! Reporting-only sampled ancestry. Missing candidates never prove an empty tree.
-use super::{PsProcessView, observed_executable_path};
-use hf_domain::process::ProcessIdentity;
+use super::{PsProcessView, RetainedOwnedChild, observed_executable_path};
+use hf_domain::process::{ProcessExit, ProcessIdentity};
 pub use hf_domain::survivor::{SurvivorAttribution, SurvivorSample};
 use libproc::{bsd_info::BSDInfo, proc_pid::pidinfo};
 use std::{
     collections::{BTreeMap, BTreeSet},
+    io,
     process::Child,
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
@@ -49,47 +50,79 @@ pub struct SurvivorDiscovery {
     pending: Option<Child>,
 }
 
+/// One discovery result. The two flags are coverage reasons, never completeness claims.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Discovery {
+    pub items: Vec<SurvivorAttribution>,
+    /// A collection limit (items, candidates, ancestry nodes or chain depth) was reached.
+    pub truncated: bool,
+    /// The deadline expired, the table helper was unavailable or its output was unusable.
+    pub incomplete: bool,
+}
+
 impl SurvivorDiscovery {
-    /// Discovers a bounded subset. Empty output means unknown coverage, never absence.
-    /// Table rows only select candidates; live samples qualify every edge independently.
-    /// The boolean records observed collection-limit exhaustion, not complete coverage.
-    pub fn discover(
+    /// The only discovery entry. It refuses, without any OS call, once the owned child
+    /// has exited or was reaped: macOS reparents its descendants to launchd at exit, so
+    /// ancestry from the original child is unavailable from that point on.
+    pub fn discover_live(
         &mut self,
-        root: &ProcessIdentity,
+        child: &mut RetainedOwnedChild,
         deadline: Instant,
-    ) -> (Vec<SurvivorAttribution>, bool) {
-        let (rows, mut truncated) =
+    ) -> io::Result<Option<Discovery>> {
+        if child.try_wait()? != ProcessExit::Unobserved {
+            return Ok(None);
+        }
+        let Some(root) = child.registered_identity().cloned() else {
+            return Ok(None);
+        };
+        Ok(Some(self.discover(&root, deadline)))
+    }
+
+    /// Discovers a bounded subset from the ancestry of a live `root`. Empty output means
+    /// unknown coverage, never absence. Table rows only select candidates; live samples
+    /// qualify every edge independently. The caller must not discover once `root` has
+    /// exited: macOS reparents its descendants at exit, so no ancestry reaches it.
+    fn discover(&mut self, root: &ProcessIdentity, deadline: Instant) -> Discovery {
+        let (rows, exhausted) =
             PsProcessView::system().discovery_table(deadline, &mut self.pending);
+        let mut found = Discovery {
+            incomplete: exhausted,
+            ..Discovery::default()
+        };
         let Some(rows) = rows else {
-            return (Vec::new(), truncated);
+            found.incomplete = true;
+            return found;
         };
         let mut table = BTreeMap::new();
         for (pid, ppid) in rows {
-            if timely(deadline).is_none() {
-                return (Vec::new(), true);
-            }
-            if table.insert(pid, ppid).is_some() {
-                return (Vec::new(), truncated);
+            if timely(deadline).is_none() || table.insert(pid, ppid).is_some() {
+                found.incomplete = true;
+                return found;
             }
         }
         let mut retained = Vec::new();
         let mut first_pass = BTreeMap::new();
         let mut attempted = 0;
         for &pid in table.keys() {
-            if timely(deadline).is_none() || retained.len() == MAX_ITEMS {
-                truncated = true;
+            if timely(deadline).is_none() {
+                found.incomplete = true;
                 break;
             }
             if !discovery_reaches(pid, root.pid(), &table) {
                 continue;
             }
+            if retained.len() == MAX_ITEMS {
+                // A further qualifying descendant exists beyond the retained ones.
+                found.truncated = true;
+                break;
+            }
             if attempted == MAX_CANDIDATES {
-                truncated = true;
+                found.truncated = true;
                 break;
             }
             attempted += 1;
             let mut candidate_pass = first_pass.clone();
-            if let Some(item) = prepare(pid, root, deadline, &mut candidate_pass, &mut truncated) {
+            if let Some(item) = prepare(pid, root, deadline, &mut candidate_pass, &mut found) {
                 first_pass = candidate_pass;
                 retained.push(item);
             }
@@ -98,12 +131,12 @@ impl SurvivorDiscovery {
             .keys()
             .filter_map(|&pid| sample_survivor(pid, deadline).map(|sample| (pid, sample)))
             .collect();
-        truncated |= timely(deadline).is_none();
-        let items = retained
+        found.incomplete |= timely(deadline).is_none();
+        found.items = retained
             .into_iter()
             .filter_map(|item| confirm(item, &second_pass))
             .collect();
-        (items, truncated)
+        found
     }
 }
 
@@ -130,9 +163,9 @@ fn prepare(
     root: &ProcessIdentity,
     deadline: Instant,
     first_pass: &mut BTreeMap<u32, SurvivorSample>,
-    truncated: &mut bool,
+    found: &mut Discovery,
 ) -> Option<SurvivorAttribution> {
-    let before = chain(pid, root, deadline, first_pass, truncated)?;
+    let before = chain(pid, root, deadline, first_pass, found)?;
     let leaf = &before.first()?.identity;
     let path = observed_executable_path(leaf, deadline).ok()?;
     let name = path.file_name()?.to_str()?.to_owned();
@@ -171,7 +204,7 @@ fn chain(
     root: &ProcessIdentity,
     deadline: Instant,
     pass: &mut BTreeMap<u32, SurvivorSample>,
-    truncated: &mut bool,
+    found: &mut Discovery,
 ) -> Option<Vec<SurvivorSample>> {
     let mut samples: Vec<SurvivorSample> = Vec::new();
     let mut current = pid;
@@ -182,12 +215,15 @@ fn chain(
         {
             return None;
         }
-        timely(deadline)?;
+        if timely(deadline).is_none() {
+            found.incomplete = true;
+            return None;
+        }
         let sample = if let Some(sample) = pass.get(&current) {
             sample.clone()
         } else {
             if pass.len() == MAX_NODES {
-                *truncated = true;
+                found.truncated = true;
                 return None;
             }
             let sample = sample_survivor(current, deadline)?;
@@ -204,7 +240,7 @@ fn chain(
             return (samples.len() >= 2).then_some(samples);
         }
     }
-    *truncated = true;
+    found.truncated = true;
     None
 }
 

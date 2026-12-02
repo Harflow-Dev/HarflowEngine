@@ -5,9 +5,12 @@ use super::{
     gate::{Entry, Family, Observer, enter_checked, guard},
     resolve::{drift, missing_resolution, resolve, valid_id},
 };
-use hf_domain::ctl::{
-    caller::GatePath, continuation_stop::ContinuationStop, history::ArtifactSummary,
-    state_root::StateRoot,
+use hf_domain::{
+    ctl::{
+        caller::GatePath, continuation_stop::ContinuationStop, history::ArtifactSummary,
+        state_root::StateRoot,
+    },
+    survivor::ReportingBinding,
 };
 
 const BATCH_MAX: usize = 100;
@@ -22,7 +25,8 @@ pub struct StatusOut {
     pub stop: ContinuationStop,
     /// For `--brief`: stored event bodies from the log's last megabyte, oldest first.
     pub recent_bodies: Option<Vec<Vec<u8>>>,
-    pub survivor_evidence: Option<Vec<u8>>,
+    /// Full reads only: what the snapshot knows about the task's process binding.
+    pub reporting: Option<ReportingBinding>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -88,10 +92,10 @@ pub fn status_with(
                 artifacts,
                 stop,
                 recent_bodies,
-                survivor_evidence: if brief {
+                reporting: if brief {
                     None
                 } else {
-                    snapshot.survivor_evidence(&found)
+                    snapshot.reporting_binding(&found)
                 },
             });
             Ok(())

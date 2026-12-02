@@ -67,7 +67,7 @@ fn error(root: &str, failure: ControlFailure, resume: bool, json_mode: bool) -> 
         code: 1,
     }
 }
-fn cancelled(reply: CancelReply) -> Result<Value, ControlFailure> {
+fn cancelled(services: &dyn CtlServices, reply: CancelReply) -> Result<Value, ControlFailure> {
     let (status, intent, settled) = match reply.outcome {
         CancelRequestOutcome::Requested(request) => (
             "running".to_owned(),
@@ -111,6 +111,15 @@ fn cancelled(reply: CancelReply) -> Result<Value, ControlFailure> {
     if let Some(intent) = intent {
         value["result"]["cancel_intent"] = intent;
     }
+    // The report is a sibling of `cascade`: a truthy `cascade.survivors` reads as an
+    // unsettled cascade to existing consumers, and the cascade body is unchanged.
+    let terminal = hf_domain::ctl::caller::TERMINAL_STATUSES.contains(&status.as_str());
+    if let Some(binding) = &reply.reporting {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_millis(250);
+        if let Some(report) = services.survivor_report(binding, terminal, deadline) {
+            value["result"]["survivors"] = report;
+        }
+    }
     if let Some(input) = reply.target.resolved_from {
         value["result"]["resolved_from"] =
             json!({"input":input,"task_id":reply.target.id.as_str()});
@@ -129,7 +138,10 @@ pub(super) fn cancel(services: &dyn CtlServices, raw: &str, json_mode: bool) -> 
             );
         }
     };
-    match services.cancel_task(&root, raw).and_then(cancelled) {
+    match services
+        .cancel_task(&root, raw)
+        .and_then(|reply| cancelled(services, reply))
+    {
         Ok(doc) => Outcome {
             stdout: if json_mode {
                 render::line(&doc)

@@ -26,6 +26,7 @@ use hf_domain::{
         },
     },
     process::ProcessIdentity,
+    survivor::ReportingBinding,
     task_read::{Lookup, PendingLaunch, TaskId},
 };
 pub use history::{History, items, log_facts, page_of, stored_prompt};
@@ -125,6 +126,10 @@ pub struct World {
     pub history: History,
     pub feed: FeedWorld,
     pub pending_world: PendingWorld,
+    /// The reporting binding the snapshot serves for every task, when scripted.
+    pub binding: Option<ReportingBinding>,
+    /// Every id the snapshot was asked for a reporting binding of.
+    pub bindings: RefCell<Vec<String>>,
 }
 
 impl World {
@@ -151,6 +156,8 @@ impl World {
             history: History::default(),
             feed: FeedWorld::default(),
             pending_world: PendingWorld::default(),
+            binding: None,
+            bindings: RefCell::new(Vec::new()),
         }
     }
 

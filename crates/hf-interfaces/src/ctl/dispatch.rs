@@ -17,7 +17,8 @@ use serde_json::json;
 pub trait CtlServices {
     fn survivor_report(
         &self,
-        _evidence: &[u8],
+        _binding: &hf_domain::survivor::ReportingBinding,
+        _terminal: bool,
         _deadline: std::time::Instant,
     ) -> Option<serde_json::Value> {
         None

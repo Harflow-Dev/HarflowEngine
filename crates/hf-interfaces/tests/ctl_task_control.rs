@@ -113,6 +113,7 @@ fn reply(outcome: CancelRequestOutcome, resolved_from: Option<&str>) -> CancelRe
         target: target(resolved_from),
         outcome,
         observed_at: AT.into(),
+        reporting: None,
     }
 }
 

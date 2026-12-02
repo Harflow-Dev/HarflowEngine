@@ -3,10 +3,11 @@ use super::{caller_evidence, control_store, timestamp};
 use hf_application::ctl::{
     state_inspect::{RootClass, StorePolicy, classify_root},
     task_control::{self, CancelReply, ControlFailure, ControlTarget, TaskControlPort},
-    task_reads::{ProcessViewPort, ReadError, missing_resolution},
+    task_reads::{ProcessViewPort, ReadError, Reads, missing_resolution},
 };
 use hf_domain::{
     ctl::{caller::PidObservation, state_root::StateRoot},
+    survivor::ReportingBinding,
     task_read::TaskId,
 };
 use hf_interfaces::ctl::state_codec::JsonStateCodec;
@@ -18,24 +19,37 @@ use std::{
 };
 
 pub fn cancel_task(root: &StateRoot, raw: &str) -> Result<CancelReply, ControlFailure> {
-    task_control::cancel(&Control::new(root), raw)
+    task_control::cancel(&Control::new(root, None), raw)
+}
+/// As `cancel_task`; `reads` supplies the status read context for the reporting read that
+/// follows the committed request.
+pub fn cancel_task_with<'a>(
+    root: &'a StateRoot,
+    raw: &str,
+    reads: &'a ReadsFactory<'a>,
+) -> Result<CancelReply, ControlFailure> {
+    task_control::cancel(&Control::new(root, Some(reads)), raw)
 }
 pub fn resume_task(root: &StateRoot, raw: &str, text: Option<&str>) -> Result<(), ControlFailure> {
-    task_control::resume(&Control::new(root), raw, text)
+    task_control::resume(&Control::new(root, None), raw, text)
 }
-struct Control<'a> {
-    root: &'a StateRoot,
+/// Builds the status read context at the time of the reporting read.
+pub type ReadsFactory<'a> = dyn Fn() -> Option<Reads<'a>> + 'a;
+pub(super) struct Control<'a> {
+    pub(super) root: &'a StateRoot,
     deadline: Instant,
     caller: RefCell<Option<CallerObservation>>,
-    hold: RefCell<Option<RootHold>>,
+    pub(super) hold: RefCell<Option<RootHold>>,
+    pub(super) reads: Option<&'a ReadsFactory<'a>>,
 }
 impl<'a> Control<'a> {
-    fn new(root: &'a StateRoot) -> Self {
+    fn new(root: &'a StateRoot, reads: Option<&'a ReadsFactory<'a>>) -> Self {
         Self {
             root,
             deadline: Instant::now() + Duration::from_secs(15),
             caller: RefCell::new(None),
             hold: RefCell::new(None),
+            reads,
         }
     }
 }
@@ -137,6 +151,9 @@ impl TaskControlPort for Control<'_> {
                 Err(AttemptFailure::Control(error)) => return Err(error),
             }
         }
+    }
+    fn reporting(&self, target: &ControlTarget) -> Option<ReportingBinding> {
+        self.read_reporting(target)
     }
     fn observe_process(&self, pid: u32) -> PidObservation {
         if Instant::now() >= self.deadline {

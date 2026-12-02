@@ -9,7 +9,10 @@ use super::{
     task_docs::Inconsistent,
 };
 use hf_application::ctl::task_reads::{self as reads, CursorArg, PageMode, PageRequest, ReadError};
-use hf_domain::ctl::{identity::CTL_FORMAT, state_root::StateRoot};
+use hf_domain::{
+    ctl::{caller::TERMINAL_STATUSES, identity::CTL_FORMAT, state_root::StateRoot},
+    survivor::ReportingBinding,
+};
 use serde_json::{Value, json};
 
 pub(super) fn failure(json: bool, doc: &ErrorDoc) -> Outcome {
@@ -76,13 +79,14 @@ fn page_request(args: &PageArgs) -> PageRequest {
 fn with_survivors(
     mut task: Value,
     json: bool,
-    evidence: Option<Vec<u8>>,
+    binding: Option<ReportingBinding>,
+    terminal: bool,
     services: &dyn CtlServices,
     deadline: std::time::Instant,
 ) -> Value {
     if json
-        && let (Some(evidence), Some(object)) = (evidence, task.as_object_mut())
-        && let Some(report) = services.survivor_report(&evidence, deadline)
+        && let (Some(binding), Some(object)) = (binding, task.as_object_mut())
+        && let Some(report) = services.survivor_report(&binding, terminal, deadline)
     {
         object.insert("survivors".into(), report);
     }
@@ -103,7 +107,8 @@ fn status(
     let parent = observer_parent.then(|| services.observer_parent());
     rendered(json, root, outcome, ReadPath::Managed, |out| {
         let task = read_docs::status_task(&out, now, &parent, brief)?;
-        let task = with_survivors(task, json, out.survivor_evidence, services, read.deadline);
+        let terminal = TERMINAL_STATUSES.contains(&out.view.record.facts.status.as_str());
+        let task = with_survivors(task, json, out.reporting, terminal, services, read.deadline);
         Ok((json!({"task": task.clone()}), task))
     })
 }

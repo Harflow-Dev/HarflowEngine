@@ -217,6 +217,222 @@
       "sha256": "fd0120d6ed8cb3dc74e746a8925faa0905b99cb686042c743744efd14758a282"
     },
     {
+      "bytes": 537,
+      "expected": {
+        "parse": "valid",
+        "state": "unknown"
+      },
+      "filename": "new-binding-unavailable.json",
+      "sha256": "4fec64ccf623144ef825ae8ce3587f42ac706ec74c35f3c0a304ff6125ec62a8"
+    },
+    {
+      "bytes": 3481,
+      "expected": {
+        "parse": "valid",
+        "state": "present"
+      },
+      "filename": "new-cancel-survivors-present.json",
+      "sha256": "f51c14df0d63922fa9998f1e290e8bcf67c32455d7da109421a5b14ba8afcd3e"
+    },
+    {
+      "bytes": 953,
+      "expected": {
+        "parse": "valid",
+        "state": "unknown"
+      },
+      "filename": "new-cancel-unknown-with-reasons.json",
+      "sha256": "4892401aea570e149c0be5c96924c3f73bebe27bce2e583085db1ba2bf7d68fc"
+    },
+    {
+      "bytes": 761,
+      "expected": {
+        "parse": "valid",
+        "state": "unknown"
+      },
+      "filename": "new-evidence-unavailable-terminal.json",
+      "sha256": "5a4f91a816627eafdf513ac05d31b9c8eea0391d8accd5eaa78a5da835a2572e"
+    },
+    {
+      "bytes": 724,
+      "expected": {
+        "parse": "valid",
+        "state": "unknown"
+      },
+      "filename": "new-evidence-unavailable-zero-item.json",
+      "sha256": "474c675a2d90f6ec5cbe861011685b2ce3aa94a1260d17adaa0811f196c88f52"
+    },
+    {
+      "bytes": 723,
+      "expected": {
+        "parse": "invalid",
+        "reason": "final_scan"
+      },
+      "filename": "new-invalid-evidence-unavailable-terminal-without-root-exited.json",
+      "sha256": "c5320e79ecca9ebfec78770b3fefb5c66a7dac20bf818e6f3070597f8017bc48"
+    },
+    {
+      "bytes": 3251,
+      "expected": {
+        "parse": "invalid",
+        "reason": "final_scan"
+      },
+      "filename": "new-invalid-final-scan-at-regressed.json",
+      "sha256": "eda792b91b192e5e0a8e4f1b430846944a872eed4e7e360ce0882eaf6824a090"
+    },
+    {
+      "bytes": 3251,
+      "expected": {
+        "parse": "invalid",
+        "reason": "final_scan"
+      },
+      "filename": "new-invalid-final-scan-in-the-future.json",
+      "sha256": "35d8566b0a5cd26f600fae345fa6826fe6fe21f1e6bc4028d50ad18c0ccc72ae"
+    },
+    {
+      "bytes": 3251,
+      "expected": {
+        "parse": "invalid",
+        "reason": "final_scan"
+      },
+      "filename": "new-invalid-final-scan-sequence-not-greater.json",
+      "sha256": "af2853c24e6ddcfe8856a38fe1b0c3ad5fb75fb80a5641c2e642072f61a60152"
+    },
+    {
+      "bytes": 3213,
+      "expected": {
+        "parse": "invalid",
+        "reason": "final_scan"
+      },
+      "filename": "new-invalid-final-scan-without-root-exited.json",
+      "sha256": "1cc5a0b0bf8d3fe0ac4d60c5f0924f4f4e6ac9df3679a8dcc2d64e644af07a70"
+    },
+    {
+      "bytes": 3128,
+      "expected": {
+        "parse": "invalid",
+        "reason": "basis"
+      },
+      "filename": "new-invalid-item-without-basis.json",
+      "sha256": "553238998de58f21455a4991506f980ed9864c86c92dc442ee56bc5e1a43ba97"
+    },
+    {
+      "bytes": 3169,
+      "expected": {
+        "parse": "invalid",
+        "reason": "basis"
+      },
+      "filename": "new-invalid-non-sampled-basis.json",
+      "sha256": "518f370ca73e5eb76b042134749b420ba79a9257c8c0e8b536eaf9452efe443e"
+    },
+    {
+      "bytes": 3200,
+      "expected": {
+        "parse": "invalid",
+        "reason": "reasons"
+      },
+      "filename": "new-invalid-reasons-unsorted.json",
+      "sha256": "133308f4858af5e18318fcd3499cf6b2d4518ea36b8538de4536137b3c3a25ce"
+    },
+    {
+      "bytes": 3011,
+      "expected": {
+        "parse": "invalid",
+        "reason": "reasons"
+      },
+      "filename": "new-invalid-root-null-without-binding-unavailable.json",
+      "sha256": "cb0e097ed648e7638f7f30e0b6b9ae23287f45c10010e4be072acbc381478c03"
+    },
+    {
+      "bytes": 3240,
+      "expected": {
+        "parse": "invalid",
+        "reason": "final_scan"
+      },
+      "filename": "new-invalid-running-final-scan-not-recorded.json",
+      "sha256": "77d83fa4c32c41e281d41b112a2caa449f6c0a9f944ba8d655b1fbbf486a8314"
+    },
+    {
+      "bytes": 3171,
+      "expected": {
+        "parse": "invalid",
+        "reason": "reasons"
+      },
+      "filename": "new-invalid-sampling-interval-missing.json",
+      "sha256": "cf411bed45a53777040ba16d6cdebcedae576ee8d921b114f97f026e8dcc2b11"
+    },
+    {
+      "bytes": 3701,
+      "expected": {
+        "parse": "invalid",
+        "reason": "placement"
+      },
+      "filename": "new-invalid-survivors-inside-cascade.json",
+      "sha256": "90c85362b3aeba38ed2597757ba69901664830b6f76c2cf07cc4b85d4a375a09"
+    },
+    {
+      "bytes": 3207,
+      "expected": {
+        "parse": "invalid",
+        "reason": "final_scan"
+      },
+      "filename": "new-invalid-terminal-without-final-scan-reason.json",
+      "sha256": "726912908769b3a1437d2823f1d831bec6e5b01613614ba99eafff81981e0c1c"
+    },
+    {
+      "bytes": 3166,
+      "expected": {
+        "parse": "invalid",
+        "reason": "reasons"
+      },
+      "filename": "new-invalid-truncated-without-reason.json",
+      "sha256": "a400344bdf09abd8f4826234e80ae27db858e3ee9af3f2396e8af34608749a18"
+    },
+    {
+      "bytes": 686,
+      "expected": {
+        "parse": "invalid",
+        "reason": "reasons"
+      },
+      "filename": "new-invalid-unknown-without-reasons.json",
+      "sha256": "325a82ce0ecb1df684b5fe7c2cd72d8a84070cd5ec94d9a0fb070f0a1ffd4dd8"
+    },
+    {
+      "bytes": 3251,
+      "expected": {
+        "parse": "valid",
+        "state": "present"
+      },
+      "filename": "new-running-exited-terminal-pending.json",
+      "sha256": "10af943943eb72d16a85e42bc0e37b6aa8afb607e9927106a6dde07aa7e8a11c"
+    },
+    {
+      "bytes": 3239,
+      "expected": {
+        "parse": "valid",
+        "state": "present"
+      },
+      "filename": "new-terminal-final-scan-not-recorded.json",
+      "sha256": "6e6802184c5315b9fc93fea4e39efcb9bbec512ae2a28aa618eafc2674885eb7"
+    },
+    {
+      "bytes": 3253,
+      "expected": {
+        "parse": "valid",
+        "state": "present"
+      },
+      "filename": "new-terminal-with-final-scan.json",
+      "sha256": "5b02125ae0113e3e748d4c52ada3ba7a4b4a9c35a8239f83fdf91dd62b458f78"
+    },
+    {
+      "bytes": 3039,
+      "expected": {
+        "parse": "valid",
+        "state": "present"
+      },
+      "filename": "old-shape-report-still-accepted.json",
+      "sha256": "969101911fa70b5ae8525d28e206a11187bba6d36c958bea4adde8626a96a8f5"
+    },
+    {
       "bytes": 3009,
       "expected": {
         "parse": "invalid",
@@ -313,7 +529,7 @@
   "specifications": [
     {
       "path": "docs/decisions/task-survivor-report-v1.md",
-      "sha256": "1ac7520dd32ecc8dbc9c9859e9d9f23d950ca638ada773107bd863b23dfb9487"
+      "sha256": "08986ca8112ee3bd47164f3873c57ab048ecb991661ec657ebc50f2b4a7e7593"
     }
   ],
   "status": "specified_unimplemented",

@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 
 
 def watch_test_parent():
@@ -100,6 +101,59 @@ def descendant():
     sys.exit(0)
 
 
+# Cooperative containment probes (test support only). Each probe registers itself over the
+# oracle's unix socket (FAKE_ORACLE) as one JSON line {role, pid, ppid, lstart}, then touches a
+# ready file, and holds until the oracle sends "exit" or closes the socket. The spawning step
+# waits for the ready file, so every registration precedes whatever the step does next. No
+# probe is ever signalled by the test: release is a command or an EOF.
+def register(role):
+    link = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    link.connect(os.environ["FAKE_ORACLE"])
+    pid = str(os.getpid())
+    start = subprocess.run(["/bin/ps", "-o", "lstart=", "-p", pid], capture_output=True, text=True)
+    report = {"role": role, "pid": os.getpid(), "ppid": os.getppid(), "lstart": start.stdout.strip()}
+    link.sendall(json.dumps(report).encode() + b"\n")
+    return link
+
+
+def hold(link):
+    while True:
+        data = link.recv(16)
+        if not data or data.startswith(b"exit"):
+            os._exit(0)
+
+
+def touch(path):
+    open(path, "w").close()
+
+
+def probe(role, ready, gate_name):
+    if role == "setsid":
+        link = register("setsid")
+        touch(ready)
+        hold(link)
+    mid = register("df-mid")
+    if os.fork() == 0:
+        mid.close()
+        link = register("df-leaf")
+        touch(ready)
+        hold(link)
+    # The intermediate exits at once, or when its gate is released, which reparents the leaf.
+    if gate_name:
+        gate(gate_name)
+    os._exit(0)
+
+
+def spawn_probe(role, arg, **options):
+    ready = os.path.join(os.environ["FAKE_GATES"], "ready-%d-%s" % (os.getpid(), role))
+    subprocess.Popen([sys.argv[0], "--probe", role, ready, arg], stdin=subprocess.DEVNULL, **options)
+    for _ in range(1000):
+        if os.path.exists(ready):
+            return
+        time.sleep(0.01)
+    sys.exit(96)
+
+
 def run(steps, sid):
     sys.stdin = sys.stdin
     for step in steps:
@@ -151,6 +205,14 @@ def run(steps, sid):
                 stdout=None,
                 stderr=None,
             )
+        elif name == "setsid_descendant":
+            # arg "inherit": keep the agent's stdout and stderr; otherwise they are /dev/null.
+            quiet = {} if arg == "inherit" else {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+            spawn_probe("setsid", "", start_new_session=True, **quiet)
+        elif name == "doublefork":
+            # arg: gate name holding the intermediate alive; empty means it exits at once.
+            quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+            spawn_probe("df", arg, **quiet)
         elif name == "exit":
             sys.stdout.flush()
             os._exit(int(arg))
@@ -162,6 +224,8 @@ if "--version" in sys.argv:
     sys.exit(0)
 if "--descendant" in sys.argv:
     descendant()
+if "--probe" in sys.argv:
+    probe(*sys.argv[sys.argv.index("--probe") + 1 :][:3])
 with open(os.environ["FAKE_LOG"], "a") as log:
     log.write("start\n")
 run(os.environ.get("FAKE_STEPS", "read,init,text,result,eofwait,exit:0").split(","), session())

@@ -18,7 +18,9 @@ pub use identity::{MacIdentity, current_parent_identity, observed_executable_pat
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use owned::*;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-pub use survivors::{SurvivorAttribution, SurvivorDiscovery, SurvivorSample, sample_survivor};
+pub use survivors::{
+    Discovery, SurvivorAttribution, SurvivorDiscovery, SurvivorSample, sample_survivor,
+};
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use table::PsProcessView;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -44,10 +44,8 @@ pub(super) fn read<T>(result: Result<T, Error>) -> Result<T, StoreFailure> {
 pub(super) struct Snapshot<'a, 'b>(pub(super) &'a TaskSnapshot<'b>);
 
 impl TaskSnapshotPort for Snapshot<'_, '_> {
-    fn survivor_evidence(&self, id: &TaskId) -> Option<Vec<u8>> {
-        let saved = self.0.survivor_evidence(id).ok().flatten()?;
-        hf_interfaces::survivor::archive_matches(&saved.bytes, &saved.child, &saved.attempt)
-            .then_some(saved.bytes)
+    fn reporting_binding(&self, id: &TaskId) -> Option<hf_domain::survivor::ReportingBinding> {
+        self.0.reporting_binding(id).ok()
     }
     fn damaged(&self) -> Result<bool, StoreFailure> {
         read(self.0.damaged())

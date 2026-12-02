@@ -6,10 +6,15 @@ use hf_domain::{
         continuation_stop::StopRow,
         task_rows::{BatchQuery, CallerRow, TaskRecord, TaskSummary, UnobservedRow},
     },
+    survivor::ReportingBinding,
     task_read::{Lookup, PendingLaunch, TaskId},
 };
 
 impl TaskSnapshotPort for World {
+    fn reporting_binding(&self, id: &TaskId) -> Option<ReportingBinding> {
+        self.bindings.borrow_mut().push(id.as_str().to_owned());
+        self.binding.clone()
+    }
     fn damaged(&self) -> Result<bool, StoreFailure> {
         self.note("damaged".into());
         Ok(self.damaged)

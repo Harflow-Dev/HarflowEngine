@@ -66,11 +66,17 @@ impl Runtime {
             return Ok(());
         };
         let child = agent.registered_identity().cloned().ok_or(Error::Refused)?;
+        // Reporting never precedes or suppresses the signal: discovery stays in memory
+        // (bounded by its own deadline) and its result is published only afterwards.
+        let found = self.discover_survivors()?;
         let outcome = self.cancel_signal(&child, signal)?;
         self.cancel.outcomes.push(outcome);
         #[cfg(test)]
         super::seams::owner_hit(super::seams::OwnerPoint::AfterCancelSignal, self)?;
-        Ok(())
+        match found {
+            Some(found) => self.record_discovery(found),
+            None => Ok(()),
+        }
     }
     fn cancel_signal(
         &mut self,

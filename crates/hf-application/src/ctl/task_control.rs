@@ -7,6 +7,7 @@ use hf_domain::{
         caller::{IdentityVerdict, PidObservation, verdict},
         task_rows::{ProcessRecord, TaskSummary},
     },
+    survivor::ReportingBinding,
     task_lifecycle::CancelRequestOutcome,
     task_read::{Lookup, TaskId},
 };
@@ -34,6 +35,9 @@ pub struct CancelReply {
     pub target: ControlTarget,
     pub outcome: CancelRequestOutcome,
     pub observed_at: String,
+    /// The binding read in a fresh snapshot after the request committed. `None` when the
+    /// guard refused or the read failed; that never fails the committed cancel.
+    pub reporting: Option<ReportingBinding>,
 }
 pub trait TaskControlPort {
     fn authorize(&self) -> Result<(), ControlFailure>;
@@ -43,6 +47,10 @@ pub trait TaskControlPort {
         target: &ControlTarget,
     ) -> Result<(CancelRequestOutcome, String), ControlFailure>;
     fn observe_process(&self, pid: u32) -> PidObservation;
+    /// Reads the reporting binding of the target after the request committed.
+    fn reporting(&self, _target: &ControlTarget) -> Option<ReportingBinding> {
+        None
+    }
 }
 pub trait ControlSnapshotPort {
     fn lookup(&self, id: &TaskId) -> Result<Lookup, StoreFailure>;
@@ -53,10 +61,12 @@ pub fn cancel(port: &dyn TaskControlPort, raw: &str) -> Result<CancelReply, Cont
     port.authorize()?;
     let target = port.resolve(raw)?;
     let (outcome, observed_at) = port.request_cancel(&target)?;
+    let reporting = port.reporting(&target);
     Ok(CancelReply {
         target,
         outcome,
         observed_at,
+        reporting,
     })
 }
 pub fn resume(

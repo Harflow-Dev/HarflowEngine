@@ -11,6 +11,7 @@ use hf_domain::{
         state_root::StateRoot,
         task_rows::{BatchQuery, CallerRow, TaskRecord, TaskSummary, UnobservedRow},
     },
+    survivor::ReportingBinding,
     task_read::{Lookup, TaskId},
 };
 use std::time::Instant;
@@ -33,7 +34,9 @@ pub enum StoreFailure {
 
 /// The named queries of one read transaction. Every answer comes from the same snapshot.
 pub trait TaskSnapshotPort: HistoryPort + FeedPort + PendingPort {
-    fn survivor_evidence(&self, _id: &TaskId) -> Option<Vec<u8>> {
+    /// The reporting binding of the task, when this snapshot can read one. A failed read
+    /// answers `None`, which omits the report.
+    fn reporting_binding(&self, _id: &TaskId) -> Option<ReportingBinding> {
         None
     }
     /// Whether any task record is damaged, root-wide.

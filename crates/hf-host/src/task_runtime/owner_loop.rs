@@ -85,6 +85,7 @@ impl Runtime {
         } else {
             OwnerSettlement::qualify(agent, reader, origin, ends, binding)?
         };
+        self.final_scan()?;
         let ack = self.exchange(proof.finish_operation(super::timestamp()?))?;
         if !ack.terminal {
             return Err(Error::Refused);

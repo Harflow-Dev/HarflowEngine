@@ -19,6 +19,7 @@ mod pending_page;
 pub mod pending_ports;
 pub mod ports;
 mod recovery;
+mod reporting;
 mod resolve;
 mod single;
 mod statistics;
@@ -48,6 +49,7 @@ pub use ports::{
     ProcessViewPort, RootPort, StoreFailure, TaskSnapshotPort, TaskStorePort, ViewFailure,
 };
 pub use recovery::{RecoveryOut, recovery_activity};
+pub use reporting::reporting_binding;
 pub use resolve::missing_resolution;
 pub use single::{BatchOut, BatchRow, StatusOut, status, status_batch, status_with};
 pub use statistics::{

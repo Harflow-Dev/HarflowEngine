@@ -1,10 +1,12 @@
 //! Optional reporting evidence, published by the original task writer.
 use crate::{Error, Result, Store, TaskSnapshot, lifecycle_read, ownership_write};
 use hf_domain::{
-    ownership::Phase, process::ProcessIdentity, task_lifecycle::LifecycleEvidence,
+    ownership::Phase,
+    survivor::{ReportingBinding, ReportingContext},
+    task_lifecycle::LifecycleEvidence,
     task_read::TaskId,
 };
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{OptionalExtension, params, types::Value};
 use std::time::Instant;
 
 const MAX_PAYLOAD: usize = 16_000;
@@ -75,9 +77,76 @@ impl Store {
 }
 
 impl TaskSnapshot<'_> {
-    /// Roots written before reporting support have no report table. Read the
-    /// matching attempt inside the current authorized status snapshot.
-    pub fn survivor_evidence(&self, task: &TaskId) -> Result<Option<SurvivorEvidence>> {
+    /// The reporting binding of one task in the current store generation, read in this
+    /// snapshot. A binding is the lifecycle record joined to its ownership record on the
+    /// same operation, attempt and generation with a recorded child, in any phase.
+    /// Roots written before reporting support have no evidence table and stay readable.
+    pub fn reporting_binding(&self, task: &TaskId) -> Result<ReportingBinding> {
+        self.step()?;
+        let found = self
+            .db
+            .query_row(
+                "SELECT l.operation, l.attempt, o.child, o.operation,
+                        (SELECT f.status FROM task_facts f WHERE f.id=l.task AND f.valid=1)
+                 FROM lifecycle_records l
+                 LEFT JOIN ownership_records o
+                   ON o.operation=l.operation AND o.attempt=l.attempt AND o.generation=l.generation
+                 WHERE l.task=?1 AND l.generation=?2",
+                params![task.as_str(), self.context.identity.generation],
+                |row| {
+                    Ok((
+                        row.get::<_, Value>(0)?,
+                        row.get::<_, Value>(1)?,
+                        row.get::<_, Value>(2)?,
+                        row.get::<_, Value>(3)?,
+                        row.get::<_, Option<String>>(4)?,
+                    ))
+                },
+            )
+            .optional();
+        let Some((operation, attempt, child, owned, status)) = found? else {
+            return Ok(ReportingBinding::Absent);
+        };
+        let Some(status) = status else {
+            return Ok(ReportingBinding::Absent);
+        };
+        let (Value::Text(operation), Value::Text(attempt)) = (operation, attempt) else {
+            return Ok(ReportingBinding::Damaged);
+        };
+        if !matches!(owned, Value::Text(_)) || !valid_attempt(&attempt) {
+            return Ok(ReportingBinding::Damaged);
+        }
+        let child = match child {
+            Value::Null => return Ok(ReportingBinding::Absent),
+            Value::Text(text) if text.len() <= 128 => {
+                match crate::ownership_codec::decode_process(&text) {
+                    Ok(child) => child,
+                    Err(_) => return Ok(ReportingBinding::Damaged),
+                }
+            }
+            _ => return Ok(ReportingBinding::Damaged),
+        };
+        // From here the binding exists: any evidence failure is "unreadable", not an error.
+        let evidence = self
+            .stored_evidence(task, &operation, &attempt)
+            .unwrap_or_else(|_| Some(Vec::new()));
+        Ok(ReportingBinding::Bound(ReportingContext {
+            status,
+            attempt,
+            child,
+            evidence,
+        }))
+    }
+
+    /// `None` when nothing is stored; an empty vector when the stored row does not belong
+    /// to the binding or cannot be read (the caller maps any error to it), which no archive
+    /// decoder accepts.
+    fn stored_evidence(
+        &self,
+        task: &TaskId,
+        operation: &str,
+        attempt: &str,
+    ) -> Result<Option<Vec<u8>>> {
         self.step()?;
         let exists: bool = self.db.query_row(
             "SELECT EXISTS(SELECT 1 FROM sqlite_schema
@@ -89,36 +158,46 @@ impl TaskSnapshot<'_> {
             return Ok(None);
         }
         self.step()?;
-        let payload = self
+        let row = self
             .db
             .query_row(
-                "SELECT CASE WHEN typeof(e.payload)='blob' AND length(e.payload) BETWEEN 1 AND ?3
-                         THEN e.payload END, l.attempt,
-                         CASE WHEN typeof(o.child)='text' AND length(o.child)<=128 THEN o.child END
-             FROM task_survivor_evidence e
-             JOIN lifecycle_records l
-               ON l.task=e.task AND l.operation=e.operation AND l.attempt=e.attempt
-               AND l.generation=e.generation
-             JOIN ownership_records o ON o.operation=l.operation AND o.attempt=l.attempt AND o.generation=l.generation
-             WHERE e.task=?1 AND e.generation=?2",
-                params![task.as_str(), self.context.identity.generation, MAX_PAYLOAD as i64],
-                |row| Ok((row.get::<_, Option<Vec<u8>>>(0)?, row.get::<_, String>(1)?, row.get::<_, Option<String>>(2)?)),
+                "SELECT operation, attempt, generation,
+                        CASE WHEN typeof(payload)='blob' AND length(payload) BETWEEN 1 AND ?2
+                             THEN payload END
+                 FROM task_survivor_evidence WHERE task=?1",
+                params![task.as_str(), MAX_PAYLOAD as i64],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                        row.get::<_, Option<Vec<u8>>>(3)?,
+                    ))
+                },
             )
-            .optional()?;
-        let Some((Some(bytes), attempt, Some(child))) = payload else {
-            return Ok(None);
-        };
-        self.context.check_bounds(1, bytes.len())?;
-        Ok(Some(SurvivorEvidence {
-            bytes,
-            attempt,
-            child: crate::ownership_codec::decode_process(&child)?,
-        }))
+            .optional();
+        match row {
+            Ok(None) => Ok(None),
+            Ok(Some((op, att, generation, Some(bytes))))
+                if op == operation
+                    && att == attempt
+                    && generation == self.context.identity.generation =>
+            {
+                self.context.check_bounds(1, bytes.len())?;
+                Ok(Some(bytes))
+            }
+            Ok(Some(_)) => Ok(Some(Vec::new())),
+            Err(rusqlite::Error::SqliteFailure(..) | rusqlite::Error::InvalidColumnType(..)) => {
+                Ok(Some(Vec::new()))
+            }
+            Err(error) => Err(error.into()),
+        }
     }
 }
 
-pub struct SurvivorEvidence {
-    pub bytes: Vec<u8>,
-    pub attempt: String,
-    pub child: ProcessIdentity,
+fn valid_attempt(attempt: &str) -> bool {
+    attempt.len() == 32
+        && attempt
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }

@@ -25,6 +25,7 @@ use hf_domain::{
         },
     },
     process::ProcessIdentity,
+    survivor::ReportingBinding,
     task_read::{Lookup, TaskId},
 };
 use hf_interfaces::ctl::dispatch::{CtlServices, dispatch};
@@ -32,7 +33,7 @@ use hf_interfaces::ctl::dispatch::{CtlServices, dispatch};
 pub use history::{History, Targets, event_row, page_of};
 pub use pending::PendingScript;
 use serde_json::Value;
-use std::time::Instant;
+use std::{cell::RefCell, time::Instant};
 
 pub const OTHER: &str = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 pub const ID: &str = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -75,6 +76,14 @@ pub struct Fake {
     pub retention: Option<String>,
     /// The state root the services resolve.
     pub root: String,
+    /// The reporting binding the snapshot serves, when scripted.
+    pub binding: Option<ReportingBinding>,
+    /// The report the services answer with, when scripted.
+    pub report: Option<Value>,
+    /// Project through the real projection with the fake's own clock instead of `report`.
+    pub real_projection: bool,
+    /// Every `(binding, terminal)` the services were asked to project.
+    pub projections: RefCell<Vec<(ReportingBinding, bool)>>,
 }
 
 pub fn identity(pid: u32) -> ProcessIdentity {
@@ -141,6 +150,9 @@ impl TaskStorePort for Fake {
     }
 }
 impl TaskSnapshotPort for Fake {
+    fn reporting_binding(&self, _: &TaskId) -> Option<ReportingBinding> {
+        self.binding.clone()
+    }
     fn damaged(&self) -> Result<bool, StoreFailure> {
         Ok(self.damaged)
     }
@@ -219,6 +231,21 @@ impl TaskSnapshotPort for Fake {
     }
 }
 impl CtlServices for Fake {
+    fn survivor_report(
+        &self,
+        binding: &ReportingBinding,
+        terminal: bool,
+        _: Instant,
+    ) -> Option<Value> {
+        self.projections
+            .borrow_mut()
+            .push((binding.clone(), terminal));
+        if self.real_projection {
+            let clock = || self.now_micros().and_then(|at| u64::try_from(at).ok());
+            return hf_interfaces::survivor::project_binding(binding, terminal, |_| None, clock);
+        }
+        self.report.clone()
+    }
     fn resolve_state_root(&self) -> Result<StateRoot, InvalidStateRoot> {
         Ok(StateRoot::from_normalized(self.root.clone()))
     }
@@ -292,6 +319,10 @@ pub fn fake(status: &str, exit: Option<i64>, seen: PidObservation) -> Fake {
         launch_refusal: None,
         retention: None,
         root: "/s".into(),
+        binding: None,
+        report: None,
+        real_projection: false,
+        projections: RefCell::new(Vec::new()),
     }
 }
 

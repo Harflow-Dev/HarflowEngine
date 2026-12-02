@@ -1,0 +1,26 @@
+{
+  "candidate": "task-survivor-report-v1",
+  "document": {
+    "status": "running",
+    "survivors": {
+      "at": 30,
+      "atomic": false,
+      "coverage_reasons": [
+        "binding_unavailable"
+      ],
+      "final_scan": null,
+      "generation": null,
+      "inventory": "unknown",
+      "items": [],
+      "method": "sampled_ancestry",
+      "nodes": [],
+      "root": null,
+      "sequence": 30,
+      "state": "unknown",
+      "truncated": false
+    }
+  },
+  "format": "harflow.c1.candidate",
+  "kind": "report",
+  "v": 1
+}

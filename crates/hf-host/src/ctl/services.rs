@@ -53,15 +53,15 @@ impl CtlServices for HostServices {
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     fn survivor_report(
         &self,
-        evidence: &[u8],
+        binding: &hf_domain::survivor::ReportingBinding,
+        terminal: bool,
         deadline: std::time::Instant,
     ) -> Option<hf_interfaces::survivor::Report> {
         let bound = deadline.min(std::time::Instant::now() + std::time::Duration::from_millis(60));
-        hf_interfaces::survivor::project(
-            evidence,
-            |pid| hf_platform::process::sample_survivor(pid, bound),
-            || self.now_micros().and_then(|at| u64::try_from(at).ok()),
-        )
+        let sample = |pid| hf_platform::process::sample_survivor(pid, bound);
+        hf_interfaces::survivor::project_binding(binding, terminal, sample, || {
+            self.now_micros().and_then(|at| u64::try_from(at).ok())
+        })
     }
 
     fn cancel_task(
@@ -74,7 +74,7 @@ impl CtlServices for HostServices {
     > {
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         {
-            hf_host::task_runtime::cancel_task(root, raw)
+            hf_host::task_runtime::cancel_task_with(root, raw, &|| self.reads())
         }
         #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
         {

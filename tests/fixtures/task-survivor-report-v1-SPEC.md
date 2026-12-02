@@ -98,6 +98,69 @@ separate historical reporting, never current attribution under the new generatio
 Producer persistence and reader freshness policy must preserve the recorded report
 stamp; reading an old report does not make it current at read time.
 
+## Amendment: coverage reasons, final scan, basis and placement (additive, optional)
+
+This amendment is made in place to the unadvertised candidate. It is additive and optional: it changes
+no existing field, refusal code or `contracts/v1` fixture, adds no Python engine behaviour (Python
+runtime support stays false and the Python engine is frozen at 0.0.14) and releases nothing. Older
+replies simply lack the new fields; consumers treat absent as unknown.
+
+**Shape-conditional rules.** A report is *new-shape* exactly when it has a `coverage_reasons` key.
+A report without that key is *old-shape* and validates exactly as before (every earlier specimen is
+unchanged). All rules below apply only to new-shape reports.
+
+**Placement.** The report appears at `task.survivors` in a status document, and at
+`result.survivors` in a cancel reply as a sibling of `cascade`, never inside it. Cascade semantics
+are unchanged, and a `survivors` key inside `cascade` is invalid (a consumer may treat a truthy
+`cascade.survivors` as an unsettled cascade). Candidate specimens carry the status document's
+`status` as `document.status`, and cancel specimens use
+`document.cancel_result = {cascade, survivors, status}`. Status-dependent rules apply only when a
+status is present. Terminal statuses are `completed`, `failed`, `timed_out` and `cancelled`; any other
+status (for example `running`) is non-terminal.
+
+**`coverage_reasons`.** A duplicate-free array in ascending code-point order (Python `sorted` / byte
+order) drawn from `sampling_interval`, `root_exited_unattributable`, `collection_truncated`, `collection_incomplete`,
+`final_scan_not_recorded`, `refresh_incomplete`, `evidence_unavailable` and `binding_unavailable`.
+`sampling_interval` is a documented always-on reason, required whenever `method` is
+`sampled_ancestry`, except on the two zero-observation reports below. `truncated` is true exactly
+when `collection_truncated` is present. A report whose `state` is `unknown` always has at least one
+reason. `none` stays unrepresentable.
+
+**`final_scan`.** Required on new-shape reports: `null` or `{at, sequence}` (no outcome field). It is
+an exit marker, not an observation: it records that the owner saw the root exit and attributes no
+process. When non-null it requires `root_exited_unattributable`, regardless of status, and excludes
+`final_scan_not_recorded`. Its `sequence` is strictly greater than every node observation sequence
+and its `at` is not earlier than any node observation `at`; neither may be later than the report
+boundary. A running report with a non-null `final_scan` is valid and means "root exited, terminal
+publication pending". A running report never carries `final_scan_not_recorded`. A terminal report
+requires `root_exited_unattributable`, and without a `final_scan` it also requires
+`final_scan_not_recorded`, except for the zero-observation reports below (`evidence_unavailable`
+makes `final_scan_not_recorded` optional; `binding_unavailable` is exempt from these rules).
+
+**Per-item `basis`.** Required on every item of a new-shape report, with the single value
+`sampled_ancestry`. Environment, process-group and session bases are rejected.
+
+**Zero-observation reports.** `evidence_unavailable`: the task has a valid binding but the stored
+evidence cannot be used. State and `inventory` are `unknown`, there are no items or nodes,
+`final_scan` is null, root and generation come from the binding, and `sampling_interval` is not
+required. A terminal status requires `root_exited_unattributable`; `final_scan_not_recorded` is
+optional. `binding_unavailable`: the task's process binding is damaged, so no identity may be
+invented. `root` and `generation` are null (a non-null `generation` is a `fields` error),
+`coverage_reasons` is exactly `[binding_unavailable]`, `inventory` and `state` are `unknown`, there
+are no items or nodes, and `final_scan` is null. This is distinguishable from an omitted report (for
+example, a task that never spawned). `root` null is valid only with `binding_unavailable`, and
+status-dependent rules do not apply to it.
+
+**Producer notes.** A producer that cannot read evidence for a bound task (an evidence read error,
+an archive that fails matching, or a clock or report-boundary refusal) emits `evidence_unavailable`
+and never presents historical observations as current. A failed post-commit cancel snapshot omits
+`result.survivors` even for a bound task, so a missing report never means "never spawned" on its own.
+A fatal reporting error after TERM can prevent KILL; that lifecycle behaviour is unchanged and is
+now newly reachable.
+
+**Out of scope (E2).** Live `xcodebuild` and Gradle probes are out of scope for E2 containment
+qualification: only synthetic probes qualify the reporting.
+
 ## Specimens and adoption
 
 Hand-authored cases exercise UTF-8 bounds, item bounds, unknown coverage, escaped

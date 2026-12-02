@@ -45,6 +45,10 @@ pub(super) enum OwnerPoint {
     BeforeCancelPoll,
     AfterCancelAdopted,
     AfterCancelSignal,
+    /// Before each real discovery, after the live-child gate.
+    BeforeDiscover,
+    /// After the final marker was acknowledged, before the terminal publication.
+    AfterFinalScan,
 }
 /// Poll boundaries on opposite sides of the writer's permanent poison guard.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -108,6 +112,7 @@ pub(super) type CancelSignalHook =
         &hf_domain::process::ProcessIdentity,
         hf_platform::process::OwnedSignal,
     ) -> Option<io::Result<hf_platform::process::SignalOutcome>>;
+pub(super) type DiscoveryHook = dyn Fn() -> Option<hf_platform::process::Discovery>;
 pub(super) type Pin = Result<BinaryPin, hf_domain::task_launch::LaunchRefusal>;
 thread_local! {
     static DISPATCH: Cell<DispatchHook> = const { RefCell::new(None) };
@@ -129,6 +134,7 @@ thread_local! {
     static SLOT: Cell<SlotHook> = const { RefCell::new(None) };
     static OWNER_ACK: Cell<OwnerAckHook> = const { RefCell::new(None) };
     static CANCEL_SIGNAL: Cell<CancelSignalHook> = const { RefCell::new(None) };
+    static DISCOVERY: Cell<DiscoveryHook> = const { RefCell::new(None) };
     static WRITER_POLL: Cell<WriterPollHook> = const { RefCell::new(None) };
     static CONTROL_WRITE: Cell<ControlWriteHook> = const { RefCell::new(None) };
     static WRITER: Cell<WriterHook> = const { RefCell::new(None) };
@@ -179,6 +185,7 @@ installer!(install_pin, PIN, PinHook);
 installer!(install_slot, SLOT, SlotHook);
 installer!(install_owner_ack, OWNER_ACK, OwnerAckHook);
 installer!(install_cancel_signal, CANCEL_SIGNAL, CancelSignalHook);
+installer!(install_discovery, DISCOVERY, DiscoveryHook);
 installer!(install_writer_poll, WRITER_POLL, WriterPollHook);
 installer!(install_control_write, CONTROL_WRITE, ControlWriteHook);
 installer!(install_writer, WRITER, WriterHook);
@@ -224,6 +231,12 @@ pub(super) fn cancel_signal(
     signal: hf_platform::process::OwnedSignal,
 ) -> Option<io::Result<hf_platform::process::SignalOutcome>> {
     current(&CANCEL_SIGNAL).and_then(|hook| hook(child, signal))
+}
+
+/// A scripted discovery replacing the real one, when one is installed.
+#[inline(never)]
+pub(super) fn survivor_discovery() -> Option<hf_platform::process::Discovery> {
+    current(&DISCOVERY).and_then(|hook| hook())
 }
 
 #[inline(never)]
