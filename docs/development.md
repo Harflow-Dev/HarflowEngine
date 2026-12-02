@@ -36,3 +36,45 @@ cp -R "$TOOLCHAIN_ACCOUNT_HOME/.cargo/registry" "$CARGO_HOME/registry"
 Yield during full strict Mac runs when a coordinator asks. Keep durable evidence out of `/private/tmp`.
 
 CI runs static checks, build and tests on macOS, Linux and Windows. Local checks do not establish hosted CI success. No publication or release workflow is installed.
+
+## D16 test-only custody support
+
+The source under `tests/d16_runtime/` and the ignored `hf-platform`
+`d16_process_observer` integration test implement the private protocol described
+in [D16 custody](d16-runtime-custody.md). They add no product command or dependency.
+The observer requires macOS arm64; its protocol uses `D16/1 ` records, separately
+framed from libtest output. Build it without starting it:
+
+```sh
+cargo test --locked -p hf-platform --test d16_process_observer --no-run
+```
+
+The guardian must use the exact built executable path and SHA-256, along with
+the separately pinned ordinary release ctl. Do not run the ignored test manually
+with ambient stdin: its bounded private pipe is owned by `Observer`. Pure policy
+and mock pipe/control tests are included in the normal Python discovery and
+`d16_policy_tests` integration target. A successful test suite establishes no
+healthy process custody or ENOSPC qualification; those need separately recorded
+live cases. No D16 support module mounts, fills or tears down a volume.
+
+Use Python 3.11 or newer for the driver. From this checkout, select a private,
+canonical evidence directory outside the repository with a short path: each
+generated Unix control-socket path must fit within 100 encoded bytes. Supply
+independently verified executable digests and the release ctl's source revision:
+
+```sh
+PYTHONPATH=tests python3 -m d16_runtime.driver \
+  --ctl /absolute/pinned/harflow-ctl --ctl-sha256 CTL_SHA256 \
+  --subject-source-commit CTL_SOURCE_REVISION \
+  --observer /absolute/built/d16_process_observer --observer-sha256 OBSERVER_SHA256 \
+  --evidence /absolute/short/private/evidence --mode normal
+```
+
+Run `--mode disconnect` separately only after the normal case settles. It closes
+the driver's control pipe at the registration barrier while retaining the real
+guardian child handle through cleanup. It does not kill the driver or simulate
+all supervisor crashes. Each invocation preserves a private audit and receipt;
+a pass requires the expected measurement, settled cleanup and actual guardian
+exit. On any preserved or unknown result, inspect that case before another run.
+No mode arms a filesystem fault. Driver-loss EOF and bounded fake abortion are
+fixture cleanup, not product cancellation or settlement evidence.
