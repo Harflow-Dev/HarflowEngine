@@ -56,7 +56,8 @@ def decode_row(text, index):
     op, tail = match.group(5, 6)
     row = dict(index=index, text=text, op=op, timestamp_us=((h*60+m)*60+s)*1000000+us,
                fd=None, source=None, target=None, errno=None, path=None,
-               command=None, observed_b=None, device=None, disk_block=None, open_mode=None, format_basis=None, malformed=True, format_reason='unqualified_trace_format')
+               command=None, observed_b=None, device=None, disk_block=None, open_mode=None,
+               select_count=None, format_basis=None, malformed=True, format_reason='unqualified_trace_format')
     fd, path = _FD.search(tail), _PATH.search(tail)
     try:
         row['path'] = path[1] if path else None
@@ -64,6 +65,12 @@ def decode_row(text, index):
         if op in ('write', 'write_nocancel'):
             return decode_write(text, row)
         suffix = _TAIL.fullmatch(tail)
+        if op == 'select':
+            if suffix and valid_suffix(suffix) and re.fullmatch(r'S=([01])', suffix[1]):
+                row.update(select_count=int(suffix[1][2:]), errno=0, malformed=False,
+                           fd=None, path=None, source=None, target=None,
+                           format_basis='source_candidate', format_reason=None)
+            return row
         if _PHYSICAL_OP.fullmatch(op) and suffix and valid_suffix(suffix):
             return decode_physical(suffix[1], row)
         kind = op.removesuffix('_nocancel')

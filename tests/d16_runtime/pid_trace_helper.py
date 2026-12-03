@@ -12,7 +12,6 @@ def _report(record, deadline, clock):
     raw = json.dumps(record, separators=(',', ':'), allow_nan=False).encode() + b'\n'
     if len(raw) > 512 or clock() >= deadline:
         raise RuntimeError('report bound')
-    os.set_blocking(1, False)
     if os.write(1, raw) != len(raw):
         raise RuntimeError('partial report')
 
@@ -66,6 +65,7 @@ def _probes(fds, target, deadline, clock):
 
 def cooperate(case, *, clock=time.monotonic):
     """Private callable only; caller must supply later reviewed case/host binding."""
+    os.set_blocking(1, False)
     origin, fds = clock(), {}
     target, lease, marker = (os.path.join(case, p) for p in ('target', 'lease', 'marker'))
     exclusive = os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
