@@ -20,17 +20,17 @@ def sample(mount_fd, namespace_fd, identities, journal, event, **fields):
     return value
 
 
-def _write(fd, name, index, budget, journal):
-    journal('write-intent', name=name, index=index, requested=volume.CHUNK)
+def _write(fd, name, index, budget, journal, requested):
+    journal('write-intent', name=name, index=index, requested=requested)
     budget.check()
     error, size = None, None
     try:
-        size = os.write(fd, PATTERN)
+        size = os.write(fd, PATTERN[:requested])
     except OSError as exc:
         error = dict(stage='write', **_error(exc))
-    journal('write-result', name=name, index=index, requested=volume.CHUNK,
+    journal('write-result', name=name, index=index, requested=requested,
             actual=size, **(_error_dict(error)))
-    if error is None and size != volume.CHUNK:
+    if error is None and size != requested:
         error = dict(stage='write', error='short write', errno=None)
     budget.check()
     return size, error
@@ -55,18 +55,36 @@ def _flush(fd, name, budget, journal):
 
 
 def allocate(name, count, mount_fd, namespace_fd, identities, budget, journal,
-             host_check, *, stop_at_low=False):
-    if count != (992 if stop_at_low else 32) or name != ('filler' if stop_at_low else 'reserve'):
+             host_check, *, stop_at_low=False, initial_capacity=None):
+    expected_count = volume.FILLER_REQUESTS if stop_at_low else volume.RESERVE_REQUESTS
+    if count != expected_count or name != ('filler' if stop_at_low else 'reserve'):
         raise CustodyError('fixed allocation request policy')
+    measured = initial_capacity
+    if stop_at_low:
+        if measured is None:
+            measured = sample(mount_fd, namespace_fd, identities, journal, 'before-pressure-capacity')
+        if measured['available'] <= volume.LOW:
+            raise CustodyError('unexpected initial low pressure capacity; preserve')
     budget.check()
     fd, registered = volume.create(namespace_fd, name, identities['mount']['device'], guard=budget.check)
     writes, actual, errors, closed = 0, 0, [], False
+    requested_bytes, request_size = 0, volume.CHUNK
     try:
         journal('file-created', name=name, identity=registered)
         for index in range(count):
             budget.check()
             volume.namespace_checkpoint(mount_fd, namespace_fd, identities['mount'], identities['namespace'])
-            size, error = _write(fd, name, index, budget, journal)
+            if stop_at_low and request_size == volume.CHUNK and measured['available'] <= volume.SWITCH:
+                journal('pressure-size-switch', index=index, sample=measured,
+                        previous=volume.CHUNK, requested=volume.FINE_CHUNK)
+                request_size = volume.FINE_CHUNK
+            prior_bytes = volume.RESERVE if stop_at_low else 0
+            prior_requests = volume.RESERVE_REQUESTS if stop_at_low else 0
+            if (prior_bytes + requested_bytes + request_size > volume.MAX_REQUESTED_BYTES
+                    or prior_requests + writes + 1 > volume.MAX_REQUESTS):
+                raise CustodyError('combined allocation request cap; preserve')
+            requested_bytes += request_size
+            size, error = _write(fd, name, index, budget, journal, request_size)
             writes += 1
             actual += size if size is not None else 0
             if error:
@@ -94,9 +112,10 @@ def allocate(name, count, mount_fd, namespace_fd, identities, budget, journal,
     settled = volume.entry(namespace_fd, name, identities['mount']['device'], registered)
     if settled['size'] != actual:
         raise CustodyError('written length differs from registered file')
-    journal('settled-allocation', name=name, identity=settled, writes=writes, actual=actual,
-            closed=closed, errors=errors)
-    return dict(identity=settled, writes=writes, actual=actual, closed=closed, errors=errors)
+    journal('settled-allocation', name=name, identity=settled, writes=writes,
+            requested_bytes=requested_bytes, actual=actual, closed=closed, errors=errors)
+    return dict(identity=settled, writes=writes, requested_bytes=requested_bytes,
+                actual=actual, closed=closed, errors=errors)
 
 
 def _checkpoint(mount_fd, namespace_fd, identities, attest):
@@ -149,20 +168,21 @@ def exercise(mount_fd, namespace_fd, identities, budget, journal, host_check, at
     first = sample(mount_fd, namespace_fd, identities, journal, 'initial-capacity')
     if first['available'] < volume.RECOVERED:
         raise CustodyError('initial mounted capacity below 512 MiB')
-    reserve = allocate('reserve', 32, mount_fd, namespace_fd, identities, budget, journal, host_check)
+    reserve = allocate('reserve', volume.RESERVE_REQUESTS, mount_fd, namespace_fd, identities, budget, journal, host_check)
     if (reserve['errors'] or not reserve['closed'] or reserve['actual'] != volume.RESERVE
             or reserve['identity']['allocated'] < volume.RESERVE):
         raise CustodyError('reserve allocation/flush/close proof failed')
     journal('host-capacity', stage='before-pressure', **host_check())
-    sample(mount_fd, namespace_fd, identities, journal, 'before-pressure-capacity')
-    filler = allocate('filler', 992, mount_fd, namespace_fd, identities, budget, journal,
-                      host_check, stop_at_low=True)
+    before = sample(mount_fd, namespace_fd, identities, journal, 'before-pressure-capacity')
+    filler = allocate('filler', volume.FILLER_REQUESTS, mount_fd, namespace_fd, identities, budget, journal,
+                      host_check, stop_at_low=True, initial_capacity=before)
     journal('host-capacity', stage='after-pressure-close', **host_check())
     _checkpoint(mount_fd, namespace_fd, identities, attest)
     low = sample(mount_fd, namespace_fd, identities, journal, 'low-capacity')
     if (not filler['closed'] or low['available'] > volume.LOW
             or any(e['errno'] != errno.ENOSPC or e['stage'] not in ('write', 'flush') for e in filler['errors'])
-            or reserve['writes'] + filler['writes'] > 1024):
+            or reserve['writes'] + filler['writes'] > volume.MAX_REQUESTS
+            or reserve['requested_bytes'] + filler['requested_bytes'] > volume.MAX_REQUESTED_BYTES):
         raise CustodyError('pressure acceptance not proved')
     budget.check()
     budget.enter('restoration')

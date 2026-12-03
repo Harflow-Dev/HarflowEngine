@@ -332,11 +332,12 @@ fresh owner decision before any later normal detach.
 
 `python -m d16_runtime.apfs_restore --packet PACKET` is inert validation.
 Only `--execute EXACT_PACKET_BYTE_SHA256` selects execution; selection is not
-owner authorization. This exported candidate has not been integrated or run.
-Image creation, attach, allocation, restoration and detach each remain outside
-its offline review and require an exact separately approved run packet.
+owner authorization. The v2 harness is an integrated no-engine candidate; no
+v2 live run is recorded. Image creation, attach, allocation, restoration and
+detach remain outside its offline review and require an exact separately
+authorized run packet.
 
-The closed `apfs-restoration-no-engine-v1` packet pins UID 503, Darwin arm64,
+The closed `apfs-restoration-no-engine-v2` packet pins UID 503, Darwin arm64,
 Python 3.13.5 stub and executable digests, source revision and complete harness
 manifest, a private direct home child parent identity and a fresh `apfs-*` case.
 The fixed backing is `CASE/restoration.dmg`; `CASE/mount-root/payload` contains
@@ -350,7 +351,15 @@ engine state or release writer participates.
 A 2 GiB host admission check precedes the fixed 1 GiB APFS image. The one owned
 worker writes a nonzero 32 MiB reserve in 1 MiB chunks, verifies flush, close,
 single-link inode and non-sparse allocation, then writes a different exclusive
-filler. Combined requests are capped at 1 GiB and 1,024 attempts without retry.
+filler. A before-pressure sample at or below 8 MiB refuses before filler creation.
+The filler starts with 1 MiB requests and switches once to 768 KiB when the
+previous verified sample is above 8 MiB and at most 32 MiB; the switch remains
+sticky after any rebound and is durably recorded before the first fine request.
+Intent/result records include actual requested lengths and allocation summaries
+include requested bytes. The v2 packet pins this closed schedule and refuses v1.
+There are at most 992 filler attempts; the reserve remains 32 requests of 1 MiB.
+No size change or further write follows a short write or error. Combined requests
+are capped at 1 GiB and 1,024 attempts without retry.
 Host free space must remain at least 1 GiB; marginal host capacity intentionally
 preserves the case. Low capacity means at most 8 MiB observed on the original
 held mounted descriptor after filler close. Raw write/flush/close failures are

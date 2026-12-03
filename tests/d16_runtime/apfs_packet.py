@@ -7,17 +7,21 @@ import pwd
 import re
 import sys
 import stat
+from . import apfs_volume as volume
 from .case import pin
 from .mounted_packet import private_directory
 from .policy import CustodyError
 from .protocol import finite_json
 from .recovery_packet import PYTHON_PINS, STUB, source_manifest
 
-CONSTANTS = dict(image_bytes=1024 ** 3, reserve_bytes=32 * 1024 ** 2,
-                 chunk_bytes=1024 ** 2, max_requests=1024,
-                 low_bytes=8 * 1024 ** 2, reserve_gain_bytes=16 * 1024 ** 2,
-                 restored_bytes=512 * 1024 ** 2, host_admission_bytes=2 * 1024 ** 3,
-                 host_floor_bytes=1024 ** 3, setup_seconds=240, pressure_seconds=90,
+CONSTANTS = dict(image_bytes=volume.IMAGE, reserve_bytes=volume.RESERVE,
+                 chunk_bytes=volume.CHUNK, fine_chunk_bytes=volume.FINE_CHUNK,
+                 switch_bytes=volume.SWITCH, reserve_requests=volume.RESERVE_REQUESTS,
+                 filler_requests=volume.FILLER_REQUESTS, max_requests=volume.MAX_REQUESTS,
+                 max_requested_bytes=volume.MAX_REQUESTED_BYTES,
+                 low_bytes=volume.LOW, reserve_gain_bytes=volume.GAIN,
+                 restored_bytes=volume.RECOVERED, host_admission_bytes=volume.HOST_ADMISSION,
+                 host_floor_bytes=volume.HOST_FLOOR, setup_seconds=240, pressure_seconds=90,
                  restoration_seconds=30, settlement_seconds=220, overall_seconds=600)
 FIELDS = {'version', 'policy', 'uid', 'platform', 'machine', 'parent', 'case',
           'python', 'source_manifest', 'source_commit', 'constants'}
@@ -26,8 +30,8 @@ FIELDS = {'version', 'policy', 'uid', 'platform', 'machine', 'parent', 'case',
 def validate_packet(value, *, acl_check=None, reserved=False):
     if type(value) is not dict or set(value) != FIELDS:
         raise CustodyError('APFS packet fields')
-    if (type(value['version']) is not int or value['version'] != 1
-            or value['policy'] != 'apfs-restoration-no-engine-v1'
+    if (type(value['version']) is not int or value['version'] != 2
+            or value['policy'] != 'apfs-restoration-no-engine-v2'
             or type(value['uid']) is not int or value['uid'] != 503
             or value['platform'] != 'Darwin' or value['machine'] != 'arm64'
             or value['constants'] != CONSTANTS):

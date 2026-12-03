@@ -30,6 +30,34 @@ class _Host:
 
 
 class ApfsPreflightTests(unittest.TestCase):
+    def test_volume_worker_routes_through_the_pressure_exercise_entrypoint(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary) / 'case'
+            host = _Host()
+            host.children = []
+            mount_identity = {'device': 7, 'inode': 8}
+            namespace_identity = {'device': 7, 'inode': 9}
+            host_identity = {'device': 1, 'inode': 2}
+            mounted = {'payload': mount_identity}
+            with mock.patch.object(apfs_worker, 'acl_clean'), \
+                 mock.patch.object(apfs_worker, 'worker_preflight', return_value={
+                     'boot': host.boot.decode(), 'worker_pid': 900, 'worker_session': 900}), \
+                 mock.patch.object(apfs_worker, 'create_mount', return_value=({}, mounted)), \
+                 mock.patch.object(apfs_worker.os, 'open', side_effect=(10, 12)), \
+                 mock.patch.object(apfs_worker.volume, 'directory'), \
+                 mock.patch.object(apfs_worker.volume, 'open_namespace',
+                                   return_value=(11, namespace_identity)), \
+                 mock.patch.object(apfs_worker, 'identity', return_value=host_identity), \
+                 mock.patch.object(apfs_worker, 'exercise', return_value={'status': 'restored'}) as exercise, \
+                 mock.patch.object(apfs_worker.os, 'close'), \
+                 mock.patch.object(apfs_worker.os, 'getpid', return_value=900):
+                report = apfs_worker.volume_run(host, base)
+
+            self.assertEqual(report['status'], 'restored')
+            self.assertTrue(report['descriptors_closed'])
+            self.assertEqual(exercise.call_args.args[:4], (
+                10, 11, {'mount': mount_identity, 'namespace': namespace_identity}, host.budget))
+
     def test_boot_session_and_group_refusals_precede_create_mount(self):
         for refusal in ('boot', 'session', 'group'):
             with self.subTest(refusal=refusal), tempfile.TemporaryDirectory() as temporary:

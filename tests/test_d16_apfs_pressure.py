@@ -13,6 +13,7 @@ from d16_runtime.policy import CustodyError
 
 
 class ApfsPressureTests(unittest.TestCase):
+
     def test_short_and_enospc_writes_are_recorded_without_retry(self):
         for failure in ('short', 'enospc'):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as temporary:
@@ -142,10 +143,12 @@ class ApfsPressureTests(unittest.TestCase):
 
     def test_failed_reserve_recovery_never_unlinks_filler(self):
         reserve = dict(identity={'allocated': apfs_volume.RESERVE}, errors=[], closed=True,
-                       actual=apfs_volume.RESERVE, writes=32)
+                       actual=apfs_volume.RESERVE, writes=32,
+                       requested_bytes=apfs_volume.RESERVE)
         filler = dict(identity={'allocated': apfs_volume.IMAGE},
                       errors=[{'stage': 'write', 'errno': errno.ENOSPC}],
-                      closed=True, actual=apfs_volume.IMAGE, writes=992)
+                      closed=True, actual=apfs_volume.IMAGE, writes=992,
+                      requested_bytes=apfs_volume.IMAGE - apfs_volume.RESERVE)
         samples = iter(({'available': 600 * apfs_volume.MIB},
                         {'available': 600 * apfs_volume.MIB},
                         {'available': apfs_volume.LOW}))
