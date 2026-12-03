@@ -1,5 +1,6 @@
 """One owned volume worker: allocate, settle, restore, and close once."""
 import errno
+import hashlib
 import os
 import time
 from . import apfs_volume as volume
@@ -7,6 +8,8 @@ from .policy import CustodyError
 
 PATTERN = b'D16-APFS-RESTORE\x7f' * (volume.CHUNK // 17 + 1)
 PATTERN = PATTERN[:volume.CHUNK]
+PATTERN_DIGESTS = {n: hashlib.sha256(PATTERN[:n]).hexdigest()
+                   for n in (volume.CHUNK, volume.FINE_CHUNK)}
 
 
 def _error(exc):
@@ -20,8 +23,10 @@ def sample(mount_fd, namespace_fd, identities, journal, event, **fields):
     return value
 
 
-def _write(fd, name, index, budget, journal, requested):
-    journal('write-intent', name=name, index=index, requested=requested)
+def _write(fd, name, index, budget, journal, requested, *, before=None):
+    pattern = PATTERN_DIGESTS[requested]
+    journal('write-intent', name=name, index=index, requested=requested,
+            descriptor=fd, identity=before, pattern_sha256=pattern)
     budget.check()
     error, size = None, None
     try:
@@ -29,6 +34,7 @@ def _write(fd, name, index, budget, journal, requested):
     except OSError as exc:
         error = dict(stage='write', **_error(exc))
     journal('write-result', name=name, index=index, requested=requested,
+            descriptor=fd, identity=before, pattern_sha256=pattern,
             actual=size, **(_error_dict(error)))
     if error is None and size != requested:
         error = dict(stage='write', error='short write', errno=None)
@@ -54,6 +60,34 @@ def _flush(fd, name, budget, journal):
     return error
 
 
+def _attempt(fd, namespace_fd, name, device, registered, actual, index,
+             requested, stop_at_low, budget, journal):
+    def bookend(size):
+        return volume.descriptor_entry(fd, namespace_fd, name, device, registered, size)
+    prior = bookend(actual) if stop_at_low else None
+    size, error = _write(fd, name, index, budget, journal, requested, before=prior)
+    after = bookend(actual + (size or 0)) if stop_at_low else None
+    witness = None
+    if (stop_at_low and error and error['errno'] == errno.ENOSPC
+            and size is None and after == prior):
+        witness = dict(index=index, requested=requested, descriptor=fd,
+                       before=prior, after=after, errno=errno.ENOSPC,
+                       pattern_sha256=PATTERN_DIGESTS[requested])
+        journal('filler-write-enospc', **witness)
+    return size, error, witness
+
+
+def _close(fd, name, errors, journal):
+    error = None
+    try:
+        os.close(fd)
+    except OSError as exc:
+        error = dict(stage='close', **_error(exc))
+        errors.append(error)
+    journal('close-result', name=name, success=error is None, **_error_dict(error))
+    return error is None
+
+
 def allocate(name, count, mount_fd, namespace_fd, identities, budget, journal,
              host_check, *, stop_at_low=False, initial_capacity=None):
     expected_count = volume.FILLER_REQUESTS if stop_at_low else volume.RESERVE_REQUESTS
@@ -68,12 +102,14 @@ def allocate(name, count, mount_fd, namespace_fd, identities, budget, journal,
     budget.check()
     fd, registered = volume.create(namespace_fd, name, identities['mount']['device'], guard=budget.check)
     writes, actual, errors, closed = 0, 0, [], False
-    requested_bytes, request_size = 0, volume.CHUNK
+    requested_bytes, request_size, witness, final_open = 0, volume.CHUNK, None, None
     try:
         journal('file-created', name=name, identity=registered)
         for index in range(count):
             budget.check()
             volume.namespace_checkpoint(mount_fd, namespace_fd, identities['mount'], identities['namespace'])
+            if stop_at_low and measured['available'] <= volume.LOW:
+                break
             if stop_at_low and request_size == volume.CHUNK and measured['available'] <= volume.SWITCH:
                 journal('pressure-size-switch', index=index, sample=measured,
                         previous=volume.CHUNK, requested=volume.FINE_CHUNK)
@@ -84,7 +120,9 @@ def allocate(name, count, mount_fd, namespace_fd, identities, budget, journal,
                     or prior_requests + writes + 1 > volume.MAX_REQUESTS):
                 raise CustodyError('combined allocation request cap; preserve')
             requested_bytes += request_size
-            size, error = _write(fd, name, index, budget, journal, request_size)
+            size, error, witness = _attempt(fd, namespace_fd, name,
+                identities['mount']['device'], registered, actual, index,
+                request_size, stop_at_low, budget, journal)
             writes += 1
             actual += size if size is not None else 0
             if error:
@@ -96,26 +134,25 @@ def allocate(name, count, mount_fd, namespace_fd, identities, budget, journal,
                               'capacity-during-allocation', name=name)
             if stop_at_low and measured['available'] <= volume.LOW:
                 break
+        if stop_at_low:
+            volume.descriptor_entry(fd, namespace_fd, name, identities['mount']['device'], registered, actual)
         error = _flush(fd, name, budget, journal)
+        if stop_at_low:
+            final_open = volume.descriptor_entry(fd, namespace_fd, name, identities['mount']['device'], registered, actual)
+            journal('allocation-before-close', name=name, descriptor=fd, identity=final_open)
         if error:
             errors.append(error)
     finally:
-        close_error = None
-        try:
-            os.close(fd)
-            closed = True
-        except OSError as exc:
-            close_error = dict(stage='close', **_error(exc))
-            errors.append(close_error)
-        journal('close-result', name=name, success=closed, **_error_dict(close_error))
+        closed = _close(fd, name, errors, journal)
     budget.check()
     settled = volume.entry(namespace_fd, name, identities['mount']['device'], registered)
-    if settled['size'] != actual:
+    if settled['size'] != actual or (stop_at_low and (settled['allocated'] < actual
+            or any(settled[k] != final_open[k] for k in ('device', 'inode', 'uid', 'links', 'size')))):
         raise CustodyError('written length differs from registered file')
     journal('settled-allocation', name=name, identity=settled, writes=writes,
-            requested_bytes=requested_bytes, actual=actual, closed=closed, errors=errors)
+            requested_bytes=requested_bytes, actual=actual, closed=closed, errors=errors, witness=witness)
     return dict(identity=settled, writes=writes, requested_bytes=requested_bytes,
-                actual=actual, closed=closed, errors=errors)
+                actual=actual, closed=closed, errors=errors, witness=witness)
 
 
 def _checkpoint(mount_fd, namespace_fd, identities, attest):
@@ -178,12 +215,19 @@ def exercise(mount_fd, namespace_fd, identities, budget, journal, host_check, at
                       host_check, stop_at_low=True, initial_capacity=before)
     journal('host-capacity', stage='after-pressure-close', **host_check())
     _checkpoint(mount_fd, namespace_fd, identities, attest)
-    low = sample(mount_fd, namespace_fd, identities, journal, 'low-capacity')
-    if (not filler['closed'] or low['available'] > volume.LOW
-            or any(e['errno'] != errno.ENOSPC or e['stage'] not in ('write', 'flush') for e in filler['errors'])
+    low = sample(mount_fd, namespace_fd, identities, journal, 'settled-pressure-capacity')
+    if (not filler['closed'] or not filler['witness'] or filler['actual'] <= 0
+            or filler['identity']['allocated'] < filler['actual']
+            or low['available'] >= before['available']
+            or len(filler['errors']) != 1
+            or filler['errors'][0]['stage'] != 'write'
+            or filler['errors'][0]['errno'] != errno.ENOSPC
             or reserve['writes'] + filler['writes'] > volume.MAX_REQUESTS
             or reserve['requested_bytes'] + filler['requested_bytes'] > volume.MAX_REQUESTED_BYTES):
         raise CustodyError('pressure acceptance not proved')
+    journal('pressure-admitted', before_available=before['available'],
+            settled_available=low['available'], available_drop=before['available'] - low['available'],
+            filler_allocated=filler['identity']['allocated'], witness=filler['witness'])
     budget.check()
     budget.enter('restoration')
     identities = dict(identities, filler=filler['identity'])

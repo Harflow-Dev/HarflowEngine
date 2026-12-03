@@ -14,6 +14,34 @@ def _capacity(*, size=4096, blocks=100, available=50):
 
 
 class ApfsVolumeTests(unittest.TestCase):
+    def test_descriptor_entry_binds_held_fd_to_named_inode_and_expected_size(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = os.open(temporary, os.O_RDONLY | os.O_DIRECTORY)
+            device = os.fstat(root).st_dev
+            filler_fd, registered = volume.create(root, 'filler', device)
+            reserve_fd, _reserve = volume.create(root, 'reserve', device)
+            try:
+                data = b'held descriptor witness'
+                self.assertEqual(os.write(filler_fd, data), len(data))
+                os.fsync(filler_fd)
+                expected = volume.entry(root, 'filler', device, registered)
+                self.assertEqual(volume.descriptor_entry(
+                    filler_fd, root, 'filler', device, registered, len(data)), expected)
+
+                with self.assertRaisesRegex(CustodyError, 'allocation size evidence differs'):
+                    volume.descriptor_entry(filler_fd, root, 'filler', device,
+                                             registered, len(data) + 1)
+                with self.assertRaisesRegex(CustodyError, 'held allocation descriptor differs'):
+                    volume.descriptor_entry(reserve_fd, root, 'filler', device,
+                                             registered, len(data))
+                with self.assertRaisesRegex(CustodyError, 'registered entry identity changed'):
+                    volume.descriptor_entry(filler_fd, root, 'filler', device,
+                                             dict(registered, inode=registered['inode'] + 1), len(data))
+            finally:
+                os.close(reserve_fd)
+                os.close(filler_fd)
+                os.close(root)
+
     def test_raw_capacity_is_exact_and_bounded(self):
         self.assertEqual(volume.capacity_value(_capacity()), {
             'block_size': 4096, 'available': 204800, 'total': 409600,

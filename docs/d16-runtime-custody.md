@@ -332,12 +332,12 @@ fresh owner decision before any later normal detach.
 
 `python -m d16_runtime.apfs_restore --packet PACKET` is inert validation.
 Only `--execute EXACT_PACKET_BYTE_SHA256` selects execution; selection is not
-owner authorization. The v2 harness is an integrated no-engine candidate; no
-v2 live run is recorded. Image creation, attach, allocation, restoration and
+owner authorization. The v3 harness is an integrated no-engine candidate. Prior v1/v2
+attempts remain preserved failures. Image creation, attach, allocation, restoration and
 detach remain outside its offline review and require an exact separately
 authorized run packet.
 
-The closed `apfs-restoration-no-engine-v2` packet pins UID 503, Darwin arm64,
+The closed `apfs-restoration-no-engine-v3` packet pins UID 503, Darwin arm64,
 Python 3.13.5 stub and executable digests, source revision and complete harness
 manifest, a private direct home child parent identity and a fresh `apfs-*` case.
 The fixed backing is `CASE/restoration.dmg`; `CASE/mount-root/payload` contains
@@ -356,16 +356,28 @@ The filler starts with 1 MiB requests and switches once to 768 KiB when the
 previous verified sample is above 8 MiB and at most 32 MiB; the switch remains
 sticky after any rebound and is durably recorded before the first fine request.
 Intent/result records include actual requested lengths and allocation summaries
-include requested bytes. The v2 packet pins this closed schedule and refuses v1.
+include requested bytes. The v3 packet pins this closed schedule, the exact-filler-write-enospc
+admission mode, and refuses v1/v2 or mixed policy fields.
 There are at most 992 filler attempts; the reserve remains 32 requests of 1 MiB.
 No size change or further write follows a short write or error. Combined requests
 are capped at 1 GiB and 1,024 attempts without retry.
 Host free space must remain at least 1 GiB; marginal host capacity intentionally
-preserves the case. Low capacity means at most 8 MiB observed on the original
-held mounted descriptor after filler close. Raw write/flush/close failures are
+preserves the case. At most 8 MiB remains a stop-before-next-write guard; reaching it without
+a qualifying write errno preserves. Pressure admission requires the final
+Python os.write call to return literal ENOSPC (28) on the exclusive filler
+descriptor after positive non-sparse writes. The interpreter may internally
+retry interrupted syscalls; this does not claim one kernel invocation.
+Each filler write binds the fixed pattern digest, requested length, ordinal,
+held descriptor and no-follow entry with exact size and identity bookends.
+The errno boundary must leave size and physical allocation unchanged.
+Clean flush/close, unchanged identity and length, and independently verified
+final non-sparse physical allocation are required. Intermediate successful writes
+may have deferred physical accounting; fsync may settle that accounting. A separately
+attested same-device post-close capacity sample must report fewer available
+bytes than before pressure; no arbitrary drop threshold is added. Raw write/flush/close failures are
 recorded separately from host evidence failures. A short write records its exact byte count and ends pressure without retry;
-it preserves the case even if low capacity is observed. Only a known filler
-ENOSPC at write or flush may coexist with a passing low-capacity observation.
+it preserves the case even if low capacity is observed. Only the exact filler write ENOSPC admits pressure. Reserve, flush, close,
+host, journal, short-write, identity or unknown failures preserve.
 
 Pressure ends before restoration. Exact guarded reserve unlink must recover at
 least 16 MiB while the registered filler remains unchanged; filler unlink then
@@ -408,5 +420,8 @@ before holder checks. One ordinary detach rechecks exact mapping, UUID, backing,
 underlying directory and recovered capacity; an uncertain issued detach is
 reported as unknown. The backing image and all host evidence remain. No retry,
 force detach, recursive removal or automatic cleanup follows uncertainty. A
-passing run would measure this disposable layout, not poisoned-process exit,
-product ENOSPC attribution, syscall errno, durability or release qualification.
+passing run would measure reported availability recovery in this disposable
+layout after the witnessed filler allocation refusal. It would not prove
+post-removal allocation success, availability at most 8 MiB, poisoned-process
+exit, Rust writer ENOSPC attribution, durability or release qualification.
+No post-restoration allocation probe is included.

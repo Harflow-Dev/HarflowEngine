@@ -75,6 +75,17 @@ def entry(fd, name, device, expected=None, *, complete=False):
     return value
 
 
+def descriptor_entry(fd, namespace_fd, name, device, expected, size):
+    """Bookend one held regular descriptor against its no-follow name."""
+    held = inode(os.fstat(fd), device)
+    named = entry(namespace_fd, name, device, expected)
+    if held != named or any(held[k] != expected[k] for k in ('device', 'inode', 'uid', 'links')):
+        raise CustodyError('held allocation descriptor differs from registered entry')
+    if held['size'] != size:
+        raise CustodyError('allocation size evidence differs')
+    return held
+
+
 def create(fd, name, device, *, guard=None):
     if name not in NAMES:
         raise CustodyError('unregistered entry creation')

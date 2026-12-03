@@ -14,7 +14,7 @@ from .policy import CustodyError
 from .protocol import finite_json
 from .recovery_packet import PYTHON_PINS, STUB, source_manifest
 
-CONSTANTS = dict(image_bytes=volume.IMAGE, reserve_bytes=volume.RESERVE,
+CONSTANTS = dict(pressure_admission='exact-filler-write-enospc', image_bytes=volume.IMAGE, reserve_bytes=volume.RESERVE,
                  chunk_bytes=volume.CHUNK, fine_chunk_bytes=volume.FINE_CHUNK,
                  switch_bytes=volume.SWITCH, reserve_requests=volume.RESERVE_REQUESTS,
                  filler_requests=volume.FILLER_REQUESTS, max_requests=volume.MAX_REQUESTS,
@@ -30,8 +30,8 @@ FIELDS = {'version', 'policy', 'uid', 'platform', 'machine', 'parent', 'case',
 def validate_packet(value, *, acl_check=None, reserved=False):
     if type(value) is not dict or set(value) != FIELDS:
         raise CustodyError('APFS packet fields')
-    if (type(value['version']) is not int or value['version'] != 2
-            or value['policy'] != 'apfs-restoration-no-engine-v2'
+    if (type(value['version']) is not int or value['version'] != 3
+            or value['policy'] != 'apfs-restoration-no-engine-v3'
             or type(value['uid']) is not int or value['uid'] != 503
             or value['platform'] != 'Darwin' or value['machine'] != 'arm64'
             or value['constants'] != CONSTANTS):

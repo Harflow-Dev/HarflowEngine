@@ -18,7 +18,7 @@ from d16_runtime.policy import CustodyError
 class ApfsPacketTests(unittest.TestCase):
     def _candidate(self):
         return {
-            'version': 2, 'policy': 'apfs-restoration-no-engine-v2', 'uid': 503,
+            'version': 3, 'policy': 'apfs-restoration-no-engine-v3', 'uid': 503,
             'platform': 'Darwin', 'machine': 'arm64',
             'parent': {'path': '/private/home/parent', 'device': 1, 'inode': 2},
             'case': '/private/home/parent/apfs-test', 'python': apfs_packet.PYTHON_PINS,
@@ -26,8 +26,10 @@ class ApfsPacketTests(unittest.TestCase):
             'constants': dict(apfs_packet.CONSTANTS),
         }
 
-    def test_v2_packet_pins_shared_schedule_constants_and_rejects_v1(self):
+    def test_v3_packet_pins_exact_errno_admission_and_rejects_older_versions(self):
         self.assertEqual(apfs_packet.CONSTANTS['chunk_bytes'], apfs_volume.CHUNK)
+        self.assertEqual(apfs_packet.CONSTANTS['pressure_admission'],
+                         'exact-filler-write-enospc')
         self.assertEqual(apfs_packet.CONSTANTS['fine_chunk_bytes'], 768 * 1024)
         self.assertEqual(apfs_packet.CONSTANTS['switch_bytes'], 32 * apfs_volume.MIB)
         self.assertEqual(apfs_packet.CONSTANTS['reserve_requests'], 32)
@@ -35,22 +37,26 @@ class ApfsPacketTests(unittest.TestCase):
         self.assertEqual(apfs_packet.CONSTANTS['max_requests'], 1024)
         self.assertEqual(apfs_packet.CONSTANTS['max_requested_bytes'], apfs_volume.IMAGE)
 
-        stale = self._candidate()
-        stale.update(version=1, policy='apfs-restoration-no-engine-v1')
-        with self.assertRaisesRegex(CustodyError, 'APFS packet policy/constants'):
-            apfs_packet.validate_packet(stale)
+        for version, policy in ((1, 'apfs-restoration-no-engine-v1'),
+                                 (2, 'apfs-restoration-no-engine-v2')):
+            with self.subTest(version=version):
+                stale = self._candidate()
+                stale.update(version=version, policy=policy)
+                with self.assertRaisesRegex(CustodyError, 'APFS packet policy/constants'):
+                    apfs_packet.validate_packet(stale)
 
-    def test_v2_packet_refuses_tampered_schedule_constants(self):
+    def test_v3_packet_refuses_tampered_schedule_or_admission_mode(self):
         for key, value in (('fine_chunk_bytes', apfs_packet.CONSTANTS['fine_chunk_bytes'] // 2),
                            ('switch_bytes', apfs_packet.CONSTANTS['switch_bytes'] + 1),
-                           ('max_requested_bytes', apfs_packet.CONSTANTS['max_requested_bytes'] + 1)):
+                           ('max_requested_bytes', apfs_packet.CONSTANTS['max_requested_bytes'] + 1),
+                           ('pressure_admission', 'low-capacity-only')):
             with self.subTest(key=key):
                 candidate = self._candidate()
                 candidate['constants'][key] = value
                 with self.assertRaisesRegex(CustodyError, 'APFS packet policy/constants'):
                     apfs_packet.validate_packet(candidate)
 
-    def test_matching_v2_packet_cli_is_static_and_never_selects_execution(self):
+    def test_matching_v3_packet_cli_is_static_and_never_selects_execution(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             parent = root / 'home' / 'parent'
