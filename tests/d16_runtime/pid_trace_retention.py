@@ -23,16 +23,28 @@ class Retention:
         self.retention_errors[category] = 1
         self.record(retention_error=category, error_type=type(error).__name__)
 
+    def sync_registry(self):
+        registry = getattr(self.io, 'registry', {})
+        for role in ('helper', 'trace'):
+            record = registry.get(role)
+            if record is None:
+                continue
+            if getattr(self, role) is None:
+                setattr(self, role, dict(pid=record['pid']))
+
     def retained(self):
+        self.sync_registry()
         waits = self.observe_waits()
         known = self.absence(self.after)
         handles = all(getattr(self, role) is None or waits.get(role) is not None
                       for role in ('helper', 'trace'))
-        return handles and known and all(s.eof for s in self.streams.values())
+        custody = getattr(self.io, 'custody_settled', lambda: True)()
+        return handles and known and custody and all(s.eof for s in self.streams.values())
 
     def preserve(self, error):
         self.failure = self.failure or str(error) or type(error).__name__
         self.phase = 'preservation'
+        self.sync_registry()
         self.record(failure=self.failure)
         try:
             self.io.close_helper_input()

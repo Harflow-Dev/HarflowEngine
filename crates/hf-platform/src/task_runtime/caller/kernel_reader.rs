@@ -71,3 +71,6 @@ pub(super) fn read_record_with<P: KernelPlatform + ?Sized>(
 mod os_tests;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod pid_trace_probe;

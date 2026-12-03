@@ -14,10 +14,9 @@ class Calibration(Retention):
     The injected transport owns every direct child, including metadata calls.
     It must preserve raw chunks before returning them, bound each poll quantum
     to 4096 bytes per stream, and never discard a child on a call exception.
-    Current injected starts must fail before any effect on exception. A future
-    live adapter needs an accessible authoritative handle registry integrated
-    with retention before allowing post-effect start exceptions. Metadata
-    children require the same custody; that adapter is not supplied here.
+    The authoritative original-handle registry remains accessible after
+    post-effect setup failures. Retention reconciles it before declaring an
+    unassigned role nonexistent. Metadata requires original wait and EOF proof.
     before/ready/after inventory must be independent no-follow observations
     relative to a bound canonical case directory, separate from helper FDs.
     No real transport is exposed until a later exact launch packet is reviewed.
@@ -232,7 +231,8 @@ class Calibration(Retention):
         waits = dict(self.authoritative_waits)
         if self.go_wall is None or self.end_wall is None:
             evidence['feasibility'] = dict(status='fail', reason='no_complete_workload_window')
-        clean = (not self.failure and waits == dict(helper=0, trace=0)
+        custody = getattr(self.io, 'custody_settled', lambda: True)()
+        clean = (not self.failure and custody and waits == dict(helper=0, trace=0)
                  and all(s.eof and not s.failed for s in self.streams.values())
                  and not self.streams['trace_stderr'].raw and not self.streams['helper_stderr'].raw)
         evidence.update(settlement=dict(status='settled', reason=self.failure or 'original_waits',

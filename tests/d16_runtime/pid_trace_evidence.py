@@ -62,7 +62,8 @@ def categorize_row(text, index, fds, target, marker):
     elif name is not None:
         row['category'] = 'operation'
     elif (row['fd'] in fds.values() or row['source'] in fds.values()
-          or row['target'] in fds.values() or row['path'] in (target, marker)):
+          or row['target'] in fds.values() or row['path'] in (target, marker)
+          or row.get('device') in (target, marker)):
         row['category'] = 'ambiguous'
     return row
 
