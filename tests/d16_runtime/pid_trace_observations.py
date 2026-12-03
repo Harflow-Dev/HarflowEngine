@@ -84,18 +84,21 @@ def parse_census(data):
             or not data.endswith(b'\n')):
         raise Refusal('census_capture')
     try:
-        lines = data.decode('ascii').splitlines()
+        lines = data.decode('ascii')[:-1].split('\n')
     except UnicodeError as exc:
         raise Refusal('census_encoding') from exc
     result = []
     seen = set()
     for line in lines:
-        fields = line.strip().split(None, 3)
-        if len(fields) != 4 or any(not v.isdecimal() for v in fields[:3]):
+        fields = re.fullmatch(r'[ \t]*([0-9]+)[ \t]+([0-9]+)[ \t]+([0-9]+) ([ -~]+)', line)
+        if fields is None or not fields[4].strip(' '):
             raise Refusal('census_fields')
-        pid, ppid, uid = map(int, fields[:3])
-        if pid <= 0 or pid in seen or not fields[3].startswith('/'):
+        try:
+            pid, ppid, uid = map(int, fields.group(1, 2, 3))
+        except ValueError as exc:
+            raise Refusal('census_fields') from exc
+        if pid <= 0 or pid in seen:
             raise Refusal('census_identity')
         seen.add(pid)
-        result.append(dict(pid=pid, ppid=ppid, uid=uid, path=fields[3]))
+        result.append(dict(pid=pid, ppid=ppid, uid=uid, comm=fields[4]))
     return result

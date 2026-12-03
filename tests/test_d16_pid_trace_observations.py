@@ -21,13 +21,29 @@ class ObservationTests(unittest.TestCase):
             with self.subTest(raw=raw), self.assertRaises(Refusal):
                 parse_lsof(raw, 456, (3,))
 
-    def test_census_is_bounded_unique_and_never_infers_birth(self):
-        rows = parse_census(b"1 0 0 /sbin/launchd\n456 1 503 /usr/bin/python3\n")
-        self.assertEqual(rows[1], dict(pid=456, ppid=1, uid=503, path="/usr/bin/python3"))
-        for raw in (b"456 1 503 relative\n", b"456 1 503 /a\n456 1 503 /b\n",
-                    b"x 1 503 /usr/bin/python3\n", b"\xff", b"", b"1 0 0 /sbin/launchd"):
+    def test_census_preserves_labels_and_numeric_delimiters_only(self):
+        rows = parse_census(
+            b"1\t0  0 /sbin/launchd\n456 1 503  relative worker label  \n"
+            b"457 1 503 /usr/bin/python3\n")
+        self.assertEqual(rows, [
+            dict(pid=1, ppid=0, uid=0, comm="/sbin/launchd"),
+            dict(pid=456, ppid=1, uid=503, comm=" relative worker label  "),
+            dict(pid=457, ppid=1, uid=503, comm="/usr/bin/python3"),
+        ])
+
+    def test_census_refuses_malformed_and_unbounded_records(self):
+        for raw in (b"456 1 503\n", b"456 1 503   \n",
+                    b"456 1 503 relative\n456 1 503 second\n",
+                    b"x 1 503 /usr/bin/python3\n", b"456 1 503 /bad\x00label\n",
+                    b"456 1 503 /bad\x7flabel\n", b"\xff", b"", b"1 0 0 /sbin/launchd",
+                    b"1 0 0 /" + b"x" * 262145 + b"\n"):
             with self.subTest(raw=raw), self.assertRaises(Refusal):
                 parse_census(raw)
+
+    def test_census_refuses_decimal_fields_too_long_for_integer_conversion(self):
+        raw = b"1 0 " + b"9" * 5000 + b" /worker\n"
+        with self.assertRaisesRegex(Refusal, "census_fields"):
+            parse_census(raw)
 
     def test_inventory_final_component_is_nofollow_and_directory_fd_is_closed(self):
         case = "/private/tmp/case"

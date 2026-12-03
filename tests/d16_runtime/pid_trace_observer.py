@@ -52,6 +52,9 @@ class Observer:
         return tuple(argv) == PS or tuple(argv) == self._lsof_argv(io)
 
     def _record(self, io, row, deadline, *, path=None):
+        label = row['comm']
+        if not label.startswith('/') or (path is not None and label != path):
+            raise Refusal('exact_identity_mismatch')
         if self.reader is None:
             raise Refusal('qualified_exact_identity_reader_unavailable')
         value = self.reader(io, row['pid'], deadline)
@@ -63,7 +66,7 @@ class Observer:
                 or value['start_seconds'] <= 0 or not 0 <= value['start_microseconds'] < 1000000
                 or not isinstance(value['boot'], str) or not value['boot']
                 or value['pid'] != row['pid'] or value['parent'] != row['ppid']
-                or value['uid'] != row['uid'] or (path is not None and row['path'] != path)):
+                or value['uid'] != row['uid']):
             raise Refusal('exact_identity_mismatch')
         if self.boot is None:
             self.boot = value['boot']
@@ -71,7 +74,7 @@ class Observer:
             raise Refusal('observer_boot_changed')
         return dict(pid=value['pid'], ppid=value['parent'], uid=value['uid'],
                     birth=[value['start_seconds'], value['start_microseconds']],
-                    boot=value['boot'], path=row['path'], alive=True)
+                    boot=value['boot'], path=label, alive=True)
 
     def _identity(self, io, row, deadline, path=None):
         before = self._record(io, row, deadline, path=path)
