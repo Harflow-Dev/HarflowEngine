@@ -327,3 +327,77 @@ force; attachment absence and the original empty mountpoint identity are then
 checked. Backing and evidence remain. No exception/finally branch detaches,
 retries, deletes or signals. Any uncertainty requires read-only inspection and a
 fresh owner decision before any later normal detach.
+
+### Separate no-engine APFS restoration candidate
+
+`python -m d16_runtime.apfs_restore --packet PACKET` is inert validation.
+Only `--execute EXACT_PACKET_BYTE_SHA256` selects execution; selection is not
+owner authorization. This exported candidate has not been integrated or run.
+Image creation, attach, allocation, restoration and detach each remain outside
+its offline review and require an exact separately approved run packet.
+
+The closed `apfs-restoration-no-engine-v1` packet pins UID 503, Darwin arm64,
+Python 3.13.5 stub and executable digests, source revision and complete harness
+manifest, a private direct home child parent identity and a fresh `apfs-*` case.
+The fixed backing is `CASE/restoration.dmg`; `CASE/mount-root/payload` contains
+only OS metadata and the private `restoration-files/{reserve,filler}` namespace.
+The packet, private harness, HOME/TMPDIR and journals remain outside mount-root.
+This path reuses the healthy identity validators but has separate lifecycle
+functions and raw capacity policy; healthy wrapper signatures and checks are
+unchanged. No product initializer, ctl, observer, fake agent, runtime fault seam,
+engine state or release writer participates.
+
+A 2 GiB host admission check precedes the fixed 1 GiB APFS image. The one owned
+worker writes a nonzero 32 MiB reserve in 1 MiB chunks, verifies flush, close,
+single-link inode and non-sparse allocation, then writes a different exclusive
+filler. Combined requests are capped at 1 GiB and 1,024 attempts without retry.
+Host free space must remain at least 1 GiB; marginal host capacity intentionally
+preserves the case. Low capacity means at most 8 MiB observed on the original
+held mounted descriptor after filler close. Raw write/flush/close failures are
+recorded separately from host evidence failures. A short write records its exact byte count and ends pressure without retry;
+it preserves the case even if low capacity is observed. Only a known filler
+ENOSPC at write or flush may coexist with a passing low-capacity observation.
+
+Pressure ends before restoration. Exact guarded reserve unlink must recover at
+least 16 MiB while the registered filler remains unchanged; filler unlink then
+must recover at least 512 MiB. Each observation window is at most ten seconds
+and samples at most once per second. Durable intents precede directory-relative
+unlinks. Checks and unlink are separate operations: a same-UID race remains.
+The private namespace has one authorized mutator, while OS metadata may change.
+Capacity deltas are evidence only within those attribution limits. Both polls,
+identity checks, native metadata commands and unlinks share the immutable
+30-second restoration budget. It may expire before either ten-second poll
+finishes, or before both polls can run; no local poll extends it. The exact
+future run packet must disclose that timing margin and preserve on expiry.
+
+The supervisor retains each original helper wait handle and sends one bounded
+digest-bound start frame over an inherited pipe. Each helper has its own session,
+fixed isolated Python bootstrap and verified private imports. EOF or unexpected
+control bytes permanently stop new effects. Absolute setup/pressure/restoration/
+settlement budgets are 240/90/30/220 seconds inside 600 seconds overall. A native
+command is refused unless its unchanged timeout and five-second observation
+window fit. A blocking syscall can outlive a deadline: the supervisor closes
+control, records uncertainty, retains the original handle and never signals,
+replaces the worker or detaches. Records are capped at 8 KiB, aggregate protocol
+output at 256 KiB and each host journal at 2 MiB.
+
+Only complete flushed evidence and actual original worker wait zero admit the
+independent settlement helper. It checks same boot, absence of every prior PID
+and the original numeric worker session and group, including PID reuse,
+then requires warning-free empty `lsof -t +D CASE/mount-root` and
+`lsof -t +f -- CASE/mount-root/payload`, each exit 1, without filtering PIDs.
+Before image creation or attach, the volume worker must prove
+`os.getsid(0) == os.getpid()` and `os.getpgrp() == os.getpid()` and a valid boot
+UUID. Settlement uses the three-column PID/parent/group census and bounded
+`os.getsid(pid)` observations under the original deadline. ESRCH is accepted
+only for a vanished row with no prior PID, parent or group association; other
+lookup errors or missing session evidence preserve the case. Controller
+metadata helpers already waited before settlement are included among prior
+PIDs; the current settlement helper and its parent are not added to that set.
+Global census rows are digested and redacted. All volume descriptors are closed
+before holder checks. One ordinary detach rechecks exact mapping, UUID, backing,
+underlying directory and recovered capacity; an uncertain issued detach is
+reported as unknown. The backing image and all host evidence remain. No retry,
+force detach, recursive removal or automatic cleanup follows uncertainty. A
+passing run would measure this disposable layout, not poisoned-process exit,
+product ENOSPC attribution, syscall errno, durability or release qualification.
