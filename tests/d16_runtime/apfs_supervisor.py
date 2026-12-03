@@ -78,7 +78,7 @@ def monitor(child, control_fd, role, overall, journal, *, clock=time.monotonic, 
     selector = None
     buffers, records, total = [bytearray(), bytearray()], [], 0
     deadline = min(overall, phase_deadline if phase_deadline is not None else clock() + (240 if role == 'volume' else 220))
-    error, code = None, None
+    error, code, terminal_form = None, None, None
     try:
         selector = selectors.DefaultSelector()
         for index, stream in enumerate((child.stdout, child.stderr)):
@@ -106,6 +106,8 @@ def monitor(child, control_fd, role, overall, journal, *, clock=time.monotonic, 
                     buffers[0] = bytearray(rest)
                     if clock() >= deadline:
                         raise CustodyError('record received after active phase deadline')
+                    if terminal_form is not None:
+                        raise CustodyError('worker record after final')
                     value = finite_json(bytes(row), cap=8192)
                     if len(records) >= 5:
                         raise CustodyError('worker record count')
@@ -114,6 +116,8 @@ def monitor(child, control_fd, role, overall, journal, *, clock=time.monotonic, 
                     if clock() >= deadline:
                         raise CustodyError('record journal crossed active phase deadline')
                     deadline = _record_deadline(records, role, child.pid, overall, deadline, clock())
+                    if value.get('event') == 'final':
+                        terminal_form = 'preserved' if value['result'].get('status') == 'preserved' else 'success'
         if buffers[0] or buffers[1]:
             raise CustodyError('worker partial output')
         if clock() >= deadline:
@@ -121,8 +125,9 @@ def monitor(child, control_fd, role, overall, journal, *, clock=time.monotonic, 
         code = child.wait(timeout=max(.001, min(.02, deadline - clock())))
         if clock() >= deadline:
             raise CustodyError('worker actual wait late')
-        if (code != 0 or not records or records[-1].get('event') != 'final'
-                or len(records) != (5 if role == 'volume' else 3)):
+        if terminal_form is None:
+            raise CustodyError('worker actual wait/final record inconsistent')
+        if code != (1 if terminal_form == 'preserved' else 0):
             raise CustodyError('worker actual wait/final record inconsistent')
         return records[-1]
     except Exception as exc:
@@ -145,6 +150,23 @@ def _record_deadline(records, role, pid, overall, current, now):
     if index == 0:
         if value != dict(event='ready', role=role, pid=pid, overall=overall):
             raise CustodyError('worker ready differs')
+    elif any(r.get('event') == 'final' for r in records[:-1]):
+        raise CustodyError('worker record after final')
+    elif value.get('event') == 'final':
+        announced = {r['phase']: r['deadline'] for r in records[1:-1]}
+        if (set(value) != {'event', 'role', 'result', 'journal_sha256', 'journal_bytes', 'phase_deadlines'}
+                or value['role'] != role or value['phase_deadlines'] != announced
+                or type(value['result']) is not dict):
+            raise CustodyError('worker final fields/deadlines differ')
+        result = value['result']
+        preserved = result.get('status') == 'preserved'
+        expected = 'restored' if role == 'volume' else 'detached'
+        if preserved:
+            if (set(result) != {'status', 'role', 'error'} or result['role'] != role
+                    or type(result['error']) is not str):
+                raise CustodyError('worker preserved result differs')
+        elif index != len(phases) + 1 or result.get('status') != expected:
+            raise CustodyError('worker success before complete phases/result differs')
     elif index <= len(phases):
         phase = phases[index - 1]
         if (set(value) != {'event', 'role', 'phase', 'deadline'}
@@ -153,11 +175,6 @@ def _record_deadline(records, role, pid, overall, current, now):
                 or not now < value['deadline'] <= min(overall, now + durations[phase])):
             raise CustodyError('worker immutable phase admission differs')
         return value['deadline']
-    elif index == len(phases) + 1:
-        if (set(value) != {'event', 'role', 'result', 'journal_sha256', 'journal_bytes', 'phase_deadlines'}
-                or value['event'] != 'final' or value['role'] != role
-                or value['phase_deadlines'] != {r['phase']: r['deadline'] for r in records[1:-1]}):
-            raise CustodyError('worker final fields/deadlines differ')
     else:
         raise CustodyError('unexpected worker protocol record')
     return current
@@ -170,6 +187,8 @@ def verify_final(base, role, final):
     if (len(data) != final['journal_bytes'] or hashlib.sha256(data).hexdigest() != final['journal_sha256']):
         raise CustodyError('worker journal incomplete/digest differs')
     rows = [finite_json(row, cap=2 * 1024 ** 2) for row in data.splitlines()]
+    if final['result'].get('status') == 'preserved':
+        return _verify_preserved(rows, role, final['result'])
     complete = [r for r in rows if r.get('event') == 'worker-complete']
     if (len(complete) != 1 or complete[0].get('result') != final['result']
             or any(r.get('event') == 'worker-preserved' for r in rows)
@@ -179,3 +198,28 @@ def verify_final(base, role, final):
     if final['result'].get('status') != expected or rows[-1].get('event') != 'controller-close':
         raise CustodyError('worker closure/result differs')
     return final['result']
+
+
+class PreservedWorkerError(CustodyError):
+    """A journal-verified preserved terminal following an original exit-1 wait."""
+    def __init__(self, role, result, unresolved_pids):
+        super().__init__('worker preserved: ' + result['error'])
+        self.role = role
+        self.result = result
+        self.unresolved_pids = unresolved_pids
+
+
+def _verify_preserved(rows, role, result):
+    terminals = [i for i, row in enumerate(rows) if row.get('event') == 'worker-preserved']
+    if (any(row.get('event') == 'worker-complete' for row in rows)
+            or terminals != [len(rows) - 2]
+            or len(rows) < 2 or rows[-1].get('event') != 'controller-close'
+            or any(row.get('event') == 'controller-close' for row in rows[:-1])):
+        raise CustodyError('worker preserved terminal audit differs')
+    terminal = rows[-2]
+    if (set(result) != {'status', 'role', 'error'} or result['status'] != 'preserved'
+            or result['role'] != role or type(result['error']) is not str
+            or any(terminal.get(key) != value for key, value in result.items())
+            or type(rows[-1].get('unresolved_pids')) is not list):
+        raise CustodyError('worker preserved result/closure differs')
+    raise PreservedWorkerError(role, result, rows[-1]['unresolved_pids'])

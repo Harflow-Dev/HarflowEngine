@@ -139,9 +139,12 @@ def run(fd, digest):
     admitted = frame['config'][phase + '_deadline']
     if type(admitted) not in (int, float) or not time.monotonic() < admitted <= frame['overall']:
         raise CustodyError('inherited initial phase expired/unknown')
+    announced = {}
+    def announce(phase, deadline):
+        emit(dict(event='phase', role=role, phase=phase, deadline=deadline))
+        announced[phase] = deadline
     budget = Budget(overall=frame['overall'], phases={phase: admitted}, stop=stop_reader(fd),
-                    on_enter=lambda phase, deadline: emit(dict(event='phase', role=role,
-                                                              phase=phase, deadline=deadline)))
+                    on_enter=announce)
     evidence = base / (role + '-evidence')
     evidence.mkdir(mode=0o700)
     env = dict(PATH='/usr/bin:/bin', HOME=str(base / 'home'), TMPDIR=str(base / 'tmp'), LC_ALL='C')
@@ -168,5 +171,5 @@ def run(fd, digest):
     log = evidence / 'mounted-commands.jsonl'
     data = read_bound(log, 2 * 1024 ** 2)
     emit(dict(event='final', role=role, result=result, journal_sha256=hashlib.sha256(data).hexdigest(),
-              journal_bytes=len(data), phase_deadlines=budget.phases))
+              journal_bytes=len(data), phase_deadlines=announced))
     return 0 if result['status'] in ('restored', 'detached') else 1

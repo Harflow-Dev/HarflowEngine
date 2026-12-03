@@ -18,7 +18,7 @@ def execute(packet, *, selected_sha256, packet_bytes, launcher=None):
     # Runtime and subprocess modules are imported only on explicit execution.
     from .apfs_budget import Budget, Commands
     from .apfs_packet import reserve_case
-    from .apfs_supervisor import start, monitor, verify_final
+    from .apfs_supervisor import start, monitor, verify_final, PreservedWorkerError
     from .mounted import _copy_harness
     from .mounted_host import acl_clean
     from .recovery_packet import PYTHON_PINS
@@ -68,6 +68,9 @@ def execute(packet, *, selected_sha256, packet_bytes, launcher=None):
             pin(item['path'], item['sha256'])
         result.update(status='pass', measurement='no_engine_apfs_capacity_restoration', detached=True)
     except Exception as exc:
+        if isinstance(exc, PreservedWorkerError):
+            result['verified_worker_reason'] = dict(role=exc.role, result=exc.result,
+                                                 unresolved_pids=exc.unresolved_pids)
         result['error'] = str(exc)
         host.journal('preserved', error=str(exc), no_automatic_detach=True,
                      owned_pids=[child.pid for child in owned],
@@ -96,7 +99,12 @@ def _owned_run(launch, monitor, host, owned, base, role, digest, overall, config
                      observed_exit=child.poll(), error=str(exc), no_signal=True,
                      original_handle_retained=True)
         raise
-    return monitor(child, control, role, overall, host.journal, phase_deadline=initial_deadline)
+    final = monitor(child, control, role, overall, host.journal, phase_deadline=initial_deadline)
+    if final['result'].get('status') == 'preserved':
+        from .apfs_supervisor import verify_final
+        verify_final(base, role, final)
+        raise CustodyError('preserved worker journal unexpectedly returned')
+    return final
 
 
 def main(argv=None):

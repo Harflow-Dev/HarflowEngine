@@ -55,7 +55,7 @@ class _Child:
 
 class ApfsOrchestrationTests(unittest.TestCase):
     def _execute(self, temporary, *, monitor_failure=None, journal_failure=None,
-                 verification_failure=None):
+                 verification_failure=None, preserved_worker=None, preserved_role='volume'):
         base = Path(temporary) / 'case'
         packet = {'source_commit': 'a' * 40}
         packet_bytes = json.dumps(packet, separators=(',', ':')).encode()
@@ -85,13 +85,20 @@ class ApfsOrchestrationTests(unittest.TestCase):
             monitored.append(role)
             if monitor_failure:
                 raise CustodyError(monitor_failure)
+            result = (preserved_worker if role == preserved_role and preserved_worker else
+                      {'status': 'restored' if role == 'volume' else 'detached'})
             journal('worker-record', role=role, pid=child.pid, value={'event': 'final'})
-            journal('worker-wait', role=role, pid=child.pid, actual_wait=0,
-                    observed_exit=0, error=None, no_signal=True, original_handle_retained=False)
-            return {'event': 'final', 'result': {'status': 'restored' if role == 'volume' else 'detached'}}
+            is_preserved = result.get('status') == 'preserved'
+            journal('worker-wait', role=role, pid=child.pid,
+                    actual_wait=1 if is_preserved else 0,
+                    observed_exit=1 if is_preserved else 0,
+                    error=None, no_signal=True, original_handle_retained=False)
+            return {'event': 'final', 'result': result}
 
         def verify(_base, role, final):
             verified.append((role, final))
+            if role == preserved_role and preserved_worker:
+                raise apfs_supervisor.PreservedWorkerError(role, preserved_worker, [818, 819])
             if role == 'volume' and verification_failure:
                 raise CustodyError(verification_failure)
             return report if role == 'volume' else None
@@ -162,6 +169,34 @@ class ApfsOrchestrationTests(unittest.TestCase):
         self.assertEqual([role for role, _ in launches], ['volume'])
         self.assertEqual(monitored, ['volume'])
         self.assertEqual([role for role, _ in verified], ['volume'])
+
+    def test_verified_preserved_worker_reason_never_starts_settlement(self):
+        worker_result = dict(status='preserved', role='volume',
+                             error='pressure acceptance not proved')
+        with tempfile.TemporaryDirectory() as temporary:
+            result, host, launches, monitored, verified, _digest = self._execute(
+                temporary, preserved_worker=worker_result)
+        self.assertEqual(result['status'], 'preserved')
+        self.assertEqual(result['verified_worker_reason'], {
+            'role': 'volume', 'result': worker_result, 'unresolved_pids': [818, 819]})
+        self.assertEqual([role for role, _ in launches], ['volume'])
+        self.assertEqual(monitored, ['volume'])
+        self.assertEqual([role for role, _ in verified], ['volume'])
+        self.assertFalse(any(event == 'worker-intent' and values.get('role') == 'settlement'
+                             for event, values in host.events))
+
+    def test_settlement_preserved_result_stays_distinct_from_volume_success(self):
+        worker_result = dict(status='preserved', role='settlement',
+                             error='detach evidence incomplete')
+        with tempfile.TemporaryDirectory() as temporary:
+            result, _host, launches, monitored, verified, _digest = self._execute(
+                temporary, preserved_worker=worker_result, preserved_role='settlement')
+        self.assertEqual(result['status'], 'preserved')
+        self.assertEqual(result['verified_worker_reason'], {
+            'role': 'settlement', 'result': worker_result, 'unresolved_pids': [818, 819]})
+        self.assertEqual([role for role, _ in launches], ['volume', 'settlement'])
+        self.assertEqual(monitored, ['volume', 'settlement'])
+        self.assertEqual([role for role, _ in verified], ['volume', 'settlement'])
 
 
 if __name__ == '__main__':
