@@ -33,6 +33,24 @@ def observer_without_launch(observer_type=Observer):
 
 
 class RecoveryObserverTests(unittest.TestCase):
+    def test_pre_reap_requests_share_five_hz_deadline_gate(self):
+        clock = Clock()
+        value = observer_without_launch(recovery_host.RecoveryObserver)
+        value.clock, value.sleep, value.next_sample_at = lambda: clock.now, clock.sleep, None
+        value.phase_deadline = 1.0
+        commands = []
+
+        def request(_self, command, _timeout=2, *, exact_refusal=False):
+            commands.append(command)
+            return 'pre-reap writer pending live'
+
+        with mock.patch.object(Observer, 'request', autospec=True, side_effect=request):
+            value.request('pre-reap writer')
+            value.request('pre-reap writer')
+        self.assertEqual(commands, ['pre-reap writer', 'pre-reap writer'])
+        self.assertEqual(clock.sleeps, [.2])
+        self.assertAlmostEqual(value.next_sample_at, .4)
+
     def test_unrelated_records_cannot_consume_past_recovery_output_cap(self):
         value = observer_without_launch()
         value.output_cap = 20

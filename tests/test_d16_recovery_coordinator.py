@@ -34,6 +34,7 @@ class RecoveryCoordinatorTests(unittest.TestCase):
         subject.waits = {"fake": 0, "writer": -15}
         observer.observe.return_value = "matching"
         observer.signal.return_value = "signal sent"
+        observer.request.return_value = "pre-reap owner exited zombie"
         subject.wait_state = mock.Mock(return_value="dead")
         subject.owner_wait = mock.Mock()
         subject.signal_role("owner")
@@ -116,6 +117,7 @@ class RecoveryCoordinatorTests(unittest.TestCase):
         subject, observer, _, audit, _ = self.rehearsal(clock=clock)
         subject.waits = {"fake": 0}
         observer.observe.return_value = "matching"
+        observer.request.return_value = "pre-reap writer exited zombie"
         sent_at = []
 
         def signal(role, action):
@@ -140,6 +142,7 @@ class RecoveryCoordinatorTests(unittest.TestCase):
         subject, observer, _, _, _ = self.rehearsal(deadline=10, clock=clock)
         subject.waits = {"fake": 0}
         observer.observe.return_value = "matching"
+        observer.request.return_value = "pre-reap writer exited zombie"
 
         def delayed(*_):
             clock.value = 10.1
@@ -155,6 +158,7 @@ class RecoveryCoordinatorTests(unittest.TestCase):
         subject, observer, _, _, _ = self.rehearsal(deadline=1.5, clock=clock)
         subject.waits = {"fake": 0}
         observer.observe.return_value = "matching"
+        observer.request.return_value = "pre-reap writer exited zombie"
         observer.signal.return_value = "signal sent"
         with self.assertRaisesRegex(CustodyError, "recovery request budget"):
             subject.signal_role("writer", resistant=True)
@@ -186,7 +190,8 @@ class RecoveryCoordinatorTests(unittest.TestCase):
         observer.signal.side_effect = signal
         subject.sleep = sleep
         subject.wait_state = mock.Mock(return_value="dead")
-        self.assertEqual(subject.signal_role("writer", resistant=True), "dead")
+        observer.request.return_value = "pre-reap writer exited zombie"
+        self.assertEqual(subject.signal_role("writer", resistant=True), "exited")
         self.assertEqual([action for action, _ in signals], ["term", "kill"])
         self.assertGreaterEqual(signals[1][1] - signals[0][1], 2)
         self.assertEqual(observations[-1], signals[1][1])

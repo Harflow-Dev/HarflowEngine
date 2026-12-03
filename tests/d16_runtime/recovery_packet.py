@@ -17,6 +17,7 @@ PYTHON_PINS = {
     'stub': {'path': STUB, 'sha256': '542c879fdc2cfe0be223e4729082bac529780d90c6d811c853de852765b35a35'},
     'executable': {'path': EXECUTABLE, 'sha256': '9c0d775305e3750823c918bf176a443224aab90bf8c243b6edb82d3939f1ca65'},
 }
+REVIEWED_OBSERVER_SHA256 = '439fc90cb90de0ae18930a3b07bd87d8959e8b45c4bea052bdad26850d1e9fb3'
 FIELDS = {'version', 'policy', 'uid', 'platform', 'machine', 'parent', 'case',
           'python', 'observer', 'source_manifest', 'source_commit', 'cases'}
 
@@ -38,8 +39,8 @@ def rehash_interpreters(packet, audit):
 def validate_packet(value, *, acl_check=None):
     if type(value) is not dict or set(value) != FIELDS:
         raise CustodyError('recovery packet fields')
-    if (type(value['version']) is not int or value['version'] != 1
-            or value['policy'] != 'synthetic-recovery-only-v1'
+    if (type(value['version']) is not int or value['version'] != 2
+            or value['policy'] != 'synthetic-recovery-only-v2'
             or type(value['uid']) is not int or value['uid'] != 503
             or value['platform'] != 'Darwin' or value['machine'] != 'arm64'
             or value['cases'] != ['A', 'B', 'C', 'D']):
@@ -66,7 +67,8 @@ def validate_packet(value, *, acl_check=None):
     observer = value['observer']
     if type(observer) is not dict or set(observer) != {'path', 'sha256'}:
         raise CustodyError('observer pin fields')
-    if observer['sha256'] != '25ab0752dddf69b2cd14febbebb81565a5b316b837fdf689bcbaf726b3ada5b7':
+    if (REVIEWED_OBSERVER_SHA256 is None
+            or observer['sha256'] != REVIEWED_OBSERVER_SHA256):
         raise CustodyError('reviewed observer digest differs')
     pin(observer['path'], observer['sha256'])
     for item in PYTHON_PINS.values():

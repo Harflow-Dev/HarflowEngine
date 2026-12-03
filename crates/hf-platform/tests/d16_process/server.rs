@@ -17,6 +17,8 @@ use std::{
 struct Entry {
     identity: ProcessIdentity,
     path: PathBuf,
+    parent: u32,
+    controller: Option<ProcessIdentity>,
 }
 struct Server {
     entries: [Option<Entry>; 3],
@@ -34,6 +36,12 @@ fn role(value: &str) -> io::Result<Role> {
         "writer" => Ok(Role::Writer),
         "fake" => Ok(Role::Fake),
         _ => Err(failure()),
+    }
+}
+pub(super) fn pre_reap_role(sealed: bool, words: &[&str]) -> Option<Role> {
+    match words {
+        ["pre-reap", name] if sealed => role(name).ok().filter(|role| *role != Role::Fake),
+        _ => None,
     }
 }
 fn snapshot(expected: &ProcessIdentity) -> io::Result<(u32, i32, i32, bool, PathBuf)> {
@@ -257,10 +265,20 @@ impl Server {
                     return Err(failure());
                 }
                 let path = decode(path)?;
-                if snapshot(&identity)?.4 != path {
+                let registered = snapshot(&identity)?;
+                if registered.4 != path {
                     return Err(failure());
                 }
-                self.entries[role.index()] = Some(Entry { identity, path });
+                self.entries[role.index()] = Some(Entry {
+                    identity,
+                    path,
+                    parent: registered.0,
+                    controller: if role == Role::Owner {
+                        hf_platform::process::current_parent_identity()
+                    } else {
+                        None
+                    },
+                });
                 Ok("registered".into())
             }
             ["seal"] if !self.sealed && self.entries.iter().all(Option::is_some) => {
@@ -271,6 +289,28 @@ impl Server {
             }
             ["observe", name] if self.sealed => {
                 Ok(format!("observation {:?}", self.observe(role(name)?)?))
+            }
+            ["pre-reap", name] if self.sealed => {
+                let selected = pre_reap_role(self.sealed, words).ok_or_else(failure)?;
+                let entry = self.entries[selected.index()]
+                    .as_ref()
+                    .ok_or_else(failure)?;
+                let parent = if selected == Role::Writer {
+                    self.entries[Role::Owner.index()]
+                        .as_ref()
+                        .map(|owner| &owner.identity)
+                } else {
+                    entry.controller.as_ref()
+                };
+                Ok(format!(
+                    "pre-reap {name} {}",
+                    super::prereap::probe(
+                        &entry.identity,
+                        entry.parent,
+                        parent,
+                        selected == Role::Owner
+                    )
+                ))
             }
             ["signal", name, action] if self.sealed => self.signal(name, action),
             _ => Err(failure()),

@@ -6,6 +6,9 @@ mod inventory;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod policy;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[path = "d16_process/prereap_tests.rs"]
+mod prereap_tests;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 #[path = "d16_process/server.rs"]
 mod server;
 
@@ -20,3 +23,7 @@ fn d16_observer_server() {
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 #[path = "d16_process/wire.rs"]
 mod wire;
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[path = "d16_process/prereap.rs"]
+mod prereap;

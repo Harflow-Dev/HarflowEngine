@@ -5,9 +5,6 @@ import time
 from .observer import ExactRefusal
 from .policy import CustodyError
 
-GONE = {'dead', 'exited'}
-
-
 def reply_evidence(value):
     """Bounded JSON-safe raw result; protocol objects retain their exact type."""
     kind = type(value).__module__ + '.' + type(value).__qualname__
@@ -60,6 +57,32 @@ class Rehearsal:
                 return value
             self.sleep(min(interval, max(0, deadline - self.clock())))
         raise CustodyError('role observation deadline; preserve')
+
+    def pre_reap(self, role, deadline):
+        allowed = {('exited', 'zombie'), ('pending', 'live'),
+                   ('pending', 'transition'), ('pending', 'bsdinfo-unavailable'),
+                   ('unknown', 'identity'), ('unknown', 'boot'), ('unknown', 'parent'),
+                   ('unknown', 'status'), ('unknown', 'deadline')}
+        if role not in {'writer', 'owner'}:
+            raise CustodyError('pre-reap original role required')
+        while self.clock() < deadline:
+            self.requests += 1
+            if self.requests > 128 or self.clock() >= self.observer.phase_deadline:
+                raise CustodyError('recovery request budget')
+            reply = self.audited_call('pre-reap', lambda: self.observer.request(
+                f'pre-reap {role}', timeout=max(.001, deadline - self.clock())), role=role)
+            fields = reply.split(' ') if type(reply) is str else []
+            if (len(fields) != 4 or fields[:2] != ['pre-reap', role]
+                    or tuple(fields[2:]) not in allowed or self.clock() >= deadline):
+                raise CustodyError('pre-reap protocol or deadline; preserve')
+            state, reason = fields[2:]
+            self.audit.write('pre-reap-observation', role=role, state=state, reason=reason)
+            if state == 'unknown':
+                raise CustodyError('pre-reap unknown; preserve')
+            if state == 'exited':
+                return 'exited'
+            self.sleep(min(.2, max(0, deadline - self.clock())))
+        raise CustodyError('pre-reap deadline; preserve')
 
     def audited_call(self, event, call, **context):
         try:
@@ -117,7 +140,7 @@ class Rehearsal:
             if deadline - self.clock() <= 0 or self.observe(role) != 'matching':
                 raise CustodyError('escalation deadline or identity')
             self._signal(role, 'kill', deadline)
-        return self.wait_state(role, GONE, deadline)
+        return self.pre_reap(role, deadline)
 
     def refusal(self, role):
         deadline = self.phase()

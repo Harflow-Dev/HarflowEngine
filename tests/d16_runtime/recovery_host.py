@@ -32,7 +32,7 @@ class RecoveryObserver(Observer):
         if (self.requests >= 128 or self.output_bytes >= self.output_cap
                 or getattr(self, "output_accounting_uncertain", False)):
             raise CustodyError('recovery observer resource cap')
-        if isinstance(command, str) and command.split(' ', 1)[0] in {'sample', 'observe'}:
+        if isinstance(command, str) and command.split(' ', 1)[0] in {'sample', 'observe', 'pre-reap'}:
             if self.next_sample_at is not None:
                 delay = max(0, self.next_sample_at - self.clock())
                 if self.clock() + delay >= deadline:
