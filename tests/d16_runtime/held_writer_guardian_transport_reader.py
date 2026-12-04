@@ -25,6 +25,13 @@ class Binding:
 
 
 @dataclass(frozen=True)
+class RawReceipt:
+    raw: bytes
+    file_identity: tuple
+    sha256: str
+
+
+@dataclass(frozen=True)
 class Receipt:
     raw: bytes
     file_identity: tuple
@@ -69,7 +76,7 @@ class _Filesystem:
         return invoke
 
 
-class Reader:
+class _Reader:
     """One use, exact injected ownership, and no cleanup after uncertainty.
 
     Binding and codec expectations require independently verified wrapper inputs.
@@ -77,11 +84,10 @@ class Reader:
     the acquired handle registered, even when its actual state is uncertain.
     No descriptor or namespace is discovered, retried, reclaimed or removed.
     """
-    def __init__(self, binding, *, filesystem, guard, expected):
+    def __init__(self, binding, *, filesystem, guard):
         require(type(binding) is Binding, 'verified wrapper binding')
         require(type(guard) is Handoff, 'exact wrapper-local handoff guard')
         self.binding, self.fs, self.guard = binding, filesystem, guard
-        self.expected = deepcopy(expected)
         self.guarded_fs = _Filesystem(self)
         self.used = False
         self.handles, self.closed, self.reads, self.observed_named = [], [], [], []
@@ -108,9 +114,7 @@ class Reader:
                     and pin[2:] == (503, 0o40700), 'private directory pin')
         require(b.parent_identity[:2] != b.recorder_identity[:2],
                 'distinct original parent and recorder')
-        require(type(self.expected) is dict and self.expected.get('recorder') ==
-                dict(zip(('device', 'inode', 'uid', 'mode'), b.recorder_identity)),
-                'independent recorder expectation')
+        self._expectations(b)
 
     def _directories(self):
         b, fs = self.binding, self.guarded_fs
@@ -157,7 +161,7 @@ class Reader:
         self._directories()
         first = self._open()
         raw, metadata = self._read(first)
-        decoded = decode(raw, expected=self.expected)
+        decoded = self._first_read(raw)
         self._directories()
         second = self._open()
         reread, current = self._read(second)
@@ -169,7 +173,7 @@ class Reader:
             require(fd in self.handles and fd not in self.closed,
                     'exact owned close')
             require(self.guarded_fs.close(fd) is None, 'positive owned close')
-        return Receipt(raw, metadata[:4], hashlib.sha256(raw).hexdigest(), decoded)
+        return self._result(raw, metadata[:4], hashlib.sha256(raw).hexdigest(), decoded)
 
     def read(self, binding):
         require(not self.used, 'receipt reader already consumed')
@@ -182,3 +186,37 @@ class Reader:
             if self.refusal is None:
                 self.refusal = exc
             raise
+
+
+class RawReader(_Reader):
+    """Observe current fixed-leaf bytes; provide no enrollment or authority.
+
+    The Binding must be independently reopened and verified. Authenticating a
+    later commitment and comparing its recorder pin remain caller obligations.
+    """
+    def _expectations(self, binding):
+        pass
+
+    def _first_read(self, raw):
+        return None
+
+    def _result(self, raw, file_identity, sha256, decoded):
+        return RawReceipt(raw, file_identity, sha256)
+
+
+class Reader(_Reader):
+    """Decode the first observation before independently reopening the file."""
+    def __init__(self, binding, *, filesystem, guard, expected):
+        super().__init__(binding, filesystem=filesystem, guard=guard)
+        self.expected = deepcopy(expected)
+
+    def _expectations(self, binding):
+        require(type(self.expected) is dict and self.expected.get('recorder') ==
+                dict(zip(('device', 'inode', 'uid', 'mode'), binding.recorder_identity)),
+                'independent recorder expectation')
+
+    def _first_read(self, raw):
+        return decode(raw, expected=self.expected)
+
+    def _result(self, raw, file_identity, sha256, decoded):
+        return Receipt(raw, file_identity, sha256, decoded)
