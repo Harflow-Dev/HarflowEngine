@@ -117,6 +117,8 @@ class Supervisor:
         self.reasons = []
         self.attempted = self.used = False
         self.stop_failed = self.interrupted = self.stop_requested = False
+        self._returned_outcome = None
+        self._collector_noncreation_bound = False
 
     def _time(self):
         value = self.p.now_ns()
@@ -149,8 +151,10 @@ class Supervisor:
                 self._reason('stop_request:' + type(exc).__name__ + ':' + str(exc))
 
     def _outcome(self, kind):
-        return Outcome(kind, tuple(self.reasons), self.original, self.pipes,
-                       self.keeper, self.attempted, self.deadline)
+        result = Outcome(kind, tuple(self.reasons), self.original, self.pipes,
+                         self.keeper, self.attempted, self.deadline)
+        self._returned_outcome = result
+        return result
 
     def _journal(self, event):
         self._call(self.deadline, self.p.journal, event)

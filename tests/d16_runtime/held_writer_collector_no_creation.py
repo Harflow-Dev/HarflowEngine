@@ -1,0 +1,130 @@
+"""One-use local collector noncreation facts; no exporter or effect providers."""
+from dataclasses import dataclass
+import re
+
+from .held_writer_collector import Collector, CapturedTransport
+from .held_writer_collector_original_receipts import OriginalReceiptTransport
+from .held_writer_host_connect import HostConnect
+from .held_writer_supervisor import Supervisor, Outcome, Ports
+from .policy import CustodyError
+
+
+def require(condition, reason):
+    if not condition:
+        raise CustodyError('collector_noncreation:' + reason)
+
+
+@dataclass(frozen=True)
+class NoCreationReceipt:
+    route: str
+    attempt: str
+    nonce: str
+    boot: str
+    collector_attempted: bool
+
+
+class NoCreation:
+    """Bind the exact unused supervisor and host before their single attempt.
+
+    produce only inspects retained local facts. It never invokes settlement,
+    census, a recorder, a clock or acquisition. This is not release custody.
+    """
+    _METHODS = ('spawn', 'keeper_factory', 'ready', 'sample', 'fresh_gate',
+                'collector_start', 'collector_finish', 'collector_finalize',
+                'sampler_settled', 'final_receipt', 'observe_keeper')
+    _ALIASES = ('spawn_factory', 'sampler_factory', 'collector_factory',
+                'now_ns', 'guard', 'retained_scopes', 'factory_returns')
+
+    def __init__(self, supervisor, host, *, attempt):
+        require(type(attempt) is str
+                and re.fullmatch('[0-9a-f]{32}', attempt) is not None,
+                'packet_attempt')
+        require(type(supervisor) is Supervisor and type(host) is HostConnect,
+                'exact_context')
+        require(not supervisor.used and supervisor._returned_outcome is None
+                and supervisor._collector_noncreation_bound is False
+                and host.selector_used is False and host.collector is None
+                and not host.retained_scopes['collector']
+                and 'collector' not in host.factory_returns, 'unused_context')
+        self.supervisor, self.host = supervisor, host
+        self.ports = supervisor.p
+        self.aliases = tuple(getattr(host, name) for name in self._ALIASES)
+        self.boot, self.nonce = supervisor.boot, supervisor.nonce
+        self.attempt = attempt
+        self.used = False
+        self._binding()
+        supervisor._collector_noncreation_bound = True
+
+    def _binding(self):
+        s, h = self.supervisor, self.host
+        require(s.p is self.ports and type(s.p) is Ports, 'original_ports')
+        require(all(getattr(h, name) is value for name, value
+                    in zip(self._ALIASES, self.aliases)), 'host_alias_changed')
+        for name in self._METHODS:
+            method = getattr(s.p, name)
+            require(getattr(method, '__self__', None) is h
+                    and getattr(method, '__func__', None) is getattr(HostConnect, name)
+                    and name not in h.__dict__, 'exact_host_port:' + name)
+        require(s.p.now_ns is h.now_ns and s.boot == h.boot == self.boot
+                and s.nonce == h.nonce == self.nonce
+                and type(self.boot) is str and re.fullmatch(
+                    '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}',
+                    self.boot) is not None
+                and type(self.nonce) is str
+                and re.fullmatch('[0-9a-f]{32}', self.nonce) is not None,
+                'guardian_case_binding')
+
+    @staticmethod
+    def _empty_transport(transport):
+        require(type(transport) in (CapturedTransport, OriginalReceiptTransport),
+                'exact_transport')
+        require(not transport.registry and not transport.wait_uncertain
+                and transport.loss is None and transport.journal_failed is False
+                and not transport.events and not transport.records
+                and not transport.raw and not transport.control_sent
+                and transport.metadata_role is None and transport.metadata_serial == 0
+                and transport.record_overflow == 0 and transport.sink_records == 0
+                and transport.sink_bytes == 0 and transport.trace_sink_error is None,
+                'transport_not_unused')
+        if type(transport) is OriginalReceiptTransport:
+            require(transport.acquisition_unknown is False
+                    and not transport.retained_originals and not transport.retained_waiters
+                    and not transport._waiter_bindings and not transport._wait_unknown
+                    and not transport._receipts and not transport._bindings
+                    and transport._read_context is None, 'sticky_original_acquisition')
+
+    def produce(self, outcome):
+        require(not self.used, 'one_shot')
+        self.used = True
+        self._binding()
+        s, h = self.supervisor, self.host
+        require(type(outcome) is Outcome and outcome is s._returned_outcome
+                and s.used is True and outcome.kind == 'adverse_settled'
+                and outcome.original is s.original is h.original
+                and outcome.original is not None
+                and outcome.keeper is s.keeper is h.keeper
+                and outcome.keeper is not None
+                and outcome.pipes is s.pipes
+                and outcome.collector_attempted is s.attempted
+                and h.guard.original is None and not s.interrupted,
+                'original_settled_outcome')
+        require(not h.retained_scopes['collector'], 'factory_acquisition_retained')
+        if outcome.collector_attempted is False:
+            require(h.selector_used is False and h.collector is None
+                    and 'collector' not in h.factory_returns, 'selection_not_absent')
+            route = 'no_selection'
+        else:
+            require(outcome.collector_attempted is True and h.selector_used is True
+                    and type(h.collector) is Collector
+                    and h.factory_returns.get('collector') is h.collector,
+                    'known_factory_return')
+            c = h.collector
+            require(c.creation_attempted is False and c.trace is not c.meta
+                    and c.trace.now_ns is h.now_ns and c.meta.now_ns is h.now_ns,
+                    'pre_acquisition_binding')
+            self._empty_transport(c.trace)
+            self._empty_transport(c.meta)
+            require(c.trace.registry is not c.meta.registry, 'independent_registries')
+            route = 'pre_acquisition'
+        return NoCreationReceipt(route, self.attempt, self.nonce, self.boot,
+                                 outcome.collector_attempted)
