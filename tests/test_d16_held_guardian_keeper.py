@@ -328,6 +328,38 @@ class HeldGuardianKeeperTests(unittest.TestCase):
         self.assertTrue(all(pipe in (fx.stdout, fx.stderr) and limit == 4096
                             for pipe, limit in fx.reads))
 
+    def test_final_and_dual_eof_receipt_times_follow_actual_reads(self):
+        fx = Fixture(stdout=(ready(), final(), b""), stderr=(None, b"", b""))
+        tick = [BIRTH]
+        def now():
+            tick[0] += 1
+            return tick[0]
+        fx.keeper._now = now
+        first = fx.step()
+        self.assertEqual(first.ready_frame, ready())
+        fx.stop = True
+        second = fx.step()
+        self.assertEqual(second.final_frame, final())
+        self.assertIsNotNone(second.final_received_ns)
+        self.assertTrue(second.stderr_eof)
+        self.assertIsNotNone(second.stderr_eof_ns)
+        third = fx.step()
+        self.assertTrue(third.stdout_eof and third.stderr_eof)
+        self.assertIsNotNone(third.stdout_eof_ns)
+        self.assertLess(second.final_received_ns, third.stdout_eof_ns)
+        self.assertEqual(third.stderr_eof_ns, second.stderr_eof_ns)
+
+    def test_zero_read_eof_survives_invalid_clock_without_invented_timestamp(self):
+        fx = Fixture(stdout=(b"",), stderr=(None,))
+        values = iter((BIRTH, None))
+        fx.keeper._now = lambda: next(values)
+        snap = fx.step()
+        self.assertTrue(snap.stdout_eof)
+        self.assertIsNone(snap.stdout_eof_ns)
+        self.assertIn("clock_invalid", snap.faults)
+        self.assertTrue(snap.done)
+        self.assertEqual(fx.reads[0], (fx.stdout, 4096))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,6 +5,7 @@ import os
 import signal
 
 from .held_guardian_keeper_thread import Adapter
+from .held_writer_wait_timing import WaitTiming
 from .held_writer_case_reader import CaseReader
 from .held_writer_final_reader import FinalReader
 from .held_writer_final_evidence import decode_final_evidence
@@ -107,6 +108,7 @@ class HostConnect:
         self.spawn_used = self.selector_used = self.bound = False
         self.sampling_attempted = self.ready_attempted = self.fresh_attempted = False
         self.raw_wait = None
+        self._wait_timing = WaitTiming(self.keeper_now_ns, self.guard)
         self.retained = []
         self.retained_scopes = {name: [] for name in ('spawn', 'sampler', 'collector')}
         self.factory_returns = {}
@@ -157,11 +159,26 @@ class HostConnect:
         if self.raw_wait is not None:
             require(self.raw_wait[0] == pid, 'guardian cached wait pid')
             return self.raw_wait
-        reply = self.keeper_options['waitpid'](pid, flags)
+        before = self._wait_timing.sample('before')
+        try:
+            reply = self.keeper_options['waitpid'](pid, flags)
+        except BaseException as exc:
+            if not isinstance(exc, Exception) and self.guard.original is None:
+                self.guard.original = exc
+            self._wait_timing.finish(before)
+            raise
         if (type(reply) is tuple and len(reply) == 2
                 and all(type(v) is int for v in reply) and reply[0] == pid):
             self.raw_wait = reply
+        self._wait_timing.finish(before, pending=(type(reply) is tuple
+            and len(reply) == 2 and all(type(v) is int for v in reply)
+            and reply == (0, 0)))
         return reply
+
+    @property
+    def transport_facts(self):
+        return dict(self._wait_timing.facts(), raw_wait=self.raw_wait,
+                    wait_refusal=None if self.keeper is None else self.keeper.wait_refusal)
 
     def owned_wait_receipt(self):
         return self.raw_wait

@@ -32,6 +32,9 @@ class Snapshot:
     faults: tuple[str, ...]
     done: bool  # Evidence loop stopped; this is not original-child settlement.
     clean_ready: bool
+    stdout_eof_ns: int | None = None
+    stderr_eof_ns: int | None = None
+    final_received_ns: int | None = None
 
 
 class Keeper:
@@ -63,6 +66,8 @@ class Keeper:
         self._clock_bad = False
         self._out = {'stdout': b'', 'stderr': b''}
         self._eof = {'stdout': False, 'stderr': False}
+        self._eof_ns = {'stdout': None, 'stderr': None}
+        self._final_received_ns = None
         self._pending = b''
         self._discard_line = False
         self._close_error_ns = None
@@ -107,7 +112,8 @@ class Keeper:
                         self._close_error, self._close_error_ns, self._eof['stdout'], self._eof['stderr'],
                         self._status, tuple(self._faults), self._done,
                         self._ready is not None and not self._faults
-                        and self._reason is None)
+                        and self._reason is None, self._eof_ns['stdout'],
+                        self._eof_ns['stderr'], self._final_received_ns)
 
     def _attempt_close(self, reason, now):
         if self._reason is not None:
@@ -176,6 +182,7 @@ class Keeper:
             self._ready_ns, self._received = stamp, received
         elif final and final[1] == self._nonce and self._final is None:
             self._final = line
+            self._final_received_ns = received
             if self._reason is None:
                 self._fault('early_final')
                 self._attempt_close('early_final', received)
@@ -230,6 +237,7 @@ class Keeper:
             self._consume(name, data, received)
         else:
             self._eof[name] = True
+            self._eof_ns[name] = received
             if name == 'stdout':
                 if self._pending:
                     self._fault('partial_frame_eof')

@@ -62,6 +62,12 @@ class HostConnectTests(unittest.TestCase):
         value.sample = sample or (lambda deadline: (Projection(121, 122, 1, (), b"init"), {}, {}))
         return module.Sampling(value, object())
 
+    def test_legacy_positional_keeper_snapshot_keeps_new_timing_fields_optional(self):
+        snapshot = self.opened_snapshot()
+        self.assertIsNone(snapshot.stdout_eof_ns)
+        self.assertIsNone(snapshot.stderr_eof_ns)
+        self.assertIsNone(snapshot.final_received_ns)
+
     def test_spawn_retains_acquired_original_before_followup_and_is_one_shot(self):
         host = self.make_host()
         original = SimpleNamespace(pid=42)
@@ -121,6 +127,149 @@ class HostConnectTests(unittest.TestCase):
         self.assertIsNone(host.owned_wait_receipt())
         self.assertEqual(host._waitpid(42, 0), (42, 0))
         self.assertEqual(host.owned_wait_receipt(), (42, 0))
+
+    def test_guardian_wait_timing_is_bracketed_only_for_a_terminal_original_row(self):
+        replies = iter(((0, 0), (77, 0x2C00)))
+        host = self.make_host(keeper_options={"waitpid": lambda pid, flags: next(replies)})
+        self.assertEqual(host._waitpid(77, 0), (0, 0))
+        pending = host.transport_facts
+        self.assertIsNone(pending["wait_before_ns"])
+        self.assertIsNone(pending["wait_after_ns"])
+        self.assertEqual(host._waitpid(77, 0), (77, 0x2C00))
+        facts = host.transport_facts
+        self.assertEqual((facts["wait_before_ns"], facts["wait_after_ns"]), (103, 104))
+        self.assertEqual(facts["raw_wait"], (77, 0x2C00))
+        self.assertEqual(facts["timing_faults"], ())
+        facts["wait_before_ns"] = -1
+        facts["raw_wait"] = (1, 2)
+        self.assertEqual(host.transport_facts["wait_before_ns"], 103)
+        self.assertEqual(host.transport_facts["raw_wait"], (77, 0x2C00))
+
+    def test_wait_clock_failures_keep_exact_raw_reap_and_latch_first_interruption(self):
+        for phase in ("before", "after"):
+            with self.subTest(phase=phase):
+                class ClockWithOneFailure:
+                    def __init__(self): self.calls = 0
+                    def __call__(self):
+                        self.calls += 1
+                        if (phase == "before" and self.calls == 1) or (phase == "after" and self.calls == 2):
+                            raise OSError("timing sample unavailable")
+                        return 500 + self.calls
+                waits = []
+                host = self.make_host(now_ns=ClockWithOneFailure(),
+                    keeper_options={"waitpid": lambda pid, flags:
+                        (waits.append((pid, flags)) or (pid, 0x2C00))})
+                self.assertEqual(host._waitpid(77, 0), (77, 0x2C00))
+                facts = host.transport_facts
+                self.assertEqual(host.owned_wait_receipt(), (77, 0x2C00))
+                self.assertEqual(waits, [(77, 0)])
+                self.assertEqual(len(facts["timing_faults"]), 1)
+                self.assertIn(phase + "_clock_error", facts["timing_faults"])
+
+        interrupt = KeyboardInterrupt("pre-wait clock interrupted")
+        class InterruptOnce:
+            def __init__(self): self.calls = 0
+            def __call__(self):
+                self.calls += 1
+                if self.calls == 1: raise interrupt
+                return 700 + self.calls
+        waits = []
+        host = self.make_host(now_ns=InterruptOnce(), keeper_options={
+            "waitpid": lambda pid, flags: (waits.append((pid, flags)) or (pid, 0x2C00))})
+        self.assertEqual(host._waitpid(77, 0), (77, 0x2C00))
+        with self.assertRaises(KeyboardInterrupt) as caught: host.guard.check()
+        self.assertIs(caught.exception, interrupt)
+        self.assertEqual(host.owned_wait_receipt(), (77, 0x2C00))
+        self.assertEqual(waits, [(77, 0)])
+        self.assertIn("before_clock_error", host.transport_facts["timing_faults"])
+
+    def test_original_wrong_pid_is_preserved_in_wait_refusal_not_as_owned_reap(self):
+        class Pipe:
+            def __init__(self, fd): self.fd = fd
+            def fileno(self): return self.fd
+            def close(self): pass
+        class Lock:
+            def __enter__(self): return self
+            def __exit__(self, *_args): return False
+        class Event:
+            def is_set(self): return False
+            def wait(self, _seconds): pass
+            def set(self): pass
+        child = SimpleNamespace(pid=77, stdin=Pipe(10), stdout=Pipe(11), stderr=Pipe(12),
+                                returncode=None)
+        host = self.make_host(keeper_options={"waitpid": lambda pid, flags: (78, 0x2C00)})
+        adapter = module.Adapter(child, nonce="a"*32, spawn_start_ns=100,
+            spawn_complete_ns=101, now_ns=host.keeper_now_ns, read=lambda fd, size: None,
+            set_blocking=lambda fd, enabled: None, waitpid=host._waitpid,
+            waitstatus_to_exitcode=lambda status: 0, wnohang=os.WNOHANG,
+            thread_factory=lambda **kwargs: self.fail("unexpected thread creation"),
+            lock=Lock(), event=Event(), sleep=lambda _seconds: None)
+        host.keeper = adapter
+        self.assertEqual(adapter._wait_child(child, 0), "invalid_native_wait")
+        refusal = adapter.wait_refusal
+        self.assertEqual((refusal.category, refusal.pid, refusal.status),
+                         ("wrong_pid", 78, 0x2C00))
+        self.assertFalse(refusal.matching_reap)
+        self.assertIsNone(host.owned_wait_receipt())
+        self.assertEqual(host.transport_facts["raw_wait"], None)
+
+    def test_native_and_post_clock_interruptions_preserve_first_original_and_refusal(self):
+        class Pipe:
+            def __init__(self, fd): self.fd = fd
+            def fileno(self): return self.fd
+            def close(self): pass
+        class Lock:
+            def __enter__(self): return self
+            def __exit__(self, *_args): return False
+        class Event:
+            def is_set(self): return False
+            def wait(self, _seconds): pass
+            def set(self): pass
+
+        native_interrupt = KeyboardInterrupt("native wait interrupted")
+        post_clock_interrupt = KeyboardInterrupt("post-wait timing interrupted")
+        earlier_interrupt = KeyboardInterrupt("earlier owner interruption")
+        for earlier in (None, earlier_interrupt):
+            with self.subTest(earlier_latched=earlier is not None):
+                class ClockWithPostInterrupt:
+                    def __init__(self): self.calls = 0
+                    def __call__(self):
+                        self.calls += 1
+                        if self.calls == 1: return 800
+                        if self.calls == 2: raise post_clock_interrupt
+                        self.fail("unexpected extra timing sample")
+                waits = []
+                def native_wait(pid, flags):
+                    waits.append((pid, flags))
+                    raise native_interrupt
+                host = self.make_host(now_ns=ClockWithPostInterrupt(),
+                    keeper_options={"waitpid": native_wait})
+                if earlier is not None:
+                    host.guard.original = earlier
+                child = SimpleNamespace(pid=77, stdin=Pipe(20), stdout=Pipe(21),
+                    stderr=Pipe(22), returncode=None)
+                adapter = module.Adapter(child, nonce="a"*32, spawn_start_ns=100,
+                    spawn_complete_ns=101, now_ns=host.keeper_now_ns,
+                    read=lambda fd, size: None, set_blocking=lambda fd, enabled: None,
+                    waitpid=host._waitpid, waitstatus_to_exitcode=lambda status: 0,
+                    wnohang=os.WNOHANG,
+                    thread_factory=lambda **kwargs: self.fail("unexpected thread creation"),
+                    lock=Lock(), event=Event(), sleep=lambda _seconds: None)
+                host.keeper = adapter
+                self.assertEqual(adapter._wait_child(child, 0), "invalid_native_wait")
+                self.assertEqual(waits, [(77, os.WNOHANG)])
+                self.assertEqual(host.transport_facts["timing_faults"],
+                                 ("after_clock_error",))
+                self.assertIsNone(host.owned_wait_receipt())
+                self.assertIsNone(host.transport_facts["raw_wait"])
+                refusal = adapter.wait_refusal
+                self.assertEqual(refusal.category, "native_error")
+                self.assertEqual(refusal.error_type, "KeyboardInterrupt")
+                with self.assertRaises(KeyboardInterrupt) as caught: host.guard.check()
+                self.assertIs(caught.exception,
+                              earlier if earlier is not None else native_interrupt)
+                self.assertIs(host.guard.original,
+                              earlier if earlier is not None else native_interrupt)
 
     def test_ready_and_fresh_admission_attempts_are_consumed_on_refusal(self):
         host = self.make_host()
