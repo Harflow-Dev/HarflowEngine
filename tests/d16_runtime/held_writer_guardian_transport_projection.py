@@ -80,12 +80,16 @@ class GuardianTransportProjection:
             self.error = exc
             raise
 
-    def _source(self, outcome):
-        h, s = self.host, self.supervisor
+    def _capture_observations(self, outcome):
+        h = self.host
         self.observations = dict(snapshot=h.final_snapshot, transport=h.transport_facts,
             final_bytes=h.final_bytes, retained_bytes=h.retained_bytes,
             ready_bytes=h.ready_bytes, metadata=self.probe.observation,
             final_decoded=h.final_decoded, outcome=outcome)
+
+    def _source(self, outcome):
+        h, s = self.host, self.supervisor
+        self._capture_observations(outcome)
         require(type(outcome) is Outcome and s._returned_outcome is outcome,
                 'exact returned outcome')
         require(type(h.keeper) is Adapter and outcome.keeper is s.keeper is h.keeper

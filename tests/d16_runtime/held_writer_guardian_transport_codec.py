@@ -67,7 +67,7 @@ def _identity(value, boot):
         ('pid', 'parent', 'uid', 'start_seconds', 'start_microseconds', 'boot')}))
 
 
-def _binding_values(doc, boot):
+def _base_binding_values(doc):
     for key in ('packet', 'claim_sha256'):
         _hex(doc[key], 64)
     for key in ('attempt', 'lane_nonce', 'case_nonce'):
@@ -79,6 +79,10 @@ def _binding_values(doc, boot):
         _int(doc['recorder'][key], 1)
     _need(type(doc['recorder']['uid']) is int and doc['recorder']['uid'] == 503 and
           type(doc['recorder']['mode']) is int and doc['recorder']['mode'] == 0o40700, 'recorder')
+
+
+def _binding_values(doc, boot):
+    _base_binding_values(doc)
     for role in ('inner', 'guardian'):
         _identity(doc[role], boot)
     _need(doc['guardian']['parent'] == doc['inner']['pid'] and
@@ -93,6 +97,15 @@ def _bindings(doc, expected):
     _binding_values(doc, expected['boot'])
     for key in expected.keys() - {'boot'}:
         _need(doc[key] == expected[key], 'expected_' + key)
+
+
+def _late_bindings(expected):
+    """Validate independent enrollment context without inventing an actor."""
+    _shape(expected, 'packet attempt lane_nonce case_nonce claim_sha256 recorder inner boot clock_domain')
+    _need(type(expected['boot']) is str and re.fullmatch(
+        '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}', expected['boot']) is not None, 'registered_boot')
+    _base_binding_values(expected)
+    _identity(expected['inner'], expected['boot'])
 
 
 def _streams(doc):
