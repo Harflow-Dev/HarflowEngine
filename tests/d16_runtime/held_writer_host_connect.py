@@ -102,7 +102,7 @@ class HostConnect:
         self.fs, self.sampler_factory = _Guarded(filesystem, self.guard), sampler_factory
         require(guardian_identity is None or type(guardian_identity) is GuardianIdentityProbe,
                 'guardian identity binding')
-        self.guardian_identity = guardian_identity
+        self.guardian_identity, self.guardian_observation = guardian_identity, None
         self.admission = admission
         self.collector_factory = collector_factory
         self.original = self.keeper = self.sampling = self.collector = None
@@ -111,6 +111,9 @@ class HostConnect:
         self.samples = []
         self.spawn_used = self.selector_used = self.bound = False
         self.sampling_attempted = self.ready_attempted = self.fresh_attempted = False
+        self.spawn_bracket = None
+        self.final_reader = self.final_snapshot = self.final_decoded = None
+        self.final_bytes = self.retained_bytes = None
         self.raw_wait = None
         self._wait_timing = WaitTiming(self.keeper_now_ns, self.guard)
         self.retained = []
@@ -191,6 +194,7 @@ class HostConnect:
         require(original is self.original and self.keeper is None, 'sole guardian keeper')
         options = dict(self.keeper_options)
         options['waitpid'] = self._waitpid
+        self.spawn_bracket = (start, complete)
         self.keeper = Adapter(original, nonce=self.nonce, spawn_start_ns=start,
             spawn_complete_ns=complete, now_ns=self.keeper_now_ns, **options)
         return self.keeper
@@ -236,7 +240,7 @@ class HostConnect:
                 and sampling.sampler.ready_frame == snapshot.ready_frame,
                 'ready original frame')
         if self.guardian_identity is not None:
-            self.guard.call(self.guardian_identity.observe, child=self.original, keeper=self.keeper,
+            self.guardian_observation = self.guard.call(self.guardian_identity.observe, child=self.original, keeper=self.keeper,
                 snapshot=snapshot, inner=self.supervisor_identity, boot=self.boot,
                 deadline=deadline, now_ns=self.now_ns, guard=self.guard, is_open=self._open)
         self.ready_bytes = captured['held-ready.json']
@@ -378,11 +382,18 @@ class HostConnect:
                          and 0 < os.WTERMSIG(raw_status) < signal.NSIG))
                 and os.waitstatus_to_exitcode(raw_status) == snapshot.wait_status,
                 'guardian matching raw status')
+        self.final_snapshot = snapshot
         reader = FinalReader(self.final_fd, expected_directory=self.final_directory,
             deadline_ns=deadline, filesystem=self.fs, now_ns=self.now_ns,
             recorder=self.recorder)
-        final = self.guard.call(reader, 'held-final.json', 16384)['data']
-        retained = self.guard.call(reader, 'held-retained.json', 33554432)['data']
-        return decode_final_evidence(base=self.base, nonce=self.nonce, boot=self.boot,
+        self.final_reader = reader
+        def capture(name, cap, attribute):
+            result = reader(name, cap)
+            setattr(self, attribute, result['data'])
+            return result['data']
+        final = self.guard.call(capture, 'held-final.json', 16384, 'final_bytes')
+        retained = self.guard.call(capture, 'held-retained.json', 33554432, 'retained_bytes')
+        self.final_decoded = decode_final_evidence(base=self.base, nonce=self.nonce, boot=self.boot,
             observer_sha256=self.observer_sha256, final_frame=snapshot.final_frame,
             final_bytes=final, retained_bytes=retained, ready_bytes=self.ready_bytes)
+        return self.final_decoded
