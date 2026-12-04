@@ -17,7 +17,15 @@ class OwnedCapture:
     def __init__(self, *, popen, original_type, retain, unknown_acquisition,
                  native_wait_factory, selector_factory, set_nonblocking,
                  raw_read, now_ns, park, pipe_token, max_stream_bytes,
-                 read_size, selection_quantum_ns):
+                 read_size, selection_quantum_ns, proof_timing=False):
+        if type(proof_timing) is not bool:
+            raise CustodyError('capture proof timing option')
+        self._proof_timing = proof_timing
+        self.stdout_eof_ns = self.stderr_eof_ns = None
+        self.reap_before_ns = self.reap_after_ns = None
+        self.timing_refusal = None
+        self._eof_observed = {}
+        self._terminal_observed = None
         for value in (max_stream_bytes, read_size, selection_quantum_ns):
             if type(value) is not int or value <= 0:
                 raise CustodyError('capture adapter bounds')
@@ -62,8 +70,13 @@ class OwnedCapture:
         self._last_ns = value
         return value
 
-    def _remaining(self):
-        remaining = self._deadline - self._clock()
+    def _remaining(self, *, terminal_after=False):
+        value = self._clock()
+        if terminal_after and self._proof_timing:
+            self.reap_after_ns = value
+            self._terminal_observed = (self.reap_before_ns, value, self.raw_wait_result,
+                                       self.observed_returncode)
+        remaining = self._deadline - value
         if remaining <= 0:
             self._fail('capture deadline exhausted')
         return remaining
@@ -178,6 +191,7 @@ class OwnedCapture:
         while True:
             self._check_binding()
             self._remaining()
+            before = self._last_ns
             try:
                 result = self.native_wait.poll()
             finally:
@@ -185,7 +199,9 @@ class OwnedCapture:
                 # the observation without treating it as verified settlement.
                 self.raw_wait_result = self.native_wait.raw_result
                 self.observed_returncode = self.native_wait.returncode
-            remaining = self._remaining()
+                if self._proof_timing and self.observed_returncode is not None:
+                    self.reap_before_ns = before
+            remaining = self._remaining(terminal_after=result is not None)
             if result is not None:
                 if type(result) is not int or self.native_wait.returncode != result:
                     self._fail('capture unconfirmed native settlement')
@@ -224,9 +240,56 @@ class OwnedCapture:
             self._fail('capture malformed raw read')
         if data == b'':
             self.eof[label] = True
+            if self._proof_timing:
+                self._eof_clock(label)
             self.selector.unregister(self._streams[label])
             return
         remaining = self._caps[label] - len(self.captured[label])
         self.captured[label].extend(data[:remaining])
         if len(data) > remaining:
             self._fail('capture stream cap exceeded')
+
+    def _eof_clock(self, label):
+        try:
+            value = self._now()
+            if (type(value) is not int or not 0 < value <= 2**63 - 1
+                    or (self._last_ns is not None and value < self._last_ns)):
+                raise CustodyError('capture proof clock')
+        except Exception as exc:
+            if self.timing_refusal is None:
+                self.timing_refusal = CustodyError(str(exc))
+            return
+        self._last_ns = value
+        self._eof_observed[label] = value
+        setattr(self, label + '_eof_ns', value)
+
+    def proof_timing(self):
+        """Return validated original custody timing; select no native effects."""
+        original, waiter = self.original, self.native_wait
+        if (not self._proof_timing or not self.settled or self.refusal is not None
+                or self.timing_refusal is not None or not all(self.eof.values())
+                or type(waiter) is not NativeWait or waiter.original is not original
+                or waiter._refusal is not None or waiter._busy):
+            raise CustodyError('capture proof custody')
+        raw = self.raw_wait_result
+        if (type(original.pid) is not int or not 0 < original.pid <= 2**31 - 1
+                or original.pid != waiter.pid or original.stdin is not waiter.stdin
+                or original.stdout is not waiter.stdout or original.stderr is not waiter.stderr
+                or type(raw) is not tuple or len(raw) != 2
+                or any(type(value) is not int for value in raw)
+                or raw[0] != original.pid or raw != waiter.raw_result
+                or type(self.returncode) is not int
+                or self.returncode != self.observed_returncode
+                or self.returncode != waiter.returncode
+                or self.returncode != original.returncode):
+            raise CustodyError('capture proof original wait')
+        values = (self.stdout_eof_ns, self.stderr_eof_ns,
+                  self.reap_before_ns, self.reap_after_ns)
+        if (any(type(value) is not int or not 0 < value <= 2**63 - 1 for value in values)
+                or not max(values[:2]) < values[2] <= values[3]
+                or self._eof_observed != dict(stdout=values[0], stderr=values[1])
+                or self._terminal_observed != (values[2], values[3], raw, self.returncode)):
+            raise CustodyError('capture proof timing order')
+        return dict(stdout_eof_ns=values[0], stderr_eof_ns=values[1],
+                    reap_ns=values[2], reap_after_ns=values[3],
+                    raw_wait_result=raw, returncode=self.returncode)

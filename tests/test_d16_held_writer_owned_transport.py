@@ -54,7 +54,8 @@ class OwnedCaptureTests(unittest.TestCase):
     def make_capture(self, *, original=None, popen=None, retained=None, unknown=None,
                      waitpid=None, selector=None, reader=None, clock=None,
                      nonblocking=None, native_wait_factory=None, recorder=None,
-                     max_stream_bytes=128, read_size=16, quantum=50):
+                     max_stream_bytes=128, read_size=16, quantum=50,
+                     proof_timing=False):
         original = Original() if original is None else original
         retained = [] if retained is None else retained
         calls = []
@@ -85,7 +86,8 @@ class OwnedCaptureTests(unittest.TestCase):
             raw_read=(lambda stream, size: b"") if reader is None else reader,
             now_ns=clock, park=lambda delay: calls.append(("capture-park", delay)),
             pipe_token=object(), max_stream_bytes=max_stream_bytes,
-            read_size=read_size, selection_quantum_ns=quantum)
+            read_size=read_size, selection_quantum_ns=quantum,
+            proof_timing=proof_timing)
         return capture, original, retained, calls, selector, clock, waitpid, recorder
 
     def start(self, capture, *, deadline=10_000, stdout_cap=32,
@@ -514,6 +516,218 @@ class OwnedCaptureTests(unittest.TestCase):
                 self.assertEqual(popen_calls, [1])
                 with self.assertRaises(CustodyError): self.start(capture)
                 self.assertEqual(popen_calls, [1])
+
+    def test_proof_timing_is_opt_in_and_default_clock_schedule_is_unchanged(self):
+        capture, *_rest, clock, waitpid, _recorder = self.make_capture()
+        self.start(capture)
+        capture.selector.plan = [[event(capture.selector, "stdout"),
+                                  event(capture.selector, "stderr")]]
+        self.assertEqual(capture.drain(), 0)
+        self.assertEqual(clock.value, 108)
+        self.assertIsNone(capture.stdout_eof_ns)
+        self.assertIsNone(capture.stderr_eof_ns)
+        self.assertIsNone(capture.reap_before_ns)
+        self.assertIsNone(capture.reap_after_ns)
+        with self.assertRaises(CustodyError): capture.proof_timing()
+
+    def test_opted_in_eof_and_original_wait_timing_is_ordered_and_detached(self):
+        for order in (("stdout", "stderr"), ("stderr", "stdout")):
+            with self.subTest(order=order):
+                capture, original, *_ = self.make_capture(proof_timing=True)
+                self.start(capture)
+                capture.selector.plan = [[event(capture.selector, order[0])],
+                                         [event(capture.selector, order[1])]]
+                self.assertEqual(capture.drain(), 0)
+                receipt = capture.proof_timing()
+                self.assertEqual(receipt["raw_wait_result"], (original.pid, 0))
+                self.assertEqual(receipt["returncode"], 0)
+                self.assertLess(max(receipt["stdout_eof_ns"], receipt["stderr_eof_ns"]),
+                                receipt["reap_ns"])
+                self.assertLessEqual(receipt["reap_ns"], receipt["reap_after_ns"])
+                receipt["raw_wait_result"] = (1, 9)
+                receipt["stdout_eof_ns"] = -1
+                self.assertEqual(capture.proof_timing()["raw_wait_result"],
+                                 (original.pid, 0))
+
+    def test_bad_eof_sample_is_retained_as_refusal_but_still_unregisters(self):
+        class BadEofClock:
+            def __init__(self): self.calls = 0
+            def __call__(self):
+                self.calls += 1
+                # Initial admission/setup and the first ready read are valid;
+                # the first EOF proof sample is deliberately a bool.
+                return True if self.calls == 6 else self.calls + 100
+        clock = BadEofClock()
+        capture, original, *_ = self.make_capture(clock=clock, proof_timing=True)
+        self.start(capture)
+        capture.selector.plan = [[event(capture.selector, "stdout"),
+                                  event(capture.selector, "stderr")]]
+        self.assertEqual(capture.drain(), 0)
+        self.assertTrue(capture.eof["stdout"])
+        self.assertIn(original.stdout, capture.selector.unregistered)
+        self.assertIsNotNone(capture.timing_refusal)
+        with self.assertRaises(CustodyError): capture.proof_timing()
+
+    def test_backward_or_ordinary_exception_eof_clock_does_not_poison_capture_clock(self):
+        for failure in ("backward", "exception"):
+            with self.subTest(failure=failure):
+                capture_box = []; observed_last = []
+                class RejectOneEofSample:
+                    def __init__(self): self.calls = 0
+                    def __call__(self):
+                        self.calls += 1
+                        if self.calls == 6:
+                            if failure == "exception": raise OSError("optional timing unavailable")
+                            return 90  # Below the preceding required sample (105).
+                        if self.calls == 7:
+                            observed_last.append(capture_box[0]._last_ns)
+                        return 100 + self.calls
+                clock = RejectOneEofSample(); original = Original()
+                capture, *_ = self.make_capture(original=original, clock=clock,
+                    proof_timing=True)
+                capture_box.append(capture)
+                self.start(capture)
+                capture.selector.plan = [[event(capture.selector, "stdout"),
+                                          event(capture.selector, "stderr")]]
+                self.assertEqual(capture.drain(), 0)
+                self.assertEqual(observed_last, [105])
+                self.assertTrue(all(capture.eof.values()))
+                self.assertEqual(capture.selector.unregistered,
+                                 [original.stdout, original.stderr])
+                self.assertEqual(capture.raw_wait_result, (original.pid, 0))
+                self.assertIsNotNone(capture.timing_refusal)
+                with self.assertRaises(CustodyError): capture.proof_timing()
+
+    def test_unregister_failure_keeps_recorded_eof_and_never_claims_settlement(self):
+        class UnregisterFailure(Selector):
+            def unregister(self, stream):
+                self.unregistered.append(stream)
+                raise OSError("unregister failed")
+        selector = UnregisterFailure(); original = Original(); waits = []
+        capture, *_ = self.make_capture(original=original, selector=selector,
+            proof_timing=True,
+            waitpid=lambda pid, flags: (waits.append((pid, flags)) or (pid, 0)))
+        self.start(capture)
+        selector.plan = [[event(selector, "stdout")]]
+        with self.assertRaises(CustodyError): capture.drain()
+        self.assertTrue(capture.eof["stdout"])
+        self.assertIsNotNone(capture.stdout_eof_ns)
+        self.assertEqual(selector.unregistered, [original.stdout])
+        self.assertEqual(waits, [])
+        with self.assertRaises(CustodyError): capture.proof_timing()
+
+    def test_eof_clock_keyboard_interrupt_preserves_eof_without_unregister_or_wait(self):
+        interrupt = KeyboardInterrupt("EOF timestamp interrupted")
+        class InterruptClock:
+            def __init__(self): self.calls = 0
+            def __call__(self):
+                self.calls += 1
+                if self.calls == 6: raise interrupt
+                return self.calls + 100
+        clock = InterruptClock(); waits = []
+        capture, original, *_ = self.make_capture(clock=clock, proof_timing=True,
+            waitpid=lambda pid, flags: (waits.append((pid, flags)) or (pid, 0)))
+        self.start(capture)
+        capture.selector.plan = [[event(capture.selector, "stdout")]]
+        with self.assertRaises(KeyboardInterrupt) as caught: capture.drain()
+        self.assertIs(caught.exception, interrupt)
+        self.assertTrue(capture.eof["stdout"])
+        self.assertNotIn(original.stdout, capture.selector.unregistered)
+        self.assertEqual(waits, [])
+        self.assertEqual(capture.captured["stdout"], b"")
+
+    def test_would_block_does_not_record_eof_and_terminal_samples_bracket_only_reap(self):
+        original = Original(); reads = {original.stdout: [BlockingIOError(), b""] ,
+                                         original.stderr: [None, b""]}
+        def reader(stream, _size):
+            value = reads[stream].pop(0)
+            if isinstance(value, BaseException): raise value
+            return value
+        capture_box = []
+        results = iter(((0, 0), (original.pid, 0)))
+        def waitpid(pid, flags):
+            result = next(results)
+            if capture_box:
+                observed.append((result, capture_box[0].reap_before_ns,
+                                 capture_box[0].reap_after_ns))
+            return result
+        observed = []
+        capture, *_ = self.make_capture(original=original, reader=reader,
+            proof_timing=True, waitpid=waitpid)
+        capture_box.append(capture)
+        self.start(capture)
+        capture.selector.plan = [[event(capture.selector, "stdout"),
+                                  event(capture.selector, "stderr")],
+                                 [event(capture.selector, "stdout"),
+                                  event(capture.selector, "stderr")]]
+        self.assertEqual(capture.drain(), 0)
+        receipt = capture.proof_timing()
+        self.assertEqual(receipt["raw_wait_result"], (original.pid, 0))
+        self.assertEqual(capture.raw_wait_result, (original.pid, 0))
+        self.assertEqual(observed[0], ((0, 0), None, None))
+        self.assertEqual(observed[1][0], (original.pid, 0))
+        self.assertEqual(observed[1][1:], (None, None))
+        self.assertIsNotNone(capture.reap_before_ns)
+        self.assertIsNotNone(capture.reap_after_ns)
+
+    def test_recorder_interrupt_preserves_raw_and_skips_post_reap_clock(self):
+        interrupt = KeyboardInterrupt("wait recorder interrupted")
+        class PostClockGuard:
+            def __init__(self): self.calls = 0
+            def __call__(self):
+                self.calls += 1
+                if self.calls > 9: raise AssertionError("unexpected post-reap clock")
+                return self.calls + 100
+        clock = PostClockGuard(); original = Original()
+        def recorder(*_args): raise interrupt
+        capture, *_ = self.make_capture(original=original, clock=clock,
+            recorder=recorder, proof_timing=True,
+            waitpid=lambda pid, flags: (pid, 0))
+        self.start(capture)
+        capture.selector.plan = [[event(capture.selector, "stdout"),
+                                  event(capture.selector, "stderr")]]
+        with self.assertRaises(KeyboardInterrupt) as caught: capture.drain()
+        self.assertIs(caught.exception, interrupt)
+        self.assertEqual(capture.raw_wait_result, (original.pid, 0))
+        self.assertEqual(capture.observed_returncode, 0)
+        self.assertIsNotNone(capture.reap_before_ns)
+        self.assertIsNone(capture.reap_after_ns)
+        self.assertEqual(clock.calls, 9)
+
+    def test_late_terminal_after_sample_is_preserved_but_does_not_settle(self):
+        clock = Clock(); original = Original()
+        def waitpid(pid, flags):
+            clock.value = 2_000
+            return pid, 0
+        capture, *_ = self.make_capture(original=original, clock=clock,
+            proof_timing=True, waitpid=waitpid)
+        self.start(capture, deadline=1_000)
+        capture.selector.plan = [[event(capture.selector, "stdout"),
+                                  event(capture.selector, "stderr")]]
+        with self.assertRaises(CustodyError): capture.drain()
+        self.assertEqual(capture.raw_wait_result, (original.pid, 0))
+        self.assertGreater(capture.reap_after_ns, 1_000)
+        self.assertFalse(capture.settled)
+        with self.assertRaises(CustodyError): capture.proof_timing()
+
+    def test_equal_reap_boundary_and_public_timestamp_tampering_refuse(self):
+        class EqualBoundaryClock:
+            def __init__(self): self.values = iter((1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10))
+            def __call__(self): return next(self.values)
+        capture, *_ = self.make_capture(clock=EqualBoundaryClock(), proof_timing=True)
+        self.start(capture)
+        capture.selector.plan = [[event(capture.selector, "stdout")],
+                                 [event(capture.selector, "stderr")]]
+        self.assertEqual(capture.drain(), 0)
+        with self.assertRaises(CustodyError): capture.proof_timing()
+
+        capture, *_ = self.make_capture(proof_timing=True)
+        self.start(capture)
+        capture.selector.plan = [[event(capture.selector, "stdout"),
+                                  event(capture.selector, "stderr")]]
+        capture.drain()
+        capture.stdout_eof_ns += 1
+        with self.assertRaises(CustodyError): capture.proof_timing()
 
 
 if __name__ == "__main__":
