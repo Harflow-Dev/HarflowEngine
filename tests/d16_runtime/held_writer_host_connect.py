@@ -6,6 +6,7 @@ import signal
 
 from .held_guardian_keeper_thread import Adapter
 from .held_writer_wait_timing import WaitTiming
+from .held_writer_guardian_identity import GuardianIdentityProbe
 from .held_writer_case_reader import CaseReader
 from .held_writer_final_reader import FinalReader
 from .held_writer_final_evidence import decode_final_evidence
@@ -83,7 +84,7 @@ class HostConnect:
                  spawn_factory, keeper_options, ready_directory_fd,
                  recorder_directory_fd, ready_directory, recorder_directory,
                  filesystem, sampler_factory, admission, collector_factory,
-                 now_ns, park, recorder):
+                 now_ns, park, recorder, guardian_identity=None):
         require(ready_directory_fd != recorder_directory_fd
                 and (ready_directory.get('device'), ready_directory.get('inode'))
                 != (recorder_directory.get('device'), recorder_directory.get('inode')), 'distinct recorder directory')
@@ -99,6 +100,9 @@ class HostConnect:
         self.ready_fd, self.final_fd = ready_directory_fd, recorder_directory_fd
         self.ready_directory, self.final_directory = ready_directory, recorder_directory
         self.fs, self.sampler_factory = _Guarded(filesystem, self.guard), sampler_factory
+        require(guardian_identity is None or type(guardian_identity) is GuardianIdentityProbe,
+                'guardian identity binding')
+        self.guardian_identity = guardian_identity
         self.admission = admission
         self.collector_factory = collector_factory
         self.original = self.keeper = self.sampling = self.collector = None
@@ -231,6 +235,10 @@ class HostConnect:
         require(sampling.sampler.ready_ns == snapshot.ready_ns
                 and sampling.sampler.ready_frame == snapshot.ready_frame,
                 'ready original frame')
+        if self.guardian_identity is not None:
+            self.guard.call(self.guardian_identity.observe, child=self.original, keeper=self.keeper,
+                snapshot=snapshot, inner=self.supervisor_identity, boot=self.boot,
+                deadline=deadline, now_ns=self.now_ns, guard=self.guard, is_open=self._open)
         self.ready_bytes = captured['held-ready.json']
         self.token = object()
         return Ready(snapshot.ready_ns, self.token)

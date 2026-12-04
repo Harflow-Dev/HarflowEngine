@@ -72,6 +72,10 @@ class Adapter:
         return self._keeper.snapshot
 
     @property
+    def close_started(self):
+        return self._keeper.close_started
+
+    @property
     def owner(self):
         with self._lock:
             return self._owner

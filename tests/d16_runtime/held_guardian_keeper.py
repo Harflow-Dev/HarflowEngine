@@ -87,6 +87,11 @@ class Keeper:
     def snapshot(self):
         return self._snapshot
 
+    @property
+    def close_started(self):
+        """One-way witness set before the sole actual stdin close attempt."""
+        return self._reason is not None
+
     def _fault(self, name):
         if name not in self._faults:
             self._faults.append(name)
