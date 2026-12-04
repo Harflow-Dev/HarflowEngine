@@ -331,6 +331,16 @@ def compose_release(raw: bytes, observation: TransportObservation,
                     expected: ExpectedProof, *, clock_domain: str) -> ReleaseProof:
     """Append only the wrapper's actual wait after both original read-zero EOFs."""
     payload = decode_payload(raw, expected)
+    wait = _transport(observation, payload, clock_domain)
+    digest = hashlib.sha256(raw).hexdigest()
+    marker = ('D16-HELD-LANE ' + payload.binding.nonce + ' ' + digest + '\n').encode('ascii')
+    _require(type(observation.stdout) is bytes and observation.stdout == marker
+             and type(observation.stderr) is bytes and observation.stderr == b'', 'frame')
+    return _release(payload, expected, wait, digest)
+
+
+def _transport(observation, payload, clock_domain):
+    """Validate independently captured stream completion and original reap."""
     _require(type(observation) is TransportObservation and _ascii(clock_domain, 128)
              and observation.clock_domain == clock_domain, 'transport_clock')
     for value in (observation.stdout_eof_ns, observation.stderr_eof_ns, observation.reap_ns):
@@ -341,10 +351,10 @@ def compose_release(raw: bytes, observation: TransportObservation,
     _require(type(wait) is OriginalWait and wait.identity == payload.child
              and _normal(wait.raw_status) and wait.raw_status >> 8 == payload.disposition.value,
              'original_reap')
-    digest = hashlib.sha256(raw).hexdigest()
-    marker = ('D16-HELD-LANE ' + payload.binding.nonce + ' ' + digest + '\n').encode('ascii')
-    _require(type(observation.stdout) is bytes and observation.stdout == marker
-             and type(observation.stderr) is bytes and observation.stderr == b'', 'frame')
+    return wait
+
+
+def _release(payload, expected, wait, digest):
     return ReleaseProof(payload.binding, payload.child, payload.disposition, payload.claim,
                         expected.required_originals + (payload.child,),
                         payload.original_waits + (wait,), digest)
