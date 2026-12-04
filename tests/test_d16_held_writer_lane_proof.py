@@ -3,6 +3,7 @@
 import hashlib
 import json
 import unittest
+from dataclasses import replace
 
 from d16_runtime.held_writer_collector import Result
 from d16_runtime.held_writer_lane import (
@@ -10,7 +11,7 @@ from d16_runtime.held_writer_lane import (
     ProcessIdentity,
 )
 from d16_runtime.held_writer_lane_proof import (
-    ExpectedProof, InnerPayload, TransportObservation, compose_release,
+    CollectorChainIdentity, ExpectedProof, InnerPayload, TransportObservation, compose_release,
     decode_payload, encode_payload,
 )
 from d16_runtime.held_writer_supervisor import FinalReceipt
@@ -20,14 +21,15 @@ from d16_runtime.policy import CustodyError
 BOOT = "12345678-1234-4234-8234-123456789abc"
 PACKET = "a" * 64
 NONCE = "0123456789abcdef0123456789abcdef"
+CASE_NONCE = "fedcba9876543210fedcba9876543210"
 CLAIM_PATH = "/private/tmp/d16-case/claim"
 HOLDER_BYTES = b"nonce=0123456789abcdef0123456789abcdef\n"
 SOURCES = (("/private/tmp/d16-case/inner.py", "b" * 64),
            ("/private/tmp/d16-case/protocol.py", "c" * 64))
 
 
-def identity(pid, *, boot=BOOT, start=None):
-    return ProcessIdentity(pid, 503, start or f"start-{pid}", boot)
+def identity(pid, *, boot=BOOT, start=None, uid=503):
+    return ProcessIdentity(pid, uid, start or f"start-{pid}", boot)
 
 
 def result(**changes):
@@ -47,7 +49,10 @@ class Fixture:
         self.wrapper = identity(100)
         self.child = identity(101)
         self.guardian_original = identity(102)
-        self.collector_original = identity(103)
+        self.collector_original = identity(103, uid=0, start="9876.123456")
+        self.collector_chain_original = CollectorChainIdentity(
+            self.collector_original.pid, self.child.pid, 0, BOOT,
+            self.collector_original.start, "/usr/bin/sudo")
         self.binding = LaneBinding(PACKET, NONCE, self.wrapper,
             FileIdentity(1, 2), FileIdentity(1, 3), HOLDER_BYTES)
         self.disposition = disposition
@@ -63,7 +68,7 @@ class Fixture:
 
         if guardian is None and disposition is not Disposition.PRE_EFFECT_REFUSAL:
             qualified = disposition is Disposition.SETTLED_HEALTHY
-            guardian = FinalReceipt(b"authenticated guardian final", NONCE, BOOT,
+            guardian = FinalReceipt(b"authenticated guardian final", CASE_NONCE, BOOT,
                 True, qualified, True)
         if guardian_status is None and guardian is not None:
             guardian_status = 0 if guardian.qualification_candidate else 76 << 8
@@ -89,7 +94,10 @@ class Fixture:
             allowed, None if disposition is Disposition.PRE_EFFECT_REFUSAL
                 else self.guardian_original,
             None if disposition is Disposition.PRE_EFFECT_REFUSAL
-                or collector is None else self.collector_original)
+                or collector is None else self.collector_original,
+            None if disposition is Disposition.PRE_EFFECT_REFUSAL else CASE_NONCE,
+            None if disposition is Disposition.PRE_EFFECT_REFUSAL or collector is None
+                else self.collector_chain_original)
 
     def transport(self, *, child_wait=None, stdout=None, stderr=b"",
                   stdout_eof_ns=10, stderr_eof_ns=11, reap_ns=12,
@@ -109,6 +117,9 @@ class LaneProofTests(unittest.TestCase):
         self.assertEqual(decoded, fixture.payload)
         self.assertEqual(decoded.claim_bytes, b"consumed claim")
         self.assertEqual(encode_payload(decoded), fixture.raw)
+        self.assertNotEqual(fixture.expected.expected_case_nonce, fixture.binding.nonce)
+        self.assertEqual(fixture.expected.collector_original.uid, 0)
+        self.assertEqual(fixture.expected.collector_chain_original.parent, fixture.child.pid)
 
     def test_compose_appends_only_actual_inner_wait_after_both_eof(self):
         fixture = Fixture()
@@ -171,31 +182,20 @@ class LaneProofTests(unittest.TestCase):
             decode_payload(duplicate, fixture.expected)
 
         altered_expected = Fixture()
-        altered_expected.expected = ExpectedProof(
-            altered_expected.payload, altered_expected.expected.required_originals,
-            FinalReceipt(b"wrong nonce", "f" * 32, BOOT, True, True, True),
-            altered_expected.expected.collector, False, False,
-            altered_expected.expected.allowed_raw_statuses,
-            altered_expected.guardian_original, altered_expected.collector_original)
+        altered_expected.expected = replace(altered_expected.expected,
+            guardian=FinalReceipt(b"wrong nonce", "f" * 32, BOOT, True, True, True))
         with self.assertRaises(CustodyError):
             decode_payload(altered_expected.raw, altered_expected.expected)
 
     def test_original_roster_must_be_complete_unique_and_exclude_self_or_foreign(self):
         fixture = Fixture()
         bad_expected = (
-            ExpectedProof(fixture.payload, fixture.expected.required_originals[:-1],
-                fixture.expected.guardian, fixture.expected.collector, False, False,
-                fixture.expected.allowed_raw_statuses, fixture.guardian_original,
-                fixture.collector_original),
-            ExpectedProof(fixture.payload, fixture.expected.required_originals +
-                (fixture.expected.required_originals[0],), fixture.expected.guardian,
-                fixture.expected.collector, False, False,
-                fixture.expected.allowed_raw_statuses, fixture.guardian_original,
-                fixture.collector_original),
-            ExpectedProof(fixture.payload, fixture.expected.required_originals +
-                (identity(104),), fixture.expected.guardian, fixture.expected.collector,
-                False, False, fixture.expected.allowed_raw_statuses,
-                fixture.guardian_original, fixture.collector_original),
+            replace(fixture.expected,
+                    required_originals=fixture.expected.required_originals[:-1]),
+            replace(fixture.expected, required_originals=fixture.expected.required_originals +
+                    (fixture.expected.required_originals[0],)),
+            replace(fixture.expected, required_originals=fixture.expected.required_originals +
+                    (identity(104),)),
         )
         for expected in bad_expected:
             with self.subTest(expected=expected.required_originals):
@@ -225,29 +225,146 @@ class LaneProofTests(unittest.TestCase):
 
     def test_guardian_collector_and_status_authority_are_independent(self):
         fixture = Fixture()
-        incomplete_guardian = ExpectedProof(fixture.payload,
-            fixture.expected.required_originals, None, fixture.expected.collector,
-            False, False, fixture.expected.allowed_raw_statuses,
-            fixture.guardian_original, fixture.collector_original)
+        incomplete_guardian = replace(fixture.expected, guardian=None)
         with self.assertRaises(CustodyError):
             decode_payload(fixture.raw, incomplete_guardian)
 
-        missing_collector = ExpectedProof(fixture.payload,
-            fixture.expected.required_originals, fixture.expected.guardian, None,
-            False, False, fixture.expected.allowed_raw_statuses,
-            fixture.guardian_original, None)
+        missing_collector = replace(fixture.expected, collector=None)
         with self.assertRaises(CustodyError):
             decode_payload(fixture.raw, missing_collector)
 
-        mismatched_guardian = ExpectedProof(fixture.payload,
-            fixture.expected.required_originals, fixture.expected.guardian,
-            fixture.expected.collector, False, False,
-            tuple((who, (1,)) if who == fixture.guardian_original else entry
-                  for entry in fixture.expected.allowed_raw_statuses
-                  for who in (entry[0],)), fixture.guardian_original,
-            fixture.collector_original)
+        mismatched_guardian = replace(fixture.expected,
+            allowed_raw_statuses=tuple((who, (1,)) if who == fixture.guardian_original else entry
+                for entry in fixture.expected.allowed_raw_statuses for who in (entry[0],)))
         with self.assertRaises(CustodyError):
             decode_payload(fixture.raw, mismatched_guardian)
+
+    def test_case_nonce_and_exact_collector_origin_are_required(self):
+        fixture = Fixture()
+        changed_guardian = replace(fixture.expected.guardian, nonce=NONCE)
+        invalid_expected = (
+            replace(fixture.expected, expected_case_nonce=None),
+            replace(fixture.expected, expected_case_nonce=NONCE),
+            replace(fixture.expected, guardian=changed_guardian),
+            replace(fixture.expected, collector_chain_original=None),
+            replace(fixture.expected, collector_chain_original=replace(
+                fixture.collector_chain_original, pid=999)),
+            replace(fixture.expected, collector_chain_original=replace(
+                fixture.collector_chain_original, parent=fixture.wrapper.pid)),
+            replace(fixture.expected, collector_chain_original=replace(
+                fixture.collector_chain_original, uid=503)),
+            replace(fixture.expected, collector_chain_original=replace(
+                fixture.collector_chain_original, boot="other-boot")),
+            replace(fixture.expected, collector_chain_original=replace(
+                fixture.collector_chain_original, start="bad-start")),
+            replace(fixture.expected, collector_chain_original=replace(
+                fixture.collector_chain_original, path="/private/sudo")),
+        )
+        for expected in invalid_expected:
+            with self.subTest(expected=expected):
+                with self.assertRaises(CustodyError): decode_payload(fixture.raw, expected)
+
+    def test_guardian_nonce_and_boot_require_real_strings(self):
+        class PermissiveEqual:
+            def __eq__(self, _other):
+                return True
+
+        fixture = Fixture()
+        for field in ("nonce", "boot"):
+            guardian = replace(fixture.expected.guardian, **{field: PermissiveEqual()})
+            expected = replace(fixture.expected, guardian=guardian)
+            with self.subTest(field=field):
+                with self.assertRaises(CustodyError): decode_payload(fixture.raw, expected)
+
+    def test_collector_boot_and_path_require_real_string_types(self):
+        class PermissiveEqual:
+            def __eq__(self, _other):
+                return True
+
+        fixture = Fixture()
+        for change in (dict(boot=PermissiveEqual()), dict(path=PermissiveEqual())):
+            expected = replace(fixture.expected,
+                collector_chain_original=replace(fixture.collector_chain_original, **change))
+            with self.subTest(field=tuple(change)):
+                with self.assertRaises(CustodyError): decode_payload(fixture.raw, expected)
+
+    def test_root_wait_role_count_absence_and_uid_503_collector_refuse(self):
+        fixture = Fixture()
+        wrong_guardian_role = replace(fixture.expected,
+                                      guardian_original=fixture.collector_original)
+        with self.assertRaises(CustodyError): decode_payload(fixture.raw, wrong_guardian_role)
+
+        missing_root = replace(fixture.expected,
+                                collector_original=identity(103, start="9876.123456"))
+        with self.assertRaises(CustodyError): decode_payload(fixture.raw, missing_root)
+
+        root_guardian = identity(102, uid=0, start="4567.123456")
+        two_root_payload = InnerPayload(fixture.binding, fixture.child,
+            fixture.disposition, fixture.payload.claim, CLAIM_PATH,
+            fixture.payload.claim_bytes, SOURCES,
+            (OriginalWait(root_guardian, 0),
+             OriginalWait(fixture.collector_original, 0)))
+        with self.assertRaises(CustodyError): encode_payload(two_root_payload)
+
+        user_collector = identity(103, uid=503, start="9876.123456")
+        payload = InnerPayload(fixture.binding, fixture.child, fixture.disposition,
+            fixture.payload.claim, CLAIM_PATH, fixture.payload.claim_bytes, SOURCES,
+            (OriginalWait(fixture.guardian_original, 0), OriginalWait(user_collector, 0)))
+        raw = encode_payload(payload)
+        roster = (fixture.guardian_original, user_collector)
+        bad_user_collector = replace(fixture.expected, payload=payload,
+            required_originals=roster, collector_original=user_collector,
+            collector_chain_original=CollectorChainIdentity(user_collector.pid,
+                fixture.child.pid, 503, BOOT, user_collector.start, "/usr/bin/sudo"),
+            allowed_raw_statuses=((fixture.guardian_original, (0,)), (user_collector, (0,))))
+        with self.assertRaises(CustodyError): decode_payload(raw, bad_user_collector)
+
+    def test_settled_failed_no_collector_requires_no_fabricated_root_or_guardian(self):
+        guardian = identity(202)
+        child = identity(201)
+        binding = LaneBinding(PACKET, NONCE, identity(200),
+            FileIdentity(1, 2), FileIdentity(1, 3), HOLDER_BYTES)
+        payload = InnerPayload(binding, child, Disposition.SETTLED_FAILED,
+            ClaimState.VERIFIED_CONSUMED, CLAIM_PATH, b"consumed claim", SOURCES,
+            (OriginalWait(guardian, 76 << 8),))
+        raw = encode_payload(payload)
+        final = FinalReceipt(b"authenticated failed guardian", CASE_NONCE, BOOT,
+                             True, False, True)
+        expected = ExpectedProof(payload, (guardian,), final, None, True, False,
+                                 ((guardian, (76 << 8,)),), guardian, None, CASE_NONCE, None)
+        self.assertEqual(decode_payload(raw, expected), payload)
+
+        fabricated_root = identity(203, uid=0, start="9877.000001")
+        root_payload = replace(payload, original_waits=payload.original_waits +
+                               (OriginalWait(fabricated_root, 0),))
+        root_expected = replace(expected, payload=root_payload,
+            required_originals=(guardian, fabricated_root),
+            allowed_raw_statuses=((guardian, (76 << 8,)), (fabricated_root, (0,))))
+        with self.assertRaises(CustodyError):
+            decode_payload(encode_payload(root_payload), root_expected)
+
+        root_guardian = identity(202, uid=0, start="9878.000001")
+        guardian_payload = replace(payload,
+            original_waits=(OriginalWait(root_guardian, 76 << 8),))
+        root_only = replace(expected, payload=guardian_payload,
+            required_originals=(root_guardian,), guardian_original=root_guardian,
+            allowed_raw_statuses=((root_guardian, (76 << 8,)),))
+        with self.assertRaises(CustodyError):
+            decode_payload(encode_payload(guardian_payload), root_only)
+
+    def test_pre_effect_82_refuses_root_metadata_and_stray_case_or_chain_expectations(self):
+        fixture = Fixture(Disposition.PRE_EFFECT_REFUSAL, pre_effect_settled=True)
+        for expected in (
+            replace(fixture.expected, expected_case_nonce=CASE_NONCE),
+            replace(fixture.expected, collector_chain_original=fixture.collector_chain_original),
+        ):
+            with self.assertRaises(CustodyError): decode_payload(fixture.raw, expected)
+
+        root = identity(303, uid=0, start="9879.000001")
+        payload = replace(fixture.payload, original_waits=(OriginalWait(root, 0),))
+        expected = replace(fixture.expected, payload=payload, required_originals=(root,),
+            allowed_raw_statuses=((root, (0,)),))
+        with self.assertRaises(CustodyError): decode_payload(encode_payload(payload), expected)
 
     def test_pre_effect_requires_absent_claim_and_settled_roster(self):
         fixture = Fixture(Disposition.PRE_EFFECT_REFUSAL,

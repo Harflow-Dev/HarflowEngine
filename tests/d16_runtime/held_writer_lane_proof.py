@@ -30,6 +30,17 @@ class InnerPayload:
 
 
 @dataclass(frozen=True)
+class CollectorChainIdentity:
+    """Independently corroborated first original collector chain member."""
+    pid: int
+    parent: int
+    uid: int
+    boot: str
+    start: str
+    path: str
+
+
+@dataclass(frozen=True)
 class ExpectedProof:
     payload: InnerPayload
     required_originals: tuple[ProcessIdentity, ...]
@@ -40,6 +51,8 @@ class ExpectedProof:
     allowed_raw_statuses: tuple[tuple[ProcessIdentity, tuple[int, ...]], ...]
     guardian_original: ProcessIdentity | None = None
     collector_original: ProcessIdentity | None = None
+    expected_case_nonce: str | None = None
+    collector_chain_original: CollectorChainIdentity | None = None
 
 
 @dataclass(frozen=True)
@@ -72,10 +85,10 @@ def _path(value):
             all(part not in ('', '.', '..') for part in value[1:].split('/')))
 
 
-def _identity(value, boot):
+def _identity(value, boot, *, root_allowed=False):
     _require(type(value) is ProcessIdentity, 'identity_type')
     _require(type(value.pid) is int and 0 < value.pid <= 0x7fffffff
-             and type(value.uid) is int and value.uid == 503
+             and type(value.uid) is int and value.uid in ((0, 503) if root_allowed else (503,))
              and _ascii(value.start, 128) and _ascii(value.boot, 128)
              and value.boot == boot, 'identity')
 
@@ -124,9 +137,12 @@ def _check(payload):
     _require(type(payload.original_waits) is tuple and len(payload.original_waits) <= 128,
              'waits')
     pids = {payload.child.pid, b.wrapper.pid}
+    roots = 0
     for wait in payload.original_waits:
         _require(type(wait) is OriginalWait, 'wait_type')
-        _identity(wait.identity, boot)
+        _identity(wait.identity, boot, root_allowed=True)
+        roots += wait.identity.uid == 0
+        _require(roots <= 1, 'wait_root_count')
         _require(wait.identity.pid not in pids and _raw(wait.raw_status), 'wait_identity_status')
         pids.add(wait.identity.pid)
 
@@ -186,6 +202,22 @@ def _unhex(value):
     return bytes.fromhex(value)
 
 
+def _collector_identity(expected, roster):
+    p = expected.payload
+    original = expected.collector_original
+    chain = expected.collector_chain_original
+    _require(type(original) is ProcessIdentity and original in roster
+             and original != expected.guardian_original, 'collector_original')
+    _require(type(chain) is CollectorChainIdentity
+             and type(chain.pid) is int and chain.pid == original.pid
+             and type(chain.parent) is int and chain.parent == p.child.pid
+             and type(chain.uid) is int and chain.uid == original.uid == 0
+             and type(chain.boot) is str and chain.boot == original.boot == p.child.boot
+             and type(chain.start) is str and chain.start == original.start
+             and re.fullmatch(r'(0|[1-9][0-9]*)\.[0-9]{6}', chain.start) is not None
+             and type(chain.path) is str and chain.path == '/usr/bin/sudo', 'collector_chain_original')
+
+
 def _expected(expected):
     _require(type(expected) is ExpectedProof, 'expected_type')
     p = expected.payload
@@ -197,8 +229,11 @@ def _expected(expected):
              and len({i.pid for i in roster}) == len(roster),
              'registry_duplicate')
     for identity in roster:
-        _identity(identity, p.child.boot)
+        _identity(identity, p.child.boot, root_allowed=True)
         _require(identity.pid not in (p.child.pid, p.binding.wrapper.pid), 'registry_self')
+        _require(identity.uid == (0 if expected.collector is not None
+                                 and identity == expected.collector_original else 503),
+                 'registry_role_uid')
     _require(set(roster) == {w.identity for w in p.original_waits}, 'registry_complete')
     allowed = {}
     for entry in expected.allowed_raw_statuses:
@@ -214,17 +249,23 @@ def _expected(expected):
     if p.disposition is Disposition.PRE_EFFECT_REFUSAL:
         _require(expected.pre_effect_settled and expected.guardian is None
                  and expected.collector is None and expected.collector_absence_verified
-                 and expected.guardian_original is None and expected.collector_original is None,
+                 and expected.guardian_original is None and expected.collector_original is None
+                 and expected.expected_case_nonce is None
+                 and expected.collector_chain_original is None,
                  'pre_effect_custody')
     else:
         g = expected.guardian
         _require(type(g) is FinalReceipt and type(g.raw) is bytes and bool(g.raw)
-                 and g.nonce == p.binding.nonce and g.boot == p.child.boot
+                 and _hex(expected.expected_case_nonce, 32)
+                 and expected.expected_case_nonce != p.binding.nonce
+                 and type(g.nonce) is str and g.nonce == expected.expected_case_nonce
+                 and type(g.boot) is str and g.boot == p.child.boot
                  and g.guardian_return_allowed is True and g.disposition_complete is True,
                  'guardian_custody')
         _require(type(g.qualification_candidate) is bool
                  and type(expected.guardian_original) is ProcessIdentity
-                 and expected.guardian_original in roster, 'guardian_original')
+                 and expected.guardian_original in roster
+                 and expected.guardian_original.uid == 503, 'guardian_original')
         guardian_wait = next(w for w in p.original_waits if w.identity == expected.guardian_original)
         _require(guardian_wait.raw_status == (0 if g.qualification_candidate else 76 << 8),
                  'guardian_status')
@@ -236,12 +277,10 @@ def _expected(expected):
                      ('attempted', 'creation_attempted', 'acquired', 'bound', 'raw_valid',
                       'metadata_valid', 'custody_settled', 'ready_adverse')),
                      'collector_type')
-            _require(type(expected.collector_original) is ProcessIdentity
-                     and expected.collector_original in roster
-                     and expected.collector_original != expected.guardian_original,
-                     'collector_original')
+            _collector_identity(expected, roster)
         else:
-            _require(expected.collector_original is None, 'collector_absent_original')
+            _require(expected.collector_original is None
+                     and expected.collector_chain_original is None, 'collector_absent_original')
         _require((type(c) is Result and c.custody_settled is True
                   and not expected.collector_absence_verified)
                  or (c is None and expected.collector_absence_verified), 'collector_custody')
