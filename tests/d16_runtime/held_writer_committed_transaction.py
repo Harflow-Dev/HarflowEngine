@@ -5,6 +5,7 @@ adapter must validate artifact-specific semantics and linked subordinate files.
 The structural transaction alone cannot authorize a lane release.
 """
 from dataclasses import dataclass, replace
+from contextvars import ContextVar
 import re
 
 from .held_writer_committed_io import ArtifactIO
@@ -18,6 +19,20 @@ _SETTLED = ('lane_proof', 'claim', 'creation', 'guardian_transport',
             'collector_evidence', 'sampler_evidence')
 _PRE = ('lane_proof', 'pre_effect_evidence')
 _LINKED = ('case_marker', 'case_spec', 'ready', 'final', 'retained')
+_AUTHENTICATED_HANDOFF = ContextVar('held_writer_authenticated_handoff', default=None)
+
+
+def verify_authenticated_handoff(io, context, receipts, linked, observation):
+    """Recognize only the current marker-verified original callback arguments.
+
+    This verification supplies no receipt or proof data, and cannot establish a
+    handoff. Equal copies and calls outside the synchronous callback refuse.
+    """
+    active = _AUTHENTICATED_HANDOFF.get()
+    require(type(active) is tuple and len(active) == 5
+            and all(got is original for got, original in zip(
+                (io, context, receipts, linked, observation), active)),
+            'actual authenticated adoption handoff')
 
 
 @dataclass(frozen=True)
@@ -139,7 +154,12 @@ def _adopt(io, context, observation, authenticate_artifacts, clock_domain):
             'nonaliased commitment')
     verify_marker(observation.stdout, committed.raw, expected)
     authorities = tuple(r for r in receipts if r.role != 'lane_proof')
-    proof = authenticate_artifacts(context, authorities, linked, observation)
+    require(_AUTHENTICATED_HANDOFF.get() is None, 'nonrecursive authenticated adoption')
+    token = _AUTHENTICATED_HANDOFF.set((io, context, authorities, linked, observation))
+    try:
+        proof = authenticate_artifacts(context, authorities, linked, observation)
+    finally:
+        _AUTHENTICATED_HANDOFF.reset(token)
     require(type(proof) is ExpectedProof, 'positive independent semantic proof')
     proof_raw = next(r.raw for r in receipts if r.role == 'lane_proof')
     release = compose_committed_release(committed.raw, proof_raw, observation,

@@ -84,7 +84,11 @@ class HostConnect:
                  spawn_factory, keeper_options, ready_directory_fd,
                  recorder_directory_fd, ready_directory, recorder_directory,
                  filesystem, sampler_factory, admission, collector_factory,
-                 now_ns, park, recorder, guardian_identity=None):
+                 now_ns, park, recorder, guardian_identity=None,
+                 require_raw_guardian_roster=False):
+        require(type(require_raw_guardian_roster) is bool, 'raw guardian roster mode')
+        self.require_raw_guardian_roster = require_raw_guardian_roster
+        self._raw_guardian_roster_mode = require_raw_guardian_roster
         require(ready_directory_fd != recorder_directory_fd
                 and (ready_directory.get('device'), ready_directory.get('inode'))
                 != (recorder_directory.get('device'), recorder_directory.get('inode')), 'distinct recorder directory')
@@ -425,6 +429,9 @@ class HostConnect:
         return first and second
 
     def final_receipt(self, snapshot, deadline):
+        require(type(self.require_raw_guardian_roster) is bool
+                and self.require_raw_guardian_roster is self._raw_guardian_roster_mode,
+                'unchanged raw guardian roster mode')
         require(snapshot == self.keeper.snapshot and snapshot.stdout_eof
                 and snapshot.stderr_eof and type(snapshot.wait_status) is int
                 and self.owned_wait_receipt() is not None and self.ready_bytes is not None,
@@ -449,5 +456,6 @@ class HostConnect:
         retained = self.guard.call(capture, 'held-retained.json', 33554432, 'retained_bytes')
         self.final_decoded = decode_final_evidence(base=self.base, nonce=self.nonce, boot=self.boot,
             observer_sha256=self.observer_sha256, final_frame=snapshot.final_frame,
-            final_bytes=final, retained_bytes=retained, ready_bytes=self.ready_bytes)
+            final_bytes=final, retained_bytes=retained, ready_bytes=self.ready_bytes,
+            require_raw_guardian_roster=self.require_raw_guardian_roster)
         return self.final_decoded
