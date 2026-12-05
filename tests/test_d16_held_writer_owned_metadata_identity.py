@@ -5,6 +5,8 @@ from types import SimpleNamespace
 
 from d16_runtime.held_writer_native_wait import NativeWait
 from d16_runtime.held_writer_owned_metadata_identity import (
+    CENSUS_ARGV,
+    CensusObservation,
     MetadataKernelObservation,
     OwnedMetadataIdentityTransport,
 )
@@ -26,6 +28,7 @@ class Pipe:
 class Process:
     def __init__(self, pid):
         self.pid = pid
+        self.args = None
         self.stdin = None
         self.stdout = Pipe(pid * 10 + 1)
         self.stderr = Pipe(pid * 10 + 2)
@@ -47,7 +50,8 @@ class Selector:
 
 
 class OwnedMetadataIdentityTests(unittest.TestCase):
-    def make_transport(self, *, query, waitpid=None, popen=None, kind=None, reader=None):
+    def make_transport(self, *, query, waitpid=None, popen=None, kind=None, reader=None,
+                       census_query=None, config_argv=("/bin/fake",)):
         events = []
         native_waits = []
 
@@ -68,13 +72,14 @@ class OwnedMetadataIdentityTests(unittest.TestCase):
             return waiter
 
         counter = iter(range(1000, 100_000))
-        spawn = popen or (lambda *_args, **_kwargs: Process(610))
+        spawn = popen or (lambda argv, **_kwargs: self.process_for_argv(argv))
         transport = OwnedMetadataIdentityTransport(
-            {"cwd": "/scratch", "env": {}, "metadata_argv": [("/bin/fake",)]},
+            {"cwd": "/scratch", "env": {}, "metadata_argv": [tuple(config_argv)]},
             metadata_query=lambda child: (events.append(("query", child.pid)), query(child))[1],
             expected_parent_pid=41,
             expected_boot=BOOT,
             prereap_kind=kind,
+            census_query=census_query,
             popen=spawn,
             selector_factory=lambda: Selector(),
             clock=lambda: 1.0,
@@ -90,6 +95,12 @@ class OwnedMetadataIdentityTests(unittest.TestCase):
         return transport, events, native_waits
 
     @staticmethod
+    def process_for_argv(argv):
+        child = Process(610)
+        child.args = tuple(argv)
+        return child
+
+    @staticmethod
     def observation(pid, **changes):
         fields = dict(pid=pid, parent_pid=41, uid=503, boot=BOOT,
                       birth_sec=123, birth_usec=456, kind="live", status=1)
@@ -99,10 +110,11 @@ class OwnedMetadataIdentityTests(unittest.TestCase):
         fields.update(changes)
         return MetadataKernelObservation(**fields)
 
-    def start(self, transport, child=None, role="metadata_1"):
+    def start(self, transport, child=None, role="metadata_1", argv=("/bin/fake",)):
         child = child or Process(610)
         transport.popen = lambda *_args, **_kwargs: child
-        transport._start(role, ("/bin/fake",))
+        child.args = tuple(argv)
+        transport._start(role, argv)
         return child
 
     def test_exact_identity_query_precedes_native_wait_and_is_not_repeated_while_pending(self):
@@ -317,6 +329,141 @@ class OwnedMetadataIdentityTests(unittest.TestCase):
         self.start(trace_transport, trace_child, role="trace")
         trace_transport.waits()
         self.assertNotIn(("query", trace_child.pid), trace_events)
+
+    def test_opt_in_census_emits_split_typed_receipt_before_owned_wait(self):
+        calls = []
+        census_row = CensusObservation(610, 41, 503, 0, BOOT, 123, 456,
+                                       "live", 2)
+        transport, events, _waiters = self.make_transport(
+            query=lambda child: (calls.append(("metadata", child.pid)),
+                                 self.observation(child.pid))[1],
+            census_query=lambda child: (events.append(("census", child.pid)),
+                                        calls.append(("census", child.pid)),
+                                        census_row)[2],
+            config_argv=CENSUS_ARGV,
+            reader=lambda *_: b"",
+        )
+        child = self.start(transport, argv=CENSUS_ARGV)
+
+        transport.waits()
+        transport._read("metadata_1", "stdout", child.stdout)
+        transport._read("metadata_1", "stderr", child.stderr)
+        receipt = transport.receipts()["roles"]["metadata_1"]
+        identity = receipt["census_identity"]["identity"]
+        self.assertEqual(calls, [("census", child.pid)])
+        self.assertEqual(identity, dict(pid=610, parent_pid=41, real_uid=503,
+                                        effective_uid=0, boot=BOOT,
+                                        birth_sec=123, birth_usec=456,
+                                        kind="live", status=2),
+                         receipt["census_identity"])
+        self.assertEqual(receipt["raw_wait"], (610, 0))
+        self.assertEqual(receipt["eof"], {"stdout": True, "stderr": True})
+        self.assertLess(events.index(("census", child.pid)),
+                        next(i for i, event in enumerate(events)
+                             if event[0] == "waitpid"))
+
+    def test_opt_in_census_rejects_unsupported_or_mutated_argv_without_fallback(self):
+        calls = []
+        transport, _events, waiters = self.make_transport(
+            query=lambda child: (calls.append(("metadata", child.pid)),
+                                 self.observation(child.pid))[1],
+            census_query=lambda child: (calls.append(("census", child.pid)),
+                                        CensusObservation(610, 41, 503, 0, BOOT,
+                                                          123, 456, "live", 2))[1],
+            config_argv=CENSUS_ARGV,
+        )
+        with self.assertRaises(Refusal):
+            transport._start("metadata_1", ("/bin/ps", "-p", "610"))
+        self.assertEqual(calls, [])
+        self.assertEqual(waiters, [])
+
+        transport, _events, _waiters = self.make_transport(
+            query=lambda child: (calls.append(("metadata", child.pid)),
+                                 self.observation(child.pid))[1],
+            census_query=lambda child: (calls.append(("census", child.pid)),
+                                        CensusObservation(610, 41, 503, 0, BOOT,
+                                                          123, 456, "live", 2))[1],
+            config_argv=CENSUS_ARGV,
+        )
+        child = self.start(transport, argv=CENSUS_ARGV)
+        child.args = ("/bin/ps", "-p", str(child.pid))
+        transport.waits()
+        receipt = transport.receipts()["roles"]["metadata_1"]
+        self.assertEqual(calls, [])
+        self.assertIsNone(receipt["census_identity"]["identity"])
+        self.assertEqual(receipt["census_identity"]["refusal"]["reason"],
+                         "census_identity_argv_changed")
+        self.assertEqual(receipt["raw_wait"], (610, 0))
+
+    def test_census_transport_rejects_status_uid_shape_and_binding_drift(self):
+        invalid = (
+            CensusObservation(610, 41, 503, 0, BOOT, 123, 456, "live", 1),
+            CensusObservation(610, 41, 503, 0, BOOT, 123, 456, "live", 4),
+            CensusObservation(610, 41, 503, 0, BOOT, 123, 456, "live", 5),
+            CensusObservation(610, 41, 503, 0, BOOT, 123, 456,
+                              "census-prereap", 2),
+            CensusObservation(610, 41, 0, 0, BOOT, 123, 456, "live", 2),
+            CensusObservation(610, 41, 503, 503, BOOT, 123, 456, "live", 2),
+            self.observation(610),
+        )
+        for row in invalid:
+            with self.subTest(row=row):
+                calls = []
+                transport, _events, _waiters = self.make_transport(
+                    query=lambda child: (calls.append("metadata"),
+                                         self.observation(child.pid))[1],
+                    census_query=lambda _child: (calls.append("census"), row)[1],
+                    config_argv=CENSUS_ARGV,
+                )
+                self.start(transport, argv=CENSUS_ARGV)
+                transport.waits()
+                receipt = transport.receipts()["roles"]["metadata_1"]
+                self.assertEqual(calls, ["census"])
+                self.assertIsNone(receipt["census_identity"]["identity"])
+                self.assertEqual(receipt["raw_wait"], (610, 0))
+                self.assertIn("metadata_identity_unavailable", receipt["uncertainty"])
+
+        calls = []
+        transport, _events, _waiters = self.make_transport(
+            query=lambda child: (calls.append("metadata"),
+                                 self.observation(child.pid))[1],
+            census_query=lambda child: (calls.append("census"),
+                                        CensusObservation(610, 41, 503, 0,
+                                                          BOOT, 123, 456,
+                                                          "live", 2))[1],
+            config_argv=CENSUS_ARGV,
+        )
+        transport._census_query = lambda _child: None
+        with self.assertRaisesRegex(Refusal, "census_identity_port_changed"):
+            self.start(transport, argv=CENSUS_ARGV)
+        self.assertEqual(calls, [])
+
+        for mutation, expected_reason in (
+            (lambda t: setattr(t, "_census_query", lambda _child: None),
+             "census_identity_argv_changed"),
+            (lambda t: t.registry["metadata_1"].__setitem__("argv", ("/bin/ps", "-p")),
+             "census_identity_argv_changed"),
+            (lambda t: t._receipts["metadata_1"].__setitem__("argv", ["/bin/ps", "-p"]),
+             "census_identity_argv_changed"),
+        ):
+            calls = []
+            transport, _events, _waiters = self.make_transport(
+                query=lambda child: (calls.append("metadata"),
+                                     self.observation(child.pid))[1],
+                census_query=lambda child: (calls.append("census"),
+                                            CensusObservation(610, 41, 503, 0,
+                                                              BOOT, 123, 456,
+                                                              "live", 2))[1],
+                config_argv=CENSUS_ARGV,
+            )
+            self.start(transport, argv=CENSUS_ARGV)
+            mutation(transport)
+            transport.waits()
+            receipt = transport.receipts()["roles"]["metadata_1"]
+            self.assertEqual(calls, [])
+            self.assertEqual(receipt["census_identity"]["refusal"]["reason"],
+                             expected_reason)
+            self.assertEqual(receipt["raw_wait"], (610, 0))
 
 
 if __name__ == "__main__":
