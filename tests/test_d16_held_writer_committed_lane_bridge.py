@@ -72,13 +72,14 @@ class CommittedLaneBridgeTests(unittest.TestCase):
         return common, fs, binding, io
 
     def run_committed(self, disposition=Disposition.SETTLED_HEALTHY,
-                      *, parent_inode=11):
+                      *, parent_inode=11, evidence=None):
         f, fs, binding, io = self.committed_setup(disposition, parent_inode)
         context = Context(binding.packet_sha256, binding.lane_nonce, ATTEMPT,
                           binding.boot, CASE_NONCE, disposition.value)
         artifacts = dict(lane_proof=f.proof_bytes, creation=b"creation fixture",
                          collector_evidence=b"collector fixture",
                          sampler_evidence=b"sampler fixture")
+        artifacts.update(evidence or {})
         timeline = []
         def emit(raw):
             f.marker = raw

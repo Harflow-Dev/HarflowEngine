@@ -1,0 +1,163 @@
+"""Offline integration of one settled healthy run through the committed lane bridge.
+
+One simulated run feeds both committed producers; the authority callback runs
+the cross-artifact agreement check before the lane releases anything.
+Cleanup that is not confirmed is covered by the bridge tests: a missing child
+EOF never opens the artifacts, and an adoption audit short write keeps the lock
+and skips the native audit (test_d16_held_writer_committed_lane_bridge).
+"""
+import json
+import unittest
+from types import SimpleNamespace
+
+import held_writer_settled_fixture as fixture
+import test_d16_held_writer_committed_lane_bridge as bridge_module
+from test_d16_held_writer_committed_sample_capture import codec as sample_codec
+
+from d16_runtime.held_writer_held_trace_binding import PairCompletion
+from d16_runtime.held_writer_settled_agreement import AgreementPins, verify_handoff
+from d16_runtime.policy import CustodyError
+
+NATIVE_STEPS = (('native_audit', 'persist_audit'), ('unlink', 'unlink_holder'),
+                ('rmdir', 'remove_directory'))
+
+
+class SettledIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.healthy = fixture.build_run()
+        cls.bridge_tests = bridge_module.CommittedLaneBridgeTests()
+
+    def execute(self, evidence, pins=None):
+        """Run the bridge with the agreement check as the authority callback."""
+        f, _fs, _binding, io, _timeline = self.bridge_tests.run_committed(evidence=evidence)
+        log = SimpleNamespace(events=[], held={}, entered=0, error=None, provider=[])
+        def completed(event):
+            log.events.append(event)
+            log.held[event] = (f.native.lock is not None and not f.native.unlink_attempted
+                               and not f.native.rmdir_attempted and not f.native.removed)
+        publish = io.publish
+        def record_publish(role, raw):
+            receipt = publish(role, raw)
+            if role == 'adoption':
+                completed('adoption_audit')
+            return receipt
+        io.publish = record_publish
+        for event, method in NATIVE_STEPS:
+            setattr(f.native, method, self.recording(f, method, event, completed))
+        def provider(_context, _lock, child):
+            log.provider.append((f.child.original_wait, f.child.observation, child))
+            return io
+        def authority(context, receipts, linked, observation):
+            log.entered += 1
+            try:
+                verify_handoff(io, context, receipts, linked, observation,
+                               pins=pins or self.healthy.pins)
+            except CustodyError as exc:
+                log.error = exc
+                raise
+            log.events.append('agreement')
+            return f.expected
+        try:
+            result = self.bridge_tests.bridge(f, provider, authority)(f.spec)
+        except BaseException:
+            f.close()
+            raise
+        return f, result, log
+
+    @staticmethod
+    def recording(f, method, event, completed):
+        original = getattr(f.native, method)
+        def wrapped(*args, **kwargs):
+            outcome = original(*args, **kwargs)
+            if outcome is True:
+                completed(event)
+            return outcome
+        return wrapped
+
+    def assert_refused(self, evidence, reason, pins=None):
+        f, result, log = self.execute(evidence, pins)
+        try:
+            self.assertEqual(log.entered, 1)
+            self.assertEqual(log.error.args, ('settled_agreement:' + reason,))
+            self.assertEqual(result.raw.exception.args, log.error.args)
+            self.assertIsNone(result.proof)
+            self.assertEqual(log.events, [])
+            self.assertIsNotNone(f.native.lock)
+            self.assertFalse(f.native.audit_attempted)
+            self.assertFalse(f.native.unlink_attempted)
+            self.assertFalse(f.native.rmdir_attempted)
+            self.assertFalse(f.native.removed)
+        finally:
+            f.close()
+
+    def test_healthy_run_agrees_then_releases_the_lane_in_order(self):
+        completion = self.healthy.binding.completion
+        self.assertIsInstance(completion, PairCompletion)
+        self.assertIs(completion.proof, self.healthy.binding.proof)
+        f, result, log = self.execute(fixture.evidence(self.healthy))
+        try:
+            self.assertIsNotNone(result.proof, repr(result.raw.exception))
+            self.assertEqual(log.entered, 1)
+            self.assertEqual(log.events, ['agreement', 'adoption_audit', 'native_audit',
+                                          'unlink', 'rmdir'])
+            self.assertTrue(log.held['adoption_audit'])
+            self.assertTrue(log.held['native_audit'])
+            ((wait, observation, _child),) = log.provider
+            self.assertIs(wait, f.child.original_wait)
+            self.assertIsNotNone(wait)
+            self.assertGreater(observation.stdout_eof_ns, 0)
+            self.assertGreater(observation.stderr_eof_ns, 0)
+            self.assertTrue(f.native.removed)
+            self.assertEqual(f.native.post_rmdir_state, 'absent')
+            self.assertTrue(result.proof.publication.name_absent)
+        finally:
+            f.close()
+
+    def test_real_pair_orders_the_trace_between_both_checkpoints(self):
+        inputs = self.healthy.binding.inputs
+        proof = self.healthy.binding.proof
+        self.assertLess(proof.checkpoints.pre.end_ns, inputs.collector_start_ns)
+        self.assertLess(proof.checkpoints.post.start_ns, inputs.guard_close_start_ns)
+        self.assertEqual(self.healthy.binding.completion.inputs, inputs)
+
+    def test_trace_encoder_reproduces_the_real_producer_bytes(self):
+        self.assertEqual(fixture.reencode_trace(self.healthy), self.healthy.raw_trace)
+
+    def test_disagreeing_artifacts_are_refused_before_any_release(self):
+        run = self.healthy
+        document = json.loads(run.raw_sampler)
+        document['checkpoints'][1] = self.shifted_capture(document['checkpoints'][1])
+        shifted = json.dumps(document, sort_keys=True, separators=(',', ':'),
+                             ensure_ascii=True, allow_nan=False).encode('ascii')
+        other = fixture.build_run(supervisor_start=(2001, 1), like=run)
+        cases = (
+            ('different valid capture', fixture.evidence(run, raw_sampler=shifted),
+             'sample_digests', None),
+            ('swapped trace digests', fixture.evidence(run, raw_trace=fixture.reencode_trace(
+                run, sample_sha256=run.trace_args['sample_sha256'][::-1])),
+             'sample_digests', None),
+            ('post ends at close start', fixture.evidence(run, raw_trace=fixture.reencode_trace(
+                run, close_started_ns=run.post_end_ns)), 'post_before_close', None),
+            ('post ends after close start', fixture.evidence(run, raw_trace=fixture.reencode_trace(
+                run, close_started_ns=run.post_end_ns - 1)), 'post_before_close', None),
+            ('disagreeing ready pins', fixture.evidence(run), 'ready_pin',
+             fixture.with_pins(run, start_ns=run.pins.sampler.start_ns + 1)),
+            ('other supervisor', fixture.evidence(run, raw_sampler=other.raw_sampler),
+             'supervisor_identity', AgreementPins(run.pins.trace_structural,
+                run.pins.trace_replay, other.pins.sampler, other.pins.sampler_checkpoint)),
+        )
+        for name, evidence, reason, pins in cases:
+            with self.subTest(name):
+                self.assert_refused(evidence, reason, pins)
+
+    def shifted_capture(self, text):
+        """A valid capture that differs from the one the trace digested."""
+        pinned = self.healthy.pins.sampler_checkpoint
+        capture = sample_codec.decode(text.encode('ascii'), pinned=pinned).capture
+        capture['end_ns'] += 1
+        return sample_codec.encode(capture, pinned=pinned).decode('ascii')
+
+
+if __name__ == '__main__':
+    unittest.main()

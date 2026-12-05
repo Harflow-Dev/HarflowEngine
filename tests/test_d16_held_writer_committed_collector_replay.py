@@ -45,13 +45,15 @@ class CommittedCollectorReplayTests(unittest.TestCase):
         self.assertIs(CensusObservation, OwnedCensusObservation)
         self.assertIs(MetadataKernelObservation, OwnedMetadataKernelObservation)
 
-    def settled_fixture(self, *, growing=False, terminal_status=0):
-        fixture = CollectorFixture()
+    def settled_fixture(self, *, growing=False, terminal_status=0, fixture=None,
+                        supervisor_birth=(100, 1), trace_span_ns=0):
+        fixture = fixture or CollectorFixture()
+        BOOT, SUPERVISOR = fixture.boot, fixture.supervisor
         fixture.next_pid = 20_000
         collector = fixture.collector
         trace_pid, leaf_pid = 20_000, 30_000
         supervisor = dict(pid=SUPERVISOR, ppid=1, uid=503,
-            birth=[100, 1], boot=BOOT, path='/usr/bin/python3.13', alive=True)
+            birth=list(supervisor_birth), boot=BOOT, path='/usr/bin/python3.13', alive=True)
         census = (f'1 0 0 /sbin/launchd\n'
                   f'{SUPERVISOR} 1 503 /usr/bin/python3.13\n'
                   f'{trace_pid} {SUPERVISOR} 0 /usr/bin/sudo\n'
@@ -66,54 +68,22 @@ class CommittedCollectorReplayTests(unittest.TestCase):
         fixture.final_census_rows = [dict(pid=1, ppid=0, uid=0, comm='/sbin/launchd'),
             dict(pid=SUPERVISOR, ppid=1, uid=503, comm='/usr/bin/python3.13')]
 
-        # Replace only the injected fake reader's bytes. The real transport,
-        # original wait façade, metadata ingress, Observer, and Collector remain
-        # the production test path.
-        original_reader = fixture.meta._native_reader
-        def reader(fd, count):
-            child = next(row for row in fixture.children.values()
-                         if fd in (row.stdout.fd, row.stderr.fd))
-            data = original_reader(fd, count)
-            if not data:
-                return data
-            if fd == child.stdout.fd and child.argv == tuple(PS):
-                if getattr(fixture, 'replay_final', False):
-                    return final_census
-                if growing and fixture.ps_calls <= 3:
-                    return root_only_census
-                return census
-            if fd == child.stdout.fd and child.argv == fixture.kernel_argv:
-                pid = int(child.input_data[:-1])
-                rows = {
-                    1: (0, 0, 1, 0),
-                    SUPERVISOR: (1, 503, 100, 1),
-                    trace_pid: (SUPERVISOR, 0, 30_000+trace_pid, 2),
-                    leaf_pid: (trace_pid, 0, 30_000+leaf_pid, 2),
-                }
-                parent, uid, seconds, usec = rows[pid]
-                value = dict(pid=pid, parent=parent, uid=uid, status=1,
-                    start_seconds=seconds, start_microseconds=usec, boot=BOOT)
-                return b'D16-KERNEL '+json.dumps(value, separators=(',', ':')).encode('ascii')+b'\n'
-            return data
-        fixture.meta._native_reader = reader
-        fixture.collector.original_bindings['meta']['_native_reader'] = reader
-
+        kernel_rows = {1: (0, 0, 1, 0), SUPERVISOR: (1, 503, *supervisor_birth),
+                       trace_pid: (SUPERVISOR, 0, 30_000+trace_pid, 2),
+                       leaf_pid: (trace_pid, 0, 30_000+leaf_pid, 2)}
+        self.replace_reader(fixture, growing, (census, root_only_census, final_census),
+                            kernel_rows, BOOT)
+        self.make_wait_pending(fixture)
         trace = fixture.trace
-        original_factory = trace._wait_factory
-        def pending_factory(child):
-            waiter = original_factory(child)
-            waiter._waitpid = lambda _pid, _flags: (0, 0)
-            return waiter
-        trace._wait_factory = pending_factory
-        collector.original_bindings['trace']['_wait_factory'] = pending_factory
         collector.ready_ns = READY_NS
-        collector.start_ns = READY_NS + 10
-        collector.start_post_ns = READY_NS + 20
+        collector.start_ns = fixture.clock_base + 10
+        collector.start_post_ns = fixture.clock_base + 20
         collector.admission = {'supervisor': supervisor, 'boot': BOOT}
         collector.observer = Observer({'target': '/scratch/trace'},
                                       exactrecord_reader=kernel_read)
         collector.observer.boot = BOOT
         trace._start('trace', fixture.trace_argv)
+        fixture.now_ns.value += trace_span_ns
         while not all(trace.registry['trace']['eof'].values()):
             trace._pump(100.0)
         waiter = trace.retained_waiters['trace']
@@ -146,11 +116,52 @@ class CommittedCollectorReplayTests(unittest.TestCase):
         transcript = decode_structural(raw, pins=pins)
         replay_pins = ReplayPins(
             SupervisorIdentity(
-                Identity(SUPERVISOR, 100, 1, BOOT), 1, '/usr/bin/python3.13'),
+                Identity(SUPERVISOR, *supervisor_birth, BOOT), 1, '/usr/bin/python3.13'),
             READY_NS, READY_NS-NS,
         )
         witnesses = Witnesses(tuple(collector.binding_turns), collector.final_acceptance)
         return pins, raw, transcript, replay_pins, witnesses, trace_pid, leaf_pid, collector
+
+    @staticmethod
+    def replace_reader(fixture, growing, censuses, kernel_rows, BOOT):
+        # Replace only the injected fake reader's bytes. The real transport,
+        # original wait façade, metadata ingress, Observer, and Collector remain
+        # the production test path.
+        census, root_only_census, final_census = censuses
+        original_reader = fixture.meta._native_reader
+        def reader(fd, count):
+            child = next(row for row in fixture.children.values()
+                         if fd in (row.stdout.fd, row.stderr.fd))
+            data = original_reader(fd, count)
+            if not data:
+                return data
+            if fd == child.stdout.fd and child.argv == tuple(PS):
+                if getattr(fixture, 'replay_final', False):
+                    return final_census
+                if growing and fixture.ps_calls <= 3:
+                    return root_only_census
+                return census
+            if fd == child.stdout.fd and child.argv == fixture.kernel_argv:
+                pid = int(child.input_data[:-1])
+                parent, uid, seconds, usec = kernel_rows[pid]
+                value = dict(pid=pid, parent=parent, uid=uid, status=1,
+                    start_seconds=seconds, start_microseconds=usec, boot=BOOT)
+                return b'D16-KERNEL '+json.dumps(value, separators=(',', ':')).encode('ascii')+b'\n'
+            return data
+        fixture.meta._native_reader = reader
+        fixture.collector.original_bindings['meta']['_native_reader'] = reader
+
+    @staticmethod
+    def make_wait_pending(fixture):
+        collector = fixture.collector
+        trace = fixture.trace
+        original_factory = trace._wait_factory
+        def pending_factory(child):
+            waiter = original_factory(child)
+            waiter._waitpid = lambda _pid, _flags: (0, 0)
+            return waiter
+        trace._wait_factory = pending_factory
+        collector.original_bindings['trace']['_wait_factory'] = pending_factory
 
     @staticmethod
     def reencode(raw, mutate):

@@ -73,8 +73,8 @@ class Selector:
 
 
 class Tick:
-    def __init__(self):
-        self.value = READY_NS
+    def __init__(self, base=READY_NS):
+        self.value = base
 
     def __call__(self):
         self.value += 10
@@ -90,41 +90,40 @@ class Guard:
 
 
 class CollectorFixture:
-    def __init__(self, *, final_elapsed_ns=0):
+    def __init__(self, *, final_elapsed_ns=0, boot=BOOT, supervisor=SUPERVISOR,
+                 writer=WRITER, clock_base=READY_NS, trace_stdout=b'root tracer output\n'):
         self.final_elapsed_ns = final_elapsed_ns
-        self.now_ns = Tick()
+        self.boot, self.supervisor, self.writer = boot, supervisor, writer
+        self.clock_base, self.trace_stdout = clock_base, trace_stdout
+        self.now_ns = Tick(clock_base)
         self.children = {}
         self.next_pid = ROOT_TRACER
         self.ps_calls = 0
         self.initial_census = (
-            f'{ROOT_TRACER} {SUPERVISOR} 0 /usr/bin/sudo\n'
+            f'{ROOT_TRACER} {supervisor} 0 /usr/bin/sudo\n'
             f'{LEAF_TRACER} {ROOT_TRACER} 0 /usr/bin/fs_usage\n').encode('ascii')
         self.final_census = b'1 0 0 /sbin/launchd\n'
         self.final_census_rows = [dict(pid=1, ppid=0, uid=0,
                                        comm='/sbin/launchd')]
         self.kernel_argv = tuple(kernel_argv(KERNEL_READER))
-        self.trace_argv = (*PREFIX, str(WRITER))
-
+        self.trace_argv = (*PREFIX, str(writer))
         trace, trace_binding = self._transport(
             OriginalReceiptTransport,
             {'cwd': '/scratch', 'env': {}, 'trace_prefix': PREFIX,
              'metadata_argv': ()})
-
         def metadata_identity(child):
-            return MetadataKernelObservation(child.pid, SUPERVISOR, 503, BOOT,
+            return MetadataKernelObservation(child.pid, supervisor, 503, boot,
                 20_000+child.pid, 2, 'bsdinfo-prereap', 5)
-
         def census_identity(child):
-            return CensusObservation(child.pid, SUPERVISOR, 503, 0, BOOT,
+            return CensusObservation(child.pid, supervisor, 503, 0, boot,
                 20_000+child.pid, 2, 'census-prereap', 5)
-
         meta, meta_binding = self._transport(
             OwnedMetadataIdentityTransport,
             {'cwd': '/scratch', 'env': {},
              'metadata_argv': (tuple(PS), self.kernel_argv),
              'kernel_reader': KERNEL_READER},
             metadata_query=metadata_identity, census_query=census_identity,
-            expected_parent_pid=SUPERVISOR, expected_boot=BOOT,
+            expected_parent_pid=supervisor, expected_boot=boot,
             prereap_kind='bsdinfo-prereap')
 
         self.trace, self.meta = trace, meta
@@ -135,8 +134,8 @@ class CollectorFixture:
             observer=SimpleNamespace(reader=None, inventory_reader=None),
             clock=lambda: self.now_ns()/1e9, now_ns=self.now_ns,
             journal=lambda _record: None, original_bindings=bindings)
-        self.pins = Pins(Binding('a'*64, 'b'*32, 'c'*32, BOOT, 'd'*32),
-            KERNEL_READER, WRITER, SUPERVISOR, READY_NS+90_000_000_000)
+        self.pins = Pins(Binding('a'*64, 'b'*32, 'c'*32, boot, 'd'*32),
+            KERNEL_READER, writer, supervisor, READY_NS+90_000_000_000)
 
     def _transport(self, transport_type, config, **extra):
         def popen(argv, *, stdin, **_kwargs):
@@ -153,7 +152,7 @@ class CollectorFixture:
         selector = Selector()
         def payload(child):
             if child.argv == self.trace_argv:
-                return b'root tracer output\n'
+                return self.trace_stdout
             if child.argv == tuple(PS):
                 self.ps_calls += 1
                 if self.ps_calls == 2 and self.final_elapsed_ns:
@@ -161,9 +160,9 @@ class CollectorFixture:
                 return self.initial_census if self.ps_calls == 1 else self.final_census
             if child.argv == self.kernel_argv:
                 pid = int(child.input_data[:-1])
-                parent = SUPERVISOR if pid == ROOT_TRACER else ROOT_TRACER
+                parent = self.supervisor if pid == ROOT_TRACER else ROOT_TRACER
                 row = dict(pid=pid, parent=parent, uid=0, status=1,
-                    start_seconds=30_000+pid, start_microseconds=2, boot=BOOT)
+                    start_seconds=30_000+pid, start_microseconds=2, boot=self.boot)
                 return b'D16-KERNEL '+json.dumps(row, separators=(',', ':')).encode('ascii')+b'\n'
             raise AssertionError(child.argv)
 
@@ -204,8 +203,8 @@ class CollectorFixture:
             self.trace._pump(100.0)
 
         self.collector.ready_ns = READY_NS
-        self.collector.start_ns = READY_NS+10
-        self.collector.start_post_ns = READY_NS+20
+        self.collector.start_ns = self.clock_base+10
+        self.collector.start_post_ns = self.clock_base+20
         self.collector.metadata(self.kernel_argv, 100.0,
                                 input_data=f'{ROOT_TRACER}\n'.encode('ascii'))
         self.collector.metadata(tuple(PS), 100.0)
@@ -213,14 +212,14 @@ class CollectorFixture:
                                 input_data=f'{LEAF_TRACER}\n'.encode('ascii'))
         self.collector.metadata(tuple(PS), 100.0)
         self.collector.chain = [
-            dict(pid=ROOT_TRACER, ppid=SUPERVISOR, uid=0,
-                 birth=[30_000+ROOT_TRACER, 2], boot=BOOT,
+            dict(pid=ROOT_TRACER, ppid=self.supervisor, uid=0,
+                 birth=[30_000+ROOT_TRACER, 2], boot=self.boot,
                  path='/usr/bin/sudo', alive=True),
             dict(pid=LEAF_TRACER, ppid=ROOT_TRACER, uid=0,
-                 birth=[30_000+LEAF_TRACER, 2], boot=BOOT,
+                 birth=[30_000+LEAF_TRACER, 2], boot=self.boot,
                  path='/usr/bin/fs_usage', alive=True),
         ]
-        self.collector.candidates = [dict(pid=ROOT_TRACER, ppid=SUPERVISOR),
+        self.collector.candidates = [dict(pid=ROOT_TRACER, ppid=self.supervisor),
                                      dict(pid=LEAF_TRACER, ppid=ROOT_TRACER)]
         self.collector.final_census = self.final_census_rows
         # This source stage explicitly trusts its caller's captured lifecycle
