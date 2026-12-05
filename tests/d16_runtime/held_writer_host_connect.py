@@ -16,6 +16,7 @@ from .held_writer_collector import Collector
 from .held_writer_checkpoint import Projection, pair
 from .held_writer_supervisor import (Ports, SpawnResult, Ready, Sample,
                                     CollectorEvidence)
+from .held_writer_ready_metadata import ReadyMetadata, ReadyMetadataPorts
 from .policy import CustodyError
 
 NS = 1_000_000_000
@@ -56,19 +57,27 @@ class HostConnect:
     They must guard acquisition before wrappers and retain uncertain originals.
     No callback here grants ambient command, filesystem or process authority.
     """
+    _ready_metadata_ports = None
+    _ready_metadata = None
+
     def __init__(self, *, base, nonce, boot, observer_sha256, supervisor_identity,
                  spawn_factory, keeper_options, ready_directory_fd,
                  recorder_directory_fd, ready_directory, recorder_directory,
                  filesystem, sampler_factory, admission, collector_factory,
                  now_ns, park, recorder, guardian_identity=None,
-                 require_raw_guardian_roster=False, require_raw_fresh_admission=False):
+                 require_raw_guardian_roster=False, require_raw_fresh_admission=False,
+                 ready_metadata_ports=None):
         require(type(require_raw_guardian_roster) is bool, 'raw guardian roster mode')
         self.require_raw_guardian_roster = require_raw_guardian_roster
         self._raw_guardian_roster_mode = require_raw_guardian_roster
         require(ready_directory_fd != recorder_directory_fd
                 and (ready_directory.get('device'), ready_directory.get('inode'))
                 != (recorder_directory.get('device'), recorder_directory.get('inode')), 'distinct recorder directory')
-        require(type(admission) is Admission, 'independent admission binding')
+        selected = ready_metadata_ports is not None
+        require((type(ready_metadata_ports) is ReadyMetadataPorts
+                 and require_raw_fresh_admission is True
+                 and sampler_factory is None and admission is None) if selected
+                else type(admission) is Admission, 'independent admission binding')
         self.base, self.nonce, self.boot = base, nonce, boot
         self.observer_sha256 = observer_sha256
         self.supervisor_identity = deepcopy(supervisor_identity)
@@ -87,8 +96,8 @@ class HostConnect:
         self.require_raw_fresh_admission = require_raw_fresh_admission
         self._raw_fresh_admission_mode = require_raw_fresh_admission
         self.admission = admission
-        self._fresh_provider = admission.registry if require_raw_fresh_admission else None
-        if require_raw_fresh_admission:
+        self._fresh_provider = admission.registry if require_raw_fresh_admission and not selected else None
+        if require_raw_fresh_admission and not selected:
             from .held_writer_fresh_admission import FreshAdmission
             require(type(admission.registry) is FreshAdmission
                     and getattr(admission.probe, '__self__', None) is admission.registry
@@ -111,6 +120,10 @@ class HostConnect:
         self.retained = []
         self.retained_scopes = {name: [] for name in ('spawn', 'sampler', 'collector')}
         self.factory_returns = {}
+        self._ready_metadata_ports = ready_metadata_ports
+        self._ready_metadata = ReadyMetadata(self, ready_metadata_ports) if selected else None
+        if selected:
+            self.retained_scopes['fresh'] = []
 
     def retain(self, original):
         # Factories call this immediately after acquisition, before inspecting it.
@@ -199,9 +212,23 @@ class HostConnect:
                     'keeper observation deadline')
             self.park(min(.01, (deadline-now)/NS))
 
+    def _selected_metadata(self):
+        selected = self._ready_metadata_ports is not None
+        require((type(self._ready_metadata) is ReadyMetadata
+                 and self._ready_metadata.ports is self._ready_metadata_ports
+                 and self._ready_metadata.host is self) if selected
+                else self._ready_metadata is None, 'ready metadata selection changed')
+        return self._ready_metadata
+
     def ready(self, snapshot, deadline):
         require(not self.ready_attempted, 'host ready one-shot')
         self.ready_attempted = True
+        selected = self._selected_metadata()
+        if selected is not None:
+            require(type(snapshot.ready_ns) is int and 0 < snapshot.ready_ns <= 2**63-1,
+                    'ready metadata timestamp')
+            deadline = min(deadline, snapshot.ready_ns + 30 * NS)
+            require(self.now_ns() < deadline, 'ready metadata deadline')
         current = self.keeper.snapshot
         require(self.sampling is None and self._open(current)
                 and current.ready_frame == snapshot.ready_frame
@@ -214,20 +241,23 @@ class HostConnect:
             result = self.guard.call(self.ready_reader, name, cap)
             captured[name] = result['data']
             return result
-        self.sampling_attempted = True
         snapshot_port = lambda: self.keeper.snapshot
-        sampling = self._factory('sampler', self.sampler_factory, read,
-            snapshot_port, self.guard, self.now_ns, deadline)
-        self.sampling = sampling
-        require(type(sampling) is Sampling and type(sampling.sampler) is Sampler
-                and sampling.sampler.now_ns is self.now_ns
-                and sampling.sampler.read_named is read
-                and sampling.sampler.keeper_snapshot is snapshot_port
-                and sampling.sampler.recorder is self.recorder,
-                'exact sampler binding')
-        require(sampling.registry is not self.admission.registry,
-                'separate sampler admission registries')
-        self.guard.call(sampling.sampler.admit)
+        if selected is not None:
+            sampling = selected.bind(read, snapshot_port, deadline)
+        else:
+            self.sampling_attempted = True
+            sampling = self._factory('sampler', self.sampler_factory, read,
+                snapshot_port, self.guard, self.now_ns, deadline)
+            self.sampling = sampling
+            require(type(sampling) is Sampling and type(sampling.sampler) is Sampler
+                    and sampling.sampler.now_ns is self.now_ns
+                    and sampling.sampler.read_named is read
+                    and sampling.sampler.keeper_snapshot is snapshot_port
+                    and sampling.sampler.recorder is self.recorder,
+                    'exact sampler binding')
+            require(sampling.registry is not self.admission.registry,
+                    'separate sampler admission registries')
+            self.guard.call(sampling.sampler.admit)
         require(sampling.sampler.ready_ns == snapshot.ready_ns
                 and sampling.sampler.ready_frame == snapshot.ready_frame,
                 'ready original frame')
@@ -235,12 +265,22 @@ class HostConnect:
             self.guardian_observation = self.guard.call(self.guardian_identity.observe, child=self.original, keeper=self.keeper,
                 snapshot=snapshot, inner=self.supervisor_identity, boot=self.boot,
                 deadline=deadline, now_ns=self.now_ns, guard=self.guard, is_open=self._open)
+        if selected is not None:
+            require(self._open(self.keeper.snapshot)
+                    and self.keeper.snapshot.ready_frame == snapshot.ready_frame
+                    and self.keeper.snapshot.ready_ns == snapshot.ready_ns
+                    and self.now_ns() < deadline, 'ready closing bookend')
+            selected.check()
         self.ready_bytes = captured['held-ready.json']
         self.token = object()
         return Ready(snapshot.ready_ns, self.token)
 
     def sample(self, ready, deadline):
-        require(ready.admission is self.token, 'sample token')
+        selected = self._selected_metadata()
+        require(ready.admission is self.token
+                and (selected is None or self.token is not None), 'sample token')
+        if selected is not None:
+            selected.check()
         result = self.guard.call(self.sampling.sampler.sample, deadline)
         self.samples.append(result)
         require(type(result) is tuple and len(result) == 3, 'sample receipt shape')
@@ -268,6 +308,10 @@ class HostConnect:
     def fresh_gate(self, snapshot, ready, deadline):
         require(not self.fresh_attempted, 'fresh gate one-shot')
         self.fresh_attempted = True
+        selected = self._selected_metadata()
+        if selected is not None:
+            require(self.token is not None, 'fresh ready token absent')
+            selected.check()
         require(ready.admission is self.token and self.admitted is None
                 and self.first is not None and self._open(snapshot), 'fresh gate state')
         pinned = self.sampling.sampler.pinned
@@ -301,6 +345,10 @@ class HostConnect:
         return True
 
     def collector_start(self, token, deadline):
+        selected = self._selected_metadata()
+        if selected is not None:
+            require(self.token is not None, 'collector ready token absent')
+            selected.check()
         require(not self.selector_used and token is self.token
                 and self.admitted is not None and self.now_ns() < deadline,
                 'collector one-use admission')
@@ -428,6 +476,9 @@ class HostConnect:
     def sampler_settled(self, deadline):
         self.guard.check()
         require(self.now_ns() < deadline, 'sampler settlement deadline')
+        selected = self._selected_metadata()
+        if selected is not None:
+            return selected.settled()
         first = not self.sampling_attempted
         if type(self.sampling) is Sampling:
             first = (self.guard.call(self.sampling.registry.custody_settled) is True
