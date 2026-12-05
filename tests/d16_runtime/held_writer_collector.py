@@ -10,6 +10,7 @@ from .pid_trace_observer import PS
 from .pid_trace_observations import parse_census
 from .pid_trace_kernel import argv as kernel_argv
 from .pid_trace_transport import HostTransport
+from .held_writer_native_wait import NativeWait
 
 PREFIX = ('/usr/bin/sudo', '-n', '/usr/bin/fs_usage', '-w', '-t', '5')
 
@@ -128,6 +129,45 @@ class Result:
     evidence_json: str
 
 
+@dataclass(frozen=True)
+class PendingWitness:
+    pid: int
+    raw_wait: tuple
+
+
+@dataclass(frozen=True)
+class BindingTurn:
+    attempt: int
+    first_serial: int
+    last_serial: int
+    candidate_start: int
+    candidate_end: int
+    outcome: str
+    pending: PendingWitness | None
+    acceptance_clock: object
+    acceptance_ns: int | None
+    deadline: object
+    diagnostics: tuple
+
+
+@dataclass(frozen=True)
+class FinalAcceptance:
+    first_serial: int
+    last_serial: int
+    clock: object
+    deadline: object
+    metadata_settled: bool
+    settled: bool
+    diagnostics: tuple
+    trace_loss: str | None
+    metadata_loss: str | None
+    trace_journal_failed: bool
+    metadata_journal_failed: bool
+    clock_error: str | None
+    metadata_valid: bool
+    capture_failed: bool
+
+
 class Collector:
     def __init__(self, *, trace_io, metadata_io, observer, clock, now_ns, journal, original_bindings=None):
         if (not isinstance(trace_io, CapturedTransport)
@@ -136,6 +176,9 @@ class Collector:
         if trace_io.now_ns is not now_ns or metadata_io.now_ns is not now_ns:
             raise Refusal('collector_requires_shared_ns_clock')
         self.original_bindings = original_bindings
+        if original_bindings is not None:
+            self.binding_turns = ()
+            self.final_acceptance = None
         self.input_uncertain = False
         self.metadata_inputs = {}
         from .held_writer_owned_metadata_identity import OwnedMetadataIdentityTransport
@@ -394,6 +437,36 @@ class Collector:
             self.convergence.append('kernel_corroborated_terminal_exec')
         return after
 
+    def _pending_witness(self):
+        if self.original_bindings is None:
+            return None
+        from .held_writer_collector_original_receipts import OriginalReceiptTransport
+        io = self.trace
+        callback = io.original_waiter
+        waiter = io.retained_waiters.get('trace')
+        receipt = io._receipts.get('trace')
+        record = io.registry.get('trace')
+        child = io.retained_originals.get('trace')
+        if (getattr(callback, '__self__', None) is not io
+                or getattr(callback, '__func__', None) is not OriginalReceiptTransport._original_wait
+                or '_original_wait' in vars(io)
+                or type(waiter) is not NativeWait or child is None or record is None
+                or receipt is None or waiter.original is not child
+                or record['process'] is not child
+                or waiter is not io._waiter_bindings.get('trace')
+                or waiter.pid != child.pid or record['pid'] != child.pid
+                or type(waiter.raw_result) is not tuple
+                or len(waiter.raw_result) != 2
+                or any(type(v) is not int for v in waiter.raw_result)
+                or waiter.raw_result != (0, 0) or waiter.returncode is not None
+                or child.returncode is not None or waiter._busy
+                or waiter._refusal is not None or receipt['raw_wait'] is not None
+                or receipt['returncode'] is not None
+                or io.acquisition_unknown or 'trace' in io.wait_uncertain
+                or 'trace' in io._wait_unknown):
+            raise Refusal('collector_pending_original_witness')
+        return PendingWitness(child.pid, (0, 0))
+
     def bind(self, deadline):
         if not self.trace.registry.get('trace') or self.bound or self.start_ns is None:
             raise Refusal('collector_binding_state')
@@ -404,10 +477,14 @@ class Collector:
             self.binding_attempts += 1
             self.turn_growing = False
             before_commands = self.meta.metadata_serial
+            candidate_start = len(self.candidates)
+            turn_outcome, pending = 'unresolved', None
+            acceptance_clock = acceptance_ns = None
             try:
                 if self.meta.metadata_role is not None:
                     self.meta._settle_metadata(end)
                     self._diagnostic('previous_metadata_original_settled_binding_turn_consumed')
+                    turn_outcome = 'previous_metadata_settled'
                     continue
                 if self.meta.metadata_serial >= 112:
                     raise Refusal('collector_binding_metadata_cap')
@@ -465,20 +542,33 @@ class Collector:
                             raise Refusal('collector_chain_edges_changed')
                 if self.trace.waits().get('trace') is not None:
                     raise Refusal('collector_trace_waited_during_binding')
+                pending = self._pending_witness()
                 if growing or self.turn_growing or found[-1]['path'] != '/usr/bin/fs_usage':
                     self.convergence.append('collector_binding_convergence_turn')
+                    turn_outcome = 'convergence'
                     continue
                 if not 2 <= len(found) <= 4:
                     raise Refusal('collector_chain_length')
-                if self.clock() >= end or self.ns_clock.stamp() >= self.start_ns+2_500_000_000:
+                acceptance_clock = self.clock()
+                acceptance_expired = acceptance_clock >= end
+                if not acceptance_expired:
+                    acceptance_ns = self.ns_clock.stamp()
+                if acceptance_expired or acceptance_ns >= self.start_ns+2_500_000_000:
                     raise Refusal('collector_binding_deadline')
+                turn_outcome = 'accepted'
                 self.chain, self.bound = found, True
                 self.binding_active = False
                 return deepcopy(found)
             except (Exception, KeyboardInterrupt) as exc:
+                turn_outcome = 'refused'
                 self._diagnostic(exc)
                 raise
             finally:
+                if self.original_bindings is not None:
+                    self.binding_turns += (BindingTurn(self.binding_attempts,
+                        before_commands+1, self.meta.metadata_serial, candidate_start,
+                        len(self.candidates), turn_outcome, pending, acceptance_clock,
+                        acceptance_ns, end, tuple(self.diagnostics)),)
                 if self.meta.metadata_serial > 112 or self.meta.metadata_serial-before_commands > 112:
                     self.metadata_valid = False
                     raise Refusal('collector_binding_metadata_cap')
@@ -508,6 +598,7 @@ class Collector:
             self.meta._settle_metadata(deadline)
             self._diagnostic('previous_metadata_original_settled_before_final_census')
         self.binding_active = False
+        final_first_serial = self.meta.metadata_serial+1
         rows = self.observer._census(self, deadline)
         self.final_census = deepcopy(rows)
         if self.clock() >= deadline:
@@ -517,10 +608,18 @@ class Collector:
             raise Refusal('collector_known_member_or_descendant_present')
         record = self.trace.registry.get('trace')
         metadata_settled = self.meta.custody_settled()
-        self.settled = bool(self.clock() < deadline and self.bound and record and record['wait'] is not None
+        final_clock = self.clock()
+        self.settled = bool(final_clock < deadline and self.bound and record and record['wait'] is not None
             and all(record['eof'].values()) and metadata_settled
             and self.ns_clock.error is None
             and not self.meta.journal_failed and not self.trace.journal_failed)
+        if self.original_bindings is not None:
+            self.final_acceptance = FinalAcceptance(final_first_serial,
+                self.meta.metadata_serial, final_clock, deadline,
+                metadata_settled, self.settled, tuple(self.diagnostics),
+                self.trace.loss, self.meta.loss, self.trace.journal_failed,
+                self.meta.journal_failed, self.ns_clock.error,
+                self.metadata_valid, self.capture_failed)
         return self.settled
 
     def result(self):
