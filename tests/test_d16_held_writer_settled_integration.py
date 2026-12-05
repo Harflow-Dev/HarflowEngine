@@ -8,6 +8,7 @@ and skips the native audit (test_d16_held_writer_committed_lane_bridge).
 """
 import json
 import unittest
+from dataclasses import replace
 from types import SimpleNamespace
 
 import held_writer_settled_fixture as fixture
@@ -20,6 +21,35 @@ from d16_runtime.policy import CustodyError
 
 NATIVE_STEPS = (('native_audit', 'persist_audit'), ('unlink', 'unlink_holder'),
                 ('rmdir', 'remove_directory'))
+
+
+def mutated_witness_trace(run, *, attempt=None, final=None):
+    outer = json.loads(run.raw_trace)
+    witness = outer['collector_witness']
+    if attempt is not None:
+        witness['structural']['binding']['attempt'] = attempt
+    if final:
+        witness['witnesses']['final'].update(final)
+    raw_witness = json.dumps(witness, sort_keys=True, separators=(',', ':'),
+                             ensure_ascii=True, allow_nan=False).encode('ascii')
+    return fixture.reencode_trace(run, collector_witness=raw_witness)
+
+
+def foreign_writer_witness(run, writer_pid):
+    collector_fixture = fixture.capture_tests.CollectorFixture(boot=fixture.BOOT,
+        supervisor=run.pins.trace_replay.supervisor.identity.pid, writer=writer_pid,
+        clock_base=fixture.READY_NS + fixture.COLLECTOR_BASE_NS,
+        trace_stdout=fixture._trace_stdout(run.host, writer_pid))
+    collector_fixture.pins = replace(collector_fixture.pins,
+                                     binding=run.pins.trace_structural.binding)
+    identity = run.pins.trace_replay.supervisor.identity
+    result = fixture.replay_tests.CommittedCollectorReplayTests().settled_fixture(
+        fixture=collector_fixture, trace_span_ns=fixture.TRACE_SPAN_NS,
+        supervisor_birth=(identity.start_seconds, identity.start_microseconds))
+    structural, _raw, _transcript, replay_pins, _w, _root, _leaf, collector = result
+    witness = fixture.produce_witness(collector, structural_pins=structural,
+                                      replay_pins=replay_pins)
+    return fixture.reencode_trace(run, collector_witness=witness), structural
 
 
 class SettledIntegrationTests(unittest.TestCase):
@@ -146,6 +176,32 @@ class SettledIntegrationTests(unittest.TestCase):
             ('other supervisor', fixture.evidence(run, raw_sampler=other.raw_sampler),
              'supervisor_identity', AgreementPins(run.pins.trace_structural,
                 run.pins.trace_replay, other.pins.sampler, other.pins.sampler_checkpoint)),
+        )
+        for name, evidence, reason, pins in cases:
+            with self.subTest(name):
+                self.assert_refused(evidence, reason, pins)
+
+    def test_collector_binding_and_result_disagreements_refuse_before_release(self):
+        run = self.healthy
+        foreign_attempt = ('e' if fixture.ATTEMPT[0] != 'e' else 'f') + fixture.ATTEMPT[1:]
+        foreign_attempt_trace = mutated_witness_trace(run, attempt=foreign_attempt)
+        foreign_attempt_pins = replace(run.pins.trace_structural,
+            binding=replace(run.pins.trace_structural.binding, attempt=foreign_attempt))
+        foreign_writer_pid = run.pins.sampler_checkpoint['roles']['writer']['pid'] + 1
+        foreign_writer_trace, foreign_writer_pins = foreign_writer_witness(run, foreign_writer_pid)
+        cases = (
+            ('coherently different attempt', fixture.evidence(run,
+                raw_trace=foreign_attempt_trace), 'collector_binding',
+             replace(run.pins, trace_structural=foreign_attempt_pins)),
+            ('coherently different collector writer', fixture.evidence(run,
+                raw_trace=foreign_writer_trace), 'collector_writer',
+             replace(run.pins, trace_structural=foreign_writer_pins)),
+            ('replayed unhealthy collector result', fixture.evidence(run,
+                raw_trace=mutated_witness_trace(run, final={'metadata_valid': False})),
+             'collector_result', None),
+            ('capture failure alone', fixture.evidence(run,
+                raw_trace=mutated_witness_trace(run, final={'capture_failed': True})),
+             'collector_capture_failed', None),
         )
         for name, evidence, reason, pins in cases:
             with self.subTest(name):

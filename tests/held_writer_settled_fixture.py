@@ -162,6 +162,7 @@ def _collector(host, s):
     collector_fixture = capture_tests.CollectorFixture(boot=BOOT,
         supervisor=s.supervisor['pid'], writer=writer, clock_base=READY_NS + COLLECTOR_BASE_NS,
         trace_stdout=_trace_stdout(host, writer))
+    collector_fixture.pins = replace(collector_fixture.pins, binding=sampler_binding())
     return replay_tests.CommittedCollectorReplayTests().settled_fixture(
         fixture=collector_fixture, trace_span_ns=TRACE_SPAN_NS,
         supervisor_birth=(s.supervisor['start_seconds'], s.supervisor['start_microseconds']))

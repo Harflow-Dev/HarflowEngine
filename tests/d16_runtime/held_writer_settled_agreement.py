@@ -63,6 +63,19 @@ def _check_pins(context, pins):
     require(pins.trace_replay.ready_ns == pins.sampler.start_ns, 'ready_pin')
 
 
+def _check_collector(trace, binding, pins):
+    require(pins.trace_structural.binding == binding, 'collector_binding')
+    require(pins.trace_structural.writer_pid ==
+            pins.sampler_checkpoint['roles']['writer']['pid'], 'collector_writer')
+    result = trace.collector.result
+    require(all(getattr(result, name) is True for name in
+                ('attempted', 'creation_attempted', 'acquired', 'bound',
+                 'raw_valid', 'metadata_valid', 'custody_settled'))
+            and result.ready_adverse is False, 'collector_result')
+    require(trace.collector.witnesses.final.capture_failed is False,
+            'collector_capture_failed')
+
+
 def verify_handoff(io, context, receipts, linked, observation, *, pins):
     verify_authenticated_handoff(io, context, receipts, linked, observation)
     require(type(pins) is AgreementPins, 'independent_pins')
@@ -77,4 +90,5 @@ def verify_handoff(io, context, receipts, linked, observation, *, pins):
     _check_samples(trace, sampler)
     # Pin checks run after both decodes: a refusal shows both artifacts decoded under their pins.
     _check_pins(context, pins)
+    _check_collector(trace, binding, pins)
     return SettledAgreement(trace, sampler, trace.sha256, sampler.sha256)
