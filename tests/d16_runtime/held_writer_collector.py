@@ -11,6 +11,7 @@ from .pid_trace_observations import parse_census
 from .pid_trace_kernel import argv as kernel_argv
 from .pid_trace_transport import HostTransport
 from .held_writer_native_wait import NativeWait
+from . import held_writer_collector_turn as turn
 
 PREFIX = ('/usr/bin/sudo', '-n', '/usr/bin/fs_usage', '-w', '-t', '5')
 
@@ -380,62 +381,20 @@ class Collector:
             raise
 
     def _root(self, rows, deadline):
-        pin = self.admission['supervisor']
-        row = next((r for r in rows if r['pid'] == pin['pid']), None)
-        if row is None or self.observer._identity(self, row, deadline) != pin:
-            raise Refusal('collector_supervisor_changed')
+        return turn.root(rows, deadline, pin=self.admission['supervisor'],
+            identity=lambda row, limit: self.observer._identity(self, row, limit))
 
     @staticmethod
     def _same_original(old, new):
-        keys = ('pid', 'ppid', 'uid', 'birth', 'boot')
-        return all(old.get(k) == new.get(k) for k in keys)
+        return turn.same_original(old, new)
 
     def _remember_identity(self, identity):
-        # Record the actual probe even when it proves a refusal.
-        prior = [r for r in self.candidates
-                 if r.get('pid') == identity['pid'] and 'birth' in r]
-        self.candidates.append(deepcopy(identity))
-        for old in prior:
-            if not self._same_original(old, identity):
-                raise Refusal('collector_candidate_reused')
-            if old['path'] != identity['path'] and not (
-                    old['path'] == '/usr/bin/sudo'
-                    and identity['path'] == '/usr/bin/fs_usage'):
-                raise Refusal('collector_candidate_changed')
+        return turn.remember_identity(self, identity)
 
     def _chain_identity(self, row, rows, deadline, *, allow_growth):
-        before = self.observer._record(self, row, deadline)
-        self._remember_identity(before)
-        census = parse_census(self.metadata(PS, deadline))
-        old_children = {r['pid'] for r in rows if r['ppid'] == row['pid']}
-        children = [r for r in census if r['ppid'] == row['pid']]
-        for child in [r for r in rows if r['ppid'] == row['pid']]+children:
-            self.candidates.append(dict(child, unresolved=True))
-        new_children = {r['pid'] for r in children}
-        if len(old_children) > 1 or len(new_children) > 1:
-            raise Refusal('collector_chain_branch')
-        after_row = next((r for r in census if r['pid'] == row['pid']), None)
-        if after_row is None:
-            raise Refusal('collector_identity_disappeared')
-        after = self.observer._record(self, after_row, deadline)
-        self._remember_identity(after)
-        if not self._same_original(before, after):
-            raise Refusal('collector_identity_reused')
-        if (old_children or new_children) and after['path'] == '/usr/bin/fs_usage':
-            raise Refusal('collector_chain_branch')
-        if old_children != new_children:
-            if (allow_growth and not old_children and len(new_children) == 1
-                    and before['path'] == after['path'] == '/usr/bin/sudo'):
-                self.turn_growing = True
-            else:
-                raise Refusal('collector_chain_edges_changed')
-        if before != after:
-            if (before['uid'] != 0 or before['path'] != '/usr/bin/sudo'
-                    or after['path'] != '/usr/bin/fs_usage'
-                    or any(r['ppid'] == row['pid'] for r in rows+census)):
-                raise Refusal('collector_identity_changed')
-            self.convergence.append('kernel_corroborated_terminal_exec')
-        return after
+        return turn.chain_identity(self, row, rows, deadline, allow_growth=allow_growth,
+            record=lambda value, limit: self.observer._record(self, value, limit),
+            ps=lambda limit: parse_census(self.metadata(PS, limit)))
 
     def _pending_witness(self):
         if self.original_bindings is None:
@@ -490,56 +449,12 @@ class Collector:
                     raise Refusal('collector_binding_metadata_cap')
                 if self.trace.waits().get('trace') is not None:
                     raise Refusal('collector_trace_waited_before_binding')
-                rows = self.observer._census(self, end)
-                self._root(rows, end)
-                by_pid = {r['pid']: r for r in rows}
-                current, found = self.trace.registry['trace']['pid'], []
-                while current in by_pid and len(found) < 4:
-                    row = by_pid[current]
-                    self.candidates.append(dict(row, unresolved=True))
-                    identity = self._chain_identity(row, rows, end, allow_growth=len(found) < 3)
-                    if (identity['uid'] != 0 or identity['path'] not in
-                            ('/usr/bin/sudo', '/usr/bin/fs_usage')):
-                        raise Refusal('collector_chain_identity')
-                    if not found and (identity['ppid'] != self.admission['supervisor']['pid']
-                                      or identity['path'] != '/usr/bin/sudo'):
-                        raise Refusal('collector_root_edge')
-                    if any(i['pid'] == current for i in found):
-                        raise Refusal('collector_chain_cycle')
-                    found.append(identity)
-                    children = [r['pid'] for r in rows if r['ppid'] == current]
-                    if len(children) > 1 or (children and identity['path'] == '/usr/bin/fs_usage'):
-                        raise Refusal('collector_chain_branch')
-                    if not children:
-                        break
-                    current = children[0]
-                if not found:
-                    raise Refusal('collector_original_missing_from_census')
-                final = self.observer._census(self, end)
-                self._root(final, end)
-                final_map = {r['pid']: r for r in final}
-                growing = False
-                for i, identity in enumerate(found):
-                    row = final_map.get(identity['pid'])
-                    if row is None:
-                        raise Refusal('collector_chain_disappeared')
-                    after = self._chain_identity(row, final, end,
-                        allow_growth=i == len(found)-1 and len(found) < 4)
-                    if not self._same_original(identity, after):
-                        raise Refusal('collector_chain_reused')
-                    if after != identity:
-                        if i != len(found)-1 or identity['path'] != '/usr/bin/sudo' or after['path'] != '/usr/bin/fs_usage':
-                            raise Refusal('collector_chain_changed')
-                        growing = True
-                    children = [r for r in final if r['ppid'] == identity['pid']]
-                    expected = [r['pid'] for r in found if r['ppid'] == identity['pid']]
-                    if [r['pid'] for r in children] != expected:
-                        if (i == len(found)-1 and identity['path'] == '/usr/bin/sudo'
-                                and len(children) == 1 and len(found) < 4):
-                            self.candidates.append(dict(children[0], unresolved=True))
-                            growing = True
-                        else:
-                            raise Refusal('collector_chain_edges_changed')
+                evaluated = turn.evaluate(self,
+                    original_pid=self.trace.registry['trace']['pid'],
+                    supervisor_pid=self.admission['supervisor']['pid'],
+                    census=lambda limit: self.observer._census(self, limit),
+                    root=self._root, member=self._chain_identity, deadline=end)
+                found, growing = evaluated.found, evaluated.growing
                 if self.trace.waits().get('trace') is not None:
                     raise Refusal('collector_trace_waited_during_binding')
                 pending = self._pending_witness()
