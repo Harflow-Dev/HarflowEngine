@@ -13,6 +13,7 @@ from unittest.mock import patch
 from d16_runtime import case as case_reader
 from d16_runtime import held_case
 from d16_runtime.policy import CustodyError
+from d16_runtime.held_writer_verified_loader import VerifiedClosure
 
 
 SUBJECT = "a" * 40
@@ -66,6 +67,8 @@ class HeldCaseTests(unittest.TestCase):
         self.assertEqual(base, self.fixture.base)
         self.assertEqual(spec_path, base / "spec.json")
         loaded = case_reader.load_spec(spec_path)
+        healthy = held_case.load_healthy_spec(spec_path)
+        self.assertEqual(healthy, loaded)
         encoded = json.loads(spec_path.read_text())
         self.assertEqual(set(encoded), {
             "mode", "nonce", "ctl", "ctl_sha256", "observer", "observer_sha256",
@@ -204,7 +207,7 @@ class HeldCaseTests(unittest.TestCase):
             case_reader.load_spec(self.fixture.base / "spec.json")
 
     def test_fake_growth_and_truncation_between_spec_checks_are_detected(self):
-        original_load = case_reader.load_spec
+        original_load = held_case.load_healthy_spec
         for change in ("growth", "truncation"):
             with self.subTest(change=change):
                 fixture = CaseFixture()
@@ -220,12 +223,37 @@ class HeldCaseTests(unittest.TestCase):
                         fake_path.write_bytes(FAKE_BYTES[:-1])
                     return loaded
 
-                with patch.object(held_case.case, "load_spec", side_effect=load_then_change):
+                with patch.object(held_case, "load_healthy_spec", side_effect=load_then_change):
                     with self.assertRaises(CustodyError):
                         fixture.initialize()
                 fake_path = fixture.base / "bin" / "claude"
                 self.assertNotEqual(fake_path.read_bytes(), FAKE_BYTES)
                 self.assertTrue((fixture.base / "spec.json").exists())
+
+    def test_authentic_case_initializer_closure_selects_only_the_pinned_functions(self):
+        package = Path(held_case.__file__).parent
+        names = ("__init__.py", "held_case.py", "held_case_spec.py", "policy.py")
+        sources = {name: (package / name).read_bytes() for name in names}
+        allowed = ["dataclasses", "hashlib", "json", "os", "pathlib", "re",
+                   "secrets", "stat", "uuid"]
+        manifest = dict(version=1, package="d16_runtime",
+            entries={"outer": "held_case:prepare_held_case",
+                     "guardian": "held_case_spec:load_healthy_spec"},
+            sources={name: hashlib.sha256(data).hexdigest()
+                     for name, data in sorted(sources.items())},
+            allowed_stdlib=allowed)
+        raw = json.dumps(manifest, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=True).encode("ascii")
+        closure = VerifiedClosure(raw, hashlib.sha256(raw).hexdigest(), sources,
+            registry={}, finders=[], thread_ids=lambda: (100,),
+            python_version=(3, 13), synthetic=True)
+
+        self.assertEqual(set(closure.sources), set(names))
+        self.assertEqual(closure.entries, manifest["entries"])
+        self.assertEqual(closure.pins["held_case_spec.py"],
+                         "836e2a1cea7e73a87222bbd310b6abb24b1c0186e7162259f789ae3130db142f")
+        self.assertEqual(closure.pins["held_case.py"],
+                         hashlib.sha256(sources["held_case.py"]).hexdigest())
 
 
 if __name__ == "__main__":

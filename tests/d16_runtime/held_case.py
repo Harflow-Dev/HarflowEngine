@@ -7,7 +7,7 @@ import re
 import secrets
 import stat
 
-from . import case
+from .held_case_spec import pin, load_healthy_spec
 from .policy import CustodyError
 
 
@@ -109,8 +109,8 @@ def prepare_held_case(base, *, parent_device, parent_inode, uid, ctl,
     for digest in (ctl_sha256, observer_sha256):
         if type(digest) is not str or not _DIGEST.fullmatch(digest):
             raise CustodyError('executable digest')
-    ctl = case.pin(ctl, ctl_sha256)
-    observer = case.pin(observer, observer_sha256)
+    ctl = pin(ctl, ctl_sha256)
+    observer = pin(observer, observer_sha256)
     spec = dict(mode='output-control', nonce=secrets.token_hex(16), ctl=str(ctl),
                 ctl_sha256=ctl_sha256, observer=str(observer),
                 observer_sha256=observer_sha256, subject_source_commit=subject_commit,
@@ -168,7 +168,7 @@ def _verify(base, parent_pin, records, spec, fake_fd, fake_size):
         raise CustodyError('parent path changed')
     if _fake_digest(fake_fd, fake_size) != spec['fake_sha256']:
         raise CustodyError('prepared fake differs')
-    loaded = case.load_spec(base / 'spec.json')
+    loaded = load_healthy_spec(base / 'spec.json')
     expected = dict(spec, base=base, ctl=Path(spec['ctl']),
                     observer=Path(spec['observer']), fake=base / 'bin' / 'claude')
     # Whole-spec equality includes the exact supplied source manifest.
