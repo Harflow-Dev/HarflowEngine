@@ -287,6 +287,168 @@ class SamplerSystemTests(unittest.TestCase):
         self.assertEqual(row["boot"], BOOT)
         self.assertEqual(fixture.writer_calls, [(fixture.children[0].stdin.fd, b"1\n")])
 
+    def test_retained_transcript_preserves_repeated_pid_serials_and_lsof_scope(self):
+        fixture = SamplerSystemFixture()
+        self.set_deadline(fixture)
+        writer = fixture.pinned['roles']['writer']
+        fixture.system.role_probe('writer', writer['pid'], fixture.deadline)
+        fixture.system.role_probe('writer', writer['pid'], fixture.deadline)
+        fixture.system.metadata(fixture.system.lsof, fixture.deadline)
+
+        transcript = fixture.system.retained_transcript()
+
+        self.assertEqual([(row['ordinal'], row['kind'], row['status'])
+                          for row in transcript['operations']],
+            [(1, 'role_probe', 'complete'), (2, 'role_probe', 'complete'),
+             (3, 'metadata', 'complete')])
+        self.assertEqual([row['stage'] for row in transcript['requests']],
+            ['kernel_before', 'ps', 'kernel_after',
+             'kernel_before', 'ps', 'kernel_after', 'lsof'])
+        self.assertEqual([row['serial'] for row in transcript['requests']],
+                         list(range(1, 8)))
+        self.assertEqual([row['operation'] for row in transcript['requests']],
+                         [1, 1, 1, 2, 2, 2, 3])
+        self.assertEqual([row['input_data'] for row in transcript['requests']],
+                         [b'702\n', None, b'702\n', b'702\n', None,
+                          b'702\n', None])
+        self.assertEqual([row['argv'] for row in transcript['requests'][:3]],
+            [fixture.system.kernel, tuple(PS), fixture.system.kernel])
+        self.assertEqual([row['stage'] for row in transcript['native_records']],
+                         ['native_before', 'native_after'] * 2)
+        self.assertEqual([row['operation'] for row in transcript['native_records']],
+                         [1, 1, 2, 2])
+        self.assertEqual(set(transcript['raw_streams']),
+                         {f'metadata_{index}_{stream}'
+                          for index in range(1, 8)
+                          for stream in ('stdout', 'stderr')})
+        self.assertEqual(transcript['raw_streams']['metadata_1_stdout'],
+                         fixture.kernel_bytes(702))
+
+        # Each export is detached from the active registry and its raw buffers.
+        transcript['operations'][0]['status'] = 'changed'
+        transcript['requests'][0]['input_data'] = b'999\n'
+        transcript['raw_streams']['metadata_1_stdout'] = b'changed'
+        again = fixture.system.retained_transcript()
+        self.assertEqual(again['operations'][0]['status'], 'complete')
+        self.assertEqual(again['requests'][0]['input_data'], b'702\n')
+        self.assertEqual(again['raw_streams']['metadata_1_stdout'],
+                         fixture.kernel_bytes(702))
+
+        evidence = fixture.system.evidence()
+        self.assertEqual(set(evidence), {'blocked', 'records', 'raw_ids', 'lengths',
+            'sha256', 'wait_uncertain', 'loss', 'acquisitions'})
+        command_receipts = [receipt for label, receipt in fixture.records
+                            if label == 'sampler-system-evidence']
+        self.assertTrue(command_receipts)
+        self.assertTrue(all(not {'operations', 'requests', 'native_records', 'raw_streams'}
+                            .intersection(receipt) for receipt in command_receipts))
+
+    def test_partial_kernel_request_is_exported_uncertain_without_completion(self):
+        fixture = SamplerSystemFixture(partial_write=True)
+        self.set_deadline(fixture)
+        with self.assertRaises(Refusal):
+            fixture.system.role_probe('writer', 702, fixture.deadline)
+
+        transcript = fixture.system.retained_transcript()
+
+        self.assertEqual(transcript['operations'][0]['status'], 'uncertain')
+        self.assertEqual(transcript['requests'][0]['status'], 'uncertain')
+        self.assertEqual(transcript['requests'][0]['input_data'], b'702\n')
+        self.assertEqual(transcript['requests'][0]['serial'], 1)
+        self.assertTrue(fixture.system.evidence()['blocked'])
+        evidence_receipts = [receipt for label, receipt in fixture.records
+                             if label == 'sampler-system-evidence']
+        self.assertTrue(evidence_receipts)
+        self.assertTrue(all('requests' not in receipt for receipt in evidence_receipts))
+
+    def test_deadline_refusal_has_null_association_and_next_attempt_uses_same_serial(self):
+        fixture = SamplerSystemFixture()
+        self.set_deadline(fixture)
+        writer = fixture.pinned['roles']['writer']
+        with self.assertRaisesRegex(Refusal, 'deadline'):
+            fixture.system.role_probe('writer', writer['pid'], fixture.clock.value - 1)
+
+        stopped = fixture.system.retained_transcript()
+        self.assertEqual(stopped['operations'][0]['status'], 'uncertain')
+        self.assertEqual(stopped['requests'], [dict(serial=None, role=None, operation=1,
+            stage='kernel_before', argv=fixture.system.kernel, input_data=b'702\n',
+            status='not_started')])
+        self.assertEqual(fixture.children, [])
+
+        self.set_deadline(fixture)
+        fixture.system.role_probe('writer', writer['pid'], fixture.deadline)
+        resumed = fixture.system.retained_transcript()
+        self.assertEqual([(row['ordinal'], row['status']) for row in resumed['operations']],
+                         [(1, 'uncertain'), (2, 'complete')])
+        self.assertEqual([(row['serial'], row['role'], row['status'])
+                          for row in resumed['requests']],
+            [(None, None, 'not_started'), (1, 'metadata_1', 'complete'),
+             (2, 'metadata_2', 'complete'), (3, 'metadata_3', 'complete')])
+        self.assertEqual(len(fixture.children), 3)
+
+    def test_metadata_cap_refusal_retains_null_serial_and_role(self):
+        fixture = SamplerSystemFixture()
+        self.set_deadline(fixture)
+        fixture.system._io.metadata_serial = 256
+
+        with self.assertRaisesRegex(Refusal, 'command_cap'):
+            fixture.system.metadata(fixture.system.lsof, fixture.deadline)
+
+        transcript = fixture.system.retained_transcript()
+        self.assertEqual(transcript['operations'], [dict(ordinal=1, kind='metadata',
+                                                           status='uncertain')])
+        self.assertEqual(transcript['requests'], [dict(serial=None, role=None, operation=1,
+            stage='lsof', argv=fixture.system.lsof, input_data=None, status='not_started')])
+        self.assertEqual(fixture.children, [])
+
+    def test_command_recorder_failure_does_not_mark_request_or_operation_complete(self):
+        fixture = SamplerSystemFixture()
+        self.set_deadline(fixture)
+        original = fixture.record
+
+        def fail_final_command(label, receipt):
+            original(label, receipt)
+            if label == 'sampler-command':
+                raise OSError('recorder failed')
+
+        fixture.system.recorder = fail_final_command
+        with self.assertRaisesRegex(OSError, 'recorder failed'):
+            fixture.system.metadata(fixture.system.lsof, fixture.deadline)
+
+        transcript = fixture.system.retained_transcript()
+        self.assertEqual(transcript['operations'][0]['status'], 'uncertain')
+        self.assertEqual(transcript['requests'][0]['status'], 'uncertain')
+        self.assertEqual(transcript['requests'][0]['serial'], 1)
+        self.assertEqual(transcript['requests'][0]['role'], 'metadata_1')
+        self.assertEqual(fixture.system._io.registry['metadata_1']['wait'], 0)
+        self.assertEqual(fixture.system._io.registry['metadata_1']['eof'],
+                         {'stdout': True, 'stderr': True})
+
+    def test_final_deadline_failure_does_not_mark_capture_complete(self):
+        fixture = SamplerSystemFixture()
+        self.set_deadline(fixture)
+        original_deadline = fixture.system._deadline
+        calls = 0
+
+        def fail_final_deadline(deadline_ns):
+            nonlocal calls
+            calls += 1
+            result = original_deadline(deadline_ns)
+            if calls == 4:
+                raise Refusal('sampler_system_deadline')
+            return result
+
+        fixture.system._deadline = fail_final_deadline
+        with self.assertRaisesRegex(Refusal, 'deadline'):
+            fixture.system.metadata(fixture.system.lsof, fixture.deadline)
+
+        transcript = fixture.system.retained_transcript()
+        self.assertEqual(calls, 4)
+        self.assertEqual(transcript['operations'][0]['status'], 'uncertain')
+        self.assertEqual(transcript['requests'][0]['status'], 'uncertain')
+        self.assertEqual(transcript['requests'][0]['serial'], 1)
+        self.assertEqual(fixture.system._io.registry['metadata_1']['wait'], 0)
+
     def test_raw_acquisition_survives_wait_uncertainty_without_replacement(self):
         fixture = SamplerSystemFixture(wait_failure=True)
         self.set_deadline(fixture)

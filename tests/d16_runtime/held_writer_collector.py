@@ -137,6 +137,7 @@ class Collector:
             raise Refusal('collector_requires_shared_ns_clock')
         self.original_bindings = original_bindings
         self.input_uncertain = False
+        self.metadata_inputs = {}
         from .held_writer_owned_metadata_identity import OwnedMetadataIdentityTransport
         if isinstance(metadata_io, OwnedMetadataIdentityTransport) and original_bindings is None:
             raise Refusal('collector_original_binding_required')
@@ -245,7 +246,8 @@ class Collector:
         if io.clock() >= deadline or io.metadata_serial >= 256:
             raise Refusal('metadata_deadline_or_cap')
         io.metadata_serial += 1
-        role = 'metadata_'+str(io.metadata_serial)
+        serial = io.metadata_serial
+        role = 'metadata_'+str(serial)
         io.metadata_role = role
         self.input_uncertain = True
         io._start(role, argv, control=True)
@@ -257,6 +259,9 @@ class Collector:
         if type(written) is not int or written != len(data):
             raise Refusal('metadata_partial_input')
         call(stream.close)
+        if serial in self.metadata_inputs:
+            raise Refusal('collector_metadata_input_serial_reused')
+        self.metadata_inputs[serial] = data
         self.input_uncertain = False
         record = io._settle_metadata(deadline)
         if record['wait'] != 0 or io.loss or io.journal_failed or io.raw[role+'_stderr']:

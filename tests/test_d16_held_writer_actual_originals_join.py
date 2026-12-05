@@ -74,6 +74,7 @@ class CollectorOriginalInputTests(unittest.TestCase):
         collector.meta = self.FakeMeta(writer)
         collector.input_uncertain = False
         collector.binding_active = False
+        collector.metadata_inputs = {}
         return collector
 
     def test_partial_and_interrupted_kernel_writes_keep_original_stdin_open(self):
@@ -102,6 +103,32 @@ class CollectorOriginalInputTests(unittest.TestCase):
         self.assertTrue(collector.meta.process.stdin.closed)
         self.assertEqual(collector.meta.process.stdin.close_count, 1)
         self.assertEqual(collector.meta.wait_calls, 1)
+
+    def test_complete_kernel_write_retains_exact_input_under_original_serial(self):
+        collector = self.make_collector(lambda _fd, data: len(data))
+
+        Collector._original_input(
+            collector, ('/private/kernel-reader',), 10.0, b'701\n')
+
+        self.assertEqual(collector.metadata_inputs, {1: b'701\n'})
+        self.assertFalse(collector.input_uncertain)
+
+    def test_partial_or_failed_close_never_retains_kernel_request_bytes(self):
+        for name, writer, close in (
+                ('partial', lambda _fd, data: len(data)-1, None),
+                ('close', lambda _fd, data: len(data),
+                 lambda: (_ for _ in ()).throw(OSError('close failed')))):
+            with self.subTest(failure=name):
+                collector = self.make_collector(writer)
+                if close is not None:
+                    collector.meta.process.stdin.close = close
+
+                with self.assertRaises((Refusal, OSError)):
+                    Collector._original_input(
+                        collector, ('/private/kernel-reader',), 10.0, b'701\n')
+
+                self.assertEqual(collector.metadata_inputs, {})
+                self.assertTrue(collector.input_uncertain)
 
 
 class HostCollectorAdmissionTests(unittest.TestCase):

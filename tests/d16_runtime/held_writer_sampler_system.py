@@ -38,6 +38,10 @@ class SamplerSystem:
         self.getpgid = lambda pid: self._call(getpgid, pid)
         self.getsid = lambda pid: self._call(getsid, pid)
         self.acquisitions = []
+        self.operations = []
+        self.requests = []
+        self.native_records = []
+        self._operation = None
         self.blocked = False
         self._raw_recorded = set()
         roles = self.pinned.get('roles', {})
@@ -168,7 +172,21 @@ class SamplerSystem:
             raise Refusal('sampler_system_deadline')
         return deadline_ns/1e9
 
-    def _capture(self, argv, deadline_ns, input_data=None):
+    def _begin_operation(self, kind, **scope):
+        # Association is retained before any guarded request or native observation.
+        if self._operation is not None:
+            raise Refusal('sampler_system_nested_operation')
+        operation = dict(ordinal=len(self.operations)+1, kind=kind,
+                         status='pending', **scope)
+        self.operations.append(operation)
+        self._operation = operation
+        return operation
+
+    def _end_operation(self, operation, complete):
+        operation['status'] = 'complete' if complete else 'uncertain'
+        self._operation = None
+
+    def _capture(self, argv, deadline_ns, input_data=None, *, stage=None):
         self._check_interruption()
         argv = tuple(argv)
         if argv == self.kernel:
@@ -183,12 +201,18 @@ class SamplerSystem:
         if self.blocked or self._io.wait_uncertain:
             raise Refusal('sampler_system_unresolved')
         serial = self._io.metadata_serial
+        request = dict(serial=None, role=None,
+            operation=None if self._operation is None else self._operation['ordinal'],
+            stage=stage, argv=argv, input_data=input_data, status='pending')
+        self.requests.append(request)
         try:
             if argv == self.kernel:
                 self._kernel_command(argv, deadline_ns, input_data)
             else:
                 self._io.metadata(argv, self._deadline(deadline_ns))
-            role = 'metadata_'+str(serial+1)
+            if self._io.metadata_serial != serial+1:
+                raise Refusal('sampler_system_request_association')
+            role = 'metadata_'+str(self._io.metadata_serial)
             record = self._io.registry[role]
             result = dict(stdout=bytes(self._io.raw.get(role+'_stdout', b'')),
                 stderr=bytes(self._io.raw.get(role+'_stderr', b'')),
@@ -217,6 +241,16 @@ class SamplerSystem:
                 self.blocked = True
             raise
         finally:
+            actual_serial = self._io.metadata_serial
+            if actual_serial == serial:
+                request['status'] = 'not_started'
+            elif actual_serial == serial+1:
+                request.update(serial=actual_serial, role='metadata_'+str(actual_serial),
+                               status='uncertain')
+            else:
+                self.blocked = True
+                request['status'] = 'uncertain'
+                raise Refusal('sampler_system_request_association')
             self._check_interruption()
             # Input/write/setup uncertainty cannot silently authorize replacement.
             if (self._io.wait_uncertain or self._io.loss or self._io.journal_failed
@@ -225,6 +259,7 @@ class SamplerSystem:
             self._archive_new_raw()
             self.recorder('sampler-system-evidence', self.evidence())
         self._deadline(deadline_ns)
+        request['status'] = 'complete'
         return result
 
     def _kernel_command(self, argv, deadline_ns, input_data):
@@ -266,27 +301,43 @@ class SamplerSystem:
     def metadata(self, argv, deadline_ns):
         if tuple(argv) != self.lsof:
             raise Refusal('sampler_system_lsof_only')
-        return self._capture(argv, deadline_ns)
+        operation = self._begin_operation('metadata')
+        complete = False
+        try:
+            result = self._capture(argv, deadline_ns, stage='lsof')
+            complete = True
+            return result
+        finally:
+            self._end_operation(operation, complete)
 
-    def _kernel(self, pid, deadline_ns):
-        raw = self._capture(self.kernel, deadline_ns, (str(pid)+'\n').encode('ascii'))['stdout']
+    def _kernel(self, pid, deadline_ns, *, stage=None):
+        raw = self._capture(self.kernel, deadline_ns, (str(pid)+'\n').encode('ascii'),
+                            stage=stage)['stdout']
         row = decode(raw, pid)
         if row['boot'] != self.boot:
             raise Refusal('sampler_system_boot')
         return row, raw
 
     def boot_probe(self, deadline_ns):
-        row, raw = self._kernel(1, deadline_ns)
-        self.recorder('sampler-boot', dict(record=row, raw=raw))
-        self._deadline(deadline_ns)
-        return row
+        operation = self._begin_operation('boot_probe', pid=1)
+        complete = False
+        try:
+            row, raw = self._kernel(1, deadline_ns, stage='boot')
+            self.recorder('sampler-boot', dict(record=row, raw=raw))
+            self._deadline(deadline_ns)
+            complete = True
+            return row
+        finally:
+            self._end_operation(operation, complete)
 
-    def _native(self, pid, deadline_ns):
+    def _native(self, pid, deadline_ns, *, stage=None):
         self._deadline(deadline_ns)
         group, session = self.getpgid(pid), self.getsid(pid)
         if any(type(value) is not int or not 0 < value <= 2**31-1 for value in (group, session)):
             raise Refusal('sampler_system_native_shape')
         receipt = dict(pid=pid, pgid=group, session=session, observed_ns=self._stamp())
+        self.native_records.append(dict(operation=None if self._operation is None
+            else self._operation['ordinal'], stage=stage, **deepcopy(receipt)))
         self.recorder('sampler-native', deepcopy(receipt))
         self._deadline(deadline_ns)
         return group, session
@@ -295,29 +346,35 @@ class SamplerSystem:
         pin = self.pinned['roles'].get(name)
         if pin is None or type(pid) is not int or pid != pin['pid']:
             raise Refusal('sampler_system_role_scope')
-        first, raw_first = self._kernel(pid, deadline_ns)
-        native_before = self._native(pid, deadline_ns)
-        raw_ps = self._capture(PS, deadline_ns)['stdout']
-        native_after = self._native(pid, deadline_ns)
-        last, raw_last = self._kernel(pid, deadline_ns)
-        rows = [r for r in parse_census(raw_ps) if r['pid'] == pid]
-        keys = ('pid', 'parent', 'uid', 'start_seconds', 'start_microseconds', 'boot')
-        if (any(first[k] != last[k] for k in keys) or native_before != native_after
-                or len(rows) != 1 or rows[0]['ppid'] != first['parent']
-                or rows[0]['uid'] != first['uid'] or rows[0]['comm'] != pin['executable']):
-            raise Refusal('sampler_system_role_changed')
-        role = dict(pid=first['pid'], ppid=first['parent'], uid=first['uid'],
-            pgid=native_before[0], session=native_before[1], boot=first['boot'],
-            start_seconds=first['start_seconds'], start_microseconds=first['start_microseconds'],
-            executable=rows[0]['comm'])
-        if role != pin:
-            raise Refusal('sampler_system_role_identity')
-        chunks = (raw_first, raw_ps, raw_last)
-        raw = b''.join(struct.pack('>I', len(chunk)) for chunk in chunks)+b''.join(chunks)
-        if len(raw) > ROLE_RAW_CAP:
-            raise Refusal('sampler_system_role_raw_cap')
-        self._deadline(deadline_ns)
-        return dict(role=role, alive=True, zombie=False, raw=raw)
+        operation = self._begin_operation('role_probe', name=name, pid=pid)
+        complete = False
+        try:
+            first, raw_first = self._kernel(pid, deadline_ns, stage='kernel_before')
+            native_before = self._native(pid, deadline_ns, stage='native_before')
+            raw_ps = self._capture(PS, deadline_ns, stage='ps')['stdout']
+            native_after = self._native(pid, deadline_ns, stage='native_after')
+            last, raw_last = self._kernel(pid, deadline_ns, stage='kernel_after')
+            rows = [r for r in parse_census(raw_ps) if r['pid'] == pid]
+            keys = ('pid', 'parent', 'uid', 'start_seconds', 'start_microseconds', 'boot')
+            if (any(first[k] != last[k] for k in keys) or native_before != native_after
+                    or len(rows) != 1 or rows[0]['ppid'] != first['parent']
+                    or rows[0]['uid'] != first['uid'] or rows[0]['comm'] != pin['executable']):
+                raise Refusal('sampler_system_role_changed')
+            role = dict(pid=first['pid'], ppid=first['parent'], uid=first['uid'],
+                pgid=native_before[0], session=native_before[1], boot=first['boot'],
+                start_seconds=first['start_seconds'], start_microseconds=first['start_microseconds'],
+                executable=rows[0]['comm'])
+            if role != pin:
+                raise Refusal('sampler_system_role_identity')
+            chunks = (raw_first, raw_ps, raw_last)
+            raw = b''.join(struct.pack('>I', len(chunk)) for chunk in chunks)+b''.join(chunks)
+            if len(raw) > ROLE_RAW_CAP:
+                raise Refusal('sampler_system_role_raw_cap')
+            self._deadline(deadline_ns)
+            complete = True
+            return dict(role=role, alive=True, zombie=False, raw=raw)
+        finally:
+            self._end_operation(operation, complete)
 
     def custody_settled(self):
         self._check_interruption()
@@ -334,6 +391,26 @@ class SamplerSystem:
                    for suffix in ('stdout', 'stderr')}
             self._raw_recorded.add(role)
             self.recorder('sampler-original-raw', dict(role=role, **raw))
+
+    def retained_transcript(self):
+        """Detach exact retained inputs and associations for the selected producer.
+
+        This explicit export is never included in per-command recorder output.
+        Bounds follow the existing 256-command transport limit: each public
+        operation consumes at least one command in an admitted transcript, and
+        a role probe contributes at most two native observations. Repeated failed
+        calls may exceed these limits; export then refuses without truncation.
+        Complete requests passed capture, recorder and final deadline checks.
+        Not-started requests retain null serial/role; uncertain input is never
+        proof of a successful write. Historical boot probes remain explicit so active
+        replay can refuse them. No query, clock or transport operation is added.
+        """
+        if (len(self.operations) > 256 or len(self.requests) > 256
+                or len(self.native_records) > 512):
+            raise Refusal('sampler_system_transcript_cap')
+        return dict(operations=deepcopy(self.operations), requests=deepcopy(self.requests),
+            native_records=deepcopy(self.native_records),
+            raw_streams={key: bytes(value) for key, value in self._io.raw.items()})
 
     def evidence(self):
         records = {}
