@@ -2,10 +2,12 @@
 
 import unittest
 from types import SimpleNamespace
+from dataclasses import replace
 
 from d16_runtime.held_writer_collector import CapturedTransport, Collector
 from d16_runtime.held_writer_collector_no_creation import NoCreation
 from d16_runtime.held_writer_supervisor import Supervisor
+from d16_runtime.held_writer_held_trace_binding import HeldTraceBinding
 from d16_runtime.policy import CustodyError
 import test_d16_held_writer_host_connect as host_test_module
 
@@ -51,6 +53,26 @@ class NoCreationTests(unittest.TestCase):
             host.factory_returns["collector"] = collector
         outcome = supervisor._outcome("adverse_settled")
         return receipt, supervisor, host, outcome
+
+    def _trace_context(self):
+        host = host_test_module.HostConnectTests().make_host()
+        binding = HeldTraceBinding(wall_reader=lambda: (0, 0),
+            tracer_sha256="d" * 64).bind(host)
+        active_ports = binding.ports()
+        supervisor = Supervisor(active_ports, spec_path="/scratch/spec",
+            expected_parent={"pid": 1}, expected_boot=BOOT,
+            expected_groups={"gid": 503}, nonce=NONCE)
+        receipt = NoCreation(supervisor, host, attempt=ATTEMPT,
+            held_trace_binding=binding)
+
+        original = SimpleNamespace(pid=77, stdin=object(), stdout=object(), stderr=object())
+        keeper = SimpleNamespace(child=original)
+        supervisor.original = host.original = original
+        supervisor.keeper = host.keeper = keeper
+        supervisor.pipes = (original.stdin, original.stdout, original.stderr)
+        supervisor.used = True
+        outcome = supervisor._outcome("adverse_settled")
+        return receipt, supervisor, host, binding, outcome
 
     def test_exact_unselected_outcome_produces_no_selection_receipt_once(self):
         receipt, _supervisor, _host, outcome = self._context()
@@ -147,3 +169,119 @@ class NoCreationTests(unittest.TestCase):
         outcome = supervisor._outcome("adverse_settled")
         receipt.produce(outcome)
         self.assertEqual(callback_calls, [])
+
+    def test_exact_held_trace_ports_allow_genuine_no_selection_receipt(self):
+        receipt, supervisor, host, binding, outcome = self._trace_context()
+
+        result = receipt.produce(outcome)
+
+        self.assertEqual(result.route, "no_selection")
+        self.assertFalse(result.collector_attempted)
+        self.assertIs(supervisor.p, receipt.ports)
+        self.assertIs(binding.host, host)
+        self.assertFalse(host.selector_used)
+
+    def test_held_trace_binding_rejects_attempted_without_selected_original(self):
+        receipt, supervisor, host, _binding, _outcome = self._trace_context()
+        supervisor.attempted = True
+        outcome = supervisor._outcome("adverse_settled")
+
+        with self.assertRaisesRegex(CustodyError, "known_factory_return"):
+            receipt.produce(outcome)
+        self.assertTrue(supervisor.attempted)
+        self.assertFalse(host.selector_used)
+        self.assertIsNone(host.collector)
+
+    def test_held_trace_binding_rejects_equal_replacement_ports(self):
+        receipt, supervisor, _host, _binding, outcome = self._trace_context()
+        supervisor.p = replace(supervisor.p)
+
+        with self.assertRaisesRegex(CustodyError, "original_ports"):
+            receipt.produce(outcome)
+
+    def test_held_trace_binding_rejects_substituted_decorator_or_guard(self):
+        receipt, supervisor, _host, _binding, outcome = self._trace_context()
+        substituted = replace(supervisor.p, pair=lambda *_args: None)
+        supervisor.p = receipt.ports = substituted
+        with self.assertRaisesRegex(CustodyError, "exact_held_trace_port:pair"):
+            receipt.produce(outcome)
+
+        receipt, supervisor, _host, binding, outcome = self._trace_context()
+        binding.guard = object()
+        with self.assertRaisesRegex(CustodyError, "original_held_trace_ports"):
+            receipt.produce(outcome)
+
+    def test_held_trace_binding_rejects_replaced_base_ports_after_binding(self):
+        receipt, _supervisor, _host, binding, outcome = self._trace_context()
+        replacement = replace(binding._ports)
+        binding._ports = replacement
+        binding.original_ports = replacement
+
+        with self.assertRaisesRegex(CustodyError, "original_held_trace_ports"):
+            receipt.produce(outcome)
+
+    def test_held_trace_binding_rejects_bad_base_or_unwrapped_ports_before_binding(self):
+        cases = ("base_pair", "decorated_fresh_gate", "unwrapped_finalize", "shadowed_host")
+        for case in cases:
+            with self.subTest(case=case):
+                host = host_test_module.HostConnectTests().make_host()
+                binding = HeldTraceBinding(wall_reader=lambda: (0, 0),
+                    tracer_sha256="d" * 64).bind(host)
+                if case == "base_pair":
+                    replacement = replace(binding.original_ports, pair=lambda *_args: None)
+                    binding._ports = replacement
+                    binding.original_ports = replacement
+                    active = binding.ports()
+                    expected = "original_checkpoint_pair"
+                else:
+                    active = binding.ports()
+                    if case == "decorated_fresh_gate":
+                        active = replace(active, fresh_gate=lambda *_args: False)
+                        expected = "exact_held_trace_port:fresh_gate"
+                    elif case == "unwrapped_finalize":
+                        active = replace(active, collector_finalize=lambda *_args: False)
+                        expected = "unchanged_held_trace_port:collector_finalize"
+                    else:
+                        host.collector_start = lambda *_args: None
+                        active = binding.ports()
+                        expected = "exact_host_port:collector_start"
+                supervisor = Supervisor(active, spec_path="/scratch/spec",
+                    expected_parent={"pid": 1}, expected_boot=BOOT,
+                    expected_groups={"gid": 503}, nonce=NONCE)
+
+                with self.assertRaisesRegex(CustodyError, expected):
+                    NoCreation(supervisor, host, attempt=ATTEMPT,
+                        held_trace_binding=binding)
+
+    def test_exact_held_trace_binding_must_be_unused_when_no_creation_is_bound(self):
+        used_flags = ("fresh_attempted", "start_attempted", "finish_attempted",
+                      "pair_attempted")
+        for name in used_flags:
+            with self.subTest(flag=name):
+                host = host_test_module.HostConnectTests().make_host()
+                binding = HeldTraceBinding(wall_reader=lambda: (0, 0),
+                    tracer_sha256="d" * 64).bind(host)
+                binding.ports()
+                setattr(binding, name, True)
+                supervisor = Supervisor(binding.ports(), spec_path="/scratch/spec",
+                    expected_parent={"pid": 1}, expected_boot=BOOT,
+                    expected_groups={"gid": 503}, nonce=NONCE)
+
+                with self.assertRaisesRegex(CustodyError, "unused_held_trace_binding"):
+                    NoCreation(supervisor, host, attempt=ATTEMPT,
+                        held_trace_binding=binding)
+
+        used_values = ("collector", "before", "after", "proof")
+        for name in used_values:
+            with self.subTest(value=name):
+                host = host_test_module.HostConnectTests().make_host()
+                binding = HeldTraceBinding(wall_reader=lambda: (0, 0),
+                    tracer_sha256="d" * 64).bind(host)
+                setattr(binding, name, object())
+                supervisor = Supervisor(binding.ports(), spec_path="/scratch/spec",
+                    expected_parent={"pid": 1}, expected_boot=BOOT,
+                    expected_groups={"gid": 503}, nonce=NONCE)
+
+                with self.assertRaisesRegex(CustodyError, "unused_held_trace_binding"):
+                    NoCreation(supervisor, host, attempt=ATTEMPT,
+                        held_trace_binding=binding)
