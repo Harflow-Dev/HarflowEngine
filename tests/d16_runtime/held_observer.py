@@ -11,10 +11,11 @@ class HeldObserver:
     OUTPUT_CAP = 1024 * 1024
     ROLES = frozenset(('owner', 'writer', 'fake'))
 
-    def __init__(self, child, *, read, write, clock, pause, spawned_at, deadline):
+    def __init__(self, child, *, read, write, clock, pause, spawned_at, deadline, close_stdin=None):
         # The caller owns the original child even if construction refuses.
         # These object checks do not establish kernel handle provenance.
         self.child = child
+        self.close_stdin = close_stdin
         if (len({id(child.stdin), id(child.stdout), id(child.stderr)}) != 3
                 or any(x is None for x in (child.stdin, child.stdout, child.stderr))
                 or not 0 <= spawned_at <= clock() < deadline <= spawned_at + 295):
@@ -292,7 +293,10 @@ class HeldObserver:
             self._early_exit()
             self.close_attempted = True
             try:
-                self.child.stdin.close()
+                if self.close_stdin is None:
+                    self.child.stdin.close()
+                else:
+                    self.close_stdin()
                 self.stdin_closed = True
             except Exception:
                 self._error('observer stdin close unresolved')

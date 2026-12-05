@@ -3,7 +3,7 @@ import hashlib
 from decimal import Decimal
 from types import MappingProxyType
 from .held_guardian_receipts import Ready
-from . import pid_trace_kernel
+from . import pid_trace_kernel, held_guardian_native_wait as native
 from .policy import CustodyError
 from .release_observer_evidence import decode_observation
 
@@ -27,16 +27,55 @@ def dispatcher(spec):
 
 class ObserverChild:
     """Retain original handles and delegate only a phase-bounded original wait."""
-    def __init__(self, original, clock, deadline):
+    def __init__(self, original, clock, deadline, *, owned=None):
         self.original, self.clock, self.deadline = original, clock, deadline
-        self.stdin, self.stdout, self.stderr = original.stdin, original.stdout, original.stderr
-        self.pid = original.pid
+        self.owned = self._owned = owned
+        self._active = owned is not None and native.active(owned)
+        self._bound_active = self._active
+        if self._active:
+            if original is not owned.original_child:
+                raise CustodyError('observer original binding changed')
+            native.facade(owned)
+            self.stdin, self.stdout, self.stderr = (owned.original_streams[k]
+                for k in ('stdin', 'stdout', 'stderr'))
+            self.pid = owned.original_pid
+        else:
+            self.stdin, self.stdout, self.stderr = original.stdin, original.stdout, original.stderr
+            self.pid = original.pid
+
+    def _check_policy(self):
+        if self._active is not self._bound_active:
+            raise CustodyError('observer native wait policy changed')
+        if self._bound_active:
+            self._check()
+
+    def _check(self):
+        if self._active is not self._bound_active:
+            raise CustodyError('observer native wait policy changed')
+        if self._bound_active:
+            native.active(self._owned)
+        if (self.owned is not self._owned or self.original is not self._owned.child
+                or any(getattr(self, k) is not self._owned.original_streams[k]
+                       for k in ('stdin', 'stdout', 'stderr'))):
+            raise CustodyError('observer original binding changed')
 
     def poll(self):
+        self._check_policy()
+        if self._bound_active:
+            self._check()
+            return native.facade(self._owned).poll()
         return self.original.poll()
 
     def wait(self, *, timeout):
-        remaining = max(0, self.deadline() - self.clock())
+        self._check_policy()
+        if self._bound_active:
+            self._check()
+            remaining = native.call(self._owned.registry, lambda: max(0, self.deadline() - self.clock()))
+        else:
+            remaining = max(0, self.deadline() - self.clock())
+        if self._bound_active:
+            self._check()
+            return native.facade(self._owned).wait(timeout=min(timeout, remaining))
         return self.original.wait(timeout=min(timeout, remaining))
 
 
@@ -49,9 +88,12 @@ def record_observer(host):
                    exchanges=observer.exchanges[exchanges:], stdout_eof=observer.stdout_eof,
                    stderr_eof=observer.stderr_eof, wait_result=observer.wait_result,
                    stdin_closed=observer.stdin_closed, errors=tuple(observer.errors))
+    if host.registry._native_mode:
+        owned = next(x for x in host.registry.originals if x.kind == 'observer')
+        payload['native_wait'] = native.facts(owned)
     host.observer_recorded = len(observer.raw_stdout), len(observer.raw_stderr), len(observer.exchanges)
     try:
-        host.fx.record('observer-evidence', payload, host.phase_deadline)
+        native.call(host.registry, host.fx.record, 'observer-evidence', payload, host.phase_deadline)
     except BaseException:
         host.observer_fault = True
         raise
@@ -62,7 +104,7 @@ def record_owned(owned, deadline):
         return
     owned.record_attempted = True
     try:
-        owned.registry.fx.record('owned-result', owned_facts(owned), deadline)
+        native.call(owned.registry, owned.registry.fx.record, 'owned-result', owned_facts(owned), deadline)
     except BaseException:
         owned.failed = True
         raise
@@ -71,6 +113,10 @@ def record_owned(owned, deadline):
 class Owned:
     def __init__(self, registry, child, argv, deadline, cap, kind):
         self.registry, self.child = registry, child
+        self._native_registry = registry
+        self._native_mode = native.check(registry)
+        self._native_policy_error = None
+        self.original_child = child
         self.argv, self.deadline, self.cap, self.kind = tuple(argv), deadline, cap, kind
         self.stdout, self.stderr = bytearray(), bytearray()
         self.stdout_eof = self.stderr_eof = False
@@ -84,20 +130,35 @@ class Owned:
         self.configured = False
         self.started_ns = None
         self.ended_ns = None
+        self.native_wait = None
+        self.native_events = {}
+        self.native_recorder_error = None
+        self.bound_native_wait = None
+        self.original_pid = None
+        self.input_unresolved = False
+        self.original_streams = {}
+        if not self._native_mode:
+            self.original_streams = {k: getattr(child, k) for k in ('stdin', 'stdout', 'stderr')}
 
     @property
     def complete(self):
         return (self.stdout_eof and self.stderr_eof and self.stdout_closed
-                and self.stderr_closed and self.wait_result is not None)
+                and self.stderr_closed and self.wait_result is not None
+                and native.settled(self, self.wait_result))
 
     def step(self):
+        native.call(self.registry, lambda: None)
+        if self.input_unresolved:
+            raise CustodyError('metadata input unresolved')
+        if native.active(self):
+            native.facade(self)
         if not self.configured:
             raise CustodyError('original nonblocking setup unresolved')
         for name, cap in (('stdout', self.cap), ('stderr', 4096)):
             if getattr(self, name + '_eof'):
                 continue
             try:
-                data = self.registry.fx.read(getattr(self.child, name), 4096)
+                data = native.call(self.registry, lambda: self.registry.fx.read(getattr(self.child, name), 4096))
             except BlockingIOError:
                 continue
             except Exception:
@@ -110,11 +171,13 @@ class Owned:
                 setattr(self, name + '_eof', True)
                 setattr(self, name + '_close_attempted', True)
                 try:
-                    getattr(self.child, name).close()
+                    native.call(self.registry, lambda: getattr(self.child, name).close())
                     setattr(self, name + '_closed', True)
                 except BaseException as exc:
                     self.failed = True
                     setattr(self, name + '_close_error', type(exc).__name__)
+                    if not isinstance(exc, Exception):
+                        raise
                 continue
             target = getattr(self, name)
             allowed = min(cap - len(target), 16777216 - self.registry.retained)
@@ -124,7 +187,8 @@ class Owned:
                 self.failed = True
         if self.stdout_eof and self.stderr_eof and self.wait_result is None:
             try:
-                self.wait_result = self.child.wait(timeout=0)
+                self.wait_result = (native.facade(self).wait(timeout=0) if native.active(self)
+                                    else self.child.wait(timeout=0))
                 if self.wait_result is not None and type(self.wait_result) is not int:
                     self.wait_result = None
                     self.failed = True
@@ -140,6 +204,7 @@ class Owned:
         return self.complete
 
     def wait(self):
+        native.active(self)
         while self.registry.fx.clock() < self.deadline:
             if self.step():
                 record_owned(self, self.deadline)
@@ -154,6 +219,9 @@ class Owned:
 class Registry:
     def __init__(self, spec, effects):
         self.spec, self.fx = spec, effects
+        native.configure(self, vars(effects).get('native_wait'),
+                         frozen=vars(effects).get('native_config') is vars(effects).get('native_wait')
+                         and vars(effects).get('native_wait') is not None)
         self.originals, self.counts = [], dict.fromkeys(BUDGETS, 0)
         self.phase, self.retained = 'admit', 0
         self.candidates, self.historical = set(), set()
@@ -190,6 +258,9 @@ class Registry:
             raise CustodyError('unexpected metadata stdin')
 
     def acquire(self, argv, env, deadline, *, kind='metadata', input_data=None):
+        native.call(self, lambda: None)
+        if native.check(self) and any(x.input_unresolved for x in self.originals):
+            raise CustodyError('prior metadata input unresolved')
         if self.fx.clock() >= deadline:
             raise CustodyError('command deadline before acquisition')
         if kind == 'metadata':
@@ -205,25 +276,37 @@ class Registry:
             raise CustodyError('observer fixed context')
         started_ns = self.fx.clock_ns()
         cwd = self.spec['base'] / 'repo' if kind == 'dispatcher' else self.spec['base']
-        child = self.fx.spawn(list(argv), dict(env), cwd)
+        child = native.call(self, self.fx.spawn, list(argv), dict(env), cwd)
         cap = 262144 if argv in (INVENTORY, NUMERIC) else (16384 if kind == 'dispatcher' else 4096)
         owned = Owned(self, child, argv, deadline, cap, kind)
         self.originals.append(owned)
         owned.started_ns = started_ns
         owned.environment, owned.cwd = dict(env), cwd
         try:
-            self.fx.record('owned-acquired', dict(pid=child.pid, argv=tuple(argv),
+            native.bind(owned)
+            native.call(self, self.fx.record, 'owned-acquired', dict(pid=owned.original_pid if native.check(self) else child.pid, argv=tuple(argv),
                 environment=dict(env), cwd=str(cwd), start_ns=started_ns), deadline)
-            self.fx.configure(child)
+            native.call(self, self.fx.configure, child)
             owned.configured = True
             if kind != 'observer':
-                try:
-                    if input_data is not None and self.fx.write(child.stdin, input_data) != len(input_data):
-                        raise CustodyError('short metadata input')
-                finally:
+                if native.check(self):
+                    if input_data is not None:
+                        owned.input_unresolved = True
+                        count = native.call(self, self.fx.write, owned.original_streams['stdin'], input_data)
+                        if type(count) is not int or count != len(input_data):
+                            raise CustodyError('short metadata input')
+                        owned.input_unresolved = False
                     owned.stdin_close_attempted = True
-                    child.stdin.close()
+                    native.close_stdin(owned)
                     owned.stdin_closed = True
+                else:
+                    try:
+                        if input_data is not None and self.fx.write(child.stdin, input_data) != len(input_data):
+                            raise CustodyError('short metadata input')
+                    finally:
+                        owned.stdin_close_attempted = True
+                        child.stdin.close()
+                        owned.stdin_closed = True
             if self.fx.clock() >= deadline:
                 raise CustodyError('command setup deadline')
         except BaseException:
@@ -262,17 +345,20 @@ def ready_notification(self, admission, ready_at, deadline):
 
 
 def owned_facts(owned):
-    result = dict(pid=owned.child.pid, argv=owned.argv, kind=owned.kind,
+    active = owned._native_mode
+    result = dict(pid=owned.original_pid if active else owned.child.pid, argv=owned.argv, kind=owned.kind,
         stdout=bytes(owned.stdout), stderr=bytes(owned.stderr), wait_result=owned.wait_result,
         start_ns=owned.started_ns, end_ns=owned.ended_ns, failed=owned.failed,
         stdin_closed=owned.stdin_closed, stdin_close_attempted=owned.stdin_close_attempted,
         configured=owned.configured, record_attempted=owned.record_attempted,
-        original=id(owned.child), environment=dict(owned.environment), cwd=str(owned.cwd),
-        original_handles={name: id(getattr(owned.child, name))
-                          for name in ('stdin', 'stdout', 'stderr')})
+        original=id(owned.original_child), environment=dict(owned.environment), cwd=str(owned.cwd),
+        original_handles={name: id(owned.original_streams[name])
+                          for name in owned.original_streams})
     for stream in ('stdout', 'stderr'):
         for suffix in ('eof', 'close_attempted', 'closed', 'close_error'):
             result[stream + '_' + suffix] = getattr(owned, stream + '_' + suffix)
+    if owned._native_mode:
+        result['native_wait'] = native.facts(owned)
     return result
 
 
@@ -297,7 +383,7 @@ def retained_snapshot(host):
         early_exit_result=observer.early_exit_result, errors=observer.errors,
         pending_helpers=tuple(sorted(observer.pending_helpers)),
         capture_complete=observer.capture_complete)
-    return immutable(dict(schema='d16-held-host-retained-v1',
+    result = dict(schema='d16-held-host-retained-v1',
         originals=[owned_facts(item) for item in host.registry.originals], observer=raw,
         observer_fault=host.observer_fault, observer_recorded=host.observer_recorded,
         raw_boot=host.raw_boot, observations=host.observations,
@@ -308,7 +394,12 @@ def retained_snapshot(host):
                 ('zero_evidence', 'readiness_census', 'pre_close_census', 'final_evidence')},
         registry=dict(counts=host.registry.counts, phase=host.registry.phase,
                       retained=host.registry.retained),
-        socket_close_attempted=tuple(sorted(host.socket_close_attempted))))
+        socket_close_attempted=tuple(sorted(host.socket_close_attempted)))
+    if host.registry._native_mode:
+        result['registry'].update(native_wait_mode=True,
+            native_policy_error=host.registry._native_policy_error)
+        result['raw_guardian_roster'] = native.roster(host.registry)
+    return immutable(result)
 
 
 def observation_evidence(host, pin, bracket, status, deadline):

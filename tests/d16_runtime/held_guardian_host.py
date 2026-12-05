@@ -13,6 +13,7 @@ from .held_guardian_receipts import (
     OwnedCustody, PreClose,
 )
 from .held_observer import HeldObserver
+from . import held_guardian_native_wait as native
 from .policy import CustodyError
 from .protocol import finite_json
 
@@ -144,14 +145,16 @@ class Host:
         child = self.registry.acquire([str(self.spec['observer']), '--exact', 'd16_observer_server',
             '--ignored', '--nocapture', '--test-threads=1'],
             {'PATH': '/usr/bin:/bin', 'RUST_TEST_NOCAPTURE': '1'}, deadline, kind='observer')
-        proxy = ObserverChild(child.child, self.fx.clock, lambda: self.phase_deadline)
+        proxy = ObserverChild(child.child, self.fx.clock, lambda: self.phase_deadline, owned=child)
         self.observer = HeldObserver(proxy, read=self._read, write=self._write,
-            clock=self.fx.clock, pause=self._pause, spawned_at=born, deadline=self.observer_limit)
+            clock=self.fx.clock, pause=self._pause, spawned_at=born, deadline=self.observer_limit,
+            close_stdin=(lambda: native.close_stdin(child))
+                if native.check(self.registry) else None)
         self.listener = self.fx.listener()
         self.fx.record('listener-acquired', {'socket': str(self.spec['base'] / 'control.sock')}, deadline)
-        self.listener.bind(str(self.spec['base'] / 'control.sock'))
-        self.listener.listen(1)
-        self.listener.settimeout(.05)
+        native.call(self.registry, lambda: self.listener.bind(str(self.spec['base'] / 'control.sock')))
+        native.call(self.registry, lambda: self.listener.listen(1))
+        native.call(self.registry, lambda: self.listener.settimeout(.05))
         args, environment = dispatcher(self.spec)
         self.release_possible = True
         return self.registry.acquire(args, environment, deadline, kind='dispatcher')
@@ -160,7 +163,7 @@ class Host:
         while self.fx.clock() < deadline:
             launch.step()
             try:
-                self.control, _ = self.listener.accept()
+                self.control, _ = native.call(self.registry, lambda: self.listener.accept())
                 break
             except TimeoutError:
                 continue
@@ -300,6 +303,7 @@ class Host:
         return PreClose(self.fx.clock())
 
     def close_fake(self):
+        native.call(self.registry, lambda: None)
         if self.closed:
             raise CustodyError('cooperative close already attempted')
         self.closed = True
@@ -322,7 +326,7 @@ class Host:
         if name in self.socket_close_attempted:
             raise CustodyError('original socket close already attempted')
         self.socket_close_attempted.add(name)
-        getattr(self, name).close()
+        native.call(self.registry, lambda: getattr(self, name).close())
         setattr(self, name, None)
 
     def observe(self, role, enrollment, deadline):
@@ -383,11 +387,16 @@ class Host:
             for owned in self.registry.originals:
                 if owned.kind == 'observer' and self.observer is not None:
                     continue
+                if native.check(self.registry) and owned.input_unresolved:
+                    continue
                 owned.deadline = deadline
                 try:
                     if not owned.stdin_close_attempted:
                         owned.stdin_close_attempted = True
-                        owned.child.stdin.close()
+                        if native.check(self.registry):
+                            native.close_stdin(owned)
+                        else:
+                            owned.child.stdin.close()
                         owned.stdin_closed = True
                     owned.wait()
                 except Exception:
@@ -403,6 +412,9 @@ class Host:
             complete &= (self.observer.stdout_eof and self.observer.stderr_eof
                          and self.observer.wait_result is not None and self.observer.stdin_closed)
             clean &= not self.observer_fault and not self.observer.errors
+        if native.check(self.registry) and self.observer is not None:
+            original = next((x for x in self.registry.originals if x.kind == 'observer'), None)
+            complete &= original is not None and native.settled(original, self.observer.wait_result)
         return OwnedCustody(bool(complete), bool(clean), self.fx.clock())
 
     def retained_evidence(self):

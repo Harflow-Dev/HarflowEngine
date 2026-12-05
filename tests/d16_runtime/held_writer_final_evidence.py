@@ -3,6 +3,7 @@ import base64
 import hashlib
 import re
 from .protocol import finite_json
+from .held_guardian_native_wait import terminal
 from .policy import CustodyError
 from .held_writer_supervisor import FinalReceipt
 from .held_guardian_host_io import BOOT, NUMERIC, ENV
@@ -77,7 +78,8 @@ def _command(item, argv, code):
 
 
 def _decode(*, base, nonce, boot, observer_sha256, final_frame, final_bytes,
-            retained_bytes, ready_bytes):
+            retained_bytes, ready_bytes, require_raw_guardian_roster=False):
+    require(type(require_raw_guardian_roster) is bool, 'raw roster selector')
     require(type(base) is str and 1 < len(base) <= 1024 and base.startswith('/')
             and all(p not in ('', '.', '..') for p in base[1:].split('/'))
             and all(32 <= ord(c) <= 126 for c in base), 'base')
@@ -155,6 +157,8 @@ def _decode(*, base, nonce, boot, observer_sha256, final_frame, final_bytes,
         require(type(raw) is bytes and len(raw) <= 16777216
                 and (not raw or raw.endswith(b'\n'))
                 and b'refused pending-helper' not in raw, 'owned observer capture')
+    if require_raw_guardian_roster:
+        _raw_roster(retained, originals, observer)
     evidence = retained['census']['final_evidence']
     require(type(evidence) is dict and set(evidence) ==
             {'rows', 'sessions', 'vanished', 'before', 'after'}, 'final census')
@@ -214,6 +218,39 @@ def _decode(*, base, nonce, boot, observer_sha256, final_frame, final_bytes,
             absent['writer']['end_ns'] < absent['owner']['start_ns'] and
             absent['owner']['end_ns'] < first['start_ns']), 'ordered absence')
     return FinalReceipt(final_bytes, nonce, boot, True, final['qualification_candidate'], True)
+
+
+def _raw_roster(retained, originals, observer):
+    rows = retained.get('raw_guardian_roster')
+    require(type(rows) is list and len(rows) == len(originals) <= 258, 'raw roster size')
+    require(all(type(x) is dict for x in rows), 'raw roster rows')
+    require(len({x.get('original') for x in rows}) == len(rows)
+            and len({x.get('pid') for x in rows}) == len(rows), 'raw roster duplicate')
+    by_original = {x['original']: x for x in rows}
+    require(set(by_original) == {x['original'] for x in originals}, 'raw roster membership')
+    keys = {'original', 'pid', 'raw_result', 'returncode', 'refused', 'reason',
+            'refusal_recorder_error', 'recorder_error', 'events'}
+    for item in originals:
+        row = by_original[item['original']]
+        require(item.get('native_wait') == row, 'raw retained projection agreement')
+        require(set(row) == keys and type(row['pid']) is int and row['pid'] == item['pid']
+                and row['refused'] is False and row['reason'] is None
+                and row['refusal_recorder_error'] is None and row['recorder_error'] is None,
+                'raw roster provenance')
+        code = terminal(row['raw_result'], item['pid'])
+        require(type(row['returncode']) is int and row['returncode'] == code,
+                'raw decoded agreement')
+        capture = observer if item['kind'] == 'observer' and observer is not None else item
+        require(capture.get('stdout_eof') is True and capture.get('stderr_eof') is True
+                and type(capture.get('wait_result')) is int and capture['wait_result'] == code,
+                'raw capture agreement')
+        if capture.get('early_exit_result') is not None:
+            require(type(capture['early_exit_result']) is int
+                    and capture['early_exit_result'] == code, 'observer early agreement')
+        events = row['events']
+        require(type(events) is dict and set(events) == {'native-wait'}
+                and events['native-wait'] == {'pid': item['pid'], 'raw': row['raw_result'],
+                                             'returncode': code}, 'raw terminal event')
 
 
 def decode_final_evidence(**inputs):

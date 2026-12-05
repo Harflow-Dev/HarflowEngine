@@ -21,13 +21,27 @@ from .policy import CustodyError
 class SystemEffects:
     def __init__(self, spec, recorder, *, os_api=os, popen=subprocess.Popen,
                  select_fn=select.select, socket_factory=socket.socket,
-                 clock=time.monotonic, clock_ns=time.monotonic_ns, pause=time.sleep):
+                 clock=time.monotonic, clock_ns=time.monotonic_ns, pause=time.sleep,
+                 native_wait=None):
         self.spec, self.recorder, self.os = spec, recorder, os_api
+        from .held_guardian_native_wait import freeze
+        self.native_wait = freeze(native_wait)
+        self.expect_native_wait = native_wait is not None
         self.popen, self.select_fn, self.socket_factory = popen, select_fn, socket_factory
         self.clock, self.clock_ns, self.sleep = clock, clock_ns, pause
         self.stdin, self.stdout = 0, 1
         self.readers, self.writers, self.children = [0], [1], []
         self.deadline = None
+        self._write_children = set()
+        from .held_guardian_native_wait import configure, call
+        configure(self, self.native_wait, frozen=True)
+        if self._native_mode:
+            guard = self.native_config['interruption']
+            for name in ('spawn', 'configure', 'configure_socket', 'read', 'write',
+                         'wait_readable', 'listener', 'getsid', 'pin', 'pause',
+                         'clock', 'clock_ns'):
+                function = getattr(self, name)
+                setattr(self, name, lambda *a, _function=function, **k: call(self, _function, *a, **k))
 
     def spawn(self, argv, env, cwd):
         launch, context = dispatcher(self.spec)
@@ -49,14 +63,21 @@ class SystemEffects:
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            bufsize=0, close_fds=True)
         self.children.append(child)
-        self.readers.extend((child.stdout, child.stderr))
         if argv == observer or argv == pid_trace_kernel.argv(str(self.spec['kernel_reader'])):
-            self.writers.append(child.stdin)
+            self._write_children.add(id(child))
+        if not self._native_mode:
+            self.readers.extend((child.stdout, child.stderr))
+            if argv == observer or argv == pid_trace_kernel.argv(str(self.spec['kernel_reader'])):
+                self.writers.append(child.stdin)
         return child
 
     def configure(self, child):
         if not any(child is x for x in self.children):
             raise CustodyError('unowned child')
+        if self._native_mode:
+            self.readers.extend((child.stdout, child.stderr))
+            if id(child) in self._write_children:
+                self.writers.append(child.stdin)
         for stream in (child.stdin, child.stdout, child.stderr):
             self.os.set_blocking(stream.fileno(), False)
 
@@ -286,8 +307,18 @@ def run_bound(spec_path, *, expected_parent, expected_boot, prespawn_ns,
         result = guardian.run()
     except BaseException as exc:
         result = Result((), ('guardian_exception:' + type(exc).__name__,), False, False, True)
-    if any(not any(child is item.child for item in host.registry.originals)
-           for child in effects.children):
+    mismatch = any(not any(child is item.child for item in host.registry.originals)
+                   for child in effects.children)
+    configured_mode = vars(effects).get('_native_mode') is True
+    if configured_mode:
+        from .held_guardian_native_wait import check
+        try:
+            mismatch |= not check(effects) or not check(host.registry)
+        except Exception:
+            mismatch = True
+        mismatch |= (len(effects.children) != len(host.registry.originals)
+                     or len({id(x) for x in effects.children}) != len(effects.children))
+    if mismatch:
         result = Result(result.receipts, result.reasons + ('unregistered_original',), False, False, True)
     deadline = min(guardian.birth + 300, prespawn_ns / 1e9 + 305) if guardian.birth is not None else 0
     try:
