@@ -8,8 +8,9 @@ from types import SimpleNamespace
 
 from d16_runtime.held_writer_collector import Collector, PREFIX
 from d16_runtime.held_writer_committed_collector_capture import (
-    Pins, Transcript, decode_structural, produce,
+    Pins, Transcript, decode_structural,
 )
+from d16_runtime.held_writer_committed_collector_producer import produce
 from d16_runtime.held_writer_collector_original_receipts import OriginalReceiptTransport
 from d16_runtime.held_writer_native_wait import NativeWait
 from d16_runtime.held_writer_owned_metadata_identity import (

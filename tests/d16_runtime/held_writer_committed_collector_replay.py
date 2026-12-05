@@ -12,7 +12,10 @@ from dataclasses import dataclass, field
 import json
 import math
 
-from .held_writer_collector import BindingTurn, FinalAcceptance, PendingWitness
+from .held_writer_collector_turn import BindingTurn, FinalAcceptance, PendingWitness
+from .held_writer_committed_collector_wire import (
+    SupervisorIdentity, ReplayPins, Witnesses, _supervisor,
+)
 from .held_writer_committed_collector_capture import (
     Pins, Transcript, decode_structural,
 )
@@ -20,7 +23,7 @@ from . import held_writer_collector_turn as turn
 from .pid_trace_kernel import decode as decode_kernel
 from .pid_trace_observer import Observer, PS
 from .pid_trace_host import Refusal
-from .policy import CustodyError, Identity
+from .policy import CustodyError
 
 NS = 1_000_000_000
 
@@ -28,26 +31,6 @@ NS = 1_000_000_000
 def require(value, reason):
     if not value:
         raise CustodyError('collector_replay:' + reason)
-
-
-@dataclass(frozen=True)
-class SupervisorIdentity:
-    identity: Identity
-    parent_pid: int
-    executable: str
-
-
-@dataclass(frozen=True)
-class ReplayPins:
-    supervisor: SupervisorIdentity
-    ready_ns: int
-    guardian_spawn_after_ns: int
-
-
-@dataclass(frozen=True)
-class Witnesses:
-    turns: tuple
-    final: FinalAcceptance
 
 
 @dataclass(frozen=True)
@@ -84,25 +67,6 @@ def _number(value):
 def _diagnostics(value):
     require(type(value) is tuple and len(value) <= 16
             and all(type(v) is str and len(v) <= 512 for v in value), 'diagnostics')
-
-
-def _supervisor(pins, structural):
-    require(type(pins) is ReplayPins and type(pins.supervisor) is SupervisorIdentity,
-            'independent_replay_pins')
-    s = pins.supervisor
-    require(type(s.identity) is Identity and s.identity.pid == structural.supervisor_pid
-            and s.identity.boot_uuid == structural.binding.boot, 'original_supervisor')
-    _integer(s.parent_pid, 1, 2**31-1)
-    require(type(s.executable) is str and s.executable.startswith('/')
-            and all(p not in ('', '.', '..') for p in s.executable[1:].split('/'))
-            and '\x00' not in s.executable, 'original_supervisor_executable')
-    _integer(pins.ready_ns, 1)
-    _integer(pins.guardian_spawn_after_ns, 1, 2**63-1-305*NS)
-    require(structural.settlement_deadline_ns == pins.guardian_spawn_after_ns+305*NS,
-            'guardian_derived_custody_deadline')
-    return dict(pid=s.identity.pid, ppid=s.parent_pid, uid=503,
-        birth=[s.identity.start_seconds, s.identity.start_microseconds],
-        boot=s.identity.boot_uuid, path=s.executable, alive=True)
 
 
 class _Cursor:

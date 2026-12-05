@@ -4,8 +4,9 @@ import json
 import unittest
 
 from d16_runtime.held_writer_committed_collector import (
-    Binding, decode_absent, produce_absent,
+    Binding, decode_absent,
 )
+from d16_runtime.held_writer_committed_collector_producer import produce_absent
 from d16_runtime.policy import CustodyError
 from test_d16_held_writer_collector_no_creation import NoCreationTests
 

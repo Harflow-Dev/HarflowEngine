@@ -7,8 +7,8 @@ import hashlib
 
 from .held_writer_checkpoint import _role
 from .held_writer_committed_collector_capture import _custody
-from .held_writer_owned_metadata_identity import (
-    CensusObservation, MetadataKernelObservation, OwnedMetadataIdentityTransport,
+from .held_writer_metadata_record import (
+    CensusObservation, MetadataKernelObservation, validate_census, validate_identity,
 )
 from .pid_trace_observer import PS
 from .policy import CustodyError
@@ -32,14 +32,6 @@ class VerifiedRegistry:
     serial_count: int
     originals: tuple
     observations: tuple
-
-
-@dataclass(frozen=True)
-class _IdentityScope:
-    _identity_parent: int
-    _identity_boot: str
-    _identity_uid: int = 503
-    _prereap_kind: str = 'bsdinfo-prereap'
 
 
 def require(value, reason):
@@ -100,15 +92,17 @@ def _identity(value, pid, census, pins, supervisor):
             and type(value['observation']) is dict and value['observation'] == value['identity'],
             'original_identity')
     observed = value['observation']
-    scope = _IdentityScope(supervisor['pid'], pins.boot)
     if census:
         _keys(observed, 'pid parent_pid real_uid effective_uid boot birth_sec birth_usec kind status')
-        result = OwnedMetadataIdentityTransport._validate_census(
-            scope, CensusObservation(**observed), pid)
+        result = validate_census(
+            CensusObservation(**observed), pid,
+            expected_parent_pid=supervisor['pid'], expected_boot=pins.boot)
     else:
         _keys(observed, 'pid parent_pid uid boot birth_sec birth_usec kind status')
-        result = OwnedMetadataIdentityTransport._validate_identity(
-            scope, MetadataKernelObservation(**observed), pid)
+        result = validate_identity(
+            MetadataKernelObservation(**observed), pid,
+            expected_parent_pid=supervisor['pid'], expected_boot=pins.boot,
+            expected_uid=503, prereap_kind='bsdinfo-prereap')
     require(result == value['identity'], 'identity_validator_agreement')
 
 

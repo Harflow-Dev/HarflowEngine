@@ -7,14 +7,23 @@ import json
 import unittest
 from dataclasses import replace
 
-from d16_runtime.held_writer_committed_collector_capture import produce
 from d16_runtime.held_writer_committed_collector_replay import (
     ReplayPins, SupervisorIdentity, Witnesses, replay,
 )
-from d16_runtime.held_writer_committed_collector_witness import (
-    decode as decode_witness, produce as produce_witness,
+from d16_runtime.held_writer_committed_collector_wire import (
+    ReplayPins as WireReplayPins, SupervisorIdentity as WireSupervisorIdentity,
+    Witnesses as WireWitnesses,
 )
+from d16_runtime.held_writer_committed_collector_witness import (
+    decode as decode_witness,
+)
+from d16_runtime.held_writer_committed_collector_producer import produce, produce_witness
 from d16_runtime.held_writer_collector import PendingWitness
+from d16_runtime.held_writer_metadata_record import CensusObservation, MetadataKernelObservation
+from d16_runtime.held_writer_owned_metadata_identity import (
+    CensusObservation as OwnedCensusObservation,
+    MetadataKernelObservation as OwnedMetadataKernelObservation,
+)
 from d16_runtime.pid_trace_observer import Observer, PS
 from d16_runtime.pid_trace_kernel import read as kernel_read
 from d16_runtime.policy import CustodyError, Identity
@@ -29,6 +38,13 @@ SPAWN_NS = READY_NS - NS
 
 
 class CommittedCollectorReplayTests(unittest.TestCase):
+    def test_replay_and_owned_metadata_records_are_exact_reexports(self):
+        self.assertIs(ReplayPins, WireReplayPins)
+        self.assertIs(SupervisorIdentity, WireSupervisorIdentity)
+        self.assertIs(Witnesses, WireWitnesses)
+        self.assertIs(CensusObservation, OwnedCensusObservation)
+        self.assertIs(MetadataKernelObservation, OwnedMetadataKernelObservation)
+
     def settled_fixture(self, *, growing=False, terminal_status=0):
         fixture = CollectorFixture()
         fixture.next_pid = 20_000
@@ -296,6 +312,37 @@ class CommittedCollectorReplayTests(unittest.TestCase):
                                 b'"variant":"captured-custody","variant":"captured-custody",', 1)
         with self.assertRaises(CustodyError):
             decode_witness(duplicate, structural_pins=pins, replay_pins=replay_pins)
+
+    def test_witness_producer_rejects_independent_scope_drift(self):
+        pins, _raw, _transcript, replay_pins, _witnesses, _root, _leaf, collector = \
+            self.settled_fixture()
+        supervisor = replay_pins.supervisor
+        bad = (
+            ('ready', replace(replay_pins, ready_ns=READY_NS + 1),
+             pins, 'collector_replay:independent_guardian_ready'),
+            ('supervisor_pid', replace(replay_pins, supervisor=replace(
+                supervisor, identity=replace(supervisor.identity, pid=SUPERVISOR + 1))),
+             pins, 'collector_replay:original_supervisor'),
+            ('supervisor_boot', replace(replay_pins, supervisor=replace(
+                supervisor, identity=replace(supervisor.identity,
+                    boot_uuid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'))),
+             pins, 'collector_replay:original_supervisor'),
+            ('guardian_spawn_deadline', replace(replay_pins,
+                guardian_spawn_after_ns=SPAWN_NS + 1), pins,
+             'collector_replay:guardian_derived_custody_deadline'),
+            ('guardian_spawn_range', replace(replay_pins,
+                guardian_spawn_after_ns=2**63), pins,
+             'collector_replay:integer'),
+            ('structural_deadline', replay_pins,
+             replace(pins, settlement_deadline_ns=pins.settlement_deadline_ns + 1),
+             'collector_replay:guardian_derived_custody_deadline'),
+        )
+        for name, candidate_replay_pins, candidate_structural_pins, reason in bad:
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(CustodyError, reason):
+                    produce_witness(collector,
+                        structural_pins=candidate_structural_pins,
+                        replay_pins=candidate_replay_pins)
 
 
 if __name__ == '__main__':

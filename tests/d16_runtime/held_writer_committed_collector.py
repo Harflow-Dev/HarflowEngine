@@ -8,8 +8,7 @@ from dataclasses import dataclass
 import json
 import re
 
-from .held_writer_collector_no_creation import NoCreation, NoCreationReceipt
-from .held_writer_held_trace_binding import HeldTraceBinding
+from .held_writer_collector_turn import NoCreationReceipt
 from .policy import CustodyError
 
 CAP = 16 * 1024 * 1024
@@ -70,18 +69,6 @@ def _pairs(pairs):
         require(name not in result, 'duplicate_key')
         result[name] = value
     return result
-
-
-def produce_absent(no_creation, outcome, binding):
-    """Consume the selected original verifier, never caller-made receipt data."""
-    envelope = _binding(binding)
-    require(type(no_creation) is NoCreation
-            and type(no_creation.trace_binding) is HeldTraceBinding,
-            'selected_original_noncreation')
-    receipt = no_creation.produce(outcome)
-    record = _receipt(receipt, binding)
-    return _encode(dict(schema=_SCHEMA, variant='absent', disposition=81,
-                        binding=envelope, receipt=record))
 
 
 def decode_absent(raw, *, expected):
