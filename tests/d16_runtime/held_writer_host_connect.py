@@ -305,6 +305,56 @@ class HostConnect:
                 and self.collector.meta.now_ns is self.now_ns
                 and not self.collector.trace.registry and not self.collector.meta.registry,
                 'collector shared clock and empty registries')
+        bindings = getattr(self.collector, 'original_bindings', None)
+        from .held_writer_owned_metadata_identity import OwnedMetadataIdentityTransport
+        require(not isinstance(self.collector.meta, OwnedMetadataIdentityTransport) or bindings is not None,
+                'collector original binding required')
+        if bindings is not None:
+            from .held_writer_collector_original_receipts import OriginalReceiptTransport
+            from .held_writer_owned_metadata_identity import OwnedMetadataIdentityTransport
+            require(type(self.collector.trace) is OriginalReceiptTransport
+                    and type(self.collector.meta) is OwnedMetadataIdentityTransport,
+                    'collector exact original transports')
+            sampler_io = getattr(self.sampling.registry, '_io', None)
+            require(self.collector.trace is not sampler_io and self.collector.meta is not sampler_io
+                    and self.collector.trace is not self.admission.registry
+                    and self.collector.meta is not self.admission.registry,
+                    'collector independent original registries')
+            require(type(bindings) is dict and set(bindings) == {'guard', 'now_ns', 'trace', 'meta'}
+                    and bindings['guard'] is self.guard and bindings['now_ns'] is self.now_ns,
+                    'collector original guard binding')
+            for name, transport in (('trace', self.collector.trace), ('meta', self.collector.meta)):
+                captured = bindings[name]
+                names = ('_wait_factory', '_native_reader') + (() if name == 'trace' else
+                    ('_metadata_query', '_census_query'))
+                require(type(captured) is dict and set(captured) == set(names)
+                        and all(callable(captured[key]) and getattr(transport, key) is captured[key]
+                                for key in names), 'collector captured original callbacks')
+                require(not transport.retained_originals and not transport.retained_waiters
+                        and not transport.acquisition_unknown
+                        and not transport._waiter_bindings and not transport._wait_unknown
+                        and not transport._receipts and not transport._bindings
+                        and transport._read_context is None
+                        and not transport.wait_uncertain and transport.loss is None
+                        and transport.journal_failed is False
+                        and not transport.events and not transport.records and not transport.raw
+                        and not transport.control_sent and transport.metadata_role is None
+                        and transport.metadata_serial == 0 and transport.record_overflow == 0
+                        and transport.sink_records == 0 and transport.sink_bytes == 0
+                        and transport.trace_sink_error is None, 'collector unused originals')
+            require(self.collector.meta._prereap_kind == 'bsdinfo-prereap'
+                    and self.collector.meta._identity_boot == self.boot
+                    and self.collector.meta._identity_uid == 503
+                    and self.collector.meta._identity_parent == self.supervisor_identity['pid']
+                    and callable(self.collector.meta._census_query)
+                    and self.collector.meta._census_binding is self.collector.meta._census_query,
+                    'collector exact metadata configuration')
+            require(not self.collector.meta._identity_rows
+                    and not self.collector.meta._acquired_argv
+                    and not self.collector.meta._census_roles
+                    and self.collector.meta._identity_interruption is None
+                    and not self.collector.meta._identity_query_active,
+                    'collector unused identity binding')
         for transport in (self.collector.trace, self.collector.meta):
             for name in ('popen', 'reader', 'set_blocking', 'writer',
                          'pause', 'sink', 'raw_sink', '_original_raw_sink', 'original_waiter'):
@@ -312,6 +362,10 @@ class HostConnect:
                 if value is not None:
                     setattr(transport, name, self.guard.wrap(value))
             transport.selector = _Guarded(transport.selector, self.guard)
+        if bindings is not None:
+            for name, transport in (('trace', self.collector.trace), ('meta', self.collector.meta)):
+                require(all(getattr(transport, key) is value for key, value in bindings[name].items()),
+                        'collector captured callbacks after guarding')
         for name in ('reader', 'inventory_reader'):
             value = getattr(self.collector.observer, name)
             if value is not None:

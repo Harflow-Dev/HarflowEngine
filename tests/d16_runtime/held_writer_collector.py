@@ -3,6 +3,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 import json
 import hashlib
+import re
 from types import MappingProxyType
 from .pid_trace_host import Refusal
 from .pid_trace_observer import PS
@@ -128,12 +129,23 @@ class Result:
 
 
 class Collector:
-    def __init__(self, *, trace_io, metadata_io, observer, clock, now_ns, journal):
+    def __init__(self, *, trace_io, metadata_io, observer, clock, now_ns, journal, original_bindings=None):
         if (not isinstance(trace_io, CapturedTransport)
                 or not isinstance(metadata_io, CapturedTransport) or trace_io is metadata_io):
             raise Refusal('collector_requires_independent_transports')
         if trace_io.now_ns is not now_ns or metadata_io.now_ns is not now_ns:
             raise Refusal('collector_requires_shared_ns_clock')
+        self.original_bindings = original_bindings
+        self.input_uncertain = False
+        from .held_writer_owned_metadata_identity import OwnedMetadataIdentityTransport
+        if isinstance(metadata_io, OwnedMetadataIdentityTransport) and original_bindings is None:
+            raise Refusal('collector_original_binding_required')
+        if original_bindings is not None:
+            from .held_writer_collector_original_receipts import OriginalReceiptTransport
+            from .held_writer_owned_metadata_identity import OwnedMetadataIdentityTransport
+            if type(trace_io) is not OriginalReceiptTransport or type(metadata_io) is not OwnedMetadataIdentityTransport:
+                raise Refusal('collector_actual_original_transport')
+            self.validate_original_bindings(trace_io, metadata_io, original_bindings, now_ns)
         self.ns_clock = _NsClock(now_ns)
         trace_io.ns_clock = metadata_io.ns_clock = self.ns_clock
         self.trace, self.meta, self.observer = trace_io, metadata_io, observer
@@ -156,6 +168,26 @@ class Collector:
         self.trace.drain_failed_trace_sink = True
         self.meta.capture_service = self._service
 
+    @staticmethod
+    def validate_original_bindings(trace, meta, binding, now_ns):
+        from .held_writer_collector_original_receipts import OriginalReceiptTransport
+        from .held_writer_owned_metadata_identity import OwnedMetadataIdentityTransport
+        if type(trace) is not OriginalReceiptTransport or type(meta) is not OwnedMetadataIdentityTransport:
+            raise Refusal('collector_actual_original_transport')
+        if (type(binding) is not dict or set(binding) != {'guard', 'now_ns', 'trace', 'meta'}
+                or binding['now_ns'] is not now_ns
+                or not callable(getattr(binding['guard'], 'call', None))
+                or not callable(getattr(binding['guard'], 'check', None))):
+            raise Refusal('collector_original_binding_required')
+        for name, transport in (('trace', trace), ('meta', meta)):
+            names = ('_wait_factory', '_native_reader') + (() if name == 'trace' else
+                ('_metadata_query', '_census_query'))
+            row = binding[name]
+            if (type(row) is not dict or set(row) != set(names)
+                    or any(not callable(row[key]) or getattr(transport, key) is not row[key]
+                           for key in names)):
+                raise Refusal('collector_original_callback_binding')
+
     @property
     def registry(self):
         return {**self.meta.registry, **self.trace.registry}
@@ -168,6 +200,10 @@ class Collector:
             self.diagnostics.append(str(reason)[:512])
 
     def metadata(self, argv, deadline, *, input_data=None):
+        if self.original_bindings is not None:
+            self.original_bindings['guard'].check()
+            if self.input_uncertain:
+                raise Refusal('collector_metadata_input_uncertain')
         allowed = tuple(argv) == PS
         reader = self.meta.config.get('kernel_reader')
         if reader and tuple(argv) == tuple(kernel_argv(reader)):
@@ -177,10 +213,22 @@ class Collector:
             allowed = False
         if not allowed:
             raise Refusal('collector_metadata_not_closed')
+        if self.original_bindings is not None:
+            if input_data is not None and (type(input_data) is not bytes
+                    or not 2 <= len(input_data) <= 11
+                    or re.fullmatch(rb'[1-9][0-9]{0,9}\n', input_data) is None
+                    or int(input_data[:-1]) > 2**31-1):
+                raise Refusal('collector_kernel_pid_bytes')
+            pinned = [tuple(value) for value in self.meta.config.get('metadata_argv', ())]
+            authorize = getattr(self.meta.observer, 'authorize', None)
+            if tuple(argv) not in pinned and not (authorize and authorize(argv, self.meta)):
+                raise Refusal('metadata_argv_not_pinned')
         if self.binding_active and self.meta.metadata_serial >= 112:
             raise Refusal('collector_binding_metadata_cap')
         self._service(deadline)
         try:
+            if self.original_bindings is not None and input_data is not None:
+                return self._original_input(tuple(argv), deadline, input_data)
             return self.meta.metadata(tuple(argv), deadline, input_data=input_data)
         except BaseException as exc:
             self.metadata_valid = False
@@ -189,7 +237,35 @@ class Collector:
         finally:
             self._service(deadline)
 
+    def _original_input(self, argv, deadline, data):
+        io = self.meta
+        if io.metadata_role is not None:
+            io._settle_metadata(deadline)
+            raise Refusal('previous_metadata_command_settled')
+        if io.clock() >= deadline or io.metadata_serial >= 256:
+            raise Refusal('metadata_deadline_or_cap')
+        io.metadata_serial += 1
+        role = 'metadata_'+str(io.metadata_serial)
+        io.metadata_role = role
+        self.input_uncertain = True
+        io._start(role, argv, control=True)
+        stream = io.registry[role]['process'].stdin
+        call = self.original_bindings['guard'].call
+        fd = call(stream.fileno)
+        io.set_blocking(fd, False)
+        written = io.writer(fd, data)
+        if type(written) is not int or written != len(data):
+            raise Refusal('metadata_partial_input')
+        call(stream.close)
+        self.input_uncertain = False
+        record = io._settle_metadata(deadline)
+        if record['wait'] != 0 or io.loss or io.journal_failed or io.raw[role+'_stderr']:
+            raise Refusal('metadata_status_or_capture')
+        return bytes(io.raw[role+'_stdout'])
+
     def _service(self, deadline, *, blocking=False):
+        if self.original_bindings is not None:
+            self.original_bindings['guard'].check()
         if self.trace.registry and not self.capture_failed:
             try:
                 self.trace._pump(deadline if blocking else min(deadline, self.clock()))
@@ -197,6 +273,8 @@ class Collector:
                 self.capture_failed = True
                 self.trace.loss = self.trace.loss or 'collector_capture_failed'
                 self._diagnostic(exc)
+        if self.original_bindings is not None:
+            self.original_bindings['guard'].check()
 
     def start(self, admission):
         if self.attempted:
@@ -416,6 +494,8 @@ class Collector:
         raise Refusal('collector_pipe_window_expired')
 
     def finalize(self, deadline):
+        if self.original_bindings is not None and self.input_uncertain:
+            raise Refusal('collector_metadata_input_uncertain')
         if self.admission is None or self.clock() >= deadline:
             raise Refusal('collector_final_deadline')
         self.binding_active = False
@@ -452,6 +532,10 @@ class Collector:
                         metadata_wait_uncertain=self.meta.wait_uncertain,
                         trace_sink_error=self.trace.trace_sink_error,
                         trace_loss=self.trace.loss, metadata_loss=self.meta.loss)
+        if self.original_bindings is not None:
+            evidence['input_uncertain'] = self.input_uncertain
+            evidence['trace_originals'] = self.trace.receipts()
+            evidence['metadata_originals'] = self.meta.receipts()
         evidence_end = None if self.ready_ns is None else self.ready_ns+60_000_000_000
         timely = bool(record and evidence_end is not None
                       and type(self.start_ns) is int and type(self.start_post_ns) is int

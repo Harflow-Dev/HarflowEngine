@@ -4,6 +4,7 @@ import re
 
 from .held_writer_collector import Collector, CapturedTransport
 from .held_writer_collector_original_receipts import OriginalReceiptTransport
+from .held_writer_owned_metadata_identity import OwnedMetadataIdentityTransport
 from .held_writer_host_connect import HostConnect
 from .held_writer_supervisor import Supervisor, Outcome, Ports
 from .policy import CustodyError
@@ -76,7 +77,7 @@ class NoCreation:
 
     @staticmethod
     def _empty_transport(transport):
-        require(type(transport) in (CapturedTransport, OriginalReceiptTransport),
+        require(type(transport) in (CapturedTransport, OriginalReceiptTransport, OwnedMetadataIdentityTransport),
                 'exact_transport')
         require(not transport.registry and not transport.wait_uncertain
                 and transport.loss is None and transport.journal_failed is False
@@ -86,12 +87,19 @@ class NoCreation:
                 and transport.record_overflow == 0 and transport.sink_records == 0
                 and transport.sink_bytes == 0 and transport.trace_sink_error is None,
                 'transport_not_unused')
-        if type(transport) is OriginalReceiptTransport:
+        if type(transport) in (OriginalReceiptTransport, OwnedMetadataIdentityTransport):
             require(transport.acquisition_unknown is False
                     and not transport.retained_originals and not transport.retained_waiters
                     and not transport._waiter_bindings and not transport._wait_unknown
                     and not transport._receipts and not transport._bindings
                     and transport._read_context is None, 'sticky_original_acquisition')
+
+        if type(transport) is OwnedMetadataIdentityTransport:
+            require(not transport._acquired_argv and not transport._census_roles
+                    and not transport._identity_rows
+                    and transport._identity_interruption is None
+                    and transport._identity_query_active is False,
+                    'sticky_identity_acquisition')
 
     def produce(self, outcome):
         require(not self.used, 'one_shot')
@@ -119,9 +127,21 @@ class NoCreation:
                     and h.factory_returns.get('collector') is h.collector,
                     'known_factory_return')
             c = h.collector
-            require(c.creation_attempted is False and c.trace is not c.meta
+            require(c.creation_attempted is False and not getattr(c, 'input_uncertain', False)
+                    and c.trace is not c.meta
                     and c.trace.now_ns is h.now_ns and c.meta.now_ns is h.now_ns,
                     'pre_acquisition_binding')
+            if isinstance(c.meta, OwnedMetadataIdentityTransport):
+                Collector.validate_original_bindings(c.trace, c.meta,
+                    getattr(c, 'original_bindings', None), h.now_ns)
+                require(c.original_bindings['guard'] is h.guard
+                        and c.meta._prereap_kind == 'bsdinfo-prereap'
+                        and c.meta._identity_boot == h.boot
+                        and c.meta._identity_uid == 503
+                        and c.meta._identity_parent == h.supervisor_identity['pid']
+                        and callable(c.meta._census_query)
+                        and c.meta._census_binding is c.meta._census_query,
+                        'exact_metadata_configuration')
             self._empty_transport(c.trace)
             self._empty_transport(c.meta)
             require(c.trace.registry is not c.meta.registry, 'independent_registries')

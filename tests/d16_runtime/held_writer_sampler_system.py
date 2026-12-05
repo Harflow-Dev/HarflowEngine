@@ -21,7 +21,13 @@ class SamplerSystem:
     """
     def __init__(self, *, pinned, boot, kernel_reader, popen, original_type,
                  waitpid, selector_factory, reader, set_blocking, writer, pause,
-                 now_ns, getpgid, getsid, recorder, env):
+                 now_ns, getpgid, getsid, recorder, env, metadata_factory=None,
+                 expected_parent_pid=None, retain=None):
+        self.actual_originals = metadata_factory is not None
+        if not self.actual_originals and (retain is not None or expected_parent_pid is not None):
+            raise Refusal('sampler_incomplete_original_binding')
+        if self.actual_originals and (not callable(metadata_factory) or not callable(retain)):
+            raise Refusal('sampler_original_factory_and_retention_required')
         self.pinned = deepcopy(pinned)
         self.boot = boot
         self.interruption = None
@@ -71,6 +77,10 @@ class SamplerSystem:
                 raw = self._call(popen, *args, **kwargs)
                 # Save ownership before inspecting any raw property or pipe.
                 entry['raw'] = raw
+                if retain is not None:
+                    self._call(retain, raw)
+                if self.actual_originals:
+                    return raw
                 wrapper = NativeWait(raw, original_type=original_type, waitpid=lambda *args: self._call(waitpid, *args),
                     now_ns=guarded_now_ns, park=lambda seconds: self._call(pause, seconds),
                     recorder=self.recorder)
@@ -94,15 +104,41 @@ class SamplerSystem:
                     return lambda *args, **kwargs: outer._call(value, *args, **kwargs)
                 return value
 
-        self._io = CapturedTransport(dict(cwd=base, env=dict(env), metadata_argv=(PS, self.lsof)), popen=acquire,
+        transport = CapturedTransport
+        options = dict(original_waiter=lambda process: self._call(process.poll))
+        if self.actual_originals:
+            from .held_writer_owned_metadata_identity import OwnedMetadataIdentityTransport
+            transport = OwnedMetadataIdentityTransport
+            metadata_query, census_query = self._call(metadata_factory, boot, expected_parent_pid)
+            if not callable(metadata_query) or not callable(census_query):
+                raise Refusal('sampler_original_metadata_callbacks')
+            def native_wait_factory(raw):
+                entries = [entry for entry in self.acquisitions if entry['raw'] is raw]
+                if len(entries) != 1 or entries[0]['wrapper'] is not None:
+                    raise Refusal('sampler_native_wait_acquisition')
+                try:
+                    wrapper = NativeWait(raw, original_type=original_type,
+                        waitpid=lambda *args: self._call(waitpid, *args), now_ns=guarded_now_ns,
+                        park=lambda seconds: self._call(pause, seconds), recorder=self.recorder)
+                    entries[0]['wrapper'] = wrapper
+                    return wrapper
+                except BaseException as exc:
+                    self.blocked = True
+                    entries[0]['error'] = dict(type=type(exc).__name__, reason=str(exc)[:512])
+                    raise
+            options = dict(native_wait_factory=lambda raw: self._call(native_wait_factory, raw),
+                metadata_query=lambda raw: self._call(metadata_query, raw),
+                census_query=lambda raw: self._call(census_query, raw),
+                expected_parent_pid=expected_parent_pid, expected_boot=boot,
+                prereap_kind='bsdinfo-prereap')
+        self._io = transport(dict(cwd=base, env=dict(env), metadata_argv=(PS, self.lsof)), popen=acquire,
             selector_factory=Selector, clock=lambda: self._stamp()/1e9,
             reader=lambda *args: self._call(reader, *args),
             set_blocking=lambda *args: self._call(set_blocking, *args),
             writer=lambda *args: self._call(writer, *args),
             pause=lambda *args: self._call(pause, *args),
             journal=lambda record: self.recorder('sampler-transport', deepcopy(record)),
-            raw_sink=None, original_waiter=lambda process: self._call(process.poll),
-            now_ns=guarded_now_ns)
+            raw_sink=None, now_ns=guarded_now_ns, **options)
         self._io.ns_clock = self.ns
 
     def _check_interruption(self):
@@ -162,6 +198,15 @@ class SamplerSystem:
                     or not result['stdout_eof'] or not result['stderr_eof']
                     or result['stderr'] or self._io.loss or self._io.journal_failed):
                 raise Refusal('sampler_system_capture')
+            if self.actual_originals:
+                receipt = self._io.receipts()['roles'][role]
+                identity = receipt.get('census_identity', receipt.get('metadata_identity'))
+                if (receipt['raw_wait'] != (record['pid'], 0)
+                        or not all(receipt['eof'].values()) or receipt['uncertainty']
+                        or not identity or identity['identity'] is None
+                        or identity['refusal'] is not None):
+                    self.blocked = True
+                    raise Refusal('sampler_system_original_receipt')
             self._deadline(deadline_ns)
             self.recorder('sampler-command', dict(role=role, wait_status=result['wait_status'],
                 stdout_eof=result['stdout_eof'], stderr_eof=result['stderr_eof']))
@@ -208,7 +253,8 @@ class SamplerSystem:
         io._start(role, argv, control=True)
         stream = io.registry[role]['process'].stdin
         io.set_blocking(self._call(stream.fileno), False)
-        if io.writer(self._call(stream.fileno), input_data) != len(input_data):
+        written = io.writer(self._call(stream.fileno), input_data)
+        if type(written) is not int or written != len(input_data):
             raise Refusal('metadata_partial_input')
         self._call(stream.close)
         record = io._settle_metadata(deadline)
@@ -295,7 +341,7 @@ class SamplerSystem:
             records[role] = {key: deepcopy(row.get(key)) for key in
                 ('pid', 'argv', 'wait', 'wait_ns', 'eof', 'eof_ns')}
         raw = {key: bytes(value) for key, value in self._io.raw.items()}
-        return dict(blocked=self.blocked, records=records, raw_ids=sorted(self._raw_recorded),
+        result = dict(blocked=self.blocked, records=records, raw_ids=sorted(self._raw_recorded),
             lengths={key: len(value) for key, value in raw.items()},
             sha256={key: hashlib.sha256(value).hexdigest() for key, value in raw.items()},
             wait_uncertain=deepcopy(self._io.wait_uncertain), loss=self._io.loss,
@@ -308,6 +354,9 @@ class SamplerSystem:
                     else str(e['wrapper']._refusal)[:512],
                 refusal_recorder_error=None if e['wrapper'] is None else e['wrapper'].refusal_recorder_error)
                 for e in self.acquisitions])
+        if self.actual_originals:
+            result.update(originals=self._io.receipts(), interrupted=self.interruption is not None)
+        return result
 
     @staticmethod
     def _raw_pid(entry):
