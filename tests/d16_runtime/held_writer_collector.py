@@ -401,14 +401,12 @@ class Collector:
             return None
         from .held_writer_collector_original_receipts import OriginalReceiptTransport
         io = self.trace
-        callback = io.original_waiter
         waiter = io.retained_waiters.get('trace')
         receipt = io._receipts.get('trace')
         record = io.registry.get('trace')
         child = io.retained_originals.get('trace')
-        if (getattr(callback, '__self__', None) is not io
-                or getattr(callback, '__func__', None) is not OriginalReceiptTransport._original_wait
-                or '_original_wait' in vars(io)
+        if (type(io) is not OriginalReceiptTransport
+                or not io._trace_wait_callback_valid(self.original_bindings['guard'])
                 or type(waiter) is not NativeWait or child is None or record is None
                 or receipt is None or waiter.original is not child
                 or record['process'] is not child

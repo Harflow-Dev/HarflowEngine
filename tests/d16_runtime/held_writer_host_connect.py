@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import os
 import signal
 
+from .held_writer_interruption import Interruption
 from .held_guardian_keeper_thread import Adapter
 from .held_writer_wait_timing import WaitTiming
 from .held_writer_guardian_identity import GuardianIdentityProbe
@@ -23,31 +24,6 @@ NS = 1_000_000_000
 def require(condition, reason):
     if not condition:
         raise CustodyError(reason)
-
-
-class Interruption:
-    """One original non-Exception event, rethrown before every later callback."""
-    def __init__(self):
-        self.original = None
-
-    def check(self):
-        if self.original is not None:
-            raise self.original
-
-    def call(self, function, *args, **kwargs):
-        self.check()
-        try:
-            result = function(*args, **kwargs)
-        except BaseException as exc:
-            if not isinstance(exc, Exception) and self.original is None:
-                self.original = exc
-            self.check()
-            raise
-        self.check()
-        return result
-
-    def wrap(self, function):
-        return lambda *args, **kwargs: self.call(function, *args, **kwargs)
 
 
 @dataclass(frozen=True)
@@ -391,7 +367,10 @@ class HostConnect:
             for name in ('popen', 'reader', 'set_blocking', 'writer',
                          'pause', 'sink', 'raw_sink', '_original_raw_sink', 'original_waiter'):
                 value = getattr(transport, name)
-                if value is not None:
+                if (bindings is not None and transport is self.collector.trace
+                        and name == 'original_waiter'):
+                    transport._guard_trace_original_wait(self.guard)
+                elif value is not None:
                     setattr(transport, name, self.guard.wrap(value))
             transport.selector = _Guarded(transport.selector, self.guard)
         if bindings is not None:

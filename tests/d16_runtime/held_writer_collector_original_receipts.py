@@ -26,10 +26,47 @@ class OriginalReceiptTransport(CapturedTransport):
         self._receipts, self._bindings = {}, {}
         self.acquisition_unknown = False
         self._read_context = None
+        self._trace_wait_guarded = False
+        self._trace_wait_binding = None
         reader = kwargs.pop('reader')
         self._native_reader = reader
         super().__init__(config, reader=self._ingress,
                          original_waiter=self._original_wait, **kwargs)
+
+    def _exact_trace_wait(self, callback):
+        return (type(self) is OriginalReceiptTransport
+                and getattr(callback, '__self__', None) is self
+                and getattr(callback, '__func__', None) is OriginalReceiptTransport._original_wait
+                and '_original_wait' not in vars(self))
+
+    def _guard_trace_original_wait(self, guard):
+        """Retain the exact original and its sole pre-acquisition guard wrapper."""
+        from .held_writer_interruption import Interruption
+        original = self.original_waiter
+        if (type(guard) is not Interruption
+                or getattr(guard.wrap, '__self__', None) is not guard
+                or getattr(guard.wrap, '__func__', None) is not Interruption.wrap
+                or 'wrap' in vars(guard) or self._trace_wait_guarded
+                or self._trace_wait_binding is not None or self.registry
+                or self.retained_originals or self.acquisition_unknown
+                or not self._exact_trace_wait(original)):
+            raise Refusal('collector_original_wait_guard_binding')
+        # Mark before wrapping, so a failed wrapping attempt cannot fall back.
+        self._trace_wait_guarded = True
+        wrapped = guard.wrap(original)
+        if not callable(wrapped) or wrapped is original:
+            raise Refusal('collector_original_wait_guard_binding')
+        self._trace_wait_binding = (original, wrapped, guard)
+        self.original_waiter = wrapped
+
+    def _trace_wait_callback_valid(self, expected_guard):
+        callback = self.original_waiter
+        if not self._trace_wait_guarded:
+            return self._trace_wait_binding is None and self._exact_trace_wait(callback)
+        binding = self._trace_wait_binding
+        return (type(binding) is tuple and len(binding) == 3
+                and self._exact_trace_wait(binding[0])
+                and callback is binding[1] and binding[2] is expected_guard)
 
     def _adverse(self, role, reason):
         receipt = self._receipts.get(role)

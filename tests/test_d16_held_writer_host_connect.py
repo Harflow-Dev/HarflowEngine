@@ -10,7 +10,10 @@ from d16_runtime.held_writer_checkpoint import Projection
 from d16_runtime.held_writer_supervisor import (SpawnResult, Ready, Sample,
     Supervisor, FinalReceipt)
 from d16_runtime.held_writer_collector import CapturedTransport, Collector
+from d16_runtime.held_writer_native_wait import NativeWait
+from d16_runtime.pid_trace_host import Refusal
 from d16_runtime.policy import CustodyError
+from test_d16_held_writer_committed_collector_capture import CollectorFixture, BOOT
 
 
 class Clock:
@@ -61,6 +64,94 @@ class HostConnectTests(unittest.TestCase):
         value.admit = lambda: None
         value.sample = sample or (lambda deadline: (Projection(121, 122, 1, (), b"init"), {}, {}))
         return module.Sampling(value, object())
+
+    def started_bound_pending_collector(self):
+        class CountingClock:
+            def __init__(self): self.value, self.calls = 100, 0
+            def __call__(self):
+                self.value += 1
+                self.calls += 1
+                return self.value
+
+        clock = CountingClock()
+        host = self.make_host(now_ns=clock)
+        fixture = CollectorFixture()
+        fixture.now_ns = host.now_ns
+        collector = fixture.collector
+        collector.now_ns = host.now_ns
+        collector.ns_clock.read = host.now_ns
+        collector.trace.now_ns = collector.meta.now_ns = host.now_ns
+        collector.trace.ns_clock.read = collector.meta.ns_clock.read = host.now_ns
+        collector.original_bindings['guard'] = host.guard
+        collector.original_bindings['now_ns'] = host.now_ns
+        waits = []
+
+        def pending_wait_factory(child):
+            return NativeWait(child, original_type=type(child),
+                waitpid=lambda pid, flags: (waits.append((pid, flags)) or (0, 0)),
+                now_ns=host.now_ns, park=lambda _seconds: None,
+                recorder=lambda *_args: None)
+
+        collector.trace._wait_factory = pending_wait_factory
+        collector.original_bindings['trace']['_wait_factory'] = pending_wait_factory
+        host.collector_factory = lambda _guard, _now, _retain: collector
+        host.token = object()
+        writer = dict(pid=42, ppid=30, uid=503, start_seconds=8,
+            start_microseconds=3, boot=BOOT, executable='/app/writer', alive=True)
+        supervisor = module.HostConnect._row(host.supervisor_identity)
+        host.admitted = dict(writer=module.HostConnect._row(writer),
+            supervisor=supervisor, case=host.base, boot=host.boot, ready_ns=100,
+            checkpoint_ok=True, keeper_open=True,
+            permission=dict(case=host.base, boot=host.boot, writer_pid=writer['pid']))
+        host.sampling = SimpleNamespace(registry=SimpleNamespace(_io=None))
+        host.collector_start(host.token, 10_000)
+        return host, fixture, collector, clock, waits
+
+    def test_host_installs_exact_guarded_original_wait_and_pending_witness(self):
+        host, fixture, collector, clock, waits = self.started_bound_pending_collector()
+        trace = collector.trace
+        original, guarded, installed_guard = trace._trace_wait_binding
+        self.assertIs(installed_guard, host.guard)
+        self.assertIs(trace.original_waiter, guarded)
+        self.assertIs(original.__self__, trace)
+        self.assertIs(original.__func__, type(trace)._original_wait)
+        self.assertTrue(trace._trace_wait_callback_valid(host.guard))
+
+        calls_before_wait = clock.calls
+        self.assertEqual(collector.waits(), {'trace': None})
+        waiter = trace.retained_waiters['trace']
+        child = trace.retained_originals['trace']
+        self.assertIs(waiter.original, child)
+        self.assertEqual(waiter.raw_result, (0, 0))
+        self.assertIsNone(trace._receipts['trace']['raw_wait'])
+        self.assertEqual(waits, [(child.pid, os.WNOHANG)])
+        self.assertEqual(clock.calls - calls_before_wait, 0,
+                         'pending native wait adds no timing sample')
+
+        calls_before_witness = clock.calls
+        witness = collector._pending_witness()
+        self.assertEqual(witness.pid, child.pid)
+        self.assertEqual(witness.raw_wait, (0, 0))
+        self.assertEqual(clock.calls, calls_before_witness)
+        self.assertEqual(waits, [(child.pid, os.WNOHANG)])
+        self.assertEqual(fixture.trace.retained_originals['trace'], child)
+
+        foreign = CollectorFixture()
+        replacements = (
+            ('naked original', original),
+            ('same guard new wrapper', host.guard.wrap(original)),
+            ('foreign guard wrapper', module.Interruption().wrap(original)),
+            ('foreign transport wrapper', host.guard.wrap(foreign.trace.original_waiter)),
+        )
+        for label, callback in replacements:
+            with self.subTest(callback=label):
+                trace.original_waiter = callback
+                with self.assertRaisesRegex(Refusal,
+                        'collector_pending_original_witness'):
+                    collector._pending_witness()
+                self.assertEqual(waiter.raw_result, (0, 0))
+                self.assertEqual(clock.calls, calls_before_witness)
+                self.assertEqual(waits, [(child.pid, os.WNOHANG)])
 
     def test_legacy_positional_keeper_snapshot_keeps_new_timing_fields_optional(self):
         snapshot = self.opened_snapshot()
