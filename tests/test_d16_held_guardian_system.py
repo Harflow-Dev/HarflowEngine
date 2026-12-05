@@ -13,6 +13,7 @@ from types import MappingProxyType, SimpleNamespace
 from unittest import mock
 
 from d16_runtime import held_guardian_system as system
+from d16_runtime import held_guardian_system_core as guardian_core
 from d16_runtime import held_guardian_system_receipts as receipts
 from d16_runtime import held_guardian_host as host_module
 from d16_runtime.held_guardian_receipts import Input
@@ -310,9 +311,9 @@ class SystemEffectsTests(unittest.TestCase):
         child = fx.spawn(argv, env, fx.spec["base"])
         args, kwargs = spawned[0]
         self.assertEqual(args, (argv,))
-        self.assertIs(kwargs["stdin"], system.subprocess.PIPE)
-        self.assertIs(kwargs["stdout"], system.subprocess.PIPE)
-        self.assertIs(kwargs["stderr"], system.subprocess.PIPE)
+        self.assertIs(kwargs["stdin"], guardian_core.subprocess.PIPE)
+        self.assertIs(kwargs["stdout"], guardian_core.subprocess.PIPE)
+        self.assertIs(kwargs["stderr"], guardian_core.subprocess.PIPE)
         self.assertEqual(kwargs["bufsize"], 0)
         self.assertIs(kwargs["close_fds"], True)
         self.assertNotIn("pass_fds", kwargs)
@@ -335,7 +336,7 @@ class SystemEffectsTests(unittest.TestCase):
 
     def test_dispatcher_stdin_is_not_a_write_capability(self):
         fx, spawned, _ = self.make_effects()
-        argv, env = system.dispatcher(fx.spec)
+        argv, env = guardian_core.dispatcher(fx.spec)
         child = fx.spawn(argv, env, fx.spec["base"] / "repo")
         self.assertEqual(spawned[0][0], (argv,))
         self.assertEqual(spawned[0][1]["env"], env)
@@ -346,7 +347,7 @@ class SystemEffectsTests(unittest.TestCase):
 
     def test_dispatcher_rejects_changed_argv_environment_or_working_directory(self):
         fx, spawned, _ = self.make_effects()
-        argv, env = system.dispatcher(fx.spec)
+        argv, env = guardian_core.dispatcher(fx.spec)
         for changed_argv, changed_env, cwd in (
                 (argv + ["extra"], env, fx.spec["base"] / "repo"),
                 (argv, {**env, "HOME": "/wrong"}, fx.spec["base"] / "repo"),
@@ -487,11 +488,11 @@ class ParentAdmissionTests(unittest.TestCase):
         host.registry = SimpleNamespace(candidates=set(), historical={11})
         host.fx = SimpleNamespace(clock_ns=lambda: 1_004_000_000, os=SimpleNamespace(getppid=lambda: 77),
                                   record=mock.Mock(), deadline=None)
-        with mock.patch.object(system.pid_trace_kernel, "read", side_effect=lambda registry, pid, _d:
+        with mock.patch.object(guardian_core.pid_trace_kernel, "read", side_effect=lambda registry, pid, _d:
                                (self.assertIn(pid, registry.candidates),
                                 {**PARENT_IDENTITY, "status": 1})[1]) as read, \
-             mock.patch.object(system, "boot", return_value=("boot-a", {"boot": "boot-a"})), \
-             mock.patch.object(system.Host, "admit", return_value=SimpleNamespace(
+             mock.patch.object(guardian_core, "boot", return_value=("boot-a", {"boot": "boot-a"})), \
+             mock.patch.object(guardian_core.Host, "admit", return_value=SimpleNamespace(
                  enrollment=SimpleNamespace(boot="boot-a"))) as admit:
             result = host.admit(2.0)
         self.assertEqual(result.enrollment.boot, "boot-a")
@@ -518,8 +519,8 @@ class ParentAdmissionTests(unittest.TestCase):
         host.registry = SimpleNamespace(candidates=set(), historical=set())
         host.fx = SimpleNamespace(clock_ns=lambda: 1_004_000_000, os=SimpleNamespace(getppid=lambda: 77),
                                   record=mock.Mock(), deadline=None)
-        with mock.patch.object(system.pid_trace_kernel, "read", return_value={**PARENT_IDENTITY, "uid": 502}), \
-             mock.patch.object(system.Host, "admit") as admit:
+        with mock.patch.object(guardian_core.pid_trace_kernel, "read", return_value={**PARENT_IDENTITY, "uid": 502}), \
+             mock.patch.object(guardian_core.Host, "admit") as admit:
             with self.assertRaisesRegex(CustodyError, "original parent identity"):
                 host.admit(2.0)
         self.assertEqual(host.registry.candidates, set())
@@ -529,7 +530,7 @@ class ParentAdmissionTests(unittest.TestCase):
         host = object.__new__(system.BoundHost)
         host.expected_boot = "boot-a"
         admission = SimpleNamespace(enrollment=SimpleNamespace(boot="boot-b"))
-        with mock.patch.object(system.Host, "ready") as ready:
+        with mock.patch.object(guardian_core.Host, "ready") as ready:
             with self.assertRaisesRegex(CustodyError, "ready boot differs"):
                 host.ready(admission, 1.0, 2.0)
         ready.assert_not_called()
@@ -541,9 +542,9 @@ class ParentAdmissionTests(unittest.TestCase):
         host.registry = SimpleNamespace(candidates=set(), historical=set())
         host.fx = SimpleNamespace(clock_ns=lambda: 1_004_000_000, os=SimpleNamespace(getppid=lambda: 77),
                                   record=mock.Mock(), deadline=None)
-        with mock.patch.object(system.pid_trace_kernel, "read", return_value=host.expected_parent), \
-             mock.patch.object(system, "boot", return_value=("boot-a", {"boot": "boot-a"})), \
-             mock.patch.object(system.Host, "admit") as admit:
+        with mock.patch.object(guardian_core.pid_trace_kernel, "read", return_value=host.expected_parent), \
+             mock.patch.object(guardian_core, "boot", return_value=("boot-a", {"boot": "boot-a"})), \
+             mock.patch.object(guardian_core.Host, "admit") as admit:
             with self.assertRaisesRegex(CustodyError, "parent boot"):
                 host.admit(2.0)
         self.assertEqual(host.registry.candidates, set())
@@ -559,9 +560,9 @@ class ParentAdmissionTests(unittest.TestCase):
                 host.registry = SimpleNamespace(candidates=set(), historical=set())
                 host.fx = SimpleNamespace(clock_ns=lambda: 1_004_000_000,
                     os=SimpleNamespace(getppid=lambda: 77), record=mock.Mock(), deadline=None)
-                with mock.patch.object(system.pid_trace_kernel, "read",
+                with mock.patch.object(guardian_core.pid_trace_kernel, "read",
                                        return_value={**PARENT_IDENTITY, field: value}), \
-                     mock.patch.object(system.Host, "admit") as admit:
+                     mock.patch.object(guardian_core.Host, "admit") as admit:
                     with self.assertRaises(CustodyError): host.admit(2.0)
                 self.assertEqual(host.registry.candidates, set())
                 admit.assert_not_called()
@@ -639,7 +640,7 @@ class PublicationAndEntryTests(unittest.TestCase):
 
     def test_entry_maps_preflight_refusal_to_65_without_admitting_receipts(self):
         effects = SimpleNamespace(recorder=SimpleNamespace(admit=mock.Mock()), os=object())
-        with mock.patch.object(system, "preflight", side_effect=CustodyError("bad fd")):
+        with mock.patch.object(guardian_core, "preflight", side_effect=CustodyError("bad fd")):
             code = system.run_bound("ignored", expected_parent={}, expected_boot="boot-a",
                 prespawn_ns=0, expected_groups=(), effects=effects)
         self.assertEqual(code, 65)
@@ -656,7 +657,7 @@ class PublicationAndEntryTests(unittest.TestCase):
                     recorder_path=recorder_path, spec_base=spec_base,
                     case_identity=case_id, recorder_identity=recorder_id)
                 host_factory = mock.Mock(side_effect=AssertionError("host must not be constructed"))
-                with mock.patch.object(system, "preflight"):
+                with mock.patch.object(guardian_core, "preflight"):
                     code = system.run_bound("case", expected_parent={}, expected_boot="boot-a",
                         prespawn_ns=10_000_000_000, expected_groups={}, effects=effects,
                         load_spec=lambda _path: {"nonce": "c" * 32, "base": Path("/case")},
@@ -672,7 +673,7 @@ class PublicationAndEntryTests(unittest.TestCase):
         guardian = SimpleNamespace(birth=10.0, run=lambda: SimpleNamespace(
             reasons=(), qualification_candidate=False, return_allowed=True))
         guardian_factory = mock.Mock(return_value=guardian)
-        with mock.patch.object(system, "preflight"), mock.patch.object(system, "publish", return_value=False):
+        with mock.patch.object(guardian_core, "preflight"), mock.patch.object(guardian_core, "publish", return_value=False):
             code = system.run_bound("case", expected_parent={}, expected_boot="boot-a",
                 prespawn_ns=10_000_000_000, expected_groups={}, effects=effects,
                 load_spec=lambda _path: canonical, host_factory=host_factory,
@@ -687,7 +688,7 @@ class PublicationAndEntryTests(unittest.TestCase):
         host = SimpleNamespace(registry=SimpleNamespace(originals=[]))
         guardian = SimpleNamespace(birth=10.0, run=lambda: SimpleNamespace(
             reasons=("unsettled",), qualification_candidate=False, return_allowed=False))
-        with mock.patch.object(system, "preflight"), mock.patch.object(system, "publish", return_value=False), \
+        with mock.patch.object(guardian_core, "preflight"), mock.patch.object(guardian_core, "publish", return_value=False), \
              self.assertRaises(PreserveObserved):
             system.run_bound("case", expected_parent={}, expected_boot="boot-a", prespawn_ns=10_000_000_000,
                 expected_groups=(), effects=effects, load_spec=lambda _path: canonical,
@@ -704,8 +705,8 @@ class PublicationAndEntryTests(unittest.TestCase):
         guardian = SimpleNamespace(birth=10.0, run=lambda: SimpleNamespace(
             receipts=(), reasons=(), qualification_candidate=True, return_allowed=True, retain_required=False))
         observed = []
-        with mock.patch.object(system, "preflight"), \
-             mock.patch.object(system, "publish", side_effect=lambda _h, result, deadline:
+        with mock.patch.object(guardian_core, "preflight"), \
+             mock.patch.object(guardian_core, "publish", side_effect=lambda _h, result, deadline:
                                observed.append((result, deadline)) or False), \
              self.assertRaises(PreserveObserved):
             system.run_bound("case", expected_parent={}, expected_boot="boot-a",
@@ -722,8 +723,8 @@ class PublicationAndEntryTests(unittest.TestCase):
         guardian = SimpleNamespace(birth=None, run=lambda: SimpleNamespace(
             receipts=(), reasons=(), qualification_candidate=True, return_allowed=True, retain_required=False))
         observed = []
-        with mock.patch.object(system, "preflight"), \
-             mock.patch.object(system, "publish", side_effect=lambda _h, _r, deadline:
+        with mock.patch.object(guardian_core, "preflight"), \
+             mock.patch.object(guardian_core, "publish", side_effect=lambda _h, _r, deadline:
                                observed.append(deadline) or False):
             code = system.run_bound("case", expected_parent={}, expected_boot="boot-a",
                 prespawn_ns=10_000_000_000, expected_groups=(), effects=effects,

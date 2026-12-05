@@ -4,6 +4,9 @@ import unittest
 from unittest.mock import patch
 
 import d16_runtime.held_writer_composed_entry as composed
+from d16_runtime import held_writer_guardian_phase as guardian_phase
+from d16_runtime import held_writer_inner_phase as inner_phase
+from d16_runtime import held_writer_wrapper_phase as wrapper_phase
 from d16_runtime.held_writer_inner_child import Launch
 from d16_runtime.held_writer_native_lane import ParentBinding
 from d16_runtime.held_writer_owner_handoff import Classification, InnerSpec
@@ -32,6 +35,10 @@ class ComposedEntryTests(unittest.TestCase):
         harness = Harness(cache_class=Classification.REFUSED,
                          cache_status=1 << 8, cache_effect=object())
         phase = self.phase("inner", harness)
+
+        with self.assertRaises(CustodyError):
+            inner_phase.guardian(phase)
+        self.assertFalse(phase.used)
 
         result = composed.inner_entry(phase)
 
@@ -123,7 +130,11 @@ class ComposedEntryTests(unittest.TestCase):
             phase = self.phase("wrapper", harness, lane=lane)
             marker = RuntimeError("stop after actual bridge construction")
 
-            with patch.object(composed.CommittedLaneBridge, "__call__",
+            with self.assertRaises(CustodyError):
+                wrapper_phase.guardian(phase)
+            self.assertFalse(phase.used)
+
+            with patch.object(wrapper_phase.CommittedLaneBridge, "__call__",
                               side_effect=marker):
                 with self.assertRaisesRegex(RuntimeError,
                                             "stop after actual bridge construction"):
@@ -173,12 +184,16 @@ class ComposedEntryTests(unittest.TestCase):
         phase = self.phase("guardian", harness, admit=admit,
                            guardian_arguments=arguments)
 
+        with self.assertRaises(CustodyError):
+            guardian_phase.outer(phase)
+        self.assertFalse(phase.used)
+
         def bound_entry(**kwargs):
             observed.append(("run_bound", kwargs))
             return "guardian-result"
 
         phase.source = source
-        with patch.object(composed, "run_bound", bound_entry):
+        with patch.object(guardian_phase, "run_bound", bound_entry):
             result = composed.guardian_entry(phase)
 
         self.assertEqual(result, "guardian-result")
@@ -196,7 +211,7 @@ class ComposedEntryTests(unittest.TestCase):
                 harness = Harness()
                 phase = self.phase("guardian", harness, envelope=envelope,
                                    guardian_arguments=self.guardian_arguments())
-                with patch.object(composed, "run_bound") as run_bound:
+                with patch.object(guardian_phase, "run_bound") as run_bound:
                     with self.assertRaises(CustodyError):
                         composed.guardian_entry(phase)
                 run_bound.assert_not_called()
@@ -206,7 +221,7 @@ class ComposedEntryTests(unittest.TestCase):
         foreign = type(harness.envelope)(type(harness.context)(object()), b"foreign")
         phase = self.phase("guardian", harness, envelope=foreign,
                            guardian_arguments=self.guardian_arguments())
-        with patch.object(composed, "run_bound") as run_bound:
+        with patch.object(guardian_phase, "run_bound") as run_bound:
             with self.assertRaises(CustodyError):
                 composed.guardian_entry(phase)
         run_bound.assert_not_called()

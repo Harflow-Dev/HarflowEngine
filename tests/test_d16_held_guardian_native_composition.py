@@ -11,6 +11,7 @@ from d16_runtime import held_guardian_host as host_module
 from d16_runtime import held_guardian_host_io as host_io
 from d16_runtime import held_guardian_native_wait as native
 from d16_runtime import held_guardian_system as system
+from d16_runtime import held_guardian_system_core as guardian_core
 from d16_runtime import pid_trace_kernel
 from d16_runtime.held_guardian_receipts import Result
 from d16_runtime.held_guardian_system_receipts import encode
@@ -95,8 +96,8 @@ class RunBoundCompositionTests(unittest.TestCase):
         loaded = {key: value for key, value in spec.items()
                   if key not in {"fake_interpreter", "fake_interpreter_sha256",
                                  "kernel_reader", "kernel_reader_sha256"}}
-        with mock.patch.object(system, "preflight"), \
-             mock.patch.object(system, "publish", side_effect=lambda _host, result, _deadline:
+        with mock.patch.object(guardian_core, "preflight"), \
+             mock.patch.object(guardian_core, "publish", side_effect=lambda _host, result, _deadline:
                  published.append(result) or False), self.assertRaisesRegex(RuntimeError, "preserve hold"):
             system.run_bound("case", expected_parent={}, expected_boot="boot", prespawn_ns=10_000_000_000,
                 expected_groups=(), effects=effects, load_spec=lambda _path: {
@@ -201,7 +202,7 @@ class HostSettlementCompositionTests(unittest.TestCase):
                 captured["settlement"] = host.settle_owned(20.0)
                 return Result((), ("owned input unresolved",), False, False, True)
             return SimpleNamespace(birth=10.0, run=run)
-        with mock.patch.object(system, "preflight"), mock.patch.object(system, "publish", return_value=False), \
+        with mock.patch.object(guardian_core, "preflight"), mock.patch.object(guardian_core, "publish", return_value=False), \
              self.assertRaisesRegex(RuntimeError, "preserve hold"):
             system.run_bound("case", expected_parent={}, expected_boot="boot", prespawn_ns=10_000_000_000,
                 expected_groups=(), effects=fx, load_spec=lambda _path: {

@@ -9,6 +9,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 from d16_runtime import output_capture, output_control
+from d16_runtime import held_output_capture_core as output_core
+from d16_runtime import mounted_layout
 from d16_runtime.case import Audit
 from d16_runtime.policy import CustodyError, Identity
 from d16_output_support import (_capture_fixture, _observation, _update_lifecycle,
@@ -16,6 +18,29 @@ from d16_output_support import (_capture_fixture, _observation, _update_lifecycl
 
 
 class OutputCaptureTests(unittest.TestCase):
+    def test_legacy_mounted_checkpoint_keeps_both_layout_bookends(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base, _database, binding, roles, _stdout, _stderr = _capture_fixture(directory)
+            layout = {"payload": {"device": base.stat().st_dev}}
+            with mock.patch.object(mounted_layout, "layout_checkpoint") as check_layout:
+                output_capture.checkpoint(base, binding, roles, mounted_layout=layout)
+            self.assertEqual(check_layout.call_args_list, [
+                mock.call(base, layout), mock.call(base, layout)])
+
+        with tempfile.TemporaryDirectory() as directory:
+            base, _database, binding, roles, _stdout, _stderr = _capture_fixture(directory)
+            layout = {"payload": {"device": base.stat().st_dev}}
+            changed = CustodyError("overlay changed after capture")
+            with mock.patch.object(mounted_layout, "layout_checkpoint",
+                                   side_effect=(None, changed)) as check_layout, \
+                 mock.patch.object(output_capture, "_checkpoint",
+                                   wraps=output_capture._checkpoint) as capture:
+                with self.assertRaisesRegex(CustodyError, "overlay changed after capture"):
+                    output_capture.checkpoint(base, binding, roles,
+                                              mounted_layout=layout)
+            self.assertEqual(check_layout.call_count, 2)
+            capture.assert_called_once_with(base, binding, roles, None, layout)
+
     def test_checkpoint_audit_persists_lifecycle_observation_without_raw_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
             base, _, binding, roles, _, _ = _capture_fixture(directory)
@@ -69,13 +94,13 @@ class OutputCaptureTests(unittest.TestCase):
                 error = sqlite3.OperationalError("temporary lock")
                 error.sqlite_errorcode = code
                 with self.subTest(code=code), \
-                     mock.patch.object(output_capture, "_record", side_effect=error):
+                     mock.patch.object(output_core, "_record", side_effect=error):
                     with self.assertRaises(output_capture.PublicationPending):
                         output_capture.checkpoint(base, binding, roles)
 
             error = sqlite3.OperationalError("not retryable")
             error.sqlite_errorcode = sqlite3.SQLITE_ERROR
-            with mock.patch.object(output_capture, "_record", side_effect=error):
+            with mock.patch.object(output_core, "_record", side_effect=error):
                 with self.assertRaisesRegex(CustodyError, "lifecycle query failed"):
                     output_capture.checkpoint(base, binding, roles)
 
