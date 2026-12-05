@@ -11,10 +11,10 @@ import re
 from .held_writer_lane import (ClaimState, Disposition, FileIdentity, LaneBinding,
                                OriginalWait, ProcessIdentity, ReleaseProof)
 from .held_writer_supervisor import FinalReceipt
-from .held_writer_collector import Result
+from .held_writer_collector_turn import Result
 from .policy import CustodyError
 
-MAX_PAYLOAD = 131072
+from .held_writer_evidence_commitment import MAX_PAYLOAD
 
 
 @dataclass(frozen=True)

@@ -15,11 +15,7 @@ from .held_guardian_receipts import (
 from .held_observer import HeldObserver
 from . import held_guardian_native_wait as native
 from .policy import CustodyError
-from .protocol import finite_json
-
-
-def packed(value):
-    return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
+from .protocol import finite_json, packed
 
 
 class Host:

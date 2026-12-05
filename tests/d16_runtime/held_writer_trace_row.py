@@ -8,7 +8,7 @@ import hashlib
 from datetime import date, datetime, timedelta, timezone
 
 from . import held_writer_checkpoint as checkpoint
-from .held_writer_collector import PREFIX
+from .held_writer_collector_turn import PREFIX
 from .pid_trace_decode import decode_row
 from .pid_trace_host import Framer, tracer_chain
 from .policy import CustodyError

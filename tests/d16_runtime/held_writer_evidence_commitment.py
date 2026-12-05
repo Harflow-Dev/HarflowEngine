@@ -12,6 +12,7 @@ import re
 from .policy import CustodyError
 
 SCHEMA = 'd16-held-evidence-commitment-v1'
+MAX_PAYLOAD = 131072
 MAX_COMMITMENT = 4096
 MARKER_SIZE = 112
 _SETTLED = frozenset(('lane_proof', 'claim', 'creation', 'guardian_transport',

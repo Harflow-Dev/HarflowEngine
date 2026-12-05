@@ -7,7 +7,7 @@ from .held_guardian_native_wait import terminal
 from .policy import CustodyError
 from .held_writer_supervisor import FinalReceipt
 from .held_guardian_host_io import BOOT, NUMERIC, ENV
-from .held_guardian_host import packed
+from .protocol import packed
 from .held_guardian_host_census import numeric
 from .release_observer_evidence import _identity, _probe, decode_observation
 

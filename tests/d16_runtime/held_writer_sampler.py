@@ -5,7 +5,7 @@ import uuid
 from copy import deepcopy
 
 from . import held_writer_checkpoint as comparator
-from .held_guardian_host import packed
+from .protocol import packed
 from .held_guardian_keeper import READY
 from .policy import CustodyError, Identity
 from .protocol import finite_json

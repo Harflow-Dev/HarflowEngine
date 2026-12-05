@@ -7,6 +7,10 @@ import time
 from .policy import CustodyError
 
 
+def packed(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
+
+
 def read_record(stream, deadline, cap=8192):
     data = bytearray()
     with selectors.DefaultSelector() as selector:

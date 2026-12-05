@@ -1,5 +1,6 @@
 """One-use local collector noncreation facts; no exporter or effect providers."""
-from dataclasses import dataclass, fields
+from dataclasses import fields
+from .held_writer_collector_turn import NoCreationReceipt
 import re
 
 from .held_writer_collector import Collector, CapturedTransport
@@ -15,15 +16,6 @@ from .policy import CustodyError
 def require(condition, reason):
     if not condition:
         raise CustodyError('collector_noncreation:' + reason)
-
-
-@dataclass(frozen=True)
-class NoCreationReceipt:
-    route: str
-    attempt: str
-    nonce: str
-    boot: str
-    collector_attempted: bool
 
 
 class NoCreation:

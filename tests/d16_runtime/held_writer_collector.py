@@ -1,6 +1,5 @@
 """Injected original-child collector for a held private writer; no live entry."""
 from copy import deepcopy
-from dataclasses import dataclass
 import json
 import hashlib
 import re
@@ -13,7 +12,9 @@ from .pid_trace_transport import HostTransport
 from .held_writer_native_wait import NativeWait
 from . import held_writer_collector_turn as turn
 
-PREFIX = ('/usr/bin/sudo', '-n', '/usr/bin/fs_usage', '-w', '-t', '5')
+from .held_writer_collector_turn import (
+    Result, PendingWitness, BindingTurn, FinalAcceptance, PREFIX,
+)
 
 
 class _NsClock:
@@ -114,59 +115,6 @@ class CapturedTransport(HostTransport):
                     self.loss = self.loss or 'collector_ns_clock_invalid'
                 self.journal(dict(event='wait', role=role, status=status))
         return {role: record['wait'] for role, record in self.registry.items()}
-
-
-@dataclass(frozen=True)
-class Result:
-    """Serialized immutable evidence; decisions remain independent."""
-    attempted: bool
-    creation_attempted: bool
-    acquired: bool
-    bound: bool
-    raw_valid: bool
-    metadata_valid: bool
-    custody_settled: bool
-    ready_adverse: bool
-    evidence_json: str
-
-
-@dataclass(frozen=True)
-class PendingWitness:
-    pid: int
-    raw_wait: tuple
-
-
-@dataclass(frozen=True)
-class BindingTurn:
-    attempt: int
-    first_serial: int
-    last_serial: int
-    candidate_start: int
-    candidate_end: int
-    outcome: str
-    pending: PendingWitness | None
-    acceptance_clock: object
-    acceptance_ns: int | None
-    deadline: object
-    diagnostics: tuple
-
-
-@dataclass(frozen=True)
-class FinalAcceptance:
-    first_serial: int
-    last_serial: int
-    clock: object
-    deadline: object
-    metadata_settled: bool
-    settled: bool
-    diagnostics: tuple
-    trace_loss: str | None
-    metadata_loss: str | None
-    trace_journal_failed: bool
-    metadata_journal_failed: bool
-    clock_error: str | None
-    metadata_valid: bool
-    capture_failed: bool
 
 
 class Collector:

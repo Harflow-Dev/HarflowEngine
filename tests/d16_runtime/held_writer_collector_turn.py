@@ -5,6 +5,71 @@ from dataclasses import dataclass
 from .pid_trace_host import Refusal
 
 
+PREFIX = ('/usr/bin/sudo', '-n', '/usr/bin/fs_usage', '-w', '-t', '5')
+
+
+@dataclass(frozen=True)
+class Result:
+    """Serialized immutable evidence; decisions remain independent."""
+    attempted: bool
+    creation_attempted: bool
+    acquired: bool
+    bound: bool
+    raw_valid: bool
+    metadata_valid: bool
+    custody_settled: bool
+    ready_adverse: bool
+    evidence_json: str
+
+
+@dataclass(frozen=True)
+class PendingWitness:
+    pid: int
+    raw_wait: tuple
+
+
+@dataclass(frozen=True)
+class BindingTurn:
+    attempt: int
+    first_serial: int
+    last_serial: int
+    candidate_start: int
+    candidate_end: int
+    outcome: str
+    pending: PendingWitness | None
+    acceptance_clock: object
+    acceptance_ns: int | None
+    deadline: object
+    diagnostics: tuple
+
+
+@dataclass(frozen=True)
+class FinalAcceptance:
+    first_serial: int
+    last_serial: int
+    clock: object
+    deadline: object
+    metadata_settled: bool
+    settled: bool
+    diagnostics: tuple
+    trace_loss: str | None
+    metadata_loss: str | None
+    trace_journal_failed: bool
+    metadata_journal_failed: bool
+    clock_error: str | None
+    metadata_valid: bool
+    capture_failed: bool
+
+
+@dataclass(frozen=True)
+class NoCreationReceipt:
+    route: str
+    attempt: str
+    nonce: str
+    boot: str
+    collector_attempted: bool
+
+
 @dataclass(frozen=True)
 class Turn:
     found: list

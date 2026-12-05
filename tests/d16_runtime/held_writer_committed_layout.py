@@ -2,8 +2,7 @@
 from dataclasses import dataclass
 
 from .held_writer_private_claim import Binding, _binding
-from .held_writer_lane_proof import MAX_PAYLOAD
-from .held_writer_evidence_commitment import MAX_COMMITMENT
+from .held_writer_evidence_commitment import MAX_COMMITMENT, MAX_PAYLOAD
 from .held_writer_creation_enrollment_wire import MAX_BYTES as MAX_CREATION
 from .held_writer_guardian_transport_codec import MAX_BYTES as MAX_GUARDIAN
 from .held_writer_private_claim_verify import require
