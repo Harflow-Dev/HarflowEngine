@@ -198,6 +198,13 @@ def verify_adverse_fresh(evidence, raw_streams, inputs, *, pins, source):
     """
     _pins(pins)
     roster = _source_facts(source, 'gate_attempted provider_used registry_bound')
+    if not source['gate_attempted'] and source['registry_bound']:
+        require(not source['provider_used'] and roster == ()
+                and type(inputs) is dict and inputs == {}, 'fresh_bound_unused')
+        supervisor, _ = _pins(pins)
+        originals = _registry(evidence, raw_streams, (), pins, supervisor, allow_empty=True)
+        require(originals == (), 'fresh_bound_unused_roster')
+        return VerifiedRegistry('fresh-bound-unused-81', 0, (), ())
     if not source['gate_attempted']:
         require(not source['provider_used'] and not source['registry_bound']
                 and roster == () and evidence is None
