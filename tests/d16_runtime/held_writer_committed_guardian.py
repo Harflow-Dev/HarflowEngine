@@ -28,11 +28,28 @@ from .held_guardian_keeper import FINAL
 
 
 @dataclass(frozen=True)
+class GuardianTiming:
+    """Original clock facts from the authenticated guardian transport."""
+    clock_domain: str
+    spawn_before_ns: int
+    spawn_after_ns: int
+    ready_ns: int
+    ready_received_ns: int
+    final_received_ns: int
+    stdout_eof_ns: int
+    stderr_eof_ns: int
+    wait_before_ns: int
+    wait_after_ns: int
+    faults: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class GuardianAuthority:
     final_receipt: FinalReceipt
     original_wait: OriginalWait
     original: ProcessIdentity
     enrollment: EnrollmentDerivedExpectation
+    timing: GuardianTiming
 
 
 def _digest(raw):
@@ -184,5 +201,14 @@ class Authority:
                 and document['wait']['raw_status'] == status
                 and (context.disposition != 80 or final.qualification_candidate is True),
                 'original guardian final raw status agreement')
-        self.result = GuardianAuthority(final, OriginalWait(original, status), original, enrollment)
+        timing = GuardianTiming(
+            document['clock_domain'],
+            document['spawn']['before_ns'], document['spawn']['after_ns'],
+            document['frames']['ready_ns'], document['frames']['ready_received_ns'],
+            document['frames']['final_received_ns'],
+            document['streams']['stdout']['eof_ns'], document['streams']['stderr']['eof_ns'],
+            document['wait']['before_ns'], document['wait']['after_ns'],
+            tuple(document['faults']))
+        self.result = GuardianAuthority(
+            final, OriginalWait(original, status), original, enrollment, timing)
         return self.result

@@ -4,7 +4,7 @@ import hashlib
 import json
 import stat
 import unittest
-from dataclasses import replace
+from dataclasses import FrozenInstanceError, replace
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -13,7 +13,7 @@ from d16_runtime import held_writer_creation_enrollment_wire as enrollment_wire
 from d16_runtime import held_writer_lane_proof as lane_proof
 from d16_runtime.held_writer_committed_io import ArtifactIO, Namespace
 from d16_runtime.held_writer_committed_transaction import Context, adopt
-from d16_runtime.held_writer_committed_guardian import Authority
+from d16_runtime.held_writer_committed_guardian import Authority, GuardianTiming
 from d16_runtime.held_writer_evidence_commitment import (
     EvidenceCommitment, EvidenceReference, ExpectedCommitment, encode, marker)
 from d16_runtime.held_writer_inner_child import ChildObservation, InnerChild
@@ -228,6 +228,8 @@ class CommittedGuardianAdoptionTests(unittest.TestCase):
 
     def test_real_adopt_authenticates_inner_then_two_open_raw_reader_and_strict_roster(self):
         fs, io, context, child, authority, authenticate = self.build()
+        self.assertIsNone(authority.result)
+        self.assertIsNone(authority.reader)
         result = adopt(io, context, child.observation,
             authenticate_artifacts=authenticate, clock_domain=child.clock_domain)
         self.assertEqual(result.release.release_proof.disposition.value, 80)
@@ -239,6 +241,26 @@ class CommittedGuardianAdoptionTests(unittest.TestCase):
                               if r.role == "guardian_transport"))
         self.assertTrue(all(record["zero"] for record in authority.reader.reads))
         self.assertEqual(child.original_wait.raw_status, 80 << 8)
+
+        receipt = next(r for r in result.receipts if r.role == "guardian_transport")
+        source = transport_codec.decode(receipt.raw,
+            expected=authority.result.enrollment.expected)
+        timing = authority.result.timing
+        self.assertIs(type(timing), GuardianTiming)
+        self.assertEqual(timing, GuardianTiming(
+            clock_domain=source["clock_domain"],
+            spawn_before_ns=source["spawn"]["before_ns"],
+            spawn_after_ns=source["spawn"]["after_ns"],
+            ready_ns=source["frames"]["ready_ns"],
+            ready_received_ns=source["frames"]["ready_received_ns"],
+            final_received_ns=source["frames"]["final_received_ns"],
+            stdout_eof_ns=source["streams"]["stdout"]["eof_ns"],
+            stderr_eof_ns=source["streams"]["stderr"]["eof_ns"],
+            wait_before_ns=source["wait"]["before_ns"],
+            wait_after_ns=source["wait"]["after_ns"],
+            faults=tuple(source["faults"])))
+        with self.assertRaises(FrozenInstanceError):
+            timing.ready_ns = 0
 
     def test_missing_guardian_raw_roster_refuses_adoption_and_preserves(self):
         _fs, io, context, child, authority, authenticate = self.build(include_roster=False)

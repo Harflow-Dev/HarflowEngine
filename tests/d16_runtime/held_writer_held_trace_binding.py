@@ -1,6 +1,6 @@
 """Explicit original-collector bridge to the pure held-row comparison."""
 from copy import deepcopy
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 
 from .held_writer_collector import Collector
@@ -13,6 +13,17 @@ from .policy import CustodyError
 def require(value, reason):
     if not value:
         raise CustodyError('held trace binding: '+reason)
+
+
+@dataclass(frozen=True)
+class PairCompletion:
+    """Source-owned record of a successful pair: exact objects plus a deep snapshot."""
+    capture: object
+    inputs: object
+    proof: object
+    before: object
+    after: object
+    snapshot: tuple
 
 
 class HeldTraceBinding:
@@ -28,6 +39,7 @@ class HeldTraceBinding:
         self.wall_reader, self.tracer_sha256 = wall_reader, tracer_sha256
         self.host = self.collector = None
         self.before = self.after = self.proof = self.capture = self.inputs = None
+        self.completion = None
         self.pair_attempted = False
         self.start_attempted = self.finish_attempted = False
         self.fresh_attempted = self.fresh_accepted = False
@@ -164,4 +176,6 @@ class HeldTraceBinding:
                 'recomputed checkpoint agreement')
         self._binding()
         self.proof = proof
+        objects = (self.capture, self.inputs, proof, self.before, self.after)
+        self.completion = PairCompletion(*objects, deepcopy(objects))
         return comparison
