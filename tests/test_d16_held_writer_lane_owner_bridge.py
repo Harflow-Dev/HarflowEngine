@@ -24,11 +24,13 @@ class BridgeFixture:
     def __init__(self, *, probe_stdout=b"", probe_status=0x0100,
                  fs_options=None, clock_values=None, next_probe=None,
                  sleep_error=None, deadline_ns=100,
-                 disposition=Disposition.SETTLED_HEALTHY, private_binding=None):
+                 disposition=Disposition.SETTLED_HEALTHY, private_binding=None,
+                 child_pid=202, child_birth=(2345, 678901)):
         self.old_boot = child_tests.BOOT
         child_tests.BOOT = proof_tests.BOOT
         self.owner = child_tests.Fixture(raw_status=disposition.value << 8,
-                                         context_binding=private_binding)
+            context_binding=private_binding, child_pid=child_pid,
+            child_birth=child_birth)
         self.context, self.guard = self.owner.context, self.owner.handoff
         self.spec, self.outer = self.owner.spec, self.owner.outer
         self.packet, self.nonce = child_tests.PACKET, child_tests.NONCE
@@ -66,7 +68,8 @@ class BridgeFixture:
             return True
         self.probe = self.probe_harness.probe(audit=audit)
 
-        child_identity = ProcessIdentity(202, 503, "2345.678901", proof_tests.BOOT)
+        child_identity = ProcessIdentity(child_pid, 503,
+            f"{child_birth[0]}.{child_birth[1]:06d}", proof_tests.BOOT)
         self.proof = ProofFixture(disposition,
             pre_effect_settled=disposition is Disposition.PRE_EFFECT_REFUSAL)
         self.payload = replace(self.proof.payload,

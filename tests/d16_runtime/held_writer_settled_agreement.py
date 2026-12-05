@@ -9,6 +9,8 @@ from . import held_writer_committed_sampler_artifact as sampler_artifact
 from . import held_writer_committed_trace_observation as trace_observation
 from .held_writer_committed_collector import Binding
 from .held_writer_committed_transaction import verify_authenticated_handoff
+from .held_writer_lane import OriginalWait, ProcessIdentity
+from .held_writer_lane_proof import CollectorChainIdentity
 from .policy import CustodyError
 
 _ROLES = ('collector_evidence', 'sampler_evidence')
@@ -35,6 +37,8 @@ class SettledAgreement:
     sampler: object
     trace_sha256: str
     sampler_sha256: str
+    collector_chain: CollectorChainIdentity
+    collector_wait: OriginalWait
 
 
 def _select(receipts, role):
@@ -76,6 +80,27 @@ def _check_collector(trace, binding, pins):
             'collector_capture_failed')
 
 
+def _collector_original(trace, observation, pins):
+    supervisor = pins.trace_replay.supervisor.identity
+    expected = ProcessIdentity(supervisor.pid, 503,
+        f'{supervisor.start_seconds}.{supervisor.start_microseconds:06d}',
+        supervisor.boot_uuid)
+    require(observation.child_wait.identity == expected, 'collector_supervisor_identity')
+    custody = trace.collector.custody
+    root = dict(custody.chain[0])
+    require(root['pid'] == custody.original_pid
+            and root['ppid'] == observation.child_wait.identity.pid
+            and root['uid'] == 0 and root['boot'] == expected.boot
+            and root['path'] == '/usr/bin/sudo', 'collector_root_identity')
+    seconds, microseconds = root['birth']
+    birth = f'{seconds}.{microseconds:06d}'
+    chain = CollectorChainIdentity(root['pid'], root['ppid'], root['uid'],
+                                   root['boot'], birth, root['path'])
+    wait = OriginalWait(ProcessIdentity(root['pid'], root['uid'], birth, root['boot']),
+                        custody.raw_status)
+    return chain, wait
+
+
 def verify_handoff(io, context, receipts, linked, observation, *, pins):
     verify_authenticated_handoff(io, context, receipts, linked, observation)
     require(type(pins) is AgreementPins, 'independent_pins')
@@ -91,4 +116,5 @@ def verify_handoff(io, context, receipts, linked, observation, *, pins):
     # Pin checks run after both decodes: a refusal shows both artifacts decoded under their pins.
     _check_pins(context, pins)
     _check_collector(trace, binding, pins)
-    return SettledAgreement(trace, sampler, trace.sha256, sampler.sha256)
+    chain, wait = _collector_original(trace, observation, pins)
+    return SettledAgreement(trace, sampler, trace.sha256, sampler.sha256, chain, wait)

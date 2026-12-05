@@ -31,7 +31,8 @@ class CommittedLaneBridgeTests(unittest.TestCase):
             artifact_io_provider=provider, authenticate_artifacts=authority)
 
     def committed_setup(self, disposition=Disposition.SETTLED_HEALTHY,
-                        parent_inode=11):
+                        parent_inode=11, *, child_pid=202,
+                        child_birth=(2345, 678901)):
         fs = FakeFS()
         binding = artifact_fixture()[1]
         binding = replace(binding,
@@ -66,14 +67,24 @@ class CommittedLaneBridgeTests(unittest.TestCase):
             fs.names[parent_fd][leaf] = fd
             fs.handles[fd] = fd
         io = ArtifactIO(binding, namespaces, filesystem=fs, guard=guard_for(binding))
-        common = owner_tests.BridgeFixture(disposition=disposition, private_binding=binding)
+        common = owner_tests.BridgeFixture(disposition=disposition,
+            private_binding=binding, child_pid=child_pid, child_birth=child_birth)
         io.guard = common.guard
         io.fs.owner.guard = common.guard
         return common, fs, binding, io
 
     def run_committed(self, disposition=Disposition.SETTLED_HEALTHY,
-                      *, parent_inode=11, evidence=None):
-        f, fs, binding, io = self.committed_setup(disposition, parent_inode)
+                      *, parent_inode=11, evidence=None, child_pid=202,
+                      child_birth=(2345, 678901), collector_wait=None):
+        f, fs, binding, io = self.committed_setup(disposition, parent_inode,
+            child_pid=child_pid, child_birth=child_birth)
+        if collector_wait is not None:
+            from d16_runtime.held_writer_lane_proof import encode_payload
+            waits = tuple(collector_wait if wait.identity.uid == 0 else wait
+                          for wait in f.payload.original_waits)
+            f.proof_bytes = encode_payload(replace(f.payload, original_waits=waits))
+            f.marker = (b"D16-HELD-LANE " + f.nonce.encode() + b" "
+                + hashlib.sha256(f.proof_bytes).hexdigest().encode() + b"\n")
         context = Context(binding.packet_sha256, binding.lane_nonce, ATTEMPT,
                           binding.boot, CASE_NONCE, disposition.value)
         artifacts = dict(lane_proof=f.proof_bytes, creation=b"creation fixture",

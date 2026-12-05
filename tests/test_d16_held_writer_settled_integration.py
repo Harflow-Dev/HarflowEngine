@@ -13,6 +13,10 @@ from types import SimpleNamespace
 
 import held_writer_settled_fixture as fixture
 import test_d16_held_writer_committed_lane_bridge as bridge_module
+from test_d16_held_writer_exact_collector_support import (
+    SUPERVISOR_BIRTH, SUPERVISOR_PID, claimed_collector_wait,
+    assert_claim_mismatches, assert_exact_join, expected_from_agreement,
+)
 from test_d16_held_writer_committed_sample_capture import codec as sample_codec
 
 from d16_runtime.held_writer_held_trace_binding import PairCompletion
@@ -58,10 +62,16 @@ class SettledIntegrationTests(unittest.TestCase):
         cls.healthy = fixture.build_run()
         cls.bridge_tests = bridge_module.CommittedLaneBridgeTests()
 
-    def execute(self, evidence, pins=None):
+    def execute(self, evidence, pins=None, *, claimed_wait=None,
+                child_pid=SUPERVISOR_PID, child_birth=SUPERVISOR_BIRTH):
         """Run the bridge with the agreement check as the authority callback."""
-        f, _fs, _binding, io, _timeline = self.bridge_tests.run_committed(evidence=evidence)
-        log = SimpleNamespace(events=[], held={}, entered=0, error=None, provider=[])
+        if claimed_wait is None:
+            claimed_wait = claimed_collector_wait(self.healthy.pins.sampler.boot)
+        f, _fs, _binding, io, _timeline = self.bridge_tests.run_committed(
+            evidence=evidence, child_pid=child_pid, child_birth=child_birth,
+            collector_wait=claimed_wait)
+        log = SimpleNamespace(events=[], held={}, entered=0, error=None,
+                              agreement=None, expected=None, provider=[])
         def completed(event):
             log.events.append(event)
             log.held[event] = (f.native.lock is not None and not f.native.unlink_attempted
@@ -81,13 +91,15 @@ class SettledIntegrationTests(unittest.TestCase):
         def authority(context, receipts, linked, observation):
             log.entered += 1
             try:
-                verify_handoff(io, context, receipts, linked, observation,
-                               pins=pins or self.healthy.pins)
+                agreement = verify_handoff(io, context, receipts, linked, observation,
+                    pins=pins or self.healthy.pins)
             except CustodyError as exc:
                 log.error = exc
                 raise
+            log.agreement = agreement
             log.events.append('agreement')
-            return f.expected
+            log.expected = expected_from_agreement(f.expected, agreement)
+            return log.expected
         try:
             result = self.bridge_tests.bridge(f, provider, authority)(f.spec)
         except BaseException:
@@ -105,14 +117,17 @@ class SettledIntegrationTests(unittest.TestCase):
             return outcome
         return wrapped
 
-    def assert_refused(self, evidence, reason, pins=None):
-        f, result, log = self.execute(evidence, pins)
+    def assert_refused(self, evidence, reason, pins=None, *, claimed_wait=None,
+                       error_prefix='settled_agreement:', expected_events=()):
+        f, result, log = self.execute(evidence, pins, claimed_wait=claimed_wait)
         try:
             self.assertEqual(log.entered, 1)
-            self.assertEqual(log.error.args, ('settled_agreement:' + reason,))
-            self.assertEqual(result.raw.exception.args, log.error.args)
+            expected_error = (error_prefix + reason,)
+            actual_error = log.error.args if log.error is not None else result.raw.exception.args
+            self.assertEqual(actual_error, expected_error)
+            self.assertEqual(result.raw.exception.args, expected_error)
             self.assertIsNone(result.proof)
-            self.assertEqual(log.events, [])
+            self.assertEqual(log.events, list(expected_events))
             self.assertIsNotNone(f.native.lock)
             self.assertFalse(f.native.audit_attempted)
             self.assertFalse(f.native.unlink_attempted)
@@ -141,6 +156,7 @@ class SettledIntegrationTests(unittest.TestCase):
             self.assertTrue(f.native.removed)
             self.assertEqual(f.native.post_rmdir_state, 'absent')
             self.assertTrue(result.proof.publication.name_absent)
+            assert_exact_join(self, log, fixture.BOOT)
         finally:
             f.close()
 
@@ -206,6 +222,14 @@ class SettledIntegrationTests(unittest.TestCase):
         for name, evidence, reason, pins in cases:
             with self.subTest(name):
                 self.assert_refused(evidence, reason, pins)
+
+    def test_coherent_foreign_supervisor_birth_refuses_against_original_child(self):
+        foreign = fixture.build_run(supervisor_start=(2001, 1), like=self.healthy)
+        self.assert_refused(fixture.evidence(foreign), 'collector_supervisor_identity',
+                            foreign.pins)
+
+    def test_lane_collector_claim_must_match_authenticated_wait_before_release(self):
+        assert_claim_mismatches(self, self, fixture.evidence(self.healthy), fixture.BOOT)
 
     def shifted_capture(self, text):
         """A valid capture that differs from the one the trace digested."""

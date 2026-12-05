@@ -67,7 +67,7 @@ class Clock:
 class Fixture:
     def __init__(self, *, euid=503, parent=None, status=1, observe_error=None,
                  raw_status=0, missing_eof=False, missing_eof_timing=False,
-                 context_binding=None):
+                 context_binding=None, child_pid=202, child_birth=(2345, 678901)):
         self.context = Context(object() if context_binding is None else context_binding)
         self.terminal = Terminal(42, 50, 60)
         self.outer_identity = KernelIdentity(101, 90, 503, 1234, 567890, BOOT)
@@ -84,7 +84,8 @@ class Fixture:
         self.spec = InnerSpec(self.context, self.auth, self.envelope)
         self.handoff = Handoff(HandoffPorts(*([lambda *a, **k: None] * 17)), self.context)
         self.handoff.authentication = self.auth
-        self.child = Original(202)
+        self.child_pid, self.child_birth = child_pid, child_birth
+        self.child = Original(child_pid)
         self.clock = Clock()
         self.raw_status = raw_status
         self.missing_eof = missing_eof
@@ -98,7 +99,7 @@ class Fixture:
         self.observe_error = observe_error
         child_parent = self.outer_identity.pid if parent is None else parent
         self.child_observation = ChildObservation(
-            KernelIdentity(self.child.pid, child_parent, 503, 2345, 678901, BOOT),
+            KernelIdentity(self.child.pid, child_parent, 503, *child_birth, BOOT),
             EXECUTABLE, self.terminal.group, self.terminal.session, status, euid)
 
     def capture(self, guard):
@@ -139,7 +140,7 @@ class Fixture:
         self.child_observation = ChildObservation(
             KernelIdentity(self.child.pid,
                 self.outer_identity.pid if observed.get("parent") is None else observed["parent"],
-                503, 2345, 678901, BOOT), EXECUTABLE, self.terminal.group,
+                503, *self.child_birth, BOOT), EXECUTABLE, self.terminal.group,
             self.terminal.session, observed.get("status", 1), observed.get("euid", 503))
 
         def observe(original):
