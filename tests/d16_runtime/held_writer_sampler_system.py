@@ -201,18 +201,20 @@ class SamplerSystem:
         if self.blocked or self._io.wait_uncertain:
             raise Refusal('sampler_system_unresolved')
         serial = self._io.metadata_serial
-        request = dict(serial=None, role=None,
-            operation=None if self._operation is None else self._operation['ordinal'],
-            stage=stage, argv=argv, input_data=input_data, status='pending')
-        self.requests.append(request)
+        request = None
+        if stage is not None:
+            request = dict(serial=None, role=None,
+                operation=None if self._operation is None else self._operation['ordinal'],
+                stage=stage, argv=argv, input_data=input_data, status='pending')
+            self.requests.append(request)
         try:
             if argv == self.kernel:
                 self._kernel_command(argv, deadline_ns, input_data)
             else:
                 self._io.metadata(argv, self._deadline(deadline_ns))
-            if self._io.metadata_serial != serial+1:
+            if request is not None and self._io.metadata_serial != serial+1:
                 raise Refusal('sampler_system_request_association')
-            role = 'metadata_'+str(self._io.metadata_serial)
+            role = 'metadata_'+str(serial+1)
             record = self._io.registry[role]
             result = dict(stdout=bytes(self._io.raw.get(role+'_stdout', b'')),
                 stderr=bytes(self._io.raw.get(role+'_stderr', b'')),
@@ -241,16 +243,17 @@ class SamplerSystem:
                 self.blocked = True
             raise
         finally:
-            actual_serial = self._io.metadata_serial
-            if actual_serial == serial:
-                request['status'] = 'not_started'
-            elif actual_serial == serial+1:
-                request.update(serial=actual_serial, role='metadata_'+str(actual_serial),
-                               status='uncertain')
-            else:
-                self.blocked = True
-                request['status'] = 'uncertain'
-                raise Refusal('sampler_system_request_association')
+            if request is not None:
+                actual_serial = self._io.metadata_serial
+                if actual_serial == serial:
+                    request['status'] = 'not_started'
+                elif actual_serial == serial+1:
+                    request.update(serial=actual_serial, role='metadata_'+str(actual_serial),
+                                   status='uncertain')
+                else:
+                    self.blocked = True
+                    request['status'] = 'uncertain'
+                    raise Refusal('sampler_system_request_association')
             self._check_interruption()
             # Input/write/setup uncertainty cannot silently authorize replacement.
             if (self._io.wait_uncertain or self._io.loss or self._io.journal_failed
@@ -259,7 +262,8 @@ class SamplerSystem:
             self._archive_new_raw()
             self.recorder('sampler-system-evidence', self.evidence())
         self._deadline(deadline_ns)
-        request['status'] = 'complete'
+        if request is not None:
+            request['status'] = 'complete'
         return result
 
     def _kernel_command(self, argv, deadline_ns, input_data):
