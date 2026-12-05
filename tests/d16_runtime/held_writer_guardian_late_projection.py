@@ -1,47 +1,19 @@
 """Pure late enrollment from the accepted original guardian observation."""
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import asdict
+
+from . import held_writer_creation_wire as creation_wire
+from . import held_writer_guardian_transport_codec as transport_codec
+from .held_writer_creation_enrollment_wire import (
+    EnrollmentIdentity, EnrollmentRecorder, GuardianEnrollment,
+    SCHEMA, _CONTEXT, _canonical, _digest, _enrollment, decode,
+)
 
 from .held_writer_guardian_identity import GuardianObservation, _row, _identity, _path
 from .held_writer_guardian_transport_codec import _late_bindings
 from .held_writer_guardian_transport_projection import (
     GuardianTransportProjection, digest, identity, require,
 )
-
-
-@dataclass(frozen=True)
-class EnrollmentIdentity:
-    pid: int
-    parent: int
-    uid: int
-    boot: str
-    start_seconds: int
-    start_microseconds: int
-    executable: str
-
-
-@dataclass(frozen=True)
-class EnrollmentRecorder:
-    device: int
-    inode: int
-    uid: int
-    mode: int
-
-
-@dataclass(frozen=True)
-class GuardianEnrollment:
-    packet: str
-    attempt: str
-    lane_nonce: str
-    case_nonce: str
-    boot: str
-    claim_sha256: str
-    clock_domain: str
-    recorder: EnrollmentRecorder
-    inner: EnrollmentIdentity
-    guardian: EnrollmentIdentity
-    guardian_executable: str
-    transport_sha256: str
 
 
 class LateGuardianTransportProjection(GuardianTransportProjection):
@@ -114,3 +86,27 @@ class LateGuardianTransportProjection(GuardianTransportProjection):
             guardian_executable=self._frozen_executable,
             transport_sha256=digest(raw))
         return raw
+
+
+def encode(creation_projector, creation_receipt, late_projector, enrollment):
+    """Encode only exact retained original projector objects and raw transport."""
+    raw_creation = creation_wire.encode(creation_projector, creation_receipt)
+    p = late_projector
+    require(type(p) is LateGuardianTransportProjection and p.used is True
+            and p.error is None and type(enrollment) is GuardianEnrollment
+            and p.enrollment is enrollment and type(p.raw) is bytes
+            and 0 < len(p.raw) <= transport_codec.MAX_BYTES,
+            'exact completed original late enrollment')
+    enrolled = _enrollment(asdict(enrollment))
+    require(enrolled.transport_sha256 == _digest(p.raw), 'original transport hash')
+    expected = {key: asdict(enrolled)[key] for key in _CONTEXT}
+    require(p.expected == expected, 'retained original enrollment context')
+    require(p.guardian_executable == p._frozen_executable
+            == enrolled.guardian_executable, 'retained original guardian pin')
+    document = transport_codec.decode(p.raw, expected=expected)
+    require(document == p.document, 'retained original transport document')
+    record = dict(schema=SCHEMA, creation_hex=raw_creation.hex(),
+                  enrollment=asdict(enrolled))
+    raw = _canonical(record)
+    decode(raw)
+    return raw

@@ -2,12 +2,15 @@
 
 from copy import deepcopy
 from dataclasses import FrozenInstanceError, replace
+import ast
 import hashlib
 import json
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
 from d16_runtime import held_writer_creation_enrollment_wire as enrollment_wire
+from d16_runtime import held_writer_guardian_late_projection as late_projection_wire
 from d16_runtime import held_writer_guardian_transport_codec as transport_codec
 from d16_runtime.held_writer_guardian_late_projection import (
     EnrollmentIdentity, LateGuardianTransportProjection,
@@ -103,7 +106,7 @@ def _record_fixture(*, adverse=False):
     late, host, outcome = _late_for_creation(creation, adverse=adverse)
     transport_raw = late.project(outcome)
     enrollment = late.enrollment
-    record_raw = enrollment_wire.encode(projector, receipt, late, enrollment)
+    record_raw = late_projection_wire.encode(projector, receipt, late, enrollment)
     reopened = _reopened(receipt)
     inner = enrollment.inner
     args = dict(binding=fixture.binding, attempt=ATTEMPT, reopened=reopened,
@@ -117,6 +120,31 @@ def _record_fixture(*, adverse=False):
 
 
 class CreationEnrollmentWireTests(unittest.TestCase):
+    def test_encode_moved_without_changing_golden_wire_and_types_are_shared(self):
+        _fixture, projector, receipt, late, enrollment, raw, *_rest = _record_fixture()
+        self.assertFalse(hasattr(enrollment_wire, "encode"))
+        self.assertEqual(late_projection_wire.EnrollmentIdentity,
+                         enrollment_wire.EnrollmentIdentity)
+        self.assertEqual(late_projection_wire.EnrollmentRecorder,
+                         enrollment_wire.EnrollmentRecorder)
+        self.assertEqual(late_projection_wire.GuardianEnrollment,
+                         enrollment_wire.GuardianEnrollment)
+        self.assertEqual(late_projection_wire.encode(projector, receipt, late, enrollment), raw)
+        # Pinned output from the pre-move writer (commit 6373caf^).
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "1cdf6fadc48b4870236ae9b8b5b32ea79cec5b8acda501e4f4a3c93404d98747")
+
+    def test_pure_wire_module_has_no_late_projection_or_host_connect_import(self):
+        tree = ast.parse(Path(enrollment_wire.__file__).read_text(encoding="utf-8"))
+        imported = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported.extend(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                imported.append(node.module or "")
+        self.assertFalse(any("guardian_late_projection" in name or "host_connect" in name
+                             for name in imported))
+
     def test_exact_original_receipts_encode_and_independent_comparison(self):
         _fixture, _projector, _receipt, _late, enrollment, raw, creation_raw, transport_raw, args, _host, _outcome = _record_fixture()
         decoded = enrollment_wire.decode(raw)
@@ -148,14 +176,14 @@ class CreationEnrollmentWireTests(unittest.TestCase):
         _fixture, projector, receipt, late, enrollment, _raw, _creation, _transport, _args, _host, _outcome = _record_fixture()
         late.enrollment = None
         with self.assertRaises(CustodyError):
-            enrollment_wire.encode(projector, receipt, late, enrollment)
+            late_projection_wire.encode(projector, receipt, late, enrollment)
 
         _fixture, projector, receipt, late, enrollment, _raw, _creation, _transport, _args, _host, _outcome = _record_fixture()
         from dataclasses import replace
         with self.assertRaises(CustodyError):
-            enrollment_wire.encode(projector, replace(receipt), late, enrollment)
+            late_projection_wire.encode(projector, replace(receipt), late, enrollment)
         with self.assertRaises(CustodyError):
-            enrollment_wire.encode(projector, receipt, late, replace(enrollment))
+            late_projection_wire.encode(projector, receipt, late, replace(enrollment))
 
     def test_closed_schema_nested_fields_and_cross_record_aliases_refuse(self):
         _fixture, _projector, _receipt, _late, _enrollment, raw, _creation, _transport, args, _host, _outcome = _record_fixture()

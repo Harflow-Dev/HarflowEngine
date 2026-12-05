@@ -14,7 +14,7 @@ from .held_writer_committed_transaction import Context, verify_authenticated_han
 from .held_writer_creation_wire import Reopened
 from .held_writer_creation_enrollment_wire import compare, EnrollmentDerivedExpectation
 from .held_writer_evidence_commitment import EvidenceReference
-from .held_writer_guardian_late_projection import EnrollmentIdentity
+from .held_writer_creation_enrollment_wire import EnrollmentIdentity
 from .held_writer_guardian_transport_reader import Binding, RawReader, RawReceipt
 from .held_writer_guardian_transport_codec import decode
 from .held_writer_final_evidence import decode_final_evidence
