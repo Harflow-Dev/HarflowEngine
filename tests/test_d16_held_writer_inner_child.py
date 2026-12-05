@@ -66,8 +66,9 @@ class Clock:
 
 class Fixture:
     def __init__(self, *, euid=503, parent=None, status=1, observe_error=None,
-                 raw_status=0, missing_eof=False, missing_eof_timing=False):
-        self.context = Context(object())
+                 raw_status=0, missing_eof=False, missing_eof_timing=False,
+                 context_binding=None):
+        self.context = Context(object() if context_binding is None else context_binding)
         self.terminal = Terminal(42, 50, 60)
         self.outer_identity = KernelIdentity(101, 90, 503, 1234, 567890, BOOT)
         self.outer = OwnerSample(self.terminal, self.outer_identity)

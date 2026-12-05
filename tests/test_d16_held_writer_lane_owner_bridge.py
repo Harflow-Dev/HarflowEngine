@@ -24,10 +24,11 @@ class BridgeFixture:
     def __init__(self, *, probe_stdout=b"", probe_status=0x0100,
                  fs_options=None, clock_values=None, next_probe=None,
                  sleep_error=None, deadline_ns=100,
-                 disposition=Disposition.SETTLED_HEALTHY):
+                 disposition=Disposition.SETTLED_HEALTHY, private_binding=None):
         self.old_boot = child_tests.BOOT
         child_tests.BOOT = proof_tests.BOOT
-        self.owner = child_tests.Fixture(raw_status=disposition.value << 8)
+        self.owner = child_tests.Fixture(raw_status=disposition.value << 8,
+                                         context_binding=private_binding)
         self.context, self.guard = self.owner.context, self.owner.handoff
         self.spec, self.outer = self.owner.spec, self.owner.outer
         self.packet, self.nonce = child_tests.PACKET, child_tests.NONCE
