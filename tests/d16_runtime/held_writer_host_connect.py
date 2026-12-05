@@ -85,7 +85,7 @@ class HostConnect:
                  recorder_directory_fd, ready_directory, recorder_directory,
                  filesystem, sampler_factory, admission, collector_factory,
                  now_ns, park, recorder, guardian_identity=None,
-                 require_raw_guardian_roster=False):
+                 require_raw_guardian_roster=False, require_raw_fresh_admission=False):
         require(type(require_raw_guardian_roster) is bool, 'raw guardian roster mode')
         self.require_raw_guardian_roster = require_raw_guardian_roster
         self._raw_guardian_roster_mode = require_raw_guardian_roster
@@ -107,7 +107,19 @@ class HostConnect:
         require(guardian_identity is None or type(guardian_identity) is GuardianIdentityProbe,
                 'guardian identity binding')
         self.guardian_identity, self.guardian_observation = guardian_identity, None
+        require(type(require_raw_fresh_admission) is bool, 'raw fresh admission mode')
+        self.require_raw_fresh_admission = require_raw_fresh_admission
+        self._raw_fresh_admission_mode = require_raw_fresh_admission
         self.admission = admission
+        self._fresh_provider = admission.registry if require_raw_fresh_admission else None
+        if require_raw_fresh_admission:
+            from .held_writer_fresh_admission import FreshAdmission
+            require(type(admission.registry) is FreshAdmission
+                    and getattr(admission.probe, '__self__', None) is admission.registry
+                    and getattr(admission.probe, '__func__', None) is FreshAdmission.probe,
+                    'exact fresh admission provider')
+            admission.registry.bind_host(self.guard, self.keeper_now_ns,
+                self.supervisor_identity['pid'], self.boot)
         self.collector_factory = collector_factory
         self.original = self.keeper = self.sampling = self.collector = None
         self.ready_bytes = self.ready_reader = self.token = self.admitted = None
@@ -285,6 +297,20 @@ class HostConnect:
         pinned = self.sampling.sampler.pinned
         require(self.supervisor_identity['pid'] not in
             {r['pid'] for r in pinned['roles'].values()}, 'admission supervisor scope')
+        require(self.require_raw_fresh_admission is self._raw_fresh_admission_mode,
+                'fresh admission mode changed')
+        if self._raw_fresh_admission_mode:
+            from .held_writer_fresh_admission import FreshAdmission
+            provider = self.admission.registry
+            require(provider is self._fresh_provider and type(provider) is FreshAdmission
+                    and getattr(self.admission.probe, '__self__', None) is provider
+                    and getattr(self.admission.probe, '__func__', None) is FreshAdmission.probe,
+                    'fresh admission provider changed')
+            provider.binding_check(self.guard, self.keeper_now_ns,
+                self.supervisor_identity['pid'], self.boot)
+            require(provider.registry is not self.sampling.registry
+                    and provider.registry is not getattr(self.sampling.registry, '_io', None),
+                    'separate fresh admission originals')
         rows = self.guard.call(self.admission.probe, deepcopy(pinned),
                                deepcopy(self.supervisor_identity), deadline)
         require(type(rows) is dict and set(rows) == {'writer', 'supervisor'}
@@ -320,9 +346,11 @@ class HostConnect:
                     and type(self.collector.meta) is OwnedMetadataIdentityTransport,
                     'collector exact original transports')
             sampler_io = getattr(self.sampling.registry, '_io', None)
+            admission_io = (self._fresh_provider.registry if self._raw_fresh_admission_mode
+                            else self.admission.registry)
             require(self.collector.trace is not sampler_io and self.collector.meta is not sampler_io
-                    and self.collector.trace is not self.admission.registry
-                    and self.collector.meta is not self.admission.registry,
+                    and self.collector.trace is not admission_io
+                    and self.collector.meta is not admission_io,
                     'collector independent original registries')
             require(type(bindings) is dict and set(bindings) == {'guard', 'now_ns', 'trace', 'meta'}
                     and bindings['guard'] is self.guard and bindings['now_ns'] is self.now_ns,
