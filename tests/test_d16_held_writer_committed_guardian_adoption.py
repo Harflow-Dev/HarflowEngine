@@ -9,6 +9,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from d16_runtime import held_writer_guardian_transport_codec as transport_codec
+from d16_runtime import held_writer_committed_trace_observation as trace_observation
+from d16_runtime.held_writer_guardian_chronology import verify_healthy_guardian_timing
 from d16_runtime import held_writer_creation_enrollment_wire as enrollment_wire
 from d16_runtime import held_writer_lane_proof as lane_proof
 from d16_runtime.held_writer_committed_io import ArtifactIO, Namespace
@@ -34,26 +36,39 @@ def _hash(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def _strict_transport(raw, expected, final_fixture):
+def _strict_transport(raw, expected, final_fixture, timestamps=None):
+    times = dict(spawn_before_ns=90, spawn_after_ns=95, ready_ns=100,
+        ready_received_ns=101, final_received_ns=102, stdout_eof_ns=103,
+        stderr_eof_ns=103, wait_before_ns=104, wait_after_ns=105)
+    if timestamps is not None:
+        times.update(timestamps)
     document = transport_codec.decode(raw, expected=expected)
     ready = (b"D16-HELD-READY " + final_fixture.ready["case_nonce"].encode()
-             + b" 100 " + _hash(final_fixture.ready_bytes).encode() + b"\n")
+             + b" " + str(times["ready_ns"]).encode() + b" "
+             + _hash(final_fixture.ready_bytes).encode() + b"\n")
     final = final_fixture.final_frame
     stdout = ready + final
     document["files"] = dict(ready_sha256=_hash(final_fixture.ready_bytes),
         final_sha256=_hash(final_fixture.final_bytes),
         retained_sha256=_hash(final_fixture.retained_bytes))
-    document["frames"] = dict(ready_ns=100, ready_received_ns=101,
-        final_received_ns=102, ready_sha256=_hash(ready), final_sha256=_hash(final))
+    if timestamps is not None:
+        document["spawn"] = dict(before_ns=times["spawn_before_ns"],
+                                 after_ns=times["spawn_after_ns"])
+        document["wait"].update(before_ns=times["wait_before_ns"],
+                                after_ns=times["wait_after_ns"])
+    document["frames"] = dict(ready_ns=times["ready_ns"],
+        ready_received_ns=times["ready_received_ns"],
+        final_received_ns=times["final_received_ns"],
+        ready_sha256=_hash(ready), final_sha256=_hash(final))
     document["streams"]["stdout"] = dict(bytes_hex=stdout.hex(), sha256=_hash(stdout),
-        eof=True, eof_ns=103)
+        eof=True, eof_ns=times["stdout_eof_ns"])
     document["streams"]["stderr"] = dict(bytes_hex="", sha256=_hash(b""),
-        eof=True, eof_ns=103)
+        eof=True, eof_ns=times["stderr_eof_ns"])
     return transport_codec.encode(document, expected=expected), ready, final, stdout
 
 
 def _filesystem(binding, creation_receipt, record_raw, transport_raw, final_fixture,
-                lane_raw):
+                lane_raw, collector_raw=b"collector evidence"):
     fs = FakeFS()
     parent_identity = creation_receipt.parent_identity
     case_identity = creation_receipt.case_identity
@@ -70,7 +85,7 @@ def _filesystem(binding, creation_receipt, record_raw, transport_raw, final_fixt
         (10, "held-lane-proof.json", lane_raw, 200),
         (12, "held-creation-enrollment.json", record_raw, 201),
         (12, "held-guardian-transport.json", transport_raw, 202),
-        (12, "held-collector-evidence.json", b"collector evidence", 203),
+        (12, "held-collector-evidence.json", collector_raw, 203),
         (12, "held-sampler-evidence.json", b"sampler evidence", 204),
         (11, ".d16-case", final_fixture.ready["case_nonce"].encode(), 205),
         (11, "spec.json", creation_receipt.spec_bytes, 206),
@@ -154,8 +169,43 @@ def _expected_proof(binding, enrollment, final_receipt, case_nonce):
     return lane_proof.encode_payload(payload), expected
 
 
+def _authenticator(authority, expected_proof, tamper, io, collector_trace):
+    def authenticate(current, authority_roles, linked, observation):
+        if tamper == "identity":
+            authority.child.child_observation = replace(
+                authority.child.child_observation,
+                identity=replace(authority.child.child_observation.identity, pid=999))
+        elif tamper == "namespace":
+            from types import MappingProxyType
+            io.namespaces = MappingProxyType({**io.namespaces,
+                "recorder": replace(io.namespaces["recorder"], fd=11)})
+        elif tamper == "context":
+            authority.child.packet = "e" * 64
+        if collector_trace is not None:
+            binding = collector_trace["structural_pins"].binding
+            context_fields = (current.packet, current.lane_nonce, current.attempt,
+                              current.boot, current.case_nonce)
+            bound_fields = (binding.packet, binding.lane_nonce, binding.attempt,
+                            binding.boot, binding.case_nonce)
+            if context_fields != bound_fields:
+                raise AssertionError("adoption context differs from collector binding")
+        guardian = authority.verify(current, authority_roles, linked, observation)
+        if collector_trace is not None:
+            receipt = next(r for r in authority_roles if r.role == "collector_evidence")
+            trace = trace_observation.decode(receipt.raw,
+                structural_pins=collector_trace["structural_pins"],
+                replay_pins=collector_trace["replay_pins"])
+            collector_trace["adopted_guardian"] = guardian
+            collector_trace["adopted_trace"] = trace
+            verify_healthy_guardian_timing(guardian, trace,
+                replay_pins=collector_trace["replay_pins"])
+        return expected_proof
+    return authenticate
+
+
 class CommittedGuardianAdoptionTests(unittest.TestCase):
-    def build(self, *, include_roster=True, tamper=None):
+    def build(self, *, include_roster=True, tamper=None, timestamps=None,
+              collector_trace=None):
         (source, _projector, creation_receipt, _late, enrollment, record_raw,
          _creation_raw, transport_raw, compare_args, _host, _outcome) = _record_fixture()
         binding = source.binding
@@ -168,7 +218,8 @@ class CommittedGuardianAdoptionTests(unittest.TestCase):
                 add_raw_roster(final_fixture)
         transport_expected = enrollment_wire.compare(record_raw, **compare_args).expected
         transport_raw, _ready, _final, _stdout = _strict_transport(
-            compare_args["guardian_raw"], transport_expected, final_fixture)
+            compare_args["guardian_raw"], transport_expected, final_fixture,
+            timestamps=timestamps)
         record = json.loads(record_raw)
         record["enrollment"]["transport_sha256"] = _hash(transport_raw)
         record_raw = _wire(record)
@@ -185,7 +236,9 @@ class CommittedGuardianAdoptionTests(unittest.TestCase):
         context = Context(binding.packet_sha256, binding.lane_nonce, creation_receipt.attempt,
                           binding.boot, nonce, 80)
         fs, io = _filesystem(binding, creation_receipt, record_raw, transport_raw,
-                             final_fixture, proof_raw)
+                             final_fixture, proof_raw,
+                             collector_raw=(collector_trace["raw"] if collector_trace
+                                            else b"collector evidence"))
         role_names = ("lane_proof", "claim", "creation", "guardian_transport",
                       "collector_evidence", "sampler_evidence")
         references = []
@@ -211,19 +264,8 @@ class CommittedGuardianAdoptionTests(unittest.TestCase):
         _fixture, child = _inner(binding, enrollment, marker_bytes, io.guard)
         authority = Authority(io, child, guardian_executable=enrollment.guardian_executable,
                               clock_domain=enrollment.clock_domain)
-        def authenticate(current, authority_roles, linked, observation):
-            if tamper == "identity":
-                authority.child.child_observation = replace(
-                    authority.child.child_observation,
-                    identity=replace(authority.child.child_observation.identity, pid=999))
-            elif tamper == "namespace":
-                from types import MappingProxyType
-                io.namespaces = MappingProxyType({**io.namespaces,
-                    "recorder": replace(io.namespaces["recorder"], fd=11)})
-            elif tamper == "context":
-                authority.child.packet = "e" * 64
-            authority.verify(current, authority_roles, linked, observation)
-            return expected_proof
+        authenticate = _authenticator(authority, expected_proof, tamper, io,
+                                      collector_trace)
         return fs, io, context, child, authority, authenticate
 
     def test_real_adopt_authenticates_inner_then_two_open_raw_reader_and_strict_roster(self):
