@@ -203,6 +203,12 @@ impl Runtime {
             return Err(Error::Refused);
         }
         match command.operation {
+            operation @ (WriterOperation::AbortStop { .. }
+            | WriterOperation::RegisterStop { .. }
+            | WriterOperation::ConfirmStop { .. }) => {
+                let outcome = self.stop_command(operation)?;
+                return self.ack(outcome);
+            }
             operation @ (WriterOperation::CheckIdle { .. }
             | WriterOperation::ConfirmIdle(_)
             | WriterOperation::InputClosed { .. }) => return self.idle_command(operation),

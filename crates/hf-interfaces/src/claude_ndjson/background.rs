@@ -7,6 +7,8 @@ use serde_json::Value;
 pub struct BackgroundFrame {
     pub session_id: String,
     pub task_id: String,
+    pub run_id: Option<String>,
+    pub tool_use_id: Option<String>,
     pub kind: BackgroundKind,
 }
 
@@ -74,10 +76,22 @@ pub(super) fn classify_background_value(
     if session_id.len().saturating_add(task_id.len()) > limits.max_event_bytes {
         return Err(BackendError::Budget);
     }
+    let run_id = optional_identifier(value, "run_id", limits)?;
+    let tool_use_id = optional_identifier(value, "tool_use_id", limits)?;
+    if session_id.len()
+        + task_id.len()
+        + run_id.as_ref().map_or(0, String::len)
+        + tool_use_id.as_ref().map_or(0, String::len)
+        > limits.max_event_bytes
+    {
+        return Err(BackendError::Budget);
+    }
     let kind = kind(value, subtype)?;
     Ok(Some(BackgroundFrame {
         session_id,
         task_id,
+        run_id,
+        tool_use_id,
         kind,
     }))
 }
@@ -147,4 +161,15 @@ fn kind(value: &Value, subtype: &str) -> Result<BackgroundKind, BackendError> {
         },
         _ => Err(BackendError::Unsupported),
     }
+}
+
+fn optional_identifier(
+    value: &Value,
+    key: &str,
+    limits: Limits,
+) -> Result<Option<String>, BackendError> {
+    if value.get(key).is_none() {
+        return Ok(None);
+    }
+    identifier(value, key, limits).map(Some)
 }

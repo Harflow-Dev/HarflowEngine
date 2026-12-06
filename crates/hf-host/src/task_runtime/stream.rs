@@ -30,6 +30,7 @@ pub(super) struct Staged {
 }
 pub struct Stream {
     decoder: Decoder,
+    pub(super) stop: Option<super::stream_stop::PendingStop>,
     pub(super) background: Option<super::stream_background::BackgroundState>,
     pub(super) session: String,
     pub(super) attempt: hf_domain::ownership::Id,
@@ -71,6 +72,7 @@ impl Stream {
         .map_err(|_| Error::Refused)?;
         Ok(Self {
             decoder,
+            stop: None,
             background: background.then(Default::default),
             session: v.session.as_str().into(),
             attempt: v.binding.attempt.clone(),
@@ -150,14 +152,35 @@ impl Stream {
                 Outcome::Event(records) => {
                     self.line_records(records, observation, events, &mut retention_full)?;
                 }
+                Outcome::StopResponse(request) => {
+                    if !self.initialized {
+                        return Err(Fault::Malformed);
+                    }
+                    let start = self.offset.saturating_sub(self.line.len() as u64);
+                    self.stop
+                        .as_mut()
+                        .ok_or(Fault::Malformed)?
+                        .acknowledge(&request, start)?;
+                    self.line.clear();
+                }
                 Outcome::Background(frame) => {
                     if !self.initialized {
                         return Err(Fault::Malformed);
+                    }
+                    if let Some(stop) = &mut self.stop {
+                        let start = self.offset.saturating_sub(self.line.len() as u64);
+                        stop.observe(&frame, start)?;
                     }
                     self.background
                         .as_mut()
                         .ok_or(Fault::Malformed)?
                         .observe(frame)?;
+                    if let Some(stop) = &mut self.stop {
+                        stop.invalid |= self
+                            .background
+                            .as_ref()
+                            .is_none_or(|b| !b.stop_bindings_valid());
+                    }
                     self.line.clear();
                 }
                 Outcome::BackgroundInventory => {

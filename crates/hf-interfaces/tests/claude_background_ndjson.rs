@@ -21,6 +21,8 @@ fn expected(kind: BackgroundKind) -> Result<Option<BackgroundFrame>, BackendErro
     Ok(Some(BackgroundFrame {
         session_id: SESSION.to_owned(),
         task_id: TASK.to_owned(),
+        run_id: None,
+        tool_use_id: None,
         kind,
     }))
 }

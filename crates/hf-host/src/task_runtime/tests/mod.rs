@@ -28,6 +28,7 @@ mod owner_cases;
 mod owner_eof_replay;
 mod owner_idle_cases;
 mod owner_idle_race_cases;
+mod owner_idle_selective_stop_cases;
 mod owner_idle_validation_cases;
 mod owner_process_cases;
 mod probe;

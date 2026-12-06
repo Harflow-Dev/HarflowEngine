@@ -6,6 +6,8 @@ use hf_interfaces::claude_ndjson::{BackgroundFrame, BackgroundKind};
 #[derive(Default)]
 pub(super) struct BackgroundState {
     tasks: Vec<Task>,
+    bindings: Vec<(String, Option<String>, Option<String>)>,
+    stop_ineligible: bool,
     foreground: Vec<Task>,
     active: bool,
     owed: bool,
@@ -15,11 +17,33 @@ pub(super) struct BackgroundState {
 }
 struct Task {
     id: String,
+    run: Option<String>,
+    tool: Option<String>,
     update: Option<bool>,
     notification: Option<bool>,
     terminal_seen: bool,
 }
 impl BackgroundState {
+    pub(super) fn stop_bindings_valid(&self) -> bool {
+        !self.stop_ineligible
+    }
+
+    pub(super) fn stop_target(&self, id: &str) -> Option<(String, String)> {
+        if self.stop_ineligible {
+            return None;
+        }
+        let task = self.tasks.iter().find(|t| t.id == id && !t.terminal_seen)?;
+        let (run, tool) = (task.run.as_ref()?, task.tool.as_ref()?);
+        if self
+            .tasks
+            .iter()
+            .chain(&self.foreground)
+            .any(|t| t.id != id && (t.run.as_ref() == Some(run) || t.tool.as_ref() == Some(tool)))
+        {
+            return None;
+        }
+        Some((run.clone(), tool.clone()))
+    }
     pub(super) fn repeat_init(&mut self) -> Result<(), Fault> {
         if self.result.is_none()
             || self.active
@@ -94,6 +118,21 @@ impl BackgroundState {
             {
                 return Err(Fault::Malformed);
             }
+            if self.bindings.len() >= 128
+                || self.bindings.iter().any(|(id, run, tool)| {
+                    id == &frame.task_id
+                        || frame
+                            .run_id
+                            .as_ref()
+                            .is_some_and(|v| Some(v) == run.as_ref())
+                        || frame
+                            .tool_use_id
+                            .as_ref()
+                            .is_some_and(|v| Some(v) == tool.as_ref())
+                })
+            {
+                self.stop_ineligible = true;
+            }
             let inventory = if backgrounded {
                 &mut self.tasks
             } else {
@@ -102,8 +141,17 @@ impl BackgroundState {
             if inventory.len() >= 64 {
                 return Err(Fault::Malformed);
             }
+            if self.bindings.len() < 128 {
+                self.bindings.push((
+                    frame.task_id.clone(),
+                    frame.run_id.clone(),
+                    frame.tool_use_id.clone(),
+                ));
+            }
             inventory.push(Task {
                 id: frame.task_id,
+                run: frame.run_id,
+                tool: frame.tool_use_id,
                 update: None,
                 notification: None,
                 terminal_seen: false,
@@ -113,6 +161,7 @@ impl BackgroundState {
         if let Some(task) = self.tasks.iter_mut().find(|t| t.id == frame.task_id) {
             let first_notification =
                 task.notification.is_none() && frame.kind == BackgroundKind::NotificationCompleted;
+            self.stop_ineligible |= !binding_matches(task, &frame);
             apply(task, frame.kind)?;
             if first_notification {
                 if !self.owed {
@@ -127,6 +176,7 @@ impl BackgroundState {
             .iter()
             .position(|t| t.id == frame.task_id)
             .ok_or(Fault::Malformed)?;
+        self.stop_ineligible |= !binding_matches(&self.foreground[at], &frame);
         apply(&mut self.foreground[at], frame.kind)?;
         if self.foreground[at].notification.is_some() {
             self.foreground.remove(at);
@@ -155,4 +205,15 @@ fn apply(task: &mut Task, kind: BackgroundKind) -> Result<(), Fault> {
     }
     task.terminal_seen = true;
     Ok(())
+}
+
+fn binding_matches(task: &Task, frame: &BackgroundFrame) -> bool {
+    !frame
+        .run_id
+        .as_ref()
+        .is_some_and(|run| Some(run) != task.run.as_ref())
+        && !frame
+            .tool_use_id
+            .as_ref()
+            .is_some_and(|tool| Some(tool) != task.tool.as_ref())
 }

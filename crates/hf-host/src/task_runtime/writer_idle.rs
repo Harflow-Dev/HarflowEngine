@@ -2,7 +2,7 @@
 use super::{Error, io, writer_service::Runtime};
 use hf_domain::task_runtime::*;
 impl Runtime {
-    fn eligible_idle(&mut self) -> Result<Option<IdleCandidate>, Error> {
+    pub(super) fn eligible_idle(&mut self) -> Result<Option<IdleCandidate>, Error> {
         if self.entry.writer().admission.0.is_none()
             || self.task.is_none()
             || self.input_close_cause.is_some()

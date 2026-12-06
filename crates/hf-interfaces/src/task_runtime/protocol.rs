@@ -71,7 +71,10 @@ pub(super) fn finish(out: Vec<u8>) -> Result<Vec<u8>, InvalidIntent> {
 pub fn encode_writer_command(v: &WriterCommand) -> Result<Vec<u8>, InvalidIntent> {
     if matches!(
         v.operation,
-        WriterOperation::CheckIdle { .. }
+        WriterOperation::AbortStop { .. }
+            | WriterOperation::RegisterStop { .. }
+            | WriterOperation::ConfirmStop { .. }
+            | WriterOperation::CheckIdle { .. }
             | WriterOperation::ConfirmIdle(_)
             | WriterOperation::InputClosed { .. }
     ) {
@@ -91,7 +94,10 @@ pub fn encode_writer_command(v: &WriterCommand) -> Result<Vec<u8>, InvalidIntent
             number(&mut out, bytes.len() as u64);
             out.extend_from_slice(bytes);
         }
-        WriterOperation::CheckIdle { .. }
+        WriterOperation::AbortStop { .. }
+        | WriterOperation::RegisterStop { .. }
+        | WriterOperation::ConfirmStop { .. }
+        | WriterOperation::CheckIdle { .. }
         | WriterOperation::ConfirmIdle(_)
         | WriterOperation::InputClosed { .. } => return Err(InvalidIntent),
         WriterOperation::PollCancel => number(&mut out, 6),
@@ -202,6 +208,10 @@ pub fn encode_writer_ack(v: &WriterAcknowledgement) -> Result<Vec<u8>, InvalidIn
         WriterOutcome::IdleEligible
         | WriterOutcome::IdleIneligible
         | WriterOutcome::InputCloseRecorded => return Err(InvalidIntent),
+        WriterOutcome::StopRegistered => 4,
+        WriterOutcome::StopWritten => 5,
+        WriterOutcome::StopAborted => 6,
+        WriterOutcome::StopIneligible => 7,
         WriterOutcome::Plain => 0,
         WriterOutcome::NoRequest => 1,
         WriterOutcome::Adopted => 2,
@@ -229,6 +239,10 @@ pub fn decode_writer_ack(bytes: &[u8]) -> Result<WriterAcknowledgement, InvalidI
             }
         },
         outcome: match r.take(1)? {
+            [4] => WriterOutcome::StopRegistered,
+            [5] => WriterOutcome::StopWritten,
+            [6] => WriterOutcome::StopAborted,
+            [7] => WriterOutcome::StopIneligible,
             [0] => WriterOutcome::Plain,
             [1] => WriterOutcome::NoRequest,
             [2] => WriterOutcome::Adopted,

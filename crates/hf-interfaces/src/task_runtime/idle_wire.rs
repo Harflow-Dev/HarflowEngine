@@ -57,6 +57,18 @@ pub(super) fn encode_operation(
     operation: &WriterOperation,
 ) -> Result<(), InvalidIntent> {
     match operation {
+        WriterOperation::AbortStop {
+            request_id,
+            frame_digest,
+            registered_stdout_end,
+            registered_stderr_end,
+        } => {
+            number(out, 5);
+            text(out, request_id)?;
+            text(out, frame_digest.as_str())?;
+            number(out, *registered_stdout_end);
+            number(out, *registered_stderr_end);
+        }
         WriterOperation::CheckIdle {
             stdout_end,
             stderr_end,
@@ -83,12 +95,57 @@ pub(super) fn encode_operation(
                 },
             );
         }
+        WriterOperation::RegisterStop {
+            candidate: v,
+            task_id,
+            request_id,
+            frame_digest,
+            frame_len,
+        } => {
+            number(out, 3);
+            candidate(out, v)?;
+            text(out, task_id)?;
+            text(out, request_id)?;
+            text(out, frame_digest.as_str())?;
+            number(out, *frame_len);
+        }
+        WriterOperation::ConfirmStop {
+            request_id,
+            frame_digest,
+            frame_len,
+            registered_stdout_end,
+        } => {
+            number(out, 4);
+            text(out, request_id)?;
+            text(out, frame_digest.as_str())?;
+            number(out, *frame_len);
+            number(out, *registered_stdout_end);
+        }
         _ => return Err(InvalidIntent),
     }
     Ok(())
 }
 pub(super) fn decode_operation(r: &mut Reader<'_>) -> Result<WriterOperation, InvalidIntent> {
     Ok(match r.number()? {
+        5 => WriterOperation::AbortStop {
+            request_id: r.text()?,
+            frame_digest: Digest::new(r.text()?).map_err(|_| InvalidIntent)?,
+            registered_stdout_end: r.number()?,
+            registered_stderr_end: r.number()?,
+        },
+        3 => WriterOperation::RegisterStop {
+            candidate: read_candidate(r)?,
+            task_id: r.text()?,
+            request_id: r.text()?,
+            frame_digest: Digest::new(r.text()?).map_err(|_| InvalidIntent)?,
+            frame_len: r.number()?,
+        },
+        4 => WriterOperation::ConfirmStop {
+            request_id: r.text()?,
+            frame_digest: Digest::new(r.text()?).map_err(|_| InvalidIntent)?,
+            frame_len: r.number()?,
+            registered_stdout_end: r.number()?,
+        },
         0 => WriterOperation::CheckIdle {
             stdout_end: r.number()?,
             stderr_end: r.number()?,

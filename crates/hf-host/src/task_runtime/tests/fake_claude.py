@@ -209,6 +209,49 @@ def run(steps, sid):
             background(sid, "task_updated", arg, patch={"status": "completed"})
         elif name == "background_notification":
             background(sid, "task_notification", arg, status="completed")
+        elif name == "selective_stop":
+            target_task, target_run, target_tool = "task-a", "run-a", "target-tool"
+            control_task, control_run, control_tool = "task-b", "run-b", "control-tool"
+            request_id = "c" * 32
+            emit({"type": "assistant", "session_id": sid, "message": {"id": "stop-root",
+                 "content": [
+                     {"type": "tool_use", "id": target_tool, "name": "Bash",
+                      "input": {"command": "printf target"}},
+                     {"type": "tool_use", "id": control_tool, "name": "Bash",
+                      "input": {"command": "printf control"}},
+                 ]}})
+            background(sid, "task_started", target_task, is_backgrounded=True,
+                       run_id=target_run, tool_use_id=target_tool)
+            background(sid, "task_started", control_task, is_backgrounded=True,
+                       run_id=control_run, tool_use_id=control_tool)
+            emit({"type": "user", "session_id": sid, "message": {"content": [
+                {"type": "tool_result", "tool_use_id": target_tool, "content": "target"},
+                {"type": "tool_result", "tool_use_id": control_tool, "content": "control"},
+            ]}})
+            emit(result(sid, False))
+            expected = ("{\"type\":\"control_request\",\"request_id\":\"" + request_id +
+                        "\",\"request\":{\"subtype\":\"stop_task\",\"task_id\":\"" +
+                        target_task + "\"}}\n").encode()
+            actual = sys.stdin.buffer.readline(513)
+            with open(os.path.join(os.environ["FAKE_GATES"], "stop-frame"), "wb") as handle:
+                handle.write(actual)
+            if actual != expected:
+                sys.exit(93)
+            background(sid, "task_updated", target_task, run_id=target_run,
+                       patch={"status": "killed"})
+            background(sid, "task_notification", target_task, run_id=target_run,
+                       tool_use_id=target_tool, status="stopped")
+            emit({"type": "control_response",
+                  "response": {"subtype": "success", "request_id": request_id,
+                               "response": {}}})
+            background(sid, "task_updated", control_task, run_id=control_run,
+                       patch={"status": "completed"})
+            background(sid, "task_notification", control_task, run_id=control_run,
+                       tool_use_id=control_tool, status="completed")
+            emit({"type": "system", "subtype": "init", "session_id": sid,
+                  "tools": [{"name": "Read"}]})
+            put(text_line(sid, 9))
+            emit(result(sid, False))
         elif name == "background_after_eof":
             while sys.stdin.buffer.read(4096):
                 pass

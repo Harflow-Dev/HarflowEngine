@@ -214,7 +214,7 @@ fn acknowledgement_outcome_is_a_required_bounded_trailing_byte() {
         );
     }
     let mut unknown = encode_writer_ack(&ack).unwrap();
-    *unknown.last_mut().unwrap() = 4;
+    *unknown.last_mut().unwrap() = 8;
     assert_eq!(decode_writer_ack(&unknown), Err(InvalidIntent));
     let mut old_magic = encode_writer_ack(&ack).unwrap();
     old_magic[..5].copy_from_slice(b"HFTA\x01");

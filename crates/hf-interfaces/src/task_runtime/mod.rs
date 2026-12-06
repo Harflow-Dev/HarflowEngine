@@ -63,3 +63,6 @@ pub use writer::{
     WRITER_PAYLOAD_BYTES, decode_writer_bootstrap, decode_writer_ready, encode_writer_bootstrap,
     encode_writer_ready,
 };
+
+mod selective_stop;
+pub use selective_stop::encode_stop_task;

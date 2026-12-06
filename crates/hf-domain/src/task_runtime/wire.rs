@@ -15,6 +15,25 @@ pub struct WriterEnvelope {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WriterOperation {
     PollCancel,
+    AbortStop {
+        request_id: String,
+        frame_digest: crate::ownership::Digest,
+        registered_stdout_end: u64,
+        registered_stderr_end: u64,
+    },
+    RegisterStop {
+        candidate: super::IdleCandidate,
+        task_id: String,
+        request_id: String,
+        frame_digest: crate::ownership::Digest,
+        frame_len: u64,
+    },
+    ConfirmStop {
+        request_id: String,
+        frame_digest: crate::ownership::Digest,
+        frame_len: u64,
+        registered_stdout_end: u64,
+    },
     CheckIdle {
         stdout_end: u64,
         stderr_end: u64,
@@ -46,6 +65,10 @@ pub enum WriterOperation {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WriterOutcome {
     Plain,
+    StopRegistered,
+    StopWritten,
+    StopAborted,
+    StopIneligible,
     IdleEligible,
     IdleIneligible,
     InputCloseRecorded,
@@ -57,6 +80,14 @@ impl WriterOperation {
     /// Exact lifecycle/ownership revision deltas for a legal acknowledgement.
     pub fn revision_delta(&self, outcome: WriterOutcome) -> Option<(u64, u64)> {
         match (self, outcome) {
+            (Self::AbortStop { .. }, WriterOutcome::StopAborted) => Some((0, 0)),
+            (Self::AbortStop { .. }, _) => None,
+            (
+                Self::RegisterStop { .. },
+                WriterOutcome::StopRegistered | WriterOutcome::StopIneligible,
+            )
+            | (Self::ConfirmStop { .. }, WriterOutcome::StopWritten) => Some((0, 0)),
+            (Self::RegisterStop { .. } | Self::ConfirmStop { .. }, _) => None,
             (
                 Self::CheckIdle { .. } | Self::ConfirmIdle(_),
                 WriterOutcome::IdleEligible | WriterOutcome::IdleIneligible,

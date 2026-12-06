@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 #[derive(Default)]
 pub(super) struct IdleState {
     quiet: Option<(IdleCandidate, Instant)>,
+    pub(super) stop_attempted: bool,
 }
 impl Runtime {
     fn idle_exchange(
@@ -30,7 +31,7 @@ impl Runtime {
         )
     }
 
-    fn idle_frontier_clear(&self) -> Result<bool, Error> {
+    pub(super) fn idle_frontier_clear(&self) -> Result<bool, Error> {
         let progress = self
             .reader
             .as_ref()
@@ -103,6 +104,10 @@ impl Runtime {
             || !self.idle_frontier_clear()?
             || self.agent.as_mut().ok_or(Error::Refused)?.try_wait()? != ProcessExit::Unobserved
         {
+            self.idle.quiet = None;
+            return Ok(());
+        }
+        if !candidate.open_tasks.is_empty() && self.control_selective_stop(&candidate)? {
             self.idle.quiet = None;
             return Ok(());
         }

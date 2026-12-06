@@ -5,6 +5,7 @@ mod json;
 mod limits;
 mod normalize;
 mod production;
+mod stop;
 pub use background::{BackgroundFrame, BackgroundKind, decode_background_frame};
 use hf_domain::{
     backend::{BackendError, BackendRecord},
@@ -20,6 +21,7 @@ pub enum Outcome {
     Event(Vec<BackendRecord>),
     Background(BackgroundFrame),
     BackgroundInventory,
+    StopResponse(String),
     Fault(BackendError),
     Closed,
 }
@@ -88,6 +90,20 @@ impl Decoder {
         for (index, byte) in input.iter().take(4096).enumerate() {
             if *byte == b'\n' {
                 let result = json::parse(&self.pending, self.limits).and_then(|v| {
+                    if self.background_session.is_some()
+                        && let Some(request) = stop::response(&v, self.limits)?
+                    {
+                        let body = self.pending.strip_suffix(b"\r").unwrap_or(&self.pending);
+                        if body.contains(&b'\r') {
+                            return Err(BackendError::Shape);
+                        }
+                        return Ok(Outcome::StopResponse(request));
+                    }
+                    if let Some(session) = &self.background_session
+                        && stop::thinking(&v, session, self.limits)?
+                    {
+                        return Ok(Outcome::BackgroundInventory);
+                    }
                     if let Some(session) = &self.background_session
                         && inventory::classify(&v, session, self.limits)?
                     {

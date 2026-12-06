@@ -11,11 +11,17 @@ use hf_platform::task_runtime::raw::SyncedCaptureView;
 use hf_storage::{EventAppend, TerminalPublication};
 impl Runtime {
     fn validate_settlement(&mut self, proof: &SettlementAttestation) -> Result<(), Error> {
+        let extra_input = match &self.stream.stop {
+            Some(stop) if stop.confirmed => stop.len,
+            Some(_) => 0,
+            None => 0,
+        };
         if self.entry.writer().evidence().ownership.child.as_ref() != Some(&proof.child)
             || proof.input_bytes
                 != encode_live_message(&self.intent.prompt)
                     .map_err(|_| Error::Refused)?
                     .len() as u64
+                    + extra_input
         {
             return Err(Error::Refused);
         }
@@ -62,7 +68,13 @@ impl Runtime {
             observation.obligations = hf_domain::task_lifecycle::Completeness::Unknown;
             observation.obligation_witness = None;
         }
-        observation.observation_gap |= proof.capture_loss.is_loss() || self.stream.malformed();
+        observation.observation_gap |= proof.capture_loss.is_loss()
+            || self.stream.malformed()
+            || self
+                .stream
+                .stop
+                .as_ref()
+                .is_some_and(|stop| stop.confirmed && !stop.qualified());
         observation
     }
     pub(super) fn finish(&mut self, proof: SettlementAttestation, at: &str) -> Result<(), Error> {

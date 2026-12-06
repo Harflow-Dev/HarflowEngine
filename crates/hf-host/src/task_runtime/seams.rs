@@ -139,6 +139,7 @@ thread_local! {
     static DISCOVERY: Cell<DiscoveryHook> = const { RefCell::new(None) };
     static WRITER_POLL: Cell<WriterPollHook> = const { RefCell::new(None) };
     static CONTROL_WRITE: Cell<ControlWriteHook> = const { RefCell::new(None) };
+    static SELECTIVE_STOP_TARGET: Cell<(String, String)> = const { RefCell::new(None) };
     static WRITER: Cell<WriterHook> = const { RefCell::new(None) };
     static WRITER_TEARDOWN: Cell<WriterTeardownHook> = const { RefCell::new(None) };
 }
@@ -192,6 +193,21 @@ installer!(install_writer_poll, WRITER_POLL, WriterPollHook);
 installer!(install_control_write, CONTROL_WRITE, ControlWriteHook);
 installer!(install_writer, WRITER, WriterHook);
 installer!(install_writer_teardown, WRITER_TEARDOWN, WriterTeardownHook);
+
+/// Selects one exact stop target for a fixture owner run. The value is consumed once,
+/// so it cannot accidentally select a later task or owner in the same test scope.
+#[allow(dead_code)]
+pub(super) fn install_selective_stop_target(
+    task_id: String,
+    request_id: String,
+) -> Installed<(String, String)> {
+    install(&SELECTIVE_STOP_TARGET, Rc::new((task_id, request_id)))
+}
+
+#[inline(never)]
+pub(super) fn selective_stop_target() -> Option<(String, String)> {
+    SELECTIVE_STOP_TARGET.with(|cell| cell.borrow_mut().take().map(|value| (*value).clone()))
+}
 
 #[inline(never)]
 pub(super) fn writer_hit(point: WriterPoint, runtime: &mut WriterRuntime) -> Result<(), Error> {

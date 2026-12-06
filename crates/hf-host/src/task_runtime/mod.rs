@@ -13,14 +13,17 @@ mod writer_link;
 pub use binding::{configuration_digest, invocation_arguments, invocation_digest, timestamp};
 mod environment;
 mod io;
+mod owner_stop;
 mod stream;
 mod stream_background;
 #[cfg(test)]
 mod stream_background_tests;
 mod stream_record;
+mod stream_stop;
 #[cfg(test)]
 mod stream_tests;
 mod task_projection;
+mod writer_stop;
 pub use environment::EnvironmentSender;
 mod idle_maintenance;
 mod not_started;
