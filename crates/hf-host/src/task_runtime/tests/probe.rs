@@ -124,6 +124,28 @@ impl Seed {
             dispatch_child::exchange(&mut channel, &owner, &invitation, intent, env, end)
         })
     }
+
+    pub(super) fn dispatcher_fixture_idle(
+        &self,
+        channel: Channel,
+        policy: hf_domain::task_runtime::FixtureIdlePolicy,
+    ) -> JoinHandle<Result<dispatch_child::Reply, Error>> {
+        let (owner, invitation) = (self.owner.clone(), self.invitation.clone());
+        let (intent, env) = (self.intent.clone(), self.env.clone());
+        std::thread::spawn(move || {
+            let mut channel = channel;
+            let end = Instant::now() + Duration::from_secs(90);
+            dispatch_child::exchange_fixture_idle(
+                &mut channel,
+                &owner,
+                &invitation,
+                intent,
+                env,
+                end,
+                policy,
+            )
+        })
+    }
 }
 pub(super) fn open_reader(root: &std::path::Path) -> Store {
     Store::open_with(

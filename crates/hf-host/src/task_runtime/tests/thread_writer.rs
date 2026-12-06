@@ -71,12 +71,49 @@ impl ThreadWriter {
         install: Install,
         raw_owner_output: Option<std::fs::File>,
     ) -> std::io::Result<Self> {
+        Self::spawn_admitted(
+            root,
+            bootstrap,
+            (writer_end, owner_end),
+            release,
+            install,
+            raw_owner_output,
+            None,
+        )
+    }
+    pub(in crate::task_runtime) fn spawn_fixture_idle(
+        root: PathBuf,
+        bootstrap: WriterBootstrap,
+        (writer_end, owner_end): (Channel, Channel),
+        release: Arc<AtomicBool>,
+        install: Install,
+        policy: hf_domain::task_runtime::FixtureIdlePolicy,
+    ) -> std::io::Result<Self> {
+        Self::spawn_admitted(
+            root,
+            bootstrap,
+            (writer_end, owner_end),
+            release,
+            install,
+            None,
+            Some(policy),
+        )
+    }
+    fn spawn_admitted(
+        root: PathBuf,
+        bootstrap: WriterBootstrap,
+        (writer_end, owner_end): (Channel, Channel),
+        release: Arc<AtomicBool>,
+        install: Install,
+        raw_owner_output: Option<std::fs::File>,
+        policy: Option<hf_domain::task_runtime::FixtureIdlePolicy>,
+    ) -> std::io::Result<Self> {
         let expected = bootstrap.clone();
         let diag = Arc::new(Mutex::new(Vec::new()));
         let sink = diag.clone();
         let handle = std::thread::Builder::new()
             .name("task-writer-thread".into())
-            .spawn(move || body(&root, bootstrap, writer_end, install, sink))?;
+            .spawn(move || body(&root, bootstrap, writer_end, install, sink, policy))?;
         Ok(Self {
             channel: Some(owner_end),
             raw_owner_output,
@@ -207,13 +244,14 @@ fn body(
     channel: Channel,
     install: Install,
     sink: Arc<Mutex<Vec<u8>>>,
+    policy: Option<hf_domain::task_runtime::FixtureIdlePolicy>,
 ) -> Option<i32> {
     let _diag = install_diag(Rc::new(move |line| {
         sink.lock().unwrap().extend_from_slice(line);
     }));
     let _guards = install();
     let run = catch_unwind(AssertUnwindSafe(|| {
-        let entry = open_entry(root, bootstrap, channel);
+        let entry = open_entry(root, bootstrap, channel, policy);
         entry.map_or(1, run_entry)
     }));
     match run {
@@ -227,11 +265,17 @@ fn open_entry(
     root: &std::path::Path,
     bootstrap: WriterBootstrap,
     channel: Channel,
+    policy: Option<hf_domain::task_runtime::FixtureIdlePolicy>,
 ) -> Option<WriterEntry> {
     let deadline = io::deadline();
     let hold = HeldRoot::open(root, &bootstrap.invitation, deadline).ok()?;
     let v = &bootstrap.invitation;
-    let payload = encode_invitation(v).ok()?;
+    let payload = match policy {
+        Some(policy) => {
+            hf_interfaces::task_runtime::encode_fixture_idle_invitation(v, policy).ok()?
+        }
+        None => encode_invitation(v).ok()?,
+    };
     let request = PreparedRequest {
         operation: v.binding.operation.clone(),
         session: v.ownership_session.clone(),
@@ -241,7 +285,13 @@ fn open_entry(
         digest: hf_storage::Sha256Digest.digest_parts(&[&payload]),
         payload,
     };
-    let writer = Writer::open(hold, &request, &bootstrap.owner, deadline).ok()?;
+    let writer = match policy {
+        Some(policy) => {
+            Writer::open_fixture_idle(hold, &request, &bootstrap.owner, deadline, policy)
+        }
+        None => Writer::open(hold, &request, &bootstrap.owner, deadline),
+    }
+    .ok()?;
     WriterEntry::for_test(writer, bootstrap, channel).ok()
 }
 

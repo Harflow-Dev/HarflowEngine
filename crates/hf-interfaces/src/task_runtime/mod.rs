@@ -45,7 +45,14 @@ pub use terminal::{
 mod projection;
 pub use projection::spawn_projection;
 
+mod idle_wire;
 mod invitation;
+pub use idle_wire::{decode_idle_reply, encode_idle_reply};
+mod fixture_idle;
+pub use fixture_idle::{
+    FixtureIdleLaunchValidator, decode_fixture_idle_invitation, encode_fixture_idle_invitation,
+    fixture_idle_configuration,
+};
 pub use invitation::{decode_invitation, encode_invitation};
 
 mod control;

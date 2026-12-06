@@ -2,7 +2,7 @@
 use super::{Error, HeldRoot, idle_maintenance};
 use hf_application::{
     task_lifecycle::DurableCaptureAdmission,
-    task_runtime::{AcceptanceAdmission, InitialIntentValidator, PreAgentRefusalAdmission},
+    task_runtime::{AcceptanceAdmission, PreAgentRefusalAdmission},
 };
 use hf_domain::{
     ownership::{OwnerClaim, Phase, PreparedRequest},
@@ -14,6 +14,8 @@ use hf_storage::{
     LifecycleEventPublication, MAINTENANCE_BUDGET, Store, TaskCreate, TerminalPublication,
 };
 use std::time::Instant;
+#[path = "writer_open.rs"]
+mod admission;
 
 pub struct Writer {
     // Store/raw must close before the root exclusion; no transport owns this connection.
@@ -21,65 +23,10 @@ pub struct Writer {
     evidence: LifecycleEvidence,
     pub(super) hold: HeldRoot,
     poisoned: bool,
+    pub(super) admission: super::idle_admission::Admission,
     idle: idle_maintenance::Cadence,
 }
 impl Writer {
-    /// A new writer validates the immutable prepared bytes and actual direct owner.
-    /// This does not claim, accept or spawn anything.
-    pub fn open(
-        hold: HeldRoot,
-        request: &PreparedRequest,
-        owner: &OwnerClaim,
-        deadline: Instant,
-    ) -> Result<Self, Error> {
-        if hf_platform::process::current_parent_identity().as_ref() != Some(&owner.process) {
-            return Err(Error::Refused);
-        }
-        let invitation = hf_interfaces::task_runtime::decode_invitation(&request.payload)
-            .map_err(|_| Error::Refused)?;
-        if &invitation.source != hold.source() {
-            return Err(Error::Refused);
-        }
-        let owner_chain = super::caller_evidence::observe(owner.process.pid(), deadline)?;
-        if owner_chain.chain.first().map(|link| &link.identity) != Some(&owner.process)
-            || owner_chain.chain.get(1).map(|link| &link.identity) != Some(&invitation.dispatcher)
-            || owner_chain.chain.get(2).map(|link| &link.identity) != Some(&invitation.caller)
-        {
-            return Err(Error::Refused);
-        }
-        let store = hold.open_writer_store(deadline)?;
-        super::owner_entry::validate_dispatcher(&store, request, &invitation, deadline)?;
-        let intent = store
-            .read_launch_intent(&invitation.binding, deadline)?
-            .ok_or(Error::Refused)?;
-        hf_interfaces::task_runtime::CanonicalLaunchValidator
-            .validate(request, &intent.create)
-            .map_err(|_| Error::Refused)?;
-        let evidence = store
-            .read_lifecycle(&invitation.binding, deadline)?
-            .ok_or(Error::Refused)?;
-        if intent.preparation != *request
-            || evidence.ownership.request != *request
-            || evidence.ownership.phase != Phase::Prepared
-            || evidence.revision != 0
-            || evidence.ownership.owner.is_some()
-            || evidence.ownership.child.is_some()
-            || evidence.cancel.is_some()
-        {
-            return Err(Error::Refused);
-        }
-        hold.revalidate()?;
-        if super::caller_evidence::observe(owner.process.pid(), deadline)? != owner_chain {
-            return Err(Error::Refused);
-        }
-        Ok(Self {
-            store,
-            evidence,
-            hold,
-            poisoned: false,
-            idle: idle_maintenance::Cadence::new(),
-        })
-    }
     pub fn evidence(&self) -> &LifecycleEvidence {
         &self.evidence
     }
@@ -96,6 +43,7 @@ impl Writer {
             evidence,
             hold,
             poisoned: _,
+            admission: _,
             idle: _,
         } = self;
         drop(store);
@@ -215,7 +163,7 @@ impl Writer {
         let publication = hf_storage::SpawnPublication {
             task,
             child,
-            projection: &hf_interfaces::task_runtime::CanonicalLaunchValidator,
+            projection: &self.admission,
         };
         let result = self.store.publish_launch_spawn(
             &self.evidence.binding,
@@ -299,6 +247,14 @@ impl Writer {
         };
         self.committed(Ok(*evidence))?;
         Ok(WriterOutcome::Adopted)
+    }
+    pub(super) fn idle_cancel_clear(&self, deadline: Instant) -> Result<bool, Error> {
+        if self.poisoned || self.store.is_poisoned() || self.evidence.cancel.is_some() {
+            return Ok(false);
+        }
+        Ok(!self
+            .store
+            .pending_cancel_request(&self.evidence.binding, deadline)?)
     }
     pub fn finish(
         &mut self,

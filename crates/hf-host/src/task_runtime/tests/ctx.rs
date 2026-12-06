@@ -97,6 +97,47 @@ impl Ctx {
         let env = self.fake.environment(steps, version);
         self.build(root, source, env, prompt.to_owned())
     }
+
+    /// A T0-bound owner-idle fixture. The explicit policy is part of HFTI v3.
+    pub(super) fn seed_fixture_idle(
+        &self,
+        steps: &str,
+        policy: hf_domain::task_runtime::FixtureIdlePolicy,
+    ) -> Seed {
+        use hf_application::owner_runtime::DigestPort;
+        use hf_interfaces::task_runtime::{
+            decode_metadata, encode_fixture_idle_invitation, encode_metadata,
+        };
+
+        let mut seed = self.seed_unprepared(
+            steps,
+            hf_backends::backend_launch::CLAUDE_VERSION,
+            "Run the scripted task.",
+        );
+        let configuration = crate::task_runtime::fixture_idle_configuration_digest(policy).unwrap();
+        let mut metadata = decode_metadata(&seed.intent.metadata).unwrap();
+        metadata.configuration_reference = configuration.as_str().to_owned();
+        seed.intent.metadata = encode_metadata(&metadata).unwrap();
+        seed.intent.metadata_digest =
+            hf_storage::Sha256Digest.digest_parts(&[&seed.intent.metadata]);
+        seed.invitation.configuration_digest = configuration;
+        seed.invitation.metadata_digest = seed.intent.metadata_digest.clone();
+        let payload = encode_fixture_idle_invitation(&seed.invitation, policy).unwrap();
+        seed.preparation.payload = payload.clone();
+        seed.preparation.digest = hf_storage::Sha256Digest.digest_parts(&[&payload]);
+        let hold = HeldRoot::open(&seed.root, &seed.invitation, deadline()).unwrap();
+        let at = deadline();
+        crate::task_runtime::prepare_fixture_idle(
+            &hold,
+            &seed.preparation,
+            &seed.intent,
+            at,
+            at,
+            policy,
+        )
+        .unwrap();
+        seed
+    }
     fn build(
         &self,
         root: PathBuf,

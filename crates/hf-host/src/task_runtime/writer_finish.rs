@@ -57,6 +57,11 @@ impl Runtime {
         if proof.capture_loss.is_loss() {
             observation.capture_known_loss = true;
         }
+        if self.stream.background.is_some() {
+            observation.result = None;
+            observation.obligations = hf_domain::task_lifecycle::Completeness::Unknown;
+            observation.obligation_witness = None;
+        }
         observation.observation_gap |= proof.capture_loss.is_loss() || self.stream.malformed();
         observation
     }

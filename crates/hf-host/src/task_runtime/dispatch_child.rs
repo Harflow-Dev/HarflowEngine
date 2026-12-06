@@ -62,14 +62,14 @@ pub(super) enum Reply {
     NotStarted(String),
 }
 fn send_launch(
+    admission: super::idle_admission::Admission,
     channel: &mut Channel,
     invitation: &ProductionInvitation,
     intent: LaunchIntentCreate,
     environment: Vec<(String, String)>,
     deadline: Instant,
 ) -> Result<(), Error> {
-    let payload =
-        hf_interfaces::task_runtime::encode_invitation(invitation).map_err(|_| Error::Refused)?;
+    let payload = admission.encode(invitation)?;
     super::io::send(channel, super::io::frame(payload), deadline)?;
     let mut sender = IntentSender::new(intent)?;
     while let Some(frame) = sender.next_frame()? {
@@ -94,7 +94,53 @@ pub(super) fn exchange(
     environment: Vec<(String, String)>,
     deadline: Instant,
 ) -> Result<Reply, Error> {
-    send_launch(channel, invitation, intent, environment, deadline)?;
+    exchange_admitted(
+        channel,
+        identity,
+        invitation,
+        intent,
+        environment,
+        deadline,
+        super::idle_admission::Admission::default(),
+    )
+}
+#[cfg(test)]
+pub(super) fn exchange_fixture_idle(
+    channel: &mut Channel,
+    identity: &ProcessIdentity,
+    invitation: &ProductionInvitation,
+    intent: LaunchIntentCreate,
+    environment: Vec<(String, String)>,
+    deadline: Instant,
+    policy: hf_domain::task_runtime::FixtureIdlePolicy,
+) -> Result<Reply, Error> {
+    exchange_admitted(
+        channel,
+        identity,
+        invitation,
+        intent,
+        environment,
+        deadline,
+        super::idle_admission::Admission(Some(policy)),
+    )
+}
+fn exchange_admitted(
+    channel: &mut Channel,
+    identity: &ProcessIdentity,
+    invitation: &ProductionInvitation,
+    intent: LaunchIntentCreate,
+    environment: Vec<(String, String)>,
+    deadline: Instant,
+    admission: super::idle_admission::Admission,
+) -> Result<Reply, Error> {
+    send_launch(
+        admission,
+        channel,
+        invitation,
+        intent,
+        environment,
+        deadline,
+    )?;
     let frame = super::io::receive(channel, deadline)?;
     let payload = super::io::payload(&frame)?;
     if let Ok(refusal) = hf_interfaces::task_runtime::decode_not_started(payload) {

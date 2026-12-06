@@ -1,6 +1,8 @@
 //! Private immutable launch intent. It is not a published task or replay authority.
+mod idle;
 mod wire;
 use crate::{ownership::Digest, task_lifecycle::LifecycleBinding, task_read::TaskId};
+pub use idle::{FixtureIdlePolicy, IdleCandidate, IdleReply, InputCloseCause};
 pub use wire::{
     CaptureLoss, NotStarted, ProbeAttestation, SettlementAttestation, Started,
     WriterAcknowledgement, WriterCommand, WriterEnvelope, WriterOperation, WriterOutcome,

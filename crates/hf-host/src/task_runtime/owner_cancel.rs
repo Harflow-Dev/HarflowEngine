@@ -30,6 +30,19 @@ impl CancelState {
     }
 }
 impl Runtime {
+    pub(super) fn cancel_is_adopted(&self) -> bool {
+        self.cancel.adopted_at.is_some()
+    }
+    pub(super) fn poll_cancel_now(&mut self) -> Result<(), Error> {
+        if self.cancel.adopted_at.is_none() {
+            let ack = self.exchange(WriterOperation::PollCancel)?;
+            self.cancel.last_poll = Instant::now();
+            if ack.outcome == WriterOutcome::Adopted {
+                self.cancel.adopted_at = Some(Instant::now());
+            }
+        }
+        Ok(())
+    }
     /// Called only after the current tick observed a live child and committed its batch.
     pub(super) fn control_cancel(&mut self, now: Instant) -> Result<(), Error> {
         if self.cancel.adopted_at.is_none()

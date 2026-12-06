@@ -10,6 +10,7 @@ use std::{fs::File, path::Path, time::Instant};
 /// Retain for the complete owner lifetime, including uncertain probe/writer cleanup.
 /// The application loop has sole custody of these endpoints and root exclusion.
 pub struct OwnerEntry {
+    pub(super) admission: super::idle_admission::Admission,
     invitation: ProductionInvitation,
     request: PreparedRequest,
     identity: ProcessIdentity,
@@ -24,8 +25,8 @@ impl OwnerEntry {
         let stdio = InheritedStdio::acquire(deadline)?;
         let frame = stdio.read_frame(deadline, 16384)?;
         let payload = frame.get(4..).ok_or(Error::Refused)?;
-        let invitation =
-            hf_interfaces::task_runtime::decode_invitation(payload).map_err(|_| Error::Refused)?;
+        let admission = super::idle_admission::Admission::default();
+        let invitation = admission.decode(payload)?;
         stdio.qualify(
             &invitation.dispatcher,
             &invitation.ctl,
@@ -48,6 +49,7 @@ impl OwnerEntry {
         stdio.revalidate(deadline)?;
         let (channel, error) = stdio.into_channel(24580)?;
         Ok(Self {
+            admission,
             invitation,
             request,
             identity,
@@ -81,16 +83,46 @@ impl OwnerEntry {
     pub(super) fn for_test(
         root: &Path,
         identity: ProcessIdentity,
+        channel: Channel,
+        deadline: Instant,
+    ) -> Result<Self, Error> {
+        Self::for_test_admitted(
+            root,
+            identity,
+            channel,
+            deadline,
+            super::idle_admission::Admission::default(),
+        )
+    }
+    pub(super) fn for_test_with_policy(
+        root: &Path,
+        identity: ProcessIdentity,
+        channel: Channel,
+        deadline: Instant,
+        policy: hf_domain::task_runtime::FixtureIdlePolicy,
+    ) -> Result<Self, Error> {
+        Self::for_test_admitted(
+            root,
+            identity,
+            channel,
+            deadline,
+            super::idle_admission::Admission(Some(policy)),
+        )
+    }
+    fn for_test_admitted(
+        root: &Path,
+        identity: ProcessIdentity,
         mut channel: Channel,
         deadline: Instant,
+        admission: super::idle_admission::Admission,
     ) -> Result<Self, Error> {
         let frame = super::io::receive(&mut channel, deadline)?;
         let payload = super::io::payload(&frame)?;
-        let invitation =
-            hf_interfaces::task_runtime::decode_invitation(payload).map_err(|_| Error::Refused)?;
+        let invitation = admission.decode(payload)?;
         let hold = HeldRoot::open(root, &invitation, deadline)?;
-        let request = admit_invitation(payload, &invitation, &hold, deadline)?;
+        let request = admit_invitation_admitted(payload, &invitation, &hold, deadline, admission)?;
         Ok(Self {
+            admission,
             invitation,
             request,
             identity,
@@ -108,6 +140,21 @@ pub(super) fn admit_invitation(
     hold: &HeldRoot,
     deadline: Instant,
 ) -> Result<PreparedRequest, Error> {
+    admit_invitation_admitted(
+        payload,
+        invitation,
+        hold,
+        deadline,
+        super::idle_admission::Admission::default(),
+    )
+}
+fn admit_invitation_admitted(
+    payload: &[u8],
+    invitation: &ProductionInvitation,
+    hold: &HeldRoot,
+    deadline: Instant,
+    admission: super::idle_admission::Admission,
+) -> Result<PreparedRequest, Error> {
     let request = PreparedRequest {
         operation: invitation.binding.operation.clone(),
         session: invitation.ownership_session.clone(),
@@ -117,7 +164,7 @@ pub(super) fn admit_invitation(
         digest: hf_storage::Sha256Digest.digest_parts(&[payload]),
         payload: payload.to_vec(),
     };
-    validate_prepared(hold, &request, invitation, deadline)?;
+    validate_prepared(hold, &request, invitation, deadline, admission)?;
     Ok(request)
 }
 fn validate_prepared(
@@ -125,6 +172,7 @@ fn validate_prepared(
     request: &PreparedRequest,
     invitation: &ProductionInvitation,
     deadline: Instant,
+    admission: super::idle_admission::Admission,
 ) -> Result<(), Error> {
     let store = hold.open_validation_store(deadline)?;
     let intent = store
@@ -143,10 +191,10 @@ fn validate_prepared(
     {
         return Err(Error::Refused);
     }
-    hf_interfaces::task_runtime::CanonicalLaunchValidator
+    admission
         .validate(request, &intent.create)
         .map_err(|_| Error::Refused)?;
-    validate_dispatcher(&store, request, invitation, deadline)?;
+    validate_dispatcher_admitted(&store, request, invitation, deadline, admission)?;
     hold.revalidate()
 }
 pub(super) fn validate_dispatcher(
@@ -155,6 +203,21 @@ pub(super) fn validate_dispatcher(
     invitation: &ProductionInvitation,
     deadline: Instant,
 ) -> Result<(), Error> {
+    validate_dispatcher_admitted(
+        store,
+        request,
+        invitation,
+        deadline,
+        super::idle_admission::Admission::default(),
+    )
+}
+pub(super) fn validate_dispatcher_admitted(
+    store: &hf_storage::Store,
+    request: &PreparedRequest,
+    invitation: &ProductionInvitation,
+    deadline: Instant,
+    admission: super::idle_admission::Admission,
+) -> Result<(), Error> {
     use super::caller_evidence::observe as observe_caller;
     let before = observe_caller(invitation.dispatcher.pid(), deadline)?;
     if before.chain.first().map(|link| &link.identity) != Some(&invitation.dispatcher)
@@ -162,12 +225,7 @@ pub(super) fn validate_dispatcher(
     {
         return Err(Error::Refused);
     }
-    let denied = store.runtime_mutation_candidates_except(
-        &hf_interfaces::task_runtime::CanonicalLaunchValidator,
-        64,
-        request,
-        deadline,
-    )?;
+    let denied = store.runtime_mutation_candidates_except(&admission, 64, request, deadline)?;
     if before
         .chain
         .iter()

@@ -15,6 +15,8 @@ pub(super) struct Runtime {
     pub(super) terminal: bool,
     pub(super) not_started: bool,
     pub(super) failure_tag: Option<&'static str>,
+    pub(super) idle_permit: Option<(WriterEnvelope, IdleCandidate)>,
+    pub(super) input_close_cause: Option<InputCloseCause>,
 }
 impl Runtime {
     pub(super) fn local_poisoned(&mut self) -> bool {
@@ -55,6 +57,8 @@ impl Runtime {
             terminal: _,
             not_started: _,
             failure_tag: _,
+            idle_permit: _,
+            input_close_cause: _,
         } = self;
         drop(raw);
         drop(prepared);
@@ -90,6 +94,8 @@ impl Runtime {
             terminal: false,
             not_started: false,
             failure_tag: None,
+            idle_permit: None,
+            input_close_cause: None,
         };
         if let Err(error) = runtime.ack(WriterOutcome::Plain) {
             super::writer_cause::emit(runtime.failure_tag.unwrap_or("service"));
@@ -101,7 +107,8 @@ impl Runtime {
         entry: &mut WriterEntry,
     ) -> Result<(LaunchIntentCreate, PreparedRawCapture, Stream), Error> {
         let v = entry.bootstrap().invitation.clone();
-        let payload = encode_invitation(&v).map_err(|_| Error::Refused)?;
+        let admission = entry.writer().admission;
+        let payload = admission.encode(&v)?;
         let request = PreparedRequest {
             operation: v.binding.operation.clone(),
             session: v.ownership_session.clone(),
@@ -111,7 +118,7 @@ impl Runtime {
             digest: hf_storage::Sha256Digest.digest_parts(&[&payload]),
             payload,
         };
-        let mut transfer = IntentReceiver::new(&request)?;
+        let mut transfer = IntentReceiver::new_admitted(&request, admission)?;
         loop {
             let frame = io::receive(entry.channel(), io::deadline())?;
             if io::payload(&frame)? == b"HFTI-END\x01" {
@@ -127,10 +134,14 @@ impl Runtime {
             io::deadline(),
         )
         .inspect_err(|_| super::writer_cause::emit("raw_capture_prepare"))?;
-        let stream = Stream::new(&v)?;
+        let stream = if admission.0.is_some() {
+            Stream::new_admitted(&v, true)?
+        } else {
+            Stream::new(&v)?
+        };
         Ok((intent, prepared, stream))
     }
-    fn envelope(&mut self) -> Result<WriterEnvelope, Error> {
+    pub(super) fn envelope(&mut self) -> Result<WriterEnvelope, Error> {
         let writer = self.entry.bootstrap().writer.clone();
         let e = self.entry.writer().evidence();
         Ok(WriterEnvelope {
@@ -159,7 +170,7 @@ impl Runtime {
         let bytes = encode_writer_ack(&ack).map_err(|_| Error::Refused)?;
         self.send_ack(bytes)
     }
-    fn send_ack(&mut self, bytes: Vec<u8>) -> Result<(), Error> {
+    pub(super) fn send_ack(&mut self, bytes: Vec<u8>) -> Result<(), Error> {
         #[cfg(test)]
         super::seams::writer_hit(super::seams::WriterPoint::BeforeAckSend, self).inspect_err(
             |_| {
@@ -192,6 +203,9 @@ impl Runtime {
             return Err(Error::Refused);
         }
         match command.operation {
+            operation @ (WriterOperation::CheckIdle { .. }
+            | WriterOperation::ConfirmIdle(_)
+            | WriterOperation::InputClosed { .. }) => return self.idle_command(operation),
             WriterOperation::SurvivorEvidence(bytes) => {
                 let deadline = std::time::Instant::now() + std::time::Duration::from_millis(75);
                 let outcome = self.entry.writer().publish_survivors(&bytes, deadline)?;
@@ -242,6 +256,7 @@ impl Runtime {
         Ok(())
     }
     fn capture(&mut self, stderr: bool, offset: u64, bytes: &[u8]) -> Result<(), Error> {
+        self.idle_permit = None;
         let raw = self.raw.as_mut().ok_or(Error::Refused)?;
         let progress = raw.progress();
         if offset

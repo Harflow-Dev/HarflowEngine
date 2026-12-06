@@ -67,7 +67,8 @@ impl Runtime {
         self.spawn_agent(prepared, environment)
     }
     fn receive_intent(&mut self) -> Result<LaunchIntentCreate, Error> {
-        let mut receiver = IntentReceiver::new(self.entry.request())?;
+        let mut receiver =
+            IntentReceiver::new_admitted(self.entry.request(), self.entry.admission)?;
         loop {
             let frame = io::receive(self.entry.channel(), io::deadline())?;
             if io::payload(&frame)? == b"HFTI-END\x01" {
@@ -81,7 +82,7 @@ impl Runtime {
         let v = self.entry.invitation().clone();
         let environment =
             super::environment::receive_environment(self.entry.channel(), &v.environment_digest)?;
-        if v.configuration_digest != super::configuration_digest()
+        if v.configuration_digest != self.entry.admission.configuration()?
             || v.invocation_digest != super::invocation_digest(&v.session)
             || v.expected_version != hf_backends::backend_launch::CLAUDE_VERSION
         {

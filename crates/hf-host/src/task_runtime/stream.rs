@@ -55,6 +55,9 @@ impl Stream {
     pub fn new_background_for_test(v: &ProductionInvitation) -> Result<Self, Error> {
         Self::initialize(v, true)
     }
+    pub(super) fn new_admitted(v: &ProductionInvitation, background: bool) -> Result<Self, Error> {
+        Self::initialize(v, background)
+    }
     fn initialize(v: &ProductionInvitation, background: bool) -> Result<Self, Error> {
         let decoder = if background {
             Decoder::new_production_background(
@@ -199,6 +202,29 @@ impl Stream {
             return None;
         }
         self.background.as_ref()?.provisional()
+    }
+    pub(super) fn idle_candidate(
+        &self,
+        stdout_end: u64,
+        stderr_end: u64,
+    ) -> Option<hf_domain::task_runtime::IdleCandidate> {
+        if self.malformed
+            || !self.initialized
+            || !self.line.is_empty()
+            || !self.tools.is_empty()
+            || self.turn_open
+            || !self.blocks.is_empty()
+            || self.offset != stdout_end
+        {
+            return None;
+        }
+        let (result, open_tasks) = self.background.as_ref()?.idle_result()?;
+        Some(hf_domain::task_runtime::IdleCandidate {
+            stdout_end,
+            stderr_end,
+            result,
+            open_tasks,
+        })
     }
     /// Closing the agent's input follows a completed turn or any malformed output.
     pub fn close_input(&self) -> bool {

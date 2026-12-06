@@ -125,3 +125,24 @@ pub fn prepare(
 #[cfg(test)]
 #[path = "bootstrap_tests.rs"]
 mod tests;
+
+/// Explicit isolated-fixture T0; the normal prepare path remains v2-only.
+#[cfg(test)]
+pub(super) fn prepare_fixture_idle(
+    hold: &HeldRoot,
+    request: &PreparedRequest,
+    intent: &LaunchIntentCreate,
+    deadline: Instant,
+    cutoff: Instant,
+    policy: hf_domain::task_runtime::FixtureIdlePolicy,
+) -> Result<LifecycleEvidence, Error> {
+    let admission = super::idle_admission::Admission(Some(policy));
+    let invitation = admission.decode(&request.payload)?;
+    if &invitation.source != hold.source() {
+        return Err(Error::Refused);
+    }
+    let store = hold.open_validation_store_until(deadline, cutoff)?;
+    let evidence = store.prepare_launch_intent(request, intent, &admission, deadline)?;
+    hold.revalidate()?;
+    Ok(evidence)
+}

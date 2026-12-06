@@ -19,6 +19,20 @@ struct Task {
     terminal_seen: bool,
 }
 impl BackgroundState {
+    pub(super) fn idle_result(&self) -> Option<(ResultWitness, Vec<String>)> {
+        if self.active || self.owed || !self.foreground.is_empty() {
+            return None;
+        }
+        let result = self.result.as_ref()?.0.clone();
+        let mut ids: Vec<_> = self
+            .tasks
+            .iter()
+            .filter(|t| t.update.is_none() || t.notification.is_none())
+            .map(|t| t.id.clone())
+            .collect();
+        ids.sort();
+        Some((result, ids))
+    }
     pub(super) fn activity(&mut self) {
         if !self.active {
             self.active = true;

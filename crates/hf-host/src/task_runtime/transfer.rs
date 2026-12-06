@@ -58,6 +58,7 @@ impl IntentSender {
     }
 }
 pub struct IntentReceiver {
+    admission: super::idle_admission::Admission,
     request: PreparedRequest,
     invitation: ProductionInvitation,
     metadata: Option<BlobTransfer>,
@@ -70,8 +71,13 @@ pub struct IntentReceiver {
 }
 impl IntentReceiver {
     pub fn new(request: &PreparedRequest) -> Result<Self, Error> {
-        let v = hf_interfaces::task_runtime::decode_invitation(&request.payload)
-            .map_err(|_| Error::Refused)?;
+        Self::new_admitted(request, super::idle_admission::Admission::default())
+    }
+    pub(super) fn new_admitted(
+        request: &PreparedRequest,
+        admission: super::idle_admission::Admission,
+    ) -> Result<Self, Error> {
+        let v = admission.decode(&request.payload)?;
         if hf_storage::Sha256Digest.digest_parts(&[&request.payload]) != request.digest
             || v.binding.operation != request.operation
             || v.binding.attempt != request.attempt
@@ -82,6 +88,7 @@ impl IntentReceiver {
             return Err(Error::Refused);
         }
         Ok(Self {
+            admission,
             request: request.clone(),
             invitation: v,
             metadata: None,
@@ -173,7 +180,7 @@ impl IntentReceiver {
         {
             return Err(Error::Refused);
         }
-        hf_interfaces::task_runtime::CanonicalLaunchValidator
+        self.admission
             .validate(&self.request, &intent)
             .map_err(|_| Error::Refused)?;
         Ok(intent)

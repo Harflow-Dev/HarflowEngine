@@ -94,6 +94,10 @@ def result(sid, failed):
     }
 
 
+def background(sid, subtype, task_id, **fields):
+    emit({"type": "system", "subtype": subtype, "session_id": sid, "task_id": task_id, **fields})
+
+
 def descendant():
     with open(os.environ["FAKE_PIDFILE"], "w") as handle:
         handle.write(str(os.getpid()))
@@ -181,6 +185,21 @@ def run(steps, sid):
                 time.sleep(1)
         elif name == "result":
             emit(result(sid, False))
+        elif name == "background_start":
+            background(sid, "task_started", arg, is_backgrounded=True)
+        elif name == "background_update":
+            background(sid, "task_updated", arg, patch={"status": "completed"})
+        elif name == "background_notification":
+            background(sid, "task_notification", arg, status="completed")
+        elif name == "background_after_eof":
+            while sys.stdin.buffer.read(4096):
+                pass
+            background(sid, "task_updated", arg, patch={"status": "completed"})
+            background(sid, "task_notification", arg, status="completed")
+        elif name == "partial_update_gate":
+            put((f'{{"type":"system","subtype":"task_updated","session_id":"{sid}","task_id":"job-1","patch":').encode())
+            gate(arg)
+            put(b'{"status":"completed"}}\n')
         elif name == "result_fail":
             emit(result(sid, True))
         elif name == "garbage":

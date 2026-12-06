@@ -1,5 +1,8 @@
 //! Same-release task composition, independent of the diagnostic fixture runtime.
 mod binding;
+mod idle_admission;
+#[cfg(test)]
+use idle_admission::fixture_idle_configuration_digest;
 mod bootstrap;
 mod owner_entry;
 mod transfer;
@@ -21,8 +24,10 @@ mod task_projection;
 pub use environment::EnvironmentSender;
 mod idle_maintenance;
 mod not_started;
+mod owner_idle;
 pub mod store_options;
 mod writer_finish;
+mod writer_idle;
 mod writer_runtime;
 mod writer_service;
 pub use writer_runtime::run_writer;
@@ -53,6 +58,8 @@ mod seams;
 #[cfg(test)]
 mod tests;
 mod writer_slot;
+#[cfg(test)]
+use bootstrap::prepare_fixture_idle;
 pub use bootstrap::{HeldRoot, prepare};
 pub use owner_entry::OwnerEntry;
 pub use owner_runtime::run_owner;

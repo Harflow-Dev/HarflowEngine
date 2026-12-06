@@ -15,6 +15,15 @@ pub struct WriterEnvelope {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WriterOperation {
     PollCancel,
+    CheckIdle {
+        stdout_end: u64,
+        stderr_end: u64,
+    },
+    ConfirmIdle(super::IdleCandidate),
+    InputClosed {
+        candidate: super::IdleCandidate,
+        cause: super::InputCloseCause,
+    },
     SurvivorEvidence(Vec<u8>),
     NotStarted {
         proof: ProbeAttestation,
@@ -37,6 +46,9 @@ pub enum WriterOperation {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WriterOutcome {
     Plain,
+    IdleEligible,
+    IdleIneligible,
+    InputCloseRecorded,
     NoRequest,
     Adopted,
     SurvivorSkipped,
@@ -45,6 +57,12 @@ impl WriterOperation {
     /// Exact lifecycle/ownership revision deltas for a legal acknowledgement.
     pub fn revision_delta(&self, outcome: WriterOutcome) -> Option<(u64, u64)> {
         match (self, outcome) {
+            (
+                Self::CheckIdle { .. } | Self::ConfirmIdle(_),
+                WriterOutcome::IdleEligible | WriterOutcome::IdleIneligible,
+            ) => Some((0, 0)),
+            (Self::InputClosed { .. }, WriterOutcome::InputCloseRecorded) => Some((0, 0)),
+            (Self::CheckIdle { .. } | Self::ConfirmIdle(_) | Self::InputClosed { .. }, _) => None,
             (Self::PollCancel, WriterOutcome::NoRequest) => Some((0, 0)),
             (Self::PollCancel, WriterOutcome::Adopted) => Some((1, 1)),
             (Self::PollCancel, WriterOutcome::Plain) => None,

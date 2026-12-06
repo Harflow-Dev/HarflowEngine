@@ -69,6 +69,17 @@ pub(super) fn finish(out: Vec<u8>) -> Result<Vec<u8>, InvalidIntent> {
     }
 }
 pub fn encode_writer_command(v: &WriterCommand) -> Result<Vec<u8>, InvalidIntent> {
+    if matches!(
+        v.operation,
+        WriterOperation::CheckIdle { .. }
+            | WriterOperation::ConfirmIdle(_)
+            | WriterOperation::InputClosed { .. }
+    ) {
+        let mut out = b"HFTQ\x02".to_vec();
+        envelope(&mut out, &v.envelope)?;
+        super::idle_wire::encode_operation(&mut out, &v.operation)?;
+        return finish(out);
+    }
     let mut out = b"HFTQ\x01".to_vec();
     envelope(&mut out, &v.envelope)?;
     match &v.operation {
@@ -80,6 +91,9 @@ pub fn encode_writer_command(v: &WriterCommand) -> Result<Vec<u8>, InvalidIntent
             number(&mut out, bytes.len() as u64);
             out.extend_from_slice(bytes);
         }
+        WriterOperation::CheckIdle { .. }
+        | WriterOperation::ConfirmIdle(_)
+        | WriterOperation::InputClosed { .. } => return Err(InvalidIntent),
         WriterOperation::PollCancel => number(&mut out, 6),
         WriterOperation::NotStarted { proof, reason } => {
             number(&mut out, 3);
@@ -116,7 +130,18 @@ pub fn decode_writer_command(bytes: &[u8]) -> Result<WriterCommand, InvalidInten
         return Err(InvalidIntent);
     }
     let mut r = Reader { bytes, at: 0 };
-    if r.take(5)? != b"HFTQ\x01" {
+    let version = r.take(5)?;
+    if version == b"HFTQ\x02" {
+        let value = WriterCommand {
+            envelope: read_envelope(&mut r)?,
+            operation: super::idle_wire::decode_operation(&mut r)?,
+        };
+        if r.at != bytes.len() || encode_writer_command(&value)? != bytes {
+            return Err(InvalidIntent);
+        }
+        return Ok(value);
+    }
+    if version != b"HFTQ\x01" {
         return Err(InvalidIntent);
     }
     let envelope = read_envelope(&mut r)?;
@@ -174,6 +199,9 @@ pub fn encode_writer_ack(v: &WriterAcknowledgement) -> Result<Vec<u8>, InvalidIn
         v.source_binding.as_ref().map_or("", |v| v.as_str()),
     )?;
     out.push(match v.outcome {
+        WriterOutcome::IdleEligible
+        | WriterOutcome::IdleIneligible
+        | WriterOutcome::InputCloseRecorded => return Err(InvalidIntent),
         WriterOutcome::Plain => 0,
         WriterOutcome::NoRequest => 1,
         WriterOutcome::Adopted => 2,

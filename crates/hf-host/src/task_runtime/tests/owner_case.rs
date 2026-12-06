@@ -87,9 +87,36 @@ pub(super) fn start_owner(
     script: &Rc<Script>,
     manual: Option<Flags>,
 ) -> OwnerCase {
+    start_owner_admitted(ctx, seed, config, script, manual, None)
+}
+
+pub(super) fn start_owner_fixture_idle(
+    ctx: &Ctx,
+    seed: &Seed,
+    config: &WriterConfig,
+    script: &Rc<Script>,
+    policy: hf_domain::task_runtime::FixtureIdlePolicy,
+) -> OwnerCase {
+    start_owner_admitted(ctx, seed, config, script, None, Some(policy))
+}
+
+fn start_owner_admitted(
+    ctx: &Ctx,
+    seed: &Seed,
+    config: &WriterConfig,
+    script: &Rc<Script>,
+    manual: Option<Flags>,
+    policy: Option<hf_domain::task_runtime::FixtureIdlePolicy>,
+) -> OwnerCase {
     let (dispatcher_end, owner_end) = channel_pair();
     let (dispatcher, sender) = match manual {
-        None => (Some(seed.dispatcher(dispatcher_end)), None),
+        None => (
+            Some(match policy {
+                Some(policy) => seed.dispatcher_fixture_idle(dispatcher_end, policy),
+                None => seed.dispatcher(dispatcher_end),
+            }),
+            None,
+        ),
         Some(flags) => (None, Some(seed.manual_dispatcher(dispatcher_end, flags))),
     };
     let mut hooks: Vec<Box<dyn Any>> = vec![
@@ -110,18 +137,37 @@ pub(super) fn start_owner(
             let (owner_end, writer_end) = channel_pair();
             let release = Arc::new(AtomicBool::new(false));
             let install = config.installer(scripted.clone(), release.clone());
-            let thread = ThreadWriter::spawn(
-                root.clone(),
-                bootstrap,
-                (writer_end, owner_end),
-                release,
-                install,
-            )?;
+            let thread = match policy {
+                Some(policy) => ThreadWriter::spawn_fixture_idle(
+                    root.clone(),
+                    bootstrap,
+                    (writer_end, owner_end),
+                    release,
+                    install,
+                    policy,
+                )?,
+                None => ThreadWriter::spawn(
+                    root.clone(),
+                    bootstrap,
+                    (writer_end, owner_end),
+                    release,
+                    install,
+                )?,
+            };
             Ok(WriterSlot::Thread(Box::new(thread)))
         },
     ))));
-    let entry = OwnerEntry::for_test(&seed.root, seed.owner.clone(), owner_end, deadline())
-        .expect("owner entry");
+    let entry = match policy {
+        Some(policy) => OwnerEntry::for_test_with_policy(
+            &seed.root,
+            seed.owner.clone(),
+            owner_end,
+            deadline(),
+            policy,
+        ),
+        None => OwnerEntry::for_test(&seed.root, seed.owner.clone(), owner_end, deadline()),
+    }
+    .expect("owner entry");
     OwnerCase {
         runtime: Runtime::new(entry),
         dispatcher,

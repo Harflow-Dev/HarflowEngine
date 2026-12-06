@@ -43,6 +43,8 @@ pub(super) enum OwnerPoint {
     AfterT2,
     BeforeStarted,
     BeforeCancelPoll,
+    /// After idle confirmation, before the final cancellation and capture checks.
+    BeforeIdleCloseCheck,
     AfterCancelAdopted,
     AfterCancelSignal,
     /// Before each real discovery, after the live-child gate.
