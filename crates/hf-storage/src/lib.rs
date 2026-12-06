@@ -4,6 +4,7 @@
 //! Paths must be cooperatively managed. Metadata checks reject observed replacement
 //! and symlinks; they do not provide atomic nofollow protection against hostile races.
 mod binding;
+mod dispatch_binding;
 mod event_checks;
 mod event_fixture;
 mod event_read;

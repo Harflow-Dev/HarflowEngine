@@ -7,7 +7,9 @@ use super::{
     recent_activity::recent_lines,
     task_docs::{Inconsistent, task_document},
 };
-use hf_application::ctl::task_reads::{BatchOut, PageOut, StatusOut, TaskView};
+use hf_application::ctl::task_reads::{
+    BatchOut, PAGE_BYTES, PAGE_RESERVED_BYTES, PageOut, ROW_BYTES, StatusOut, TaskView,
+};
 use hf_domain::{
     ctl::{
         continuation_stop::{ContinuationStop, StopState},
@@ -20,10 +22,10 @@ use serde_json::{Map, Value, json};
 
 use super::read_errors::{ReadPath, describe};
 
-const OBSERVER_NOTE: &str = "Parent-process identity could not be qualified alive; observer continuity cannot be determined.";
+pub(super) const OBSERVER_NOTE: &str = "Parent-process identity could not be qualified alive; observer continuity cannot be determined.";
 
 /// Process-start evidence as a UTC instant.
-fn start_time(identity: &ProcessIdentity) -> String {
+pub(super) fn start_time(identity: &ProcessIdentity) -> String {
     let seconds = i64::try_from(identity.start_seconds()).unwrap_or(0);
     let (year, month, day) = civil_from_days(seconds.div_euclid(86_400));
     let of_day = seconds.rem_euclid(86_400);
@@ -69,7 +71,11 @@ fn prefix_echo(document: &mut Map<String, Value>, from: &Option<String>) {
 fn documents(views: &[TaskView], now: Option<i64>) -> Result<Vec<Value>, Inconsistent> {
     views
         .iter()
-        .map(|view| task_document(view, now).map(Value::Object))
+        .map(|view| {
+            let mut document = task_document(view, now)?;
+            super::dispatch_observation::apply(&mut document, view, &None);
+            Ok(Value::Object(document))
+        })
         .collect()
 }
 
@@ -129,6 +135,7 @@ pub fn status_task(
     brief: bool,
 ) -> Result<Value, Inconsistent> {
     let mut document = task_document(&out.view, now)?;
+    super::dispatch_observation::apply(&mut document, &out.view, parent);
     observe(&mut document, parent);
     with_summary(&mut document, &out.artifacts);
     with_stop(&mut document, &out.stop, now);
@@ -150,6 +157,7 @@ pub fn batch_body(
     let mut tasks = Vec::new();
     for row in &out.rows {
         let mut document = task_document(&row.view, now)?;
+        super::dispatch_observation::apply(&mut document, &row.view, parent);
         observe(&mut document, parent);
         with_summary(&mut document, &row.artifacts);
         with_stop(&mut document, &row.stop, now);
@@ -190,20 +198,29 @@ fn withheld_body(reason: &str) -> Value {
     })
 }
 
+fn page_headers(
+    views: &[TaskView],
+    now: Option<i64>,
+    budget: usize,
+) -> Result<Vec<Map<String, Value>>, Inconsistent> {
+    let mut maps = views
+        .iter()
+        .map(|view| bounded(view, now))
+        .collect::<Result<Vec<_>, _>>()?;
+    let used = python_size(&json!(maps));
+    let mut spare = budget.saturating_sub(used);
+    for (map, view) in maps.iter_mut().zip(views) {
+        super::dispatch_observation::header(map, view, &mut spare);
+    }
+    Ok(maps)
+}
+
 pub fn page_body(page: &PageOut, now: Option<i64>) -> Result<Value, Inconsistent> {
     if let Some(reason) = &page.withheld {
         return Ok(withheld_body(reason));
     }
-    let items = page
-        .items
-        .iter()
-        .map(|view| bounded(view, now))
-        .collect::<Result<Vec<_>, _>>()?;
-    let related = page
-        .related
-        .iter()
-        .map(|view| bounded(view, now))
-        .collect::<Result<Vec<_>, _>>()?;
+    let items = page_headers(&page.items, now, ROW_BYTES - PAGE_RESERVED_BYTES)?;
+    let related = page_headers(&page.related, now, PAGE_BYTES - ROW_BYTES)?;
     // A header that could not be bounded says nothing complete about history or counts.
     let lost = items.iter().chain(&related).any(needs_direct_lookup);
     let rows =

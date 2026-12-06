@@ -23,6 +23,7 @@ pub struct TaskSnapshot<'a> {
     pub(crate) context: &'a ReadContext<'a>,
     pub(crate) db: &'a Connection,
     pub(crate) deadline: Instant,
+    pub(crate) dispatch_cache: std::cell::RefCell<crate::dispatch_binding::DispatchCache>,
 }
 
 impl<'a> TaskSnapshot<'a> {
@@ -31,6 +32,9 @@ impl<'a> TaskSnapshot<'a> {
             context,
             db,
             deadline,
+            dispatch_cache: std::cell::RefCell::new(
+                crate::dispatch_binding::DispatchCache::default(),
+            ),
         }
     }
 

@@ -44,6 +44,28 @@ pub(super) fn read<T>(result: Result<T, Error>) -> Result<T, StoreFailure> {
 pub(super) struct Snapshot<'a, 'b>(pub(super) &'a TaskSnapshot<'b>);
 
 impl TaskSnapshotPort for Snapshot<'_, '_> {
+    fn dispatch_origin(
+        &self,
+        id: &TaskId,
+    ) -> Result<Option<hf_domain::process::ProcessIdentity>, StoreFailure> {
+        let Some(bound) = read(self.0.dispatch_binding(id))? else {
+            return Ok(None);
+        };
+        let request = bound.request;
+        let Ok(invitation) = hf_interfaces::task_runtime::decode_invitation(&request.payload)
+        else {
+            return Ok(None);
+        };
+        let binding = &invitation.binding;
+        Ok((binding.task == bound.task
+            && binding.operation == request.operation
+            && binding.attempt == request.attempt
+            && binding.generation == request.generation
+            && invitation.ownership_session == request.session
+            && invitation.reservation == request.reservation)
+            .then_some(invitation.dispatcher))
+    }
+
     fn reporting_binding(&self, id: &TaskId) -> Option<hf_domain::survivor::ReportingBinding> {
         self.0.reporting_binding(id).ok()
     }

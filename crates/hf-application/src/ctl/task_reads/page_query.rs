@@ -3,7 +3,7 @@ use super::{
     ReadError, Reads, TaskSnapshotPort, TaskView,
     gate::{Observer, timely},
     page::{CursorArg, ItemSize, PageOut, PageRequest, bad_cursor, limit_range},
-    page_parts::{ROW_BYTES, counts, related},
+    page_parts::{PAGE_RESERVED_BYTES, ROW_BYTES, counts, related},
 };
 use hf_domain::{
     ctl::task_rows::{BatchQuery, WireCursor},
@@ -55,7 +55,7 @@ impl<'a> Query<'a> {
             _ => return Err(bad_cursor()),
         };
         let mut items: Vec<TaskView> = Vec::new();
-        let (mut bytes, mut more) = (512usize, false);
+        let (mut bytes, mut more) = (PAGE_RESERVED_BYTES, false);
         'walk: loop {
             timely(reads.deadline)?;
             let batch = snapshot.batch(&BatchQuery {

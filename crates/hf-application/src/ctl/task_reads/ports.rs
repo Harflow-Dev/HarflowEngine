@@ -34,6 +34,14 @@ pub enum StoreFailure {
 
 /// The named queries of one read transaction. Every answer comes from the same snapshot.
 pub trait TaskSnapshotPort: HistoryPort + FeedPort + PendingPort {
+    /// Bounded qualified production dispatcher, for an already admitted visible row.
+    fn dispatch_origin(
+        &self,
+        _id: &TaskId,
+    ) -> Result<Option<hf_domain::process::ProcessIdentity>, StoreFailure> {
+        Ok(None)
+    }
+
     /// The reporting binding of the task, when this snapshot can read one. A failed read
     /// answers `None`, which omits the report.
     fn reporting_binding(&self, _id: &TaskId) -> Option<ReportingBinding> {

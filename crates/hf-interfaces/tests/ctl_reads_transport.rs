@@ -66,7 +66,14 @@ fn observer_parent_fields() {
         doc["observing_process"]["start_time"],
         "2023-11-14T22:13:20.123456+00:00"
     );
-    assert!(doc.get("observation_note").is_none());
+    assert_eq!(doc["dispatch_origin"], Value::Null);
+    assert_eq!(doc["responding_server"], Value::Null);
+    assert_eq!(doc["observation_mode"], "unknown");
+    assert_eq!(doc["recovered"], true);
+    assert_eq!(
+        doc["observation_note"],
+        "Dispatch-origin or responding-process identity is unavailable; observer continuity cannot be determined."
+    );
     let mut gone = fake("completed", Some(0), PidObservation::Absent);
     gone.parent = None;
     let doc = task(&gone, &["--observer-parent"]);
@@ -77,10 +84,11 @@ fn observer_parent_fields() {
         ),
         (Some("undecidable"), true)
     );
-    assert!(
-        doc["observation_note"]
-            .as_str()
-            .is_some_and(|n| !n.is_empty())
+    assert_eq!(doc["observation_mode"], "unknown");
+    assert_eq!(doc["recovered"], true);
+    assert_eq!(
+        doc["observation_note"],
+        "Parent-process identity could not be qualified alive; observer continuity cannot be determined."
     );
     assert!(task(&gone, &[]).get("observer_kind").is_none());
 }

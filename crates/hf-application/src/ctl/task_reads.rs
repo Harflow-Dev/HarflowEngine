@@ -4,6 +4,7 @@
 //! view, then one store snapshot holding the damage check, caller detection, resolution
 //! and the read. Nothing a refused caller could learn is read before the gate.
 mod artifacts;
+mod dispatch_observation;
 mod events;
 mod feed;
 pub mod feed_ports;
@@ -38,6 +39,7 @@ pub use history::{PromptOut, prompt};
 pub use history_ports::{ArtifactTargetPort, EventFailure, HistoryPort};
 pub use list::list;
 pub use page::{Counts, CursorArg, ItemSize, PageMode, PageOut, PageRequest, page_with};
+pub use page_parts::{PAGE_BYTES, PAGE_RESERVED_BYTES, ROW_BYTES};
 pub use pending::{PendingFailure, PendingStatusOut, pending_status};
 pub use pending_page::{
     PendingCursor, PendingCursorArg, PendingItem, PendingPageOut, PendingPageRequest, pending_page,
@@ -85,6 +87,7 @@ pub struct TaskView {
     pub record: TaskRecord,
     pub projection: Projection,
     pub supervision: Option<hf_domain::ctl::task_projection::Supervision>,
+    pub observation: Option<hf_domain::ctl::task_rows::DispatchObservation>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

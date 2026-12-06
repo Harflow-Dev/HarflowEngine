@@ -15,8 +15,9 @@ const UNOBSERVED_CAP: u64 = 4096;
 const BATCH_ROWS: usize = 100;
 /// A page holds at most 256 KiB: half for its rows, the rest for the related headers
 /// (`catalog.py` `PAGE_BYTES` and `ROW_BYTES`).
-pub(crate) const PAGE_BYTES: usize = 256 * 1024;
-pub(crate) const ROW_BYTES: usize = 128 * 1024;
+pub const PAGE_BYTES: usize = 256 * 1024;
+pub const ROW_BYTES: usize = 128 * 1024;
+pub const PAGE_RESERVED_BYTES: usize = 512;
 const RELATED_MAX: usize = 32;
 const VISITS_MAX: usize = 132;
 

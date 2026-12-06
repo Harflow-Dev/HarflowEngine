@@ -45,6 +45,16 @@ pub fn list(
                 after = Some((last.facts.started_at_us, last.facts.id.as_str().to_string()));
                 tasks.extend(batch.into_iter().map(|record| observer.view(record)));
             }
+            let responder = observer.identity(&view);
+            for task in &mut tasks {
+                super::dispatch_observation::enrich(
+                    snapshot,
+                    &mut observer,
+                    &responder,
+                    task,
+                    false,
+                )?;
+            }
             Ok(())
         })?;
     Ok(tasks)

@@ -14,6 +14,9 @@ mod cli_watch;
 mod control_dispatch;
 pub mod cursor;
 pub mod dispatch;
+mod dispatch_observation;
+#[cfg(test)]
+mod dispatch_observation_tests;
 mod event_cursor;
 mod event_docs;
 mod feed_cursor;

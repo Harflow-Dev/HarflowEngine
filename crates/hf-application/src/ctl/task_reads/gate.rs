@@ -93,6 +93,19 @@ impl<'a> Observer<'a> {
         }
     }
 
+    pub(crate) fn identity(
+        &mut self,
+        view: &Option<Result<ProcessView, ViewFailure>>,
+    ) -> Option<hf_domain::process::ProcessIdentity> {
+        let pid = view.as_ref()?.as_ref().ok()?.pid;
+        let process = ProcessRecord { pid, start: None };
+        self.verdict(Some(&process));
+        match self.seen.get(&pid) {
+            Some(PidObservation::Present(identity)) => Some(identity.clone()),
+            _ => None,
+        }
+    }
+
     /// Each record is compared against the shared observation separately, because several
     /// records can share a pid after reuse.
     pub(crate) fn verdict(&mut self, process: Option<&ProcessRecord>) -> IdentityVerdict {
@@ -140,6 +153,7 @@ impl<'a> Observer<'a> {
             record,
             projection,
             supervision,
+            observation: None,
         }
     }
 }

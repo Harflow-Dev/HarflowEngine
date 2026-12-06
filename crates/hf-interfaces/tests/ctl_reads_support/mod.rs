@@ -50,6 +50,10 @@ pub struct Fake {
     pub owner: Option<ProcessRecord>,
     pub owner_seen: Option<PidObservation>,
     pub parent: Option<ProcessIdentity>,
+    /// Qualified historical dispatcher returned for each selected task.
+    pub dispatch_origin: Option<ProcessIdentity>,
+    pub dispatch_calls: RefCell<Vec<String>>,
+    pub process_views: std::cell::Cell<usize>,
     pub damaged: bool,
     pub header_extra: &'static str,
     pub clock: bool,
@@ -125,6 +129,7 @@ impl RootPort for Fake {
 }
 impl ProcessViewPort for Fake {
     fn view(&self, _: Instant) -> Result<ProcessView, ViewFailure> {
+        self.process_views.set(self.process_views.get() + 1);
         Ok(ProcessView {
             pid: 9,
             session: 3,
@@ -150,6 +155,12 @@ impl TaskStorePort for Fake {
     }
 }
 impl TaskSnapshotPort for Fake {
+    fn dispatch_origin(&self, id: &TaskId) -> Result<Option<ProcessIdentity>, StoreFailure> {
+        self.dispatch_calls
+            .borrow_mut()
+            .push(id.as_str().to_owned());
+        Ok(self.dispatch_origin.clone())
+    }
     fn reporting_binding(&self, _: &TaskId) -> Option<ReportingBinding> {
         self.binding.clone()
     }
@@ -301,6 +312,9 @@ pub fn fake(status: &str, exit: Option<i64>, seen: PidObservation) -> Fake {
         owner: None,
         owner_seen: None,
         parent: Some(identity(77)),
+        dispatch_origin: None,
+        dispatch_calls: RefCell::new(Vec::new()),
+        process_views: std::cell::Cell::new(0),
         damaged: false,
         header_extra: "",
         clock: true,

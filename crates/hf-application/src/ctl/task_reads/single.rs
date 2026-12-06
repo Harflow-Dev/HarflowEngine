@@ -86,8 +86,17 @@ pub fn status_with(
             } else {
                 None
             };
+            let responder = observer.identity(&view);
+            let mut task = observer.view(record);
+            super::dispatch_observation::enrich(
+                snapshot,
+                &mut observer,
+                &responder,
+                &mut task,
+                true,
+            )?;
             out = Some(StatusOut {
-                view: observer.view(record),
+                view: task,
                 resolved_from,
                 artifacts,
                 stop,
@@ -103,6 +112,15 @@ pub fn status_with(
     out.ok_or(ReadError::Internal)
 }
 
+fn batch_bounds(count: usize) -> Result<(), ReadError> {
+    if count == 0 || count > BATCH_MAX {
+        return Err(ReadError::InvalidParams(format!(
+            "status-batch takes 1..{BATCH_MAX} comma-separated task ids, got {count}"
+        )));
+    }
+    Ok(())
+}
+
 pub fn status_batch(
     reads: &Reads<'_>,
     root: &StateRoot,
@@ -114,16 +132,7 @@ pub fn status_batch(
             ids.push(raw);
         }
     }
-    let bounds = || {
-        if ids.is_empty() || ids.len() > BATCH_MAX {
-            let message = format!(
-                "status-batch takes 1..{BATCH_MAX} comma-separated task ids, got {}",
-                ids.len()
-            );
-            return Err(ReadError::InvalidParams(message));
-        }
-        Ok(())
-    };
+    let bounds = || batch_bounds(ids.len());
     let mut out = BatchOut::default();
     let mut valid = Vec::new();
     for raw in ids.iter().copied() {
@@ -179,6 +188,16 @@ pub fn status_batch(
                     Err(error @ ReadError::Store(_)) => return Err(error),
                     Err(error) => batch.errors.push((raw.to_string(), error)),
                 }
+            }
+            let responder = observer.identity(&view);
+            for row in &mut batch.rows {
+                super::dispatch_observation::enrich(
+                    snapshot,
+                    &mut observer,
+                    &responder,
+                    &mut row.view,
+                    true,
+                )?;
             }
             result = Some(batch);
             Ok(())

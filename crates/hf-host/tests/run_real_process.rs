@@ -19,6 +19,9 @@ use std::{
     path::Path,
     time::{Duration, Instant},
 };
+#[path = "run_real_process/dispatch_observation.rs"]
+mod dispatch_observation;
+
 use support::{
     Guard, Next, Report, Scratch, after_wait, alive, cleanup, ctl, run_args, signal_confirmed,
     unsettled,
@@ -99,6 +102,7 @@ fn command_of(pid: u32) -> String {
         .unwrap();
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
+
 /// The agent is the retained process running the scripted `claude`; the owner is the other
 /// one, positively the parent of that agent, running the ctl binary. Anything else is
 /// inconclusive.

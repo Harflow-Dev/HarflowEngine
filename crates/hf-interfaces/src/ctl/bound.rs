@@ -4,7 +4,7 @@
 use super::py_float::{Exact, Place, number_text, segment};
 use serde_json::{Map, Value, json};
 
-const HEADER_BYTES: usize = 2048;
+pub(super) const HEADER_BYTES: usize = 2048;
 const PROTECTED: [&str; 31] = [
     "task_id",
     "workflow_run_id",

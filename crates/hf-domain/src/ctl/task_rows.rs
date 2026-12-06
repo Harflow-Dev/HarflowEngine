@@ -125,3 +125,18 @@ pub struct UnobservedRow {
     pub process: Option<ProcessRecord>,
     pub owner: Option<ProcessRecord>,
 }
+
+/// Bounded historical launch association, never execution authority.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DispatchBinding {
+    pub task: TaskId,
+    pub request: crate::ownership::PreparedRequest,
+}
+
+/// Read-only diagnostics, independent of stored task status and activity.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DispatchObservation {
+    pub origin: Option<ProcessIdentity>,
+    pub responder: Option<ProcessIdentity>,
+    pub origin_state: Option<crate::ctl::caller::IdentityVerdict>,
+}

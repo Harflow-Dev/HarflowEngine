@@ -155,13 +155,16 @@ fn listing(
                 Family::Bounded,
                 &mut observer,
             )?;
-            out = Some(match ids {
+            let mut page = match ids {
                 Some(raw) => explicit(snapshot, &mut observer, raw, size)?,
                 None => {
                     let query = Query::new(request, None)?;
                     query.run(snapshot, &mut observer, reads, size)?
                 }
-            });
+            };
+            let responder = observer.identity(&view);
+            super::dispatch_observation::page(snapshot, &mut observer, &responder, &mut page)?;
+            out = Some(page);
             Ok(())
         })?;
     out.ok_or(ReadError::Internal)
@@ -294,6 +297,8 @@ fn successors(
             let query = Query::new(request, Some(predecessor.clone()))?;
             let mut page = query.run(snapshot, &mut observer, reads, size)?;
             page.predecessor = Some((predecessor.as_str().to_string(), from));
+            let responder = observer.identity(&view);
+            super::dispatch_observation::page(snapshot, &mut observer, &responder, &mut page)?;
             out = Some(page);
             Ok(())
         })?;
