@@ -1,7 +1,7 @@
 """Black-box tests of the pending launch reads: the caller gate, the limit seam, ordinary reads
 of a receipt and usage."""
 
-from ctl_support import debug_binary
+from ctl_support import debug_binary, one_document
 
 from pending_support import *  # noqa: F401,F403
 from pending_support import PendingCase
@@ -71,6 +71,22 @@ class GateTests(PendingCase):
         self.add_launch(A)
         self.add_launch(B, refusal={"check": "format"})
         digest, names, before = self.digest(), sorted(os.listdir(self.state)), snapshot(self.base)
+        page = self.page()
+        self.assertEqual(self.names(page), [A, B])
+        self.assertEqual(page["items"][0]["disposition"], "pending")
+        self.assertEqual(page["coverage"], "unknown")
+        self.assertEqual(page["items"][1], {
+            "task_id": B,
+            "disposition": "refused",
+            "code": "format",
+            "check": "format",
+        })
+        usage = self.read("launch-settle", "--task-id", A, "--confirm-uncertain", "--json")
+        self.assertEqual(usage.returncode, 2, (usage.stdout, usage.stderr))
+        error_document = one_document(usage)
+        self.assertEqual(error_document["error"]["code"], "usage")
+        self.assertIn("invalid choice", error_document["error"]["message"])
+        self.assertIn("launch-settle", error_document["error"]["message"])
         for args in (("task-pending-page",), ("task-pending-page", "--limit", "1"),
                      ("task-pending-page", "--cursor", "x"), ("task-pending-status", "--task-id", A)):
             self.read(*args, "--json")
