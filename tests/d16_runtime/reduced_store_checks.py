@@ -27,16 +27,20 @@ def decode_watermark(raw: bytes, generation: str) -> int:
     return max(values)
 
 
-def snapshot_store(root, destination):
+def snapshot_store(root, destination, *, immutable_main_only=False):
     """Copy a settled database and WAL to host storage before read-only SQLite use."""
     root, destination = Path(root), Path(destination)
+    wal = root / "store.sqlite3-wal"
+    if immutable_main_only and (wal.exists() or wal.is_symlink()):
+        raise ValueError("immutable main-only snapshot requires absent WAL")
     destination.mkdir(mode=0o700)
     for name in ("store.sqlite3", "store.sqlite3-wal", "store.watermark", "store.identity"):
         source = root / name
         if source.exists():
             shutil.copyfile(source, destination / name)
     database = destination / "store.sqlite3"
-    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
+    query = "?mode=ro&immutable=1" if immutable_main_only else "?mode=ro"
+    with closing(sqlite3.connect(database.as_uri() + query, uri=True)) as connection:
         integrity = connection.execute("PRAGMA integrity_check").fetchall()
         if integrity != [("ok",)]:
             raise ValueError(f"integrity_check failed: {integrity}")
