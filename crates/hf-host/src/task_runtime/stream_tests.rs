@@ -15,7 +15,7 @@ use hf_domain::{
     task_runtime::ProductionInvitation,
 };
 
-const SESSION: &str = "123e4567-e89b-12d3-a456-426614174000";
+pub(super) const SESSION: &str = "123e4567-e89b-12d3-a456-426614174000";
 const BOOT: &str = "01234567-89ab-cdef-0123-456789abcdef";
 
 fn id(byte: u8) -> Id {
@@ -26,7 +26,7 @@ fn digest(byte: char) -> Digest {
     Digest::new(byte.to_string().repeat(64)).unwrap()
 }
 
-fn invitation() -> ProductionInvitation {
+pub(super) fn invitation() -> ProductionInvitation {
     let binding = hf_domain::task_lifecycle::LifecycleBinding {
         task: TaskId::new("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa".into()).unwrap(),
         operation: id(1),
@@ -79,13 +79,13 @@ fn process(pid: u32) -> hf_domain::process::ProcessIdentity {
         .unwrap()
 }
 
-fn line(value: String) -> Vec<u8> {
+pub(super) fn line(value: String) -> Vec<u8> {
     let mut bytes = value.into_bytes();
     bytes.push(b'\n');
     bytes
 }
 
-fn init(stream: &mut Stream, observation: &mut ExecutionObservation) {
+pub(super) fn init(stream: &mut Stream, observation: &mut ExecutionObservation) {
     let bytes = line(format!(
         r#"{{"type":"system","subtype":"init","session_id":"{SESSION}","tools":[{{"name":"Read"}}]}}"#
     ));

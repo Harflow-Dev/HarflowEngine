@@ -41,6 +41,11 @@ impl Stream {
                 &mut projected_bytes,
             )?;
         }
+        // Preserve the retained valid prefix while refusing guarded settlement after
+        // observation loss. Bounded preview truncation alone is not evidence loss.
+        if self.background.is_some() && observation.observation_gap {
+            return Err(Fault::Malformed);
+        }
         self.line.clear();
         self.commit(observation);
         Ok(())
@@ -83,7 +88,13 @@ impl Stream {
         Ok(())
     }
     fn boundary(&mut self) -> Result<(), Fault> {
-        match line_boundary(&self.line).map_err(|_| Fault::Malformed)? {
+        let boundary = line_boundary(&self.line).map_err(|_| Fault::Malformed)?;
+        if boundary != Boundary::None
+            && let Some(background) = &mut self.background
+        {
+            background.activity();
+        }
+        match boundary {
             Boundary::Start if !self.turn_open && self.blocks.is_empty() => self.turn_open = true,
             Boundary::Stop if self.turn_open && self.blocks.is_empty() => self.turn_open = false,
             Boundary::BlockStart(index) if self.turn_open && !self.blocks.contains(&index) => {
@@ -107,7 +118,7 @@ impl Stream {
     fn record(&mut self, r: BackendRecord) -> Result<(), Fault> {
         if r.cli_session != self.session
             || r.attempt != self.attempt
-            || self.terminal
+            || (self.terminal && self.background.is_none())
             || self.staged.terminal
         {
             return Err(Fault::Malformed);
@@ -119,6 +130,15 @@ impl Stream {
             self.initialized = true;
         } else if r.kind == RecordKind::Init {
             return Err(Fault::Malformed);
+        }
+        if r.parent.is_none()
+            && matches!(
+                r.kind,
+                RecordKind::Text(_) | RecordKind::ToolUse(_) | RecordKind::ToolResult { .. }
+            )
+            && let Some(background) = &mut self.background
+        {
+            background.activity();
         }
         match r.kind {
             RecordKind::ToolUse(id) => {
@@ -146,6 +166,9 @@ impl Stream {
     /// Stages the root result of the current line; it reaches the observation only when the
     /// whole line is valid.
     fn stage_result(&mut self, failed: bool) -> Result<(), Fault> {
+        if let Some(background) = &self.background {
+            background.admit_result()?;
+        }
         if !self.tools.is_empty() || self.turn_open || !self.blocks.is_empty() {
             return Err(Fault::Malformed);
         }

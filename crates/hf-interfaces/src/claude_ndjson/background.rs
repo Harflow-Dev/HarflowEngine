@@ -38,6 +38,14 @@ pub fn decode_background_frame(
         return Err(BackendError::Shape);
     }
     let value = json::parse(body, limits)?;
+    classify_background_value(&value, expected_session, limits)
+}
+
+pub(super) fn classify_background_value(
+    value: &Value,
+    expected_session: &str,
+    limits: Limits,
+) -> Result<Option<BackgroundFrame>, BackendError> {
     let fields = value.as_object().ok_or(BackendError::Shape)?;
     let source = fields
         .get("type")
@@ -56,17 +64,17 @@ pub fn decode_background_frame(
     ) {
         return Ok(None);
     }
-    normalize::reject_effects(&value)?;
-    let session_id = identifier(&value, "session_id", limits)?;
+    normalize::reject_effects(value)?;
+    let session_id = identifier(value, "session_id", limits)?;
     if session_id != expected_session {
         return Err(BackendError::Session);
     }
-    root_parent(&value, limits)?;
-    let task_id = identifier(&value, "task_id", limits)?;
+    root_parent(value, limits)?;
+    let task_id = identifier(value, "task_id", limits)?;
     if session_id.len().saturating_add(task_id.len()) > limits.max_event_bytes {
         return Err(BackendError::Budget);
     }
-    let kind = kind(&value, subtype)?;
+    let kind = kind(value, subtype)?;
     Ok(Some(BackgroundFrame {
         session_id,
         task_id,

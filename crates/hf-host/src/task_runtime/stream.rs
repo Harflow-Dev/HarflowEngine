@@ -30,6 +30,7 @@ pub(super) struct Staged {
 }
 pub struct Stream {
     decoder: Decoder,
+    pub(super) background: Option<super::stream_background::BackgroundState>,
     pub(super) session: String,
     pub(super) attempt: hf_domain::ownership::Id,
     pub(super) initialized: bool,
@@ -48,9 +49,26 @@ pub struct Stream {
 }
 impl Stream {
     pub fn new(v: &ProductionInvitation) -> Result<Self, Error> {
+        Self::initialize(v, false)
+    }
+    #[cfg(test)]
+    pub fn new_background_for_test(v: &ProductionInvitation) -> Result<Self, Error> {
+        Self::initialize(v, true)
+    }
+    fn initialize(v: &ProductionInvitation, background: bool) -> Result<Self, Error> {
+        let decoder = if background {
+            Decoder::new_production_background(
+                v.binding.attempt.clone(),
+                Limits::default(),
+                v.session.as_str(),
+            )
+        } else {
+            Decoder::new_production(v.binding.attempt.clone(), Limits::default())
+        }
+        .map_err(|_| Error::Refused)?;
         Ok(Self {
-            decoder: Decoder::new_production(v.binding.attempt.clone(), Limits::default())
-                .map_err(|_| Error::Refused)?,
+            decoder,
+            background: background.then(Default::default),
             session: v.session.as_str().into(),
             attempt: v.binding.attempt.clone(),
             initialized: false,
@@ -88,6 +106,9 @@ impl Stream {
         observation: &mut ExecutionObservation,
     ) -> Result<Vec<hf_storage::EventAppend>, Error> {
         let mut events = Vec::new();
+        if self.background.is_some() && observation.observation_gap {
+            self.malformed = true;
+        }
         if self.malformed {
             return Ok(events);
         }
@@ -126,6 +147,16 @@ impl Stream {
                 Outcome::Event(records) => {
                     self.line_records(records, observation, events, &mut retention_full)?;
                 }
+                Outcome::Background(frame) => {
+                    if !self.initialized {
+                        return Err(Fault::Malformed);
+                    }
+                    self.background
+                        .as_mut()
+                        .ok_or(Fault::Malformed)?
+                        .observe(frame)?;
+                    self.line.clear();
+                }
                 Outcome::NeedMore => (),
                 _ => return Err(Fault::Malformed),
             }
@@ -137,7 +168,7 @@ impl Stream {
     }
     /// The successful root summary; never present once the stream is malformed.
     pub fn summary(&self) -> Option<(&str, &ResultWitness)> {
-        if self.malformed {
+        if self.malformed || self.background.is_some() {
             return None;
         }
         self.summary
@@ -147,6 +178,13 @@ impl Stream {
     /// Publishes the staged facts of a fully valid line.
     pub(super) fn commit(&mut self, observation: &mut ExecutionObservation) {
         let staged = std::mem::take(&mut self.staged);
+        if let Some(background) = &mut self.background {
+            if let Some(result) = staged.result {
+                // Validation occurred before event publication in line_records.
+                background.result(result, staged.summary.map(|(text, _)| text));
+            }
+            return;
+        }
         self.terminal |= staged.terminal;
         if staged.result.is_some() {
             observation.result = staged.result;
@@ -154,6 +192,13 @@ impl Stream {
         if staged.summary.is_some() {
             self.summary = staged.summary;
         }
+    }
+    #[cfg(test)]
+    pub fn provisional_result_for_test(&self) -> Option<(&ResultWitness, Option<&str>)> {
+        if self.malformed {
+            return None;
+        }
+        self.background.as_ref()?.provisional()
     }
     /// Closing the agent's input follows a completed turn or any malformed output.
     pub fn close_input(&self) -> bool {

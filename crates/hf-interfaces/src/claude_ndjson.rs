@@ -17,6 +17,7 @@ pub use production::{Boundary, line_boundary};
 pub enum Outcome {
     NeedMore,
     Event(Vec<BackendRecord>),
+    Background(BackgroundFrame),
     Fault(BackendError),
     Closed,
 }
@@ -33,6 +34,7 @@ pub struct Decoder {
     fault: Option<BackendError>,
     closed: bool,
     production: bool,
+    background_session: Option<String>,
 }
 impl Decoder {
     pub fn new(attempt: Id, limits: Limits) -> Result<Self, BackendError> {
@@ -43,12 +45,26 @@ impl Decoder {
             fault: None,
             closed: false,
             production: false,
+            background_session: None,
         })
     }
     /// Production parsing preserves fixture refusals while admitting actual CLI metadata.
     pub fn new_production(attempt: Id, limits: Limits) -> Result<Self, BackendError> {
         let mut decoder = Self::new(attempt, limits)?;
         decoder.production = true;
+        Ok(decoder)
+    }
+    /// Explicit internal mode; existing production callers remain one-shot.
+    pub fn new_production_background(
+        attempt: Id,
+        limits: Limits,
+        expected_session: &str,
+    ) -> Result<Self, BackendError> {
+        let mut decoder = Self::new_production(attempt, limits)?;
+        if !normalize::valid_string(expected_session, limits) {
+            return Err(BackendError::Session);
+        }
+        decoder.background_session = Some(expected_session.to_owned());
         Ok(decoder)
     }
     pub fn pending_bytes(&self) -> usize {
@@ -70,13 +86,24 @@ impl Decoder {
         for (index, byte) in input.iter().take(4096).enumerate() {
             if *byte == b'\n' {
                 let result = json::parse(&self.pending, self.limits).and_then(|v| {
+                    if let Some(session) = &self.background_session
+                        && let Some(frame) =
+                            background::classify_background_value(&v, session, self.limits)?
+                    {
+                        let body = self.pending.strip_suffix(b"\r").unwrap_or(&self.pending);
+                        if body.contains(&b'\r') {
+                            return Err(BackendError::Shape);
+                        }
+                        return Ok(Outcome::Background(frame));
+                    }
                     normalize::records(&v, &self.attempt, self.limits, self.production)
+                        .map(Outcome::Event)
                 });
                 self.pending.clear();
                 return match result {
-                    Ok(records) => Feed {
+                    Ok(outcome) => Feed {
                         consumed: index + 1,
-                        outcome: Outcome::Event(records),
+                        outcome,
                     },
                     Err(error) => self.fail(index + 1, error),
                 };

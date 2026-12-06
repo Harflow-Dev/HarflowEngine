@@ -11,6 +11,9 @@ pub use binding::{configuration_digest, invocation_arguments, invocation_digest,
 mod environment;
 mod io;
 mod stream;
+mod stream_background;
+#[cfg(test)]
+mod stream_background_tests;
 mod stream_record;
 #[cfg(test)]
 mod stream_tests;
