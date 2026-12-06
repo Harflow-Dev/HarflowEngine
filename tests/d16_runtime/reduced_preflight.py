@@ -162,7 +162,7 @@ def execute_case(binary, base, number):
         raise
 
 
-def run_cases(ctl_path, expected_sha256, base, cases=(1, 2)):
+def validate_inputs(ctl_path, expected_sha256, base):
     binary, base = Path(ctl_path), Path(base)
     if platform.system() != "Darwin" or platform.machine() != "arm64":
         raise ValueError("macOS arm64 required")
@@ -172,6 +172,11 @@ def run_cases(ctl_path, expected_sha256, base, cases=(1, 2)):
         raise ValueError("release ctl digest differs")
     if not base.is_absolute() or base.resolve() != base or len(str(base)) > 60 or base.exists():
         raise ValueError("fresh short absolute canonical host fixture required")
+    return binary, base
+
+
+def run_cases(ctl_path, expected_sha256, base, cases=(1, 2)):
+    binary, base = validate_inputs(ctl_path, expected_sha256, base)
     if not cases or any(case not in (1, 2) for case in cases) or len(set(cases)) != len(cases):
         raise ValueError("cases must be distinct 1/2")
     base.mkdir(mode=0o700)

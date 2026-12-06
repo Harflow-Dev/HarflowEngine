@@ -7,6 +7,7 @@ from pathlib import Path
 
 from ctl_support import identity_text, storage_constants, watermark_bytes
 from d16_runtime.reduced_store_checks import assert_unchanged, decode_watermark, snapshot_store
+from d16_runtime.reduced_pressure import score_read
 
 GENERATION = "a" * 32
 
@@ -82,6 +83,46 @@ class SettledStoreSnapshotTests(unittest.TestCase):
                     assert_unchanged(snapshot, changed)
             finally:
                 connection.close()
+
+
+class PressuredReadScoringTests(unittest.TestCase):
+    def test_accepts_status_and_list_for_the_confirmed_task(self):
+        status = {"task": {"task_id": "confirmed-task", "status": "completed", "exit_code": 0}}
+        listing = {"tasks": [{"task_id": "confirmed-task", "status": "completed", "exit_code": 0}],
+                   "history_incomplete": False, "refused_tasks": []}
+        self.assertEqual(score_read("status", 0, status, "confirmed-task"), "success")
+        self.assertEqual(score_read("list", 0, listing, "confirmed-task"), "success")
+
+    def test_accepts_only_documented_storage_refusals(self):
+        cases = (
+            ("status", 1, {"error": {"code": "state_busy"}}),
+            ("list", 1, {"error": {"code": "state_busy"}}),
+            ("status", 1, {"error": {"code": "state_incompatible",
+                                     "data": {"reason": "infrastructure_unavailable"}}}),
+        )
+        for command, code, document in cases:
+            with self.subTest(command=command, code=document["error"]["code"]):
+                self.assertEqual(score_read(command, code, document, "confirmed-task"), "refused")
+
+    def test_rejects_false_success_and_unrelated_refusal(self):
+        cases = (
+            ("status", 0, {"task": {"task_id": "confirmed-task", "status": "failed"}}),
+            ("status", 0, {"task": {"task_id": "other-task", "status": "completed"}}),
+            ("list", 0, {"tasks": [], "history_incomplete": False, "refused_tasks": []}),
+            ("list", 0, {"tasks": [{"task_id": "confirmed-task", "status": "completed",
+                                     "exit_code": 0}], "history_incomplete": True,
+                            "refused_tasks": []}),
+            ("status", 1, {"error": {"code": "invalid_params"}}),
+            ("list", 1, {"error": {"code": "unknown_task"}}),
+            ("status", 0, {"error": {"code": "state_busy"}}),
+            ("status", 1, {"error": {"code": "state_incompatible",
+                                      "data": {"reason": "invalid_marker"}}}),
+            ("watch", 1, {"error": {"code": "state_busy"}}),
+        )
+        for command, code, document in cases:
+            with self.subTest(command=command, code=code, document=document):
+                with self.assertRaises(ValueError):
+                    score_read(command, code, document, "confirmed-task")
 
 
 if __name__ == "__main__":
