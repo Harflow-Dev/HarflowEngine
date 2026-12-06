@@ -19,6 +19,7 @@ mod stream_background;
 #[cfg(test)]
 mod stream_background_tests;
 mod stream_record;
+mod stream_settlement;
 mod stream_stop;
 #[cfg(test)]
 mod stream_tests;

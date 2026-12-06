@@ -81,32 +81,65 @@ impl Runtime {
         let view = self.settled_view(&proof)?;
         let evidence = self.entry.writer().evidence().clone();
         let observation = self.final_observation(&proof, &evidence.observation);
+        let qualified = if evidence.cancel.is_none() {
+            self.stream
+                .incidental_observation(self.entry.writer().admission, &observation)?
+        } else {
+            None
+        };
+        let committed = match qualified {
+            Some(ref qualified) => {
+                self.publish_final(&proof, at, &view, &evidence, qualified, true)?
+            }
+            None => false,
+        };
+        if !committed {
+            self.publish_final(&proof, at, &view, &evidence, &observation, false)?;
+        }
+        self.raw
+            .as_mut()
+            .ok_or(Error::Refused)?
+            .acknowledge(&view)?;
+        self.terminal = true;
+        Ok(())
+    }
+    fn publish_final(
+        &mut self,
+        proof: &SettlementAttestation,
+        at: &str,
+        view: &SyncedCaptureView,
+        evidence: &LifecycleEvidence,
+        observation: &ExecutionObservation,
+        incidental: bool,
+    ) -> Result<bool, Error> {
         let code = exit_code(proof.exit)?;
-        let status = terminal_status(code, &observation, evidence.cancel.is_some());
-        let task = self.task.as_mut().ok_or(Error::Refused)?;
+        let status = terminal_status(code, observation, evidence.cancel.is_some());
+        let declaration = incidental.then_some(self.entry.writer().admission);
+        let mut task = self.task.as_ref().ok_or(Error::Refused)?.clone();
         let summary = self.stream.summary().filter(|(_, result)| {
             matches!(status, "completed" | "cancelled")
                 && result.success
                 && evidence.observation.result.as_ref() == Some(*result)
         });
         task_projection::finish(
-            task,
+            &mut task,
             status,
             code,
             at,
             summary.map(|(text, _)| text),
             evidence.cancel.as_ref(),
         )?;
-        let facts = task_projection::terminal_facts(task, code, at);
+        let facts = task_projection::terminal_facts(&task, code, at);
         let seq = self.stream.next_seq();
-        let event = terminal_event(&facts, seq, &evidence.observation)?;
+        let event = terminal_event(&facts, seq, observation)?;
         let admission = OwnerAttestation {
             binding: evidence.binding.clone(),
             owner: self.entry.bootstrap().owner.clone(),
             previous: evidence.observation.clone(),
             next: observation.clone(),
             revision: evidence.revision,
-            child: proof.child,
+            child: proof.child.clone(),
+            declaration,
         };
         let summary_projection =
             summary.map(|(summary, result)| CanonicalTerminalSummaryProjection { summary, result });
@@ -116,20 +149,25 @@ impl Runtime {
                 None => &CanonicalTerminalProjection,
             };
         let publication = TerminalPublication {
-            task,
-            observation: &observation,
+            task: &task,
+            observation,
             event: &event,
-            capture: &view,
+            capture: view,
             settlement: &admission,
             projection,
         };
-        self.entry.writer().finish(&publication, io::deadline())?;
-        self.raw
-            .as_mut()
-            .ok_or(Error::Refused)?
-            .acknowledge(&view)?;
-        self.terminal = true;
-        Ok(())
+        let committed = if incidental {
+            self.entry
+                .writer()
+                .finish_incidental(&publication, &admission, io::deadline())?
+        } else {
+            self.entry.writer().finish(&publication, io::deadline())?;
+            true
+        };
+        if committed {
+            self.task = Some(task);
+        }
+        Ok(committed)
     }
 }
 fn exit_code(exit: ProcessExit) -> Result<i64, Error> {
@@ -170,6 +208,7 @@ struct OwnerAttestation {
     next: ExecutionObservation,
     revision: u64,
     child: hf_domain::process::ProcessIdentity,
+    declaration: Option<super::idle_admission::Admission>,
 }
 impl TerminalAdmission for OwnerAttestation {
     fn admit(&self, e: &LifecycleEvidence, o: &ExecutionObservation) -> Result<(), InvalidIntent> {
@@ -183,5 +222,24 @@ impl TerminalAdmission for OwnerAttestation {
             return Err(InvalidIntent);
         }
         Ok(())
+    }
+}
+
+impl hf_application::task_runtime::IncidentalStopAdmission for OwnerAttestation {
+    fn admit(&self, e: &LifecycleEvidence, o: &ExecutionObservation) -> Result<(), InvalidIntent> {
+        let declaration = self.declaration.ok_or(InvalidIntent)?;
+        if declaration
+            .0
+            .is_none_or(|p| p.requirement != hf_domain::owner_policy::Requirement::Incidental)
+        {
+            return Err(InvalidIntent);
+        }
+        let invitation = declaration
+            .decode(&e.ownership.request.payload)
+            .map_err(|_| InvalidIntent)?;
+        if invitation.binding != e.binding {
+            return Err(InvalidIntent);
+        }
+        TerminalAdmission::admit(self, e, o)
     }
 }

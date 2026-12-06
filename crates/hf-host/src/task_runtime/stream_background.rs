@@ -24,6 +24,28 @@ struct Task {
     terminal_seen: bool,
 }
 impl BackgroundState {
+    pub(super) fn settled(&self, selected: &str) -> Option<(ResultWitness, Vec<(String, bool)>)> {
+        if self.stop_ineligible || self.failure.is_some() || self.tasks.is_empty() {
+            return None;
+        }
+        let (result, open) = self.idle_result()?;
+        if !result.success || !open.is_empty() {
+            return None;
+        }
+        let mut items = Vec::new();
+        for task in &self.tasks {
+            let success = task.update?;
+            if task.notification != Some(success) || (!success && task.id != selected) {
+                return None;
+            }
+            items.push((task.id.clone(), !success));
+        }
+        if items.iter().filter(|(_, failed)| *failed).count() != 1 {
+            return None;
+        }
+        items.sort_by(|a, b| a.0.cmp(&b.0));
+        Some((result, items))
+    }
     pub(super) fn stop_bindings_valid(&self) -> bool {
         !self.stop_ineligible
     }

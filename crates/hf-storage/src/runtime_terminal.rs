@@ -33,6 +33,36 @@ impl Store {
         p: &TerminalPublication<'_>,
         deadline: Instant,
     ) -> Result<LifecycleEvidence> {
+        self.publish_terminal(binding, fence, expected_revision, p, None, deadline)?
+            .ok_or(Error::InvalidOwnership)
+    }
+    pub fn publish_task_terminal_incidental(
+        &self,
+        binding: &LifecycleBinding,
+        fence: &Fence,
+        expected_revision: u64,
+        p: &TerminalPublication<'_>,
+        incidental: &dyn hf_application::task_runtime::IncidentalStopAdmission,
+        deadline: Instant,
+    ) -> Result<Option<LifecycleEvidence>> {
+        self.publish_terminal(
+            binding,
+            fence,
+            expected_revision,
+            p,
+            Some(incidental),
+            deadline,
+        )
+    }
+    fn publish_terminal(
+        &self,
+        binding: &LifecycleBinding,
+        fence: &Fence,
+        expected_revision: u64,
+        p: &TerminalPublication<'_>,
+        incidental: Option<&dyn hf_application::task_runtime::IncidentalStopAdmission>,
+        deadline: Instant,
+    ) -> Result<Option<LifecycleEvidence>> {
         ownership_write::generation(self, &binding.generation)?;
         crate::event_writer::check_event(p.event)?;
         if p.event.kind != "task_finished"
@@ -41,11 +71,17 @@ impl Store {
         {
             return Err(Error::InvalidEventQuery);
         }
-        self.write(deadline,Publish::GenerationAndRevision,Some(Stage::OWNERSHIP),|tx|{
+        self.write_unless(deadline,Publish::GenerationAndRevision,Some(Stage::OWNERSHIP),|tx|{
             let mut current=lifecycle_read::load(self,tx,binding)?.ok_or(Error::OwnershipConflict)?;
             ownership_write::fenced(&current.ownership,fence)?;
             if current.revision!=expected_revision || !matches!(current.ownership.phase,Phase::SpawnObserved|Phase::AcceptanceRecorded) {return Err(Error::StaleOwnership);}
-            validate(&current,p)?;
+            if let Some(admission) = incidental {
+                if current.cancel.is_some() { return Err(Error::OwnershipConflict); }
+                admission.admit(&current,p.observation).map_err(|_|Error::InvalidOwnership)?;
+                crate::lifecycle_invariants::validate_incidental(binding,p.observation)?;
+                if crate::cancel_request::load(tx,binding)?.is_some() { return Ok(None); }
+            }
+            validate(&current,p,incidental.is_some())?;
             let progress=|o:&ExecutionObservation|CaptureProgress {stdout_end:o.stdout_end,stderr_end:o.stderr_end,known_loss:o.capture_known_loss};
             p.capture.admit(&DurableCaptureRequest {binding,child:current.ownership.child.as_ref().ok_or(Error::InvalidOwnership)?,previous:progress(&current.observation),next:progress(p.observation)}).map_err(|_|Error::InvalidOwnership)?;
             p.settlement.admit(&current,p.observation).map_err(|_|Error::InvalidOwnership)?;
@@ -65,26 +101,23 @@ impl Store {
             current.observation.normalized_event_bytes=current.observation.normalized_event_bytes.checked_add(p.event.raw_len+1).filter(|n|*n<=64*1024*1024-65_536).ok_or(Error::LimitExceeded)?;
             current.revision=current.revision.checked_add(1).filter(|n|*n<=i64::MAX as u64).ok_or(Error::LimitExceeded)?;
             tx.execute("UPDATE lifecycle_records SET revision=?2,observation=?3 WHERE task=?1",params![binding.task.as_str(),current.revision as i64,crate::lifecycle_codec::encode(&current.observation)])?;
-            Ok(current)
+            Ok(Some(current))
         })
     }
 }
-fn validate(current: &LifecycleEvidence, p: &TerminalPublication<'_>) -> Result<()> {
-    crate::lifecycle_invariants::validate_observation(&current.observation, p.observation)?;
+fn validate(
+    current: &LifecycleEvidence,
+    p: &TerminalPublication<'_>,
+    incidental: bool,
+) -> Result<()> {
+    if incidental {
+        crate::lifecycle_invariants::validate_shape(&current.observation, p.observation)?;
+    } else {
+        crate::lifecycle_invariants::validate_observation(&current.observation, p.observation)?;
+    }
     let o = p.observation;
     let f = &p.task.facts;
-    let exit = match o.exit {
-        ProcessExit::Code(code) => i64::from(code),
-        ProcessExit::Signal(signal) => -i64::from(signal),
-        ProcessExit::Unobserved => return Err(Error::InvalidOwnership),
-    };
-    let status = if current.cancel.is_some() {
-        "cancelled"
-    } else if exit == 0 && o.result.as_ref().is_some_and(|r| r.success) {
-        "completed"
-    } else {
-        "failed"
-    };
+    let (exit, status) = terminal_outcome(current, o, incidental)?;
     if f.finished_at
         .as_deref()
         .and_then(hf_domain::timestamp::parse_micros)
@@ -111,6 +144,43 @@ fn validate(current: &LifecycleEvidence, p: &TerminalPublication<'_>) -> Result<
     {
         return Err(Error::InvalidOwnership);
     }
+    validate_projection(current, p, exit)
+}
+fn terminal_outcome(
+    current: &LifecycleEvidence,
+    o: &ExecutionObservation,
+    incidental: bool,
+) -> Result<(i64, &'static str)> {
+    let exit = match o.exit {
+        ProcessExit::Code(code) => i64::from(code),
+        ProcessExit::Signal(signal) => -i64::from(signal),
+        ProcessExit::Unobserved => return Err(Error::InvalidOwnership),
+    };
+    if !incidental
+        && current.cancel.is_none()
+        && exit == 0
+        && o.result.as_ref().is_some_and(|r| r.success)
+        && o.obligation_witness
+            .as_ref()
+            .is_some_and(|w| w.observed_items.iter().any(|i| i.failed))
+    {
+        return Err(Error::InvalidOwnership);
+    }
+    let status = if current.cancel.is_some() {
+        "cancelled"
+    } else if exit == 0 && o.result.as_ref().is_some_and(|r| r.success) {
+        "completed"
+    } else {
+        "failed"
+    };
+    Ok((exit, status))
+}
+fn validate_projection(
+    current: &LifecycleEvidence,
+    p: &TerminalPublication<'_>,
+    exit: i64,
+) -> Result<()> {
+    let f = &p.task.facts;
     p.projection
         .validate(
             current,

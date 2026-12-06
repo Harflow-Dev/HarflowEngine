@@ -272,6 +272,31 @@ impl Writer {
         );
         self.committed(result)
     }
+    pub(super) fn finish_incidental(
+        &mut self,
+        publication: &TerminalPublication<'_>,
+        admission: &dyn hf_application::task_runtime::IncidentalStopAdmission,
+        deadline: Instant,
+    ) -> Result<bool, Error> {
+        self.begin()?;
+        let fence = self.evidence.ownership.fence().ok_or(Error::Refused)?;
+        let result = self.store.publish_task_terminal_incidental(
+            &self.evidence.binding,
+            &fence,
+            self.evidence.revision,
+            publication,
+            admission,
+            deadline,
+        )?;
+        if let Some(next) = result {
+            self.committed(Ok(next))?;
+            Ok(true)
+        } else {
+            self.hold.revalidate()?;
+            self.poisoned = false;
+            Ok(false)
+        }
+    }
     pub fn not_started(
         &mut self,
         reason: &str,

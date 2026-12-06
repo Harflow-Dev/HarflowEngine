@@ -79,3 +79,13 @@ pub trait PreAgentRefusalAdmission {
         reason: &str,
     ) -> Result<(), InvalidIntent>;
 }
+
+/// Writer-held positive declaration and exact settled incidental-stop evidence.
+/// Implementations are bounded and perform no I/O inside storage transactions.
+pub trait IncidentalStopAdmission {
+    fn admit(
+        &self,
+        evidence: &hf_domain::task_lifecycle::LifecycleEvidence,
+        observation: &hf_domain::task_lifecycle::ExecutionObservation,
+    ) -> Result<(), InvalidIntent>;
+}

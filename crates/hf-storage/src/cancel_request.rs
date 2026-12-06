@@ -153,7 +153,7 @@ fn terminal_task(db: &Connection, binding: &LifecycleBinding) -> Result<bool> {
     }
 }
 
-fn load(db: &Connection, binding: &LifecycleBinding) -> Result<Option<CancelRequest>> {
+pub(crate) fn load(db: &Connection, binding: &LifecycleBinding) -> Result<Option<CancelRequest>> {
     // Check byte budgets before allocating row text, including malformed fixture rows.
     let valid: Option<bool> = db.query_row("SELECT typeof(operation)='text' AND length(CAST(operation AS BLOB))=32 AND typeof(attempt)='text' AND length(CAST(attempt AS BLOB))=32 AND typeof(generation)='text' AND length(CAST(generation AS BLOB))=32 AND typeof(reason)='text' AND length(CAST(reason AS BLOB)) BETWEEN 1 AND 1024 AND typeof(requested_at)='text' AND length(CAST(requested_at AS BLOB)) BETWEEN 1 AND 128 FROM cancel_requests WHERE task=?1",[binding.task.as_str()],|row| row.get(0)).optional()?;
     if valid == Some(false) {

@@ -39,6 +39,7 @@ pub struct Stream {
     pub(super) tools: Vec<(Option<String>, String)>,
     pub(super) seen: Vec<(Option<String>, String)>,
     pub(super) offset: u64,
+    pub(super) provenance: Option<hf_domain::ownership::Digest>,
     pub(super) line: Vec<u8>,
     pub(super) task: hf_domain::task_read::TaskId,
     pub(super) next_seq: u64,
@@ -81,6 +82,7 @@ impl Stream {
             tools: Vec::new(),
             seen: Vec::new(),
             offset: 0,
+            provenance: None,
             line: Vec::new(),
             task: v.binding.task.clone(),
             next_seq: 1,
@@ -148,6 +150,12 @@ impl Stream {
             }
             at += feed.consumed;
             self.offset += feed.consumed as u64;
+            let provenance =
+                if self.background.is_some() && !matches!(&feed.outcome, Outcome::NeedMore) {
+                    Some(self.line_provenance())
+                } else {
+                    None
+                };
             match feed.outcome {
                 Outcome::Event(records) => {
                     self.line_records(records, observation, events, &mut retention_full)?;
@@ -192,8 +200,22 @@ impl Stream {
                 Outcome::NeedMore => (),
                 _ => return Err(Fault::Malformed),
             }
+            if self.line.is_empty() && provenance.is_some() {
+                self.provenance = provenance;
+            }
         }
         Ok(())
+    }
+    fn line_provenance(&self) -> hf_domain::ownership::Digest {
+        use hf_application::owner_runtime::DigestPort;
+        let previous = self.provenance.as_ref().map_or("", |d| d.as_str());
+        hf_storage::Sha256Digest.digest_parts(&[
+            b"incidental-stdout-chain-v1",
+            &(previous.len() as u64).to_be_bytes(),
+            previous.as_bytes(),
+            &(self.line.len() as u64).to_be_bytes(),
+            &self.line,
+        ])
     }
     pub fn next_seq(&self) -> u64 {
         self.next_seq
