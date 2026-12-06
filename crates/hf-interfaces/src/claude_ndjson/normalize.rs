@@ -43,7 +43,7 @@ pub(super) fn records(
     }
     Ok(records)
 }
-fn valid_string(s: &str, limits: Limits) -> bool {
+pub(super) fn valid_string(s: &str, limits: Limits) -> bool {
     !s.is_empty() && s.len() <= limits.max_identifier_bytes && !s.chars().any(char::is_control)
 }
 fn string(v: &Value, key: &str, limits: Limits) -> Result<String, BackendError> {
@@ -125,7 +125,7 @@ fn content(v: &Value, assistant: bool, limits: Limits) -> Result<Vec<RecordKind>
     Ok(records)
 }
 
-fn reject_effects(v: &Value) -> Result<(), BackendError> {
+pub(super) fn reject_effects(v: &Value) -> Result<(), BackendError> {
     match v {
         Value::Object(fields) => {
             if fields

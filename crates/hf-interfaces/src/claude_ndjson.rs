@@ -1,8 +1,10 @@
 //! Drainable internal observations, without execution, correlation or acceptance authority.
+mod background;
 mod json;
 mod limits;
 mod normalize;
 mod production;
+pub use background::{BackgroundFrame, BackgroundKind, decode_background_frame};
 use hf_domain::{
     backend::{BackendError, BackendRecord},
     ownership::Id,
