@@ -82,7 +82,7 @@ pub(super) fn classify_background_value(
     }))
 }
 
-fn root_parent(value: &Value, limits: Limits) -> Result<(), BackendError> {
+pub(super) fn root_parent(value: &Value, limits: Limits) -> Result<(), BackendError> {
     match value.get("parent_tool_use_id") {
         None | Some(Value::Null) => Ok(()),
         Some(_) => {
@@ -92,7 +92,7 @@ fn root_parent(value: &Value, limits: Limits) -> Result<(), BackendError> {
     }
 }
 
-fn identifier(value: &Value, key: &str, limits: Limits) -> Result<String, BackendError> {
+pub(super) fn identifier(value: &Value, key: &str, limits: Limits) -> Result<String, BackendError> {
     let text = value
         .get(key)
         .and_then(Value::as_str)

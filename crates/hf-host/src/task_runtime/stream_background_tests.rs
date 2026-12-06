@@ -222,3 +222,5 @@ mod framing;
 mod inventory;
 #[path = "stream_background_result_tests.rs"]
 mod results;
+#[path = "stream_background_snapshot_tests.rs"]
+mod snapshot;

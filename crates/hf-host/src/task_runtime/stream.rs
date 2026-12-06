@@ -160,6 +160,12 @@ impl Stream {
                         .observe(frame)?;
                     self.line.clear();
                 }
+                Outcome::BackgroundInventory => {
+                    if !self.initialized || self.background.is_none() {
+                        return Err(Fault::Malformed);
+                    }
+                    self.line.clear();
+                }
                 Outcome::NeedMore => (),
                 _ => return Err(Fault::Malformed),
             }

@@ -185,6 +185,24 @@ def run(steps, sid):
                 time.sleep(1)
         elif name == "result":
             emit(result(sid, False))
+        elif name == "background_replay":
+            emit({"type": "system", "subtype": "init", "session_id": sid, "tools": [{"name": "Read"}]})
+            emit({"type": "assistant", "session_id": sid, "message": {"content": [{"type": "tool_use", "id": "replay-tool", "name": "Bash", "input": {"command": "printf fixture"}}]}})
+            emit({"type": "rate_limit_event", "session_id": sid, "rateLimitType": "five_hour_limit", "utilization": 0.25})
+            emit({"type": "system", "subtype": "background_tasks_changed", "session_id": sid, "tasks": [{"task_id": "task-a", "run_id": "run-a", "task_type": "bash", "description": "untracked metadata"}]})
+            background(sid, "task_started", "task-a", is_backgrounded=True)
+            emit({"type": "user", "session_id": sid, "message": {"content": [{"type": "tool_result", "tool_use_id": "replay-tool", "content": "fixture result"}]}})
+            emit({"type": "assistant", "session_id": sid, "message": {"content": [{"type": "text", "text": "first response"}]}})
+            emit(result(sid, False))
+            while sys.stdin.buffer.read(4096):
+                pass
+            background(sid, "task_updated", "task-a", patch={"status": "completed"})
+            background(sid, "task_notification", "task-a", status="completed")
+            emit({"type": "system", "subtype": "background_tasks_changed", "session_id": sid, "tasks": []})
+            emit({"type": "system", "subtype": "init", "session_id": sid, "tools": [{"name": "Read"}]})
+            emit({"type": "assistant", "session_id": sid, "message": {"content": [{"type": "text", "text": "settled response"}]}})
+            emit({**result(sid, False), "result": "settled"})
+            gate("a")
         elif name == "background_start":
             background(sid, "task_started", arg, is_backgrounded=True)
         elif name == "background_update":

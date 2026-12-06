@@ -17,6 +17,10 @@ impl Stream {
         events: &mut Events,
         retention_full: &mut bool,
     ) -> Result<(), Fault> {
+        if self.suppress_repeat_init(&records)? {
+            self.line.clear();
+            return Ok(());
+        }
         self.boundary()?;
         for record in records {
             self.record(record)?;
@@ -49,6 +53,29 @@ impl Stream {
         self.line.clear();
         self.commit(observation);
         Ok(())
+    }
+    fn suppress_repeat_init(&mut self, records: &[BackendRecord]) -> Result<bool, Fault> {
+        if self.background.is_none()
+            || !self.initialized
+            || !records.iter().any(|r| r.kind == RecordKind::Init)
+        {
+            return Ok(false);
+        }
+        if records.len() != 1
+            || records[0].parent.is_some()
+            || records[0].cli_session != self.session
+            || records[0].attempt != self.attempt
+            || !self.tools.is_empty()
+            || self.turn_open
+            || !self.blocks.is_empty()
+        {
+            return Err(Fault::Malformed);
+        }
+        self.background
+            .as_mut()
+            .ok_or(Fault::Malformed)?
+            .repeat_init()?;
+        Ok(true)
     }
     fn retain(
         &mut self,

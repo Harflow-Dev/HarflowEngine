@@ -9,6 +9,7 @@ pub(super) struct BackgroundState {
     foreground: Vec<Task>,
     active: bool,
     owed: bool,
+    repeat_init_seen: bool,
     failure: Option<ResultWitness>,
     result: Option<(ResultWitness, Option<String>)>,
 }
@@ -19,6 +20,18 @@ struct Task {
     terminal_seen: bool,
 }
 impl BackgroundState {
+    pub(super) fn repeat_init(&mut self) -> Result<(), Fault> {
+        if self.result.is_none()
+            || self.active
+            || !self.owed
+            || self.repeat_init_seen
+            || !self.foreground.is_empty()
+        {
+            return Err(Fault::Malformed);
+        }
+        self.repeat_init_seen = true;
+        Ok(())
+    }
     pub(super) fn idle_result(&self) -> Option<(ResultWitness, Vec<String>)> {
         if self.active || self.owed || !self.foreground.is_empty() {
             return None;
@@ -102,6 +115,9 @@ impl BackgroundState {
                 task.notification.is_none() && frame.kind == BackgroundKind::NotificationCompleted;
             apply(task, frame.kind)?;
             if first_notification {
+                if !self.owed {
+                    self.repeat_init_seen = false;
+                }
                 self.owed = true;
             }
             return Ok(());

@@ -25,6 +25,7 @@ mod open_stage;
 mod open_wait;
 mod owner_case;
 mod owner_cases;
+mod owner_eof_replay;
 mod owner_idle_cases;
 mod owner_idle_race_cases;
 mod owner_idle_validation_cases;

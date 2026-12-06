@@ -1,5 +1,6 @@
 //! Drainable internal observations, without execution, correlation or acceptance authority.
 mod background;
+mod inventory;
 mod json;
 mod limits;
 mod normalize;
@@ -18,6 +19,7 @@ pub enum Outcome {
     NeedMore,
     Event(Vec<BackendRecord>),
     Background(BackgroundFrame),
+    BackgroundInventory,
     Fault(BackendError),
     Closed,
 }
@@ -86,6 +88,15 @@ impl Decoder {
         for (index, byte) in input.iter().take(4096).enumerate() {
             if *byte == b'\n' {
                 let result = json::parse(&self.pending, self.limits).and_then(|v| {
+                    if let Some(session) = &self.background_session
+                        && inventory::classify(&v, session, self.limits)?
+                    {
+                        let body = self.pending.strip_suffix(b"\r").unwrap_or(&self.pending);
+                        if body.contains(&b'\r') {
+                            return Err(BackendError::Shape);
+                        }
+                        return Ok(Outcome::BackgroundInventory);
+                    }
                     if let Some(session) = &self.background_session
                         && let Some(frame) =
                             background::classify_background_value(&v, session, self.limits)?
