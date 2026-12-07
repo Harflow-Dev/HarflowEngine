@@ -25,7 +25,7 @@ impl OwnerEntry {
         let stdio = InheritedStdio::acquire(deadline)?;
         let frame = stdio.read_frame(deadline, 16384)?;
         let payload = frame.get(4..).ok_or(Error::Refused)?;
-        let admission = super::idle_admission::Admission::default();
+        let admission = super::idle_admission::Admission::from_payload(payload)?;
         let invitation = admission.decode(payload)?;
         stdio.qualify(
             &invitation.dispatcher,
@@ -106,7 +106,7 @@ impl OwnerEntry {
             identity,
             channel,
             deadline,
-            super::idle_admission::Admission(Some(policy)),
+            super::idle_admission::Admission::Fixture(policy),
         )
     }
     fn for_test_admitted(
@@ -118,6 +118,10 @@ impl OwnerEntry {
     ) -> Result<Self, Error> {
         let frame = super::io::receive(&mut channel, deadline)?;
         let payload = super::io::payload(&frame)?;
+        let admission = match admission {
+            super::idle_admission::Admission::Fixture(_) => admission,
+            _ => super::idle_admission::Admission::from_payload(payload)?,
+        };
         let invitation = admission.decode(payload)?;
         let hold = HeldRoot::open(root, &invitation, deadline)?;
         let request = admit_invitation_admitted(payload, &invitation, &hold, deadline, admission)?;
@@ -196,20 +200,6 @@ fn validate_prepared(
         .map_err(|_| Error::Refused)?;
     validate_dispatcher_admitted(&store, request, invitation, deadline, admission)?;
     hold.revalidate()
-}
-pub(super) fn validate_dispatcher(
-    store: &hf_storage::Store,
-    request: &PreparedRequest,
-    invitation: &ProductionInvitation,
-    deadline: Instant,
-) -> Result<(), Error> {
-    validate_dispatcher_admitted(
-        store,
-        request,
-        invitation,
-        deadline,
-        super::idle_admission::Admission::default(),
-    )
 }
 pub(super) fn validate_dispatcher_admitted(
     store: &hf_storage::Store,

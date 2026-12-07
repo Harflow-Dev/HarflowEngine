@@ -85,6 +85,7 @@ pub(super) enum CauseFault {
 type Cell<H> = RefCell<Option<Rc<H>>>;
 pub(super) type DispatchHook = dyn Fn(DispatchPoint, &LifecycleBinding) -> Result<(), Error>;
 pub(super) type OpenHook = dyn Fn(OpenPoint);
+pub(super) type QuietElapsedHook = dyn Fn(Duration) -> Duration;
 pub(super) type BudgetHook = dyn Fn() -> Option<Duration>;
 pub(super) type OwnerHook = dyn Fn(OwnerPoint, &mut OwnerRuntime) -> Result<(), Error>;
 pub(super) type WriterPollHook = dyn Fn(WriterPollStage, bool) -> Result<(), Error>;
@@ -119,6 +120,7 @@ pub(super) type Pin = Result<BinaryPin, hf_domain::task_launch::LaunchRefusal>;
 thread_local! {
     static DISPATCH: Cell<DispatchHook> = const { RefCell::new(None) };
     static OPEN: Cell<OpenHook> = const { RefCell::new(None) };
+    static QUIET_ELAPSED: Cell<QuietElapsedHook> = const { RefCell::new(None) };
     static BUDGET: Cell<BudgetHook> = const { RefCell::new(None) };
     static OWNER: Cell<OwnerHook> = const { RefCell::new(None) };
     static CALLER: Cell<CallerHook> = const { RefCell::new(None) };
@@ -172,6 +174,7 @@ macro_rules! installer {
 installer!(install_dispatch, DISPATCH, DispatchHook);
 installer!(install_open, OPEN, OpenHook);
 installer!(install_budget, BUDGET, BudgetHook);
+installer!(install_quiet_elapsed, QUIET_ELAPSED, QuietElapsedHook);
 installer!(install_owner, OWNER, OwnerHook);
 installer!(install_caller, CALLER, CallerHook);
 installer!(install_owner_retained, OWNER_RETAINED, OwnerRetainedHook);
@@ -360,4 +363,9 @@ pub(super) fn diag_hit(line: &[u8]) -> bool {
         hook(line);
         true
     })
+}
+
+/// Advances only the elapsed quiet observation in an explicitly installed test scope.
+pub(super) fn quiet_elapsed(actual: Duration) -> Duration {
+    current(&QUIET_ELAPSED).map_or(actual, |hook| hook(actual))
 }

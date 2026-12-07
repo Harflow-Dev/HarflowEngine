@@ -7,7 +7,17 @@ impl Runtime {
         &mut self,
         candidate: &IdleCandidate,
     ) -> Result<bool, Error> {
-        let selection: Option<(String, String)> = None;
+        if self.idle.stop_attempted {
+            return Ok(false);
+        }
+        let selection = if matches!(
+            self.entry.admission,
+            super::idle_admission::Admission::Declared(BackgroundRequirement::Incidental)
+        ) {
+            select_stop_target(candidate)?
+        } else {
+            None
+        };
         #[cfg(test)]
         let selection = super::seams::selective_stop_target().or(selection);
         let Some((task_id, request_id)) = selection else {
@@ -17,7 +27,7 @@ impl Runtime {
             || self
                 .entry
                 .admission
-                .0
+                .idle_policy()
                 .is_none_or(|p| p.requirement != Requirement::Incidental)
             || !candidate.open_tasks.contains(&task_id)
         {
@@ -96,4 +106,18 @@ impl Runtime {
         }
         Ok(true)
     }
+}
+
+/// Conservative single-task selection; operation IDs come only from the OS port.
+pub(super) fn select_stop_target(
+    candidate: &IdleCandidate,
+) -> Result<Option<(String, String)>, Error> {
+    use hf_application::ctl::state_inspect::OperationIdPort;
+    if candidate.open_tasks.len() != 1 {
+        return Ok(None);
+    }
+    let request = hf_platform::ctl::operation_id::OsOperationIds
+        .fresh()
+        .ok_or(Error::Refused)?;
+    Ok(Some((candidate.open_tasks[0].clone(), request)))
 }

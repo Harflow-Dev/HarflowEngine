@@ -28,7 +28,7 @@ const fn gated(name: &'static str) -> Capability {
 }
 /// Advertised capabilities in the order of the canonical Python list (`wire_contracts.py`
 /// `CAPABILITIES`). The list grows only when a path and its evidence land.
-pub const CAPABILITIES: [Capability; 13] = [
+pub const CAPABILITIES: [Capability; 14] = [
     gated("task-pending-launch.v1"),
     gated("interaction-events.v1"),
     always("ctl.v1"),
@@ -42,6 +42,7 @@ pub const CAPABILITIES: [Capability; 13] = [
     gated("task-artifacts.v1"),
     gated("task-continuation-stop.v1"),
     gated("task-cancel-intent.v1"),
+    gated("run-background-requirement.v1"),
 ];
 /// The names a handshake lists, in canonical order, with the store-gated ones only when
 /// the store-backed reads exist.

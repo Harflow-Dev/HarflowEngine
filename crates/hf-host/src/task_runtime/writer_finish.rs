@@ -9,6 +9,12 @@ use hf_domain::{
 use hf_interfaces::task_runtime::*;
 use hf_platform::task_runtime::raw::SyncedCaptureView;
 use hf_storage::{EventAppend, TerminalPublication};
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TerminalMode {
+    Ordinary,
+    IncidentalStop,
+    Natural,
+}
 impl Runtime {
     fn validate_settlement(&mut self, proof: &SettlementAttestation) -> Result<(), Error> {
         let extra_input = match &self.stream.stop {
@@ -81,20 +87,36 @@ impl Runtime {
         let view = self.settled_view(&proof)?;
         let evidence = self.entry.writer().evidence().clone();
         let observation = self.final_observation(&proof, &evidence.observation);
-        let qualified = if evidence.cancel.is_none() {
-            self.stream
-                .incidental_observation(self.entry.writer().admission, &observation)?
+        let (qualified, mode) = if evidence.cancel.is_none() {
+            let admission = self.entry.writer().admission;
+            match self
+                .stream
+                .incidental_observation(admission, &observation)?
+            {
+                Some(value) => (Some(value), TerminalMode::IncidentalStop),
+                None => (
+                    self.stream.natural_observation(admission, &observation)?,
+                    TerminalMode::Natural,
+                ),
+            }
         } else {
-            None
+            (None, TerminalMode::Ordinary)
         };
         let committed = match qualified {
             Some(ref qualified) => {
-                self.publish_final(&proof, at, &view, &evidence, qualified, true)?
+                self.publish_final(&proof, at, &view, &evidence, qualified, mode)?
             }
             None => false,
         };
         if !committed {
-            self.publish_final(&proof, at, &view, &evidence, &observation, false)?;
+            self.publish_final(
+                &proof,
+                at,
+                &view,
+                &evidence,
+                &observation,
+                TerminalMode::Ordinary,
+            )?;
         }
         self.raw
             .as_mut()
@@ -110,17 +132,13 @@ impl Runtime {
         view: &SyncedCaptureView,
         evidence: &LifecycleEvidence,
         observation: &ExecutionObservation,
-        incidental: bool,
+        mode: TerminalMode,
     ) -> Result<bool, Error> {
         let code = exit_code(proof.exit)?;
         let status = terminal_status(code, observation, evidence.cancel.is_some());
-        let declaration = incidental.then_some(self.entry.writer().admission);
+        let declaration = (mode != TerminalMode::Ordinary).then_some(self.entry.writer().admission);
         let mut task = self.task.as_ref().ok_or(Error::Refused)?.clone();
-        let summary = self.stream.summary().filter(|(_, result)| {
-            matches!(status, "completed" | "cancelled")
-                && result.success
-                && evidence.observation.result.as_ref() == Some(*result)
-        });
+        let summary = final_summary(&self.stream, observation, evidence, status, mode);
         task_projection::finish(
             &mut task,
             status,
@@ -156,19 +174,52 @@ impl Runtime {
             settlement: &admission,
             projection,
         };
-        let committed = if incidental {
-            self.entry
-                .writer()
-                .finish_incidental(&publication, &admission, io::deadline())?
-        } else {
-            self.entry.writer().finish(&publication, io::deadline())?;
-            true
+        let committed = match mode {
+            TerminalMode::IncidentalStop => {
+                self.entry
+                    .writer()
+                    .finish_incidental(&publication, &admission, io::deadline())?
+            }
+            TerminalMode::Natural => {
+                self.entry
+                    .writer()
+                    .finish_natural(&publication, &admission, io::deadline())?
+            }
+            TerminalMode::Ordinary => {
+                self.entry.writer().finish(&publication, io::deadline())?;
+                true
+            }
         };
         if committed {
             self.task = Some(task);
         }
         Ok(committed)
     }
+}
+fn final_summary<'a>(
+    stream: &'a super::stream::Stream,
+    observation: &ExecutionObservation,
+    evidence: &LifecycleEvidence,
+    status: &str,
+    mode: TerminalMode,
+) -> Option<(&'a str, &'a hf_domain::task_lifecycle::ResultWitness)> {
+    let candidate_summary = if mode == TerminalMode::Natural {
+        observation
+            .result
+            .as_ref()
+            .and_then(|result| stream.natural_summary(result))
+    } else {
+        stream.summary()
+    };
+    candidate_summary.filter(|(_, result)| {
+        matches!(status, "completed" | "cancelled")
+            && result.success
+            && (if mode == TerminalMode::Natural {
+                observation.result.as_ref()
+            } else {
+                evidence.observation.result.as_ref()
+            }) == Some(*result)
+    })
 }
 fn exit_code(exit: ProcessExit) -> Result<i64, Error> {
     match exit {
@@ -229,9 +280,28 @@ impl hf_application::task_runtime::IncidentalStopAdmission for OwnerAttestation 
     fn admit(&self, e: &LifecycleEvidence, o: &ExecutionObservation) -> Result<(), InvalidIntent> {
         let declaration = self.declaration.ok_or(InvalidIntent)?;
         if declaration
-            .0
+            .idle_policy()
             .is_none_or(|p| p.requirement != hf_domain::owner_policy::Requirement::Incidental)
         {
+            return Err(InvalidIntent);
+        }
+        let invitation = declaration
+            .decode(&e.ownership.request.payload)
+            .map_err(|_| InvalidIntent)?;
+        if invitation.binding != e.binding {
+            return Err(InvalidIntent);
+        }
+        TerminalAdmission::admit(self, e, o)
+    }
+}
+
+impl hf_application::task_runtime::NaturalResultAdmission for OwnerAttestation {
+    fn admit(&self, e: &LifecycleEvidence, o: &ExecutionObservation) -> Result<(), InvalidIntent> {
+        let declaration = self.declaration.ok_or(InvalidIntent)?;
+        if !matches!(
+            declaration,
+            super::idle_admission::Admission::Declared(BackgroundRequirement::Incidental)
+        ) {
             return Err(InvalidIntent);
         }
         let invitation = declaration

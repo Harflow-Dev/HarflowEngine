@@ -11,7 +11,7 @@ impl Runtime {
             .entry
             .writer()
             .admission
-            .0
+            .idle_policy()
             .is_none_or(|p| p.requirement != Requirement::Incidental)
         {
             return Err(Error::Refused);

@@ -1,7 +1,6 @@
 //! Original writer service: command dispatch, spawn publication and capture.
 use super::{Error, IntentReceiver, WriterEntry, io, stream::Stream, task_projection};
-use hf_application::owner_runtime::DigestPort;
-use hf_domain::{ownership::PreparedRequest, task_runtime::*};
+use hf_domain::task_runtime::*;
 use hf_interfaces::task_runtime::*;
 use hf_platform::task_runtime::raw::{PreparedRawCapture, RawCapture};
 use hf_storage::TaskCreate;
@@ -108,16 +107,7 @@ impl Runtime {
     ) -> Result<(LaunchIntentCreate, PreparedRawCapture, Stream), Error> {
         let v = entry.bootstrap().invitation.clone();
         let admission = entry.writer().admission;
-        let payload = admission.encode(&v)?;
-        let request = PreparedRequest {
-            operation: v.binding.operation.clone(),
-            session: v.ownership_session.clone(),
-            reservation: v.reservation.clone(),
-            attempt: v.binding.attempt.clone(),
-            generation: v.binding.generation.clone(),
-            digest: hf_storage::Sha256Digest.digest_parts(&[&payload]),
-            payload,
-        };
+        let request = entry.writer().evidence().ownership.request.clone();
         let mut transfer = IntentReceiver::new_admitted(&request, admission)?;
         loop {
             let frame = io::receive(entry.channel(), io::deadline())?;
@@ -134,7 +124,7 @@ impl Runtime {
             io::deadline(),
         )
         .inspect_err(|_| super::writer_cause::emit("raw_capture_prepare"))?;
-        let stream = if admission.0.is_some() {
+        let stream = if admission.idle_policy().is_some() {
             Stream::new_admitted(&v, true)?
         } else {
             Stream::new(&v)?

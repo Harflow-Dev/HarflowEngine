@@ -52,10 +52,12 @@ impl TaskSnapshotPort for Snapshot<'_, '_> {
             return Ok(None);
         };
         let request = bound.request;
-        let Ok(invitation) = hf_interfaces::task_runtime::decode_invitation(&request.payload)
+        let Ok(invitation) =
+            hf_interfaces::task_runtime::decode_production_invitation(&request.payload)
         else {
             return Ok(None);
         };
+        let invitation = invitation.invitation;
         let binding = &invitation.binding;
         Ok((binding.task == bound.task
             && binding.operation == request.operation

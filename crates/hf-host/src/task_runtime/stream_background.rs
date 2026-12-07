@@ -8,6 +8,7 @@ pub(super) struct BackgroundState {
     tasks: Vec<Task>,
     bindings: Vec<(String, Option<String>, Option<String>)>,
     stop_ineligible: bool,
+    natural_ineligible: bool,
     foreground: Vec<Task>,
     active: bool,
     owed: bool,
@@ -45,6 +46,31 @@ impl BackgroundState {
         }
         items.sort_by(|a, b| a.0.cmp(&b.0));
         Some((result, items))
+    }
+    pub(super) fn naturally_settled(&self) -> Option<(ResultWitness, Vec<(String, bool)>)> {
+        if self.stop_ineligible || self.natural_ineligible || self.failure.is_some() {
+            return None;
+        }
+        let (result, open) = self.idle_result()?;
+        if !result.success || !open.is_empty() {
+            return None;
+        }
+        let mut items = Vec::new();
+        for task in &self.tasks {
+            if task.update != Some(true) || task.notification != Some(true) {
+                return None;
+            }
+            items.push((task.id.clone(), false));
+        }
+        items.sort_by(|a, b| a.0.cmp(&b.0));
+        Some((result, items))
+    }
+    pub(super) fn natural_summary(&self, result: &ResultWitness) -> Option<(&str, &ResultWitness)> {
+        let (current, summary) = self.result.as_ref()?;
+        if current != result || !current.success {
+            return None;
+        }
+        Some((summary.as_deref()?, current))
     }
     pub(super) fn stop_bindings_valid(&self) -> bool {
         !self.stop_ineligible
@@ -201,6 +227,8 @@ impl BackgroundState {
         self.stop_ineligible |= !binding_matches(&self.foreground[at], &frame);
         apply(&mut self.foreground[at], frame.kind)?;
         if self.foreground[at].notification.is_some() {
+            self.natural_ineligible |= self.foreground[at].update != Some(true)
+                || self.foreground[at].notification != Some(true);
             self.foreground.remove(at);
         }
         Ok(())

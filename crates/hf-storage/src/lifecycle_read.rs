@@ -61,7 +61,8 @@ pub(crate) fn load(
     let observation = decoded;
     crate::lifecycle_invariants::validate_shape(&observation, &observation)?;
     if observation.obligations == Completeness::Complete {
-        crate::lifecycle_invariants::validate_incidental(binding, &observation)?;
+        crate::lifecycle_invariants::validate_incidental(binding, &observation)
+            .or_else(|_| crate::lifecycle_invariants::validate_natural(binding, &observation))?;
         if cancel.is_some() {
             return Err(Error::InvalidOwnership);
         }

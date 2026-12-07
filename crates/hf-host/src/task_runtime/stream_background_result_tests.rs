@@ -141,3 +141,134 @@ fn successful_result_followed_by_unsettled_completion_stays_ineligible_at_eof() 
     assert!(provisional(&stream).is_none());
     assert!(observation.result.is_none());
 }
+
+#[test]
+fn natural_completion_requires_every_background_task_and_a_final_root_result() {
+    let mut stream = background_stream();
+    let mut observation = ExecutionObservation::default();
+    init(&mut stream, &mut observation);
+    stream
+        .consume(&started("task-a"), &mut observation)
+        .unwrap();
+    stream
+        .consume(&update_completed("task-a"), &mut observation)
+        .unwrap();
+    assert!(
+        stream
+            .background
+            .as_ref()
+            .unwrap()
+            .naturally_settled()
+            .is_none()
+    );
+    stream
+        .consume(&notify_completed("task-a"), &mut observation)
+        .unwrap();
+    assert!(
+        stream
+            .background
+            .as_ref()
+            .unwrap()
+            .naturally_settled()
+            .is_none()
+    );
+    root_activity(&mut stream, &mut observation);
+    result(&mut stream, &mut observation);
+
+    let (witness, inventory) = stream
+        .background
+        .as_ref()
+        .unwrap()
+        .naturally_settled()
+        .unwrap();
+    assert!(witness.success);
+    assert_eq!(inventory, [("task-a".to_owned(), false)]);
+    let (summary, current) = stream
+        .background
+        .as_ref()
+        .unwrap()
+        .natural_summary(&witness)
+        .unwrap();
+    assert_eq!(summary, "done");
+    assert_eq!(current, &witness);
+}
+
+#[test]
+fn natural_completion_refuses_failed_or_stale_failed_root_results() {
+    let mut failed_task = background_stream();
+    let mut observation = ExecutionObservation::default();
+    init(&mut failed_task, &mut observation);
+    failed_task
+        .consume(&started("task-a"), &mut observation)
+        .unwrap();
+    failed_task
+        .consume(&update_completed("task-a"), &mut observation)
+        .unwrap();
+    failed_task
+        .consume(&notify_completed("task-a"), &mut observation)
+        .unwrap();
+    root_activity(&mut failed_task, &mut observation);
+    let failure = line(format!(
+        r#"{{"type":"result","session_id":"{SESSION}","subtype":"error_during_execution","is_error":true,"result":"failed"}}"#
+    ));
+    failed_task.consume(&failure, &mut observation).unwrap();
+    assert!(
+        failed_task
+            .background
+            .as_ref()
+            .unwrap()
+            .naturally_settled()
+            .is_none()
+    );
+
+    let mut stale_failure = background_stream();
+    let mut observation = ExecutionObservation::default();
+    init(&mut stale_failure, &mut observation);
+    stale_failure
+        .consume(&started("task-a"), &mut observation)
+        .unwrap();
+    root_activity(&mut stale_failure, &mut observation);
+    let failure = line(format!(
+        r#"{{"type":"result","session_id":"{SESSION}","subtype":"error_during_execution","is_error":true,"result":"failed"}}"#
+    ));
+    stale_failure.consume(&failure, &mut observation).unwrap();
+    root_activity(&mut stale_failure, &mut observation);
+    result(&mut stale_failure, &mut observation);
+    stale_failure
+        .consume(&update_completed("task-a"), &mut observation)
+        .unwrap();
+    stale_failure
+        .consume(&notify_completed("task-a"), &mut observation)
+        .unwrap();
+    assert!(
+        stale_failure
+            .background
+            .as_ref()
+            .unwrap()
+            .naturally_settled()
+            .is_none()
+    );
+}
+
+#[test]
+fn foreground_notification_without_successful_update_disqualifies_natural_settlement() {
+    let mut stream = background_stream();
+    let mut observation = ExecutionObservation::default();
+    init(&mut stream, &mut observation);
+    stream
+        .consume(&foreground_started("foreground-a"), &mut observation)
+        .unwrap();
+    stream
+        .consume(&notify_completed("foreground-a"), &mut observation)
+        .unwrap();
+    root_activity(&mut stream, &mut observation);
+    result(&mut stream, &mut observation);
+    assert!(
+        stream
+            .background
+            .as_ref()
+            .unwrap()
+            .naturally_settled()
+            .is_none()
+    );
+}

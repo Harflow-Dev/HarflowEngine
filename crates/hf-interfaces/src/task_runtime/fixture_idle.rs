@@ -1,6 +1,7 @@
 //! Explicit fixture admission. The production decoder remains HFTI v2 only.
 use super::invitation::{Reader, number};
-use super::{CanonicalLaunchValidator, decode_invitation, encode_invitation};
+use super::metadata::LegacyLaunchValidator;
+use super::{decode_invitation, encode_invitation};
 use hf_application::task_runtime::*;
 use hf_domain::{owner_policy::Requirement, ownership::PreparedRequest, task_runtime::*};
 
@@ -78,11 +79,7 @@ impl InitialIntentValidator for FixtureIdleLaunchValidator {
         request: &PreparedRequest,
         intent: &LaunchIntentCreate,
     ) -> Result<(), InvalidIntent> {
-        InitialIntentValidator::validate(
-            &CanonicalLaunchValidator,
-            &self.normalized(request)?,
-            intent,
-        )
+        InitialIntentValidator::validate(&LegacyLaunchValidator, &self.normalized(request)?, intent)
     }
 }
 impl SpawnProjectionValidator for FixtureIdleLaunchValidator {
@@ -97,7 +94,7 @@ impl SpawnProjectionValidator for FixtureIdleLaunchValidator {
         let mut intent = intent.clone();
         intent.preparation = self.normalized(&intent.preparation)?;
         SpawnProjectionValidator::validate(
-            &CanonicalLaunchValidator,
+            &LegacyLaunchValidator,
             &intent,
             facts,
             header,
@@ -112,6 +109,6 @@ impl RuntimeParticipantDecoder for FixtureIdleLaunchValidator {
         &self,
         request: &PreparedRequest,
     ) -> Result<Vec<hf_domain::process::ProcessIdentity>, InvalidIntent> {
-        CanonicalLaunchValidator.participants(&self.normalized(request)?)
+        LegacyLaunchValidator.participants(&self.normalized(request)?)
     }
 }

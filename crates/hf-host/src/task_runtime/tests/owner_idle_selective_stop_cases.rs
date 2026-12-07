@@ -1,17 +1,22 @@
 //! Selective stop transport through the original-owner fixture.
 use super::{
-    harness::{Act, Ctx, Outcome, Script, WriterConfig, start_owner_fixture_idle, with_case},
+    harness::{
+        Act, Ctx, Outcome, Script, WriterConfig, start_owner, start_owner_fixture_idle, with_case,
+    },
     serial_case,
 };
 use crate::task_runtime::seams::{self, OwnerPoint};
 use hf_application::owner_runtime::DigestPort;
 use hf_domain::{
     owner_policy::Requirement as FixtureRequirement,
+    ownership::{Digest, Id},
     process::ProcessExit,
+    task_lifecycle::ResultWitness,
     task_lifecycle::{
         CancelRequest, CancelRequestOutcome, Completeness, Requirement as StoredRequirement,
     },
     task_runtime::FixtureIdlePolicy,
+    task_runtime::IdleCandidate,
 };
 use std::{
     cell::Cell,
@@ -24,6 +29,134 @@ const POLICY: FixtureIdlePolicy = FixtureIdlePolicy {
     requirement: FixtureRequirement::Incidental,
     idle_millis: 40,
 };
+
+#[test]
+fn production_declaration_digest_matches_independent_sha256_adapter() {
+    use hf_domain::task_runtime::BackgroundRequirement::{Incidental, Required};
+    use hf_interfaces::task_runtime::{
+        INCIDENTAL_IDLE_MILLIS, declaration_configuration, declaration_configuration_digest,
+    };
+    let digest = hf_storage::Sha256Digest;
+    for (requirement, expected) in [
+        (
+            Required,
+            "5dbd999d8a22362a5847fc8265ae44d3e91e14733950a0627fd7dec8b2960c1b",
+        ),
+        (
+            Incidental,
+            "c1853a8fc93644d4205ebaf32d42c3dfebd67d9ea1ea940a52140b0326101c1b",
+        ),
+    ] {
+        let configuration = declaration_configuration(requirement);
+        assert_eq!(
+            digest.digest_parts(&[&configuration]),
+            Digest::new(expected.into()).unwrap()
+        );
+        assert_eq!(
+            declaration_configuration_digest(requirement),
+            Digest::new(expected.into()).unwrap()
+        );
+    }
+    assert_eq!(INCIDENTAL_IDLE_MILLIS, 600_000);
+}
+
+#[test]
+fn production_stop_selection_requires_exactly_one_open_task() {
+    let result = ResultWitness {
+        turn: Id::new("00000000000000000000000000000006".into()).unwrap(),
+        digest: Digest::new("a".repeat(64)).unwrap(),
+        source_end: 9,
+        success: true,
+    };
+    let candidate = |open_tasks| IdleCandidate {
+        stdout_end: 9,
+        stderr_end: 0,
+        result: result.clone(),
+        open_tasks,
+    };
+    assert!(
+        crate::task_runtime::owner_stop::select_stop_target(&candidate(vec![]))
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        crate::task_runtime::owner_stop::select_stop_target(&candidate(vec![
+            "a".into(),
+            "b".into()
+        ]))
+        .unwrap()
+        .is_none()
+    );
+    let selected =
+        crate::task_runtime::owner_stop::select_stop_target(&candidate(vec!["only".into()]))
+            .unwrap()
+            .unwrap();
+    assert_eq!(selected.0, "only");
+    assert_eq!(selected.1.len(), 32);
+    assert!(selected.1.bytes().all(|byte| byte.is_ascii_hexdigit()));
+}
+
+#[test]
+fn declared_incidental_run_uses_writer_stop_once_and_keeps_original_success() {
+    let _serial = serial_case();
+    let ctx = Ctx::new("declared-idle-stop");
+    let seed = ctx.seed_declared_incidental("read,init,selective_stop_single,eofwait,exit:0");
+    let _elapsed =
+        seams::install_quiet_elapsed(Rc::new(|actual| actual + Duration::from_secs(600)));
+    let case = start_owner(
+        &ctx,
+        &seed,
+        &WriterConfig::default(),
+        &Rc::new(Script::default()),
+        None,
+    );
+    let candidate = hf_domain::task_runtime::IdleCandidate {
+        stdout_end: 0,
+        stderr_end: 0,
+        result: hf_domain::task_lifecycle::ResultWitness {
+            turn: hf_domain::ownership::Id::new("00000000000000000000000000000006".into()).unwrap(),
+            digest: hf_domain::ownership::Digest::new("a".repeat(64)).unwrap(),
+            source_end: 0,
+            success: true,
+        },
+        open_tasks: vec!["task-a".into()],
+    };
+    let (outcome, reply) = with_case(&ctx, case, |case| {
+        case.runtime.initialize().unwrap();
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            if case.runtime.tick().unwrap() {
+                assert!(!case.runtime.control_selective_stop(&candidate).unwrap());
+                return Outcome::Settled(0);
+            }
+            assert!(
+                Instant::now() < until,
+                "declared incidental run did not settle"
+            );
+            thread::sleep(Duration::from_millis(1));
+        }
+    });
+    assert_eq!(outcome, Outcome::Settled(0));
+    assert!(
+        matches!(reply, Some(Ok(crate::task_runtime::dispatch_child::Reply::Started(task))) if task == seed.binding.task.as_str())
+    );
+    let frame = std::fs::read(ctx.fake.gates.join("stop-frame")).unwrap();
+    let text = std::str::from_utf8(&frame).unwrap();
+    assert!(text.contains("\"task_id\":\"task-a\""));
+    let request_id = text
+        .split("\"request_id\":\"")
+        .nth(1)
+        .unwrap()
+        .split('\"')
+        .next()
+        .unwrap();
+    assert_eq!(request_id.len(), 32);
+    assert!(request_id.bytes().all(|byte| byte.is_ascii_hexdigit()));
+    assert_qualified_evidence(&seed);
+
+    // A stop attempt is final even if a later pass still sees the task open.
+    assert_eq!(frame.iter().filter(|byte| **byte == b'\n').count(), 1);
+}
 
 fn drive_bounded(case: &mut super::owner_case::OwnerCase) -> Outcome {
     case.runtime.initialize().unwrap();

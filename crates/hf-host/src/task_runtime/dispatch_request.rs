@@ -23,6 +23,7 @@ pub(super) struct Admitted {
     pub caller: CallerObservation,
     pub environment: Vec<(String, String)>,
     pub metadata: Vec<u8>,
+    pub admission: super::idle_admission::Admission,
     task: TaskId,
     session: CliSessionId,
     operation: Id,
@@ -82,12 +83,14 @@ pub(super) fn admit(request: &RunRequest, deadline: Instant) -> Result<Admitted,
     .map_err(|_| Error::Refused)?;
     let session = fresh_session()?;
     let task = TaskId::new(fresh()?).map_err(|_| Error::Refused)?;
-    let metadata = metadata(request, &caller, &task, &session)?;
+    let admission = super::idle_admission::Admission::Declared(request.background_requirement);
+    let metadata = metadata(request, &caller, &task, &session, admission)?;
     Ok(Admitted {
         repo,
         caller,
         environment,
         metadata,
+        admission,
         task,
         session,
         operation: id()?,
@@ -120,7 +123,7 @@ pub(super) fn invitation(a: &Admitted, source: SourceStamp) -> Result<Production
         environment_digest: a.environment_digest.clone(),
         prompt_digest: a.prompt_digest.clone(),
         metadata_digest: hf_storage::Sha256Digest.digest_parts(&[&a.metadata]),
-        configuration_digest: super::configuration_digest(),
+        configuration_digest: a.admission.configuration()?,
         invocation_digest: super::invocation_digest(&a.session),
         expected_version: hf_backends::backend_launch::CLAUDE_VERSION.into(),
     })
@@ -130,6 +133,7 @@ fn metadata(
     caller: &CallerObservation,
     task: &TaskId,
     session: &CliSessionId,
+    admission: super::idle_admission::Admission,
 ) -> Result<Vec<u8>, Error> {
     let parent = &caller.chain[1].identity;
     let metadata = hf_interfaces::task_runtime::encode_metadata(
@@ -147,7 +151,7 @@ fn metadata(
                 parent.start_microseconds(),
                 parent.boot_uuid()
             ),
-            configuration_reference: super::configuration_digest().as_str().into(),
+            configuration_reference: admission.configuration()?.as_str().into(),
         },
     )
     .map_err(|_| Error::Refused)?;

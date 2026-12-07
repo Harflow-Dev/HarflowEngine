@@ -100,3 +100,35 @@ pub(crate) fn validate_incidental(
     }
     Ok(())
 }
+
+/// Terminal natural success: complete all-success inventory, including zero obligations.
+pub(crate) fn validate_natural(binding: &LifecycleBinding, o: &ExecutionObservation) -> Result<()> {
+    let r = o.result.as_ref().ok_or(Error::InvalidOwnership)?;
+    let w = o
+        .obligation_witness
+        .as_ref()
+        .ok_or(Error::InvalidOwnership)?;
+    if o.obligations != Completeness::Complete
+        || o.exit != hf_domain::process::ProcessExit::Code(0)
+        || !o.drained
+        || !o.input_closed
+        || o.capture_known_loss
+        || o.observation_gap
+        || o.requirement != Requirement::Incidental
+        || !r.success
+        || r.turn != binding.attempt
+        || w.turn != r.turn
+        || w.source_start >= w.source_end
+        || w.source_end != r.source_end
+        || r.source_end != o.stdout_end
+        || w.observed_items.len() > 64
+        || w.observed_items.iter().any(|i| i.failed)
+        || w.observed_items
+            .iter()
+            .enumerate()
+            .any(|(n, i)| w.observed_items[..n].iter().any(|p| p.id == i.id))
+    {
+        return Err(Error::InvalidOwnership);
+    }
+    Ok(())
+}

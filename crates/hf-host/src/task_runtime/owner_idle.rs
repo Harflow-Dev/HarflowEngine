@@ -52,7 +52,7 @@ impl Runtime {
             && clean(&progress.stderr, self.stderr_end))
     }
     pub(super) fn control_idle(&mut self) -> Result<(), Error> {
-        let Some(policy) = self.entry.admission.0 else {
+        let Some(policy) = self.entry.admission.idle_policy() else {
             return Ok(());
         };
         if self.input_closed || self.cancel_is_adopted() || !self.idle_frontier_clear()? {
@@ -79,9 +79,10 @@ impl Runtime {
                 now
             }
         };
-        if !candidate.open_tasks.is_empty()
-            && now.saturating_duration_since(since) < Duration::from_millis(policy.idle_millis)
-        {
+        let elapsed = now.saturating_duration_since(since);
+        #[cfg(test)]
+        let elapsed = super::seams::quiet_elapsed(elapsed);
+        if !candidate.open_tasks.is_empty() && elapsed < Duration::from_millis(policy.idle_millis) {
             return Ok(());
         }
         self.poll_cancel_now()?;

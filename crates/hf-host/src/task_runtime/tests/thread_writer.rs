@@ -33,6 +33,12 @@ use std::{
 /// Installs the thread's hooks inside the thread; the returned guards live as long as it.
 pub(in crate::task_runtime) type Install = Box<dyn FnOnce() -> Vec<Box<dyn Any>> + Send>;
 
+struct EntryOptions {
+    raw_owner_output: Option<std::fs::File>,
+    fixture_policy: Option<hf_domain::task_runtime::FixtureIdlePolicy>,
+    prepared_payload: Option<Vec<u8>>,
+}
+
 pub(in crate::task_runtime) struct ThreadWriter {
     channel: Option<Channel>,
     raw_owner_output: Option<std::fs::File>,
@@ -46,23 +52,6 @@ pub(in crate::task_runtime) struct ThreadWriter {
     cause: TagParser,
 }
 impl ThreadWriter {
-    /// Starts the writer thread; `channel` is the thread's end, `owner_end` the owner's.
-    pub(in crate::task_runtime) fn spawn(
-        root: PathBuf,
-        bootstrap: WriterBootstrap,
-        (writer_end, owner_end): (Channel, Channel),
-        release: Arc<AtomicBool>,
-        install: Install,
-    ) -> std::io::Result<Self> {
-        Self::spawn_with_raw_owner(
-            root,
-            bootstrap,
-            (writer_end, owner_end),
-            release,
-            install,
-            None,
-        )
-    }
     pub(in crate::task_runtime) fn spawn_with_raw_owner(
         root: PathBuf,
         bootstrap: WriterBootstrap,
@@ -77,8 +66,33 @@ impl ThreadWriter {
             (writer_end, owner_end),
             release,
             install,
-            raw_owner_output,
-            None,
+            EntryOptions {
+                raw_owner_output,
+                fixture_policy: None,
+                prepared_payload: None,
+            },
+        )
+    }
+    /// Starts the production writer test thread with the launch's immutable payload bytes.
+    pub(in crate::task_runtime) fn spawn_prepared(
+        root: PathBuf,
+        bootstrap: WriterBootstrap,
+        channels: (Channel, Channel),
+        release: Arc<AtomicBool>,
+        install: Install,
+        payload: Vec<u8>,
+    ) -> std::io::Result<Self> {
+        Self::spawn_admitted(
+            root,
+            bootstrap,
+            channels,
+            release,
+            install,
+            EntryOptions {
+                raw_owner_output: None,
+                fixture_policy: None,
+                prepared_payload: Some(payload),
+            },
         )
     }
     pub(in crate::task_runtime) fn spawn_fixture_idle(
@@ -95,8 +109,11 @@ impl ThreadWriter {
             (writer_end, owner_end),
             release,
             install,
-            None,
-            Some(policy),
+            EntryOptions {
+                raw_owner_output: None,
+                fixture_policy: Some(policy),
+                prepared_payload: None,
+            },
         )
     }
     fn spawn_admitted(
@@ -105,15 +122,29 @@ impl ThreadWriter {
         (writer_end, owner_end): (Channel, Channel),
         release: Arc<AtomicBool>,
         install: Install,
-        raw_owner_output: Option<std::fs::File>,
-        policy: Option<hf_domain::task_runtime::FixtureIdlePolicy>,
+        options: EntryOptions,
     ) -> std::io::Result<Self> {
         let expected = bootstrap.clone();
         let diag = Arc::new(Mutex::new(Vec::new()));
         let sink = diag.clone();
+        let EntryOptions {
+            raw_owner_output,
+            fixture_policy,
+            prepared_payload,
+        } = options;
         let handle = std::thread::Builder::new()
             .name("task-writer-thread".into())
-            .spawn(move || body(&root, bootstrap, writer_end, install, sink, policy))?;
+            .spawn(move || {
+                body(
+                    &root,
+                    bootstrap,
+                    writer_end,
+                    install,
+                    sink,
+                    fixture_policy,
+                    prepared_payload,
+                )
+            })?;
         Ok(Self {
             channel: Some(owner_end),
             raw_owner_output,
@@ -245,13 +276,14 @@ fn body(
     install: Install,
     sink: Arc<Mutex<Vec<u8>>>,
     policy: Option<hf_domain::task_runtime::FixtureIdlePolicy>,
+    prepared_payload: Option<Vec<u8>>,
 ) -> Option<i32> {
     let _diag = install_diag(Rc::new(move |line| {
         sink.lock().unwrap().extend_from_slice(line);
     }));
     let _guards = install();
     let run = catch_unwind(AssertUnwindSafe(|| {
-        let entry = open_entry(root, bootstrap, channel, policy);
+        let entry = open_entry(root, bootstrap, channel, policy, prepared_payload);
         entry.map_or(1, run_entry)
     }));
     match run {
@@ -266,15 +298,17 @@ fn open_entry(
     bootstrap: WriterBootstrap,
     channel: Channel,
     policy: Option<hf_domain::task_runtime::FixtureIdlePolicy>,
+    prepared_payload: Option<Vec<u8>>,
 ) -> Option<WriterEntry> {
     let deadline = io::deadline();
     let hold = HeldRoot::open(root, &bootstrap.invitation, deadline).ok()?;
     let v = &bootstrap.invitation;
-    let payload = match policy {
-        Some(policy) => {
+    let payload = match (policy, prepared_payload) {
+        (_, Some(payload)) => payload,
+        (Some(policy), None) => {
             hf_interfaces::task_runtime::encode_fixture_idle_invitation(v, policy).ok()?
         }
-        None => encode_invitation(v).ok()?,
+        (None, None) => encode_invitation(v).ok()?,
     };
     let request = PreparedRequest {
         operation: v.binding.operation.clone(),

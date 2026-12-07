@@ -89,3 +89,13 @@ pub trait IncidentalStopAdmission {
         observation: &hf_domain::task_lifecycle::ExecutionObservation,
     ) -> Result<(), InvalidIntent>;
 }
+
+/// Writer-held positive proof of natural success with no failed background obligations.
+/// Implementations are bounded and perform no I/O inside storage transactions.
+pub trait NaturalResultAdmission {
+    fn admit(
+        &self,
+        evidence: &hf_domain::task_lifecycle::LifecycleEvidence,
+        observation: &hf_domain::task_lifecycle::ExecutionObservation,
+    ) -> Result<(), InvalidIntent>;
+}

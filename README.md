@@ -12,3 +12,6 @@ is unavailable in this checkpoint. Both commands create no missing state root.
 
 Full JSON status on macOS arm64 includes [sampled survivor reporting](docs/task-survivor-report.md)
 when the owner recorded evidence for the task.
+
+The Rust run path supports a durable [background requirement](docs/background-requirement.md)
+declaration on macOS arm64, with a fixed 600-second incidental idle interval.

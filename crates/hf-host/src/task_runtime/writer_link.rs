@@ -5,7 +5,7 @@ use hf_domain::{
     ownership::OwnerClaim,
     task_runtime::{WriterBootstrap, WriterReady},
 };
-use hf_interfaces::task_runtime::{decode_writer_ready, encode_writer_bootstrap};
+use hf_interfaces::task_runtime::{decode_writer_ready, encode_writer_bootstrap_prepared};
 use hf_platform::{
     process::{MacIdentity, RetainedOwnedChild},
     task_runtime::channel::{Channel, DiscardStep, Receive},
@@ -108,7 +108,8 @@ impl WriterLink {
             owner,
             writer,
         };
-        let payload = encode_writer_bootstrap(&bootstrap).map_err(|_| Error::Refused)?;
+        let payload = encode_writer_bootstrap_prepared(&bootstrap, &entry.request().payload)
+            .map_err(|_| Error::Refused)?;
         let mut packet = (payload.len() as u32).to_be_bytes().to_vec();
         packet.extend_from_slice(&payload);
         let (channel, error) = self.child.take_owner_channel(&bootstrap.writer, 24580)?;

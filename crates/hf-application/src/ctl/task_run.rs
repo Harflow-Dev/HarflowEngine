@@ -5,6 +5,7 @@ pub struct RunRequest {
     pub freedom: String,
     pub repo: String,
     pub prompt: String,
+    pub background_requirement: hf_domain::task_runtime::BackgroundRequirement,
 }
 /// Why a run did not start. `State` and `Busy` are definite refusals made before T0: no
 /// inventory write, launch reservation, launch intent, record, launch process or spawn exists.

@@ -15,7 +15,7 @@ impl Writer {
             request,
             owner,
             deadline,
-            crate::task_runtime::idle_admission::Admission::default(),
+            crate::task_runtime::idle_admission::Admission::from_payload(&request.payload)?,
         )
     }
     #[cfg(test)]
@@ -31,7 +31,7 @@ impl Writer {
             request,
             owner,
             deadline,
-            crate::task_runtime::idle_admission::Admission(Some(policy)),
+            crate::task_runtime::idle_admission::Admission::Fixture(policy),
         )
     }
     fn open_admitted(
@@ -57,21 +57,13 @@ impl Writer {
             return Err(Error::Refused);
         }
         let store = hold.open_writer_store(deadline)?;
-        match admission.0 {
-            None => crate::task_runtime::owner_entry::validate_dispatcher(
-                &store,
-                request,
-                &invitation,
-                deadline,
-            )?,
-            Some(_) => crate::task_runtime::owner_entry::validate_dispatcher_admitted(
-                &store,
-                request,
-                &invitation,
-                deadline,
-                admission,
-            )?,
-        }
+        crate::task_runtime::owner_entry::validate_dispatcher_admitted(
+            &store,
+            request,
+            &invitation,
+            deadline,
+            admission,
+        )?;
         let intent = store
             .read_launch_intent(&invitation.binding, deadline)?
             .ok_or(Error::Refused)?;

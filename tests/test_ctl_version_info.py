@@ -48,6 +48,7 @@ class VersionInfoTests(CtlCase):
                 "task-event-page.v1", "task-prompt.v1", "task-successors.v1", "task-list-watch.v1",
                 "task-artifacts.v1",
                 "task-continuation-stop.v1", "task-cancel-intent.v1",
+                "run-background-requirement.v1",
             ]
         self.assertEqual(capabilities, expected)
         self.assertEqual(len(capabilities), len(set(capabilities)))

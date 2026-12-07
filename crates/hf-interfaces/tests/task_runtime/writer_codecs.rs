@@ -8,8 +8,9 @@ use hf_domain::{
     task_runtime::{WriterBootstrap, WriterReady},
 };
 use hf_interfaces::task_runtime::{
-    WRITER_PAYLOAD_BYTES, decode_writer_bootstrap, decode_writer_ready, encode_writer_bootstrap,
-    encode_writer_ready,
+    WRITER_PAYLOAD_BYTES, declaration_configuration_digest, decode_writer_bootstrap,
+    decode_writer_bootstrap_prepared, decode_writer_ready, encode_declared_invitation,
+    encode_writer_bootstrap, encode_writer_bootstrap_prepared, encode_writer_ready,
 };
 
 fn writer_process(pid: u32) -> ProcessIdentity {
@@ -89,4 +90,31 @@ fn writer_ready_roundtrip_preserves_binding_and_requires_first_revisions() {
         encode_writer_ready(&wrong_ownership_revision),
         Err(InvalidIntent)
     );
+}
+
+#[test]
+fn prepared_writer_bootstrap_preserves_exact_declared_payload_and_digest() {
+    use hf_domain::task_runtime::BackgroundRequirement::Incidental;
+    let mut value = invitation();
+    value.configuration_digest = declaration_configuration_digest(Incidental);
+    let prepared = encode_declared_invitation(&value, Incidental).unwrap();
+    let bootstrap = WriterBootstrap {
+        root: "/workspace/harflow".into(),
+        invitation: value.clone(),
+        owner: writer_owner(),
+        writer: writer_process(4601),
+    };
+    let bytes = encode_writer_bootstrap_prepared(&bootstrap, &prepared).unwrap();
+    assert!(bytes.len() <= WRITER_PAYLOAD_BYTES);
+    assert_eq!(&bytes[..5], b"HFTW\x02");
+    let (decoded, payload) = decode_writer_bootstrap_prepared(&bytes).unwrap();
+    assert_eq!(decoded, bootstrap);
+    assert_eq!(payload, prepared);
+    assert_eq!(&payload[..5], b"HFTI\x04");
+
+    let mut altered = bytes.clone();
+    let byte = altered.iter().position(|byte| *byte == b'6').unwrap();
+    altered[byte] = b'7';
+    assert!(decode_writer_bootstrap_prepared(&altered).is_err());
+    assert!(decode_writer_bootstrap_prepared(&bytes[..bytes.len() - 1]).is_err());
 }

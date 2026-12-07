@@ -9,6 +9,10 @@ use hf_platform::{
     task_runtime::channel::Channel,
 };
 use std::{fs::File, path::Path, time::Instant};
+struct InvitationPayload<'a> {
+    admission: super::idle_admission::Admission,
+    prepared: Option<&'a [u8]>,
+}
 struct Custody {
     child: RetainedOwnedChild,
     hold: HeldRoot,
@@ -29,6 +33,7 @@ impl Custody {
         invitation: &ProductionInvitation,
         intent: LaunchIntentCreate,
         environment: Vec<(String, String)>,
+        prepared_payload: &[u8],
     ) -> Result<String, Error> {
         let identity = self
             .child
@@ -39,13 +44,17 @@ impl Custody {
         self.channel = Some(channel);
         self.error = Some(error);
         let channel = self.channel.as_mut().ok_or(Error::Refused)?;
-        let reply = exchange(
+        let reply = exchange_admitted(
             channel,
             &identity,
             invitation,
             intent,
             environment,
             deadline,
+            InvitationPayload {
+                admission: super::idle_admission::Admission::from_payload(prepared_payload)?,
+                prepared: Some(prepared_payload),
+            },
         )?;
         // The root is revalidated after either validated reply, before it is returned.
         self.hold.revalidate()?;
@@ -68,8 +77,13 @@ fn send_launch(
     intent: LaunchIntentCreate,
     environment: Vec<(String, String)>,
     deadline: Instant,
+    prepared_payload: Option<&[u8]>,
 ) -> Result<(), Error> {
-    let payload = admission.encode(invitation)?;
+    let payload = match prepared_payload {
+        Some(bytes) if admission.decode(bytes)? == *invitation => bytes.to_vec(),
+        Some(_) => return Err(Error::Refused),
+        None => admission.encode(invitation)?,
+    };
     super::io::send(channel, super::io::frame(payload), deadline)?;
     let mut sender = IntentSender::new(intent)?;
     while let Some(frame) = sender.next_frame()? {
@@ -86,6 +100,7 @@ fn send_launch(
     }
     Ok(())
 }
+#[cfg(test)]
 pub(super) fn exchange(
     channel: &mut Channel,
     identity: &ProcessIdentity,
@@ -101,7 +116,10 @@ pub(super) fn exchange(
         intent,
         environment,
         deadline,
-        super::idle_admission::Admission::default(),
+        InvitationPayload {
+            admission: super::idle_admission::Admission::for_invitation(invitation)?,
+            prepared: None,
+        },
     )
 }
 #[cfg(test)]
@@ -121,7 +139,10 @@ pub(super) fn exchange_fixture_idle(
         intent,
         environment,
         deadline,
-        super::idle_admission::Admission(Some(policy)),
+        InvitationPayload {
+            admission: super::idle_admission::Admission::Fixture(policy),
+            prepared: None,
+        },
     )
 }
 fn exchange_admitted(
@@ -131,15 +152,16 @@ fn exchange_admitted(
     intent: LaunchIntentCreate,
     environment: Vec<(String, String)>,
     deadline: Instant,
-    admission: super::idle_admission::Admission,
+    payload: InvitationPayload<'_>,
 ) -> Result<Reply, Error> {
     send_launch(
-        admission,
+        payload.admission,
         channel,
         invitation,
         intent,
         environment,
         deadline,
+        payload.prepared,
     )?;
     let frame = super::io::receive(channel, deadline)?;
     let payload = super::io::payload(&frame)?;
@@ -184,6 +206,7 @@ pub(super) fn launch(
     intent: LaunchIntentCreate,
     environment: Vec<(String, String)>,
     deadline: Instant,
+    prepared_payload: &[u8],
 ) -> Result<String, Error> {
     hold.revalidate()?;
     let spec = SpawnSpec {
@@ -200,7 +223,7 @@ pub(super) fn launch(
         channel: None,
         error: None,
     };
-    let result = custody.transfer(deadline, &invitation, intent, environment);
+    let result = custody.transfer(deadline, &invitation, intent, environment, prepared_payload);
     // No wait, signal, replay or replacement follows either outcome. The original owner
     // independently retains its writer, root exclusion and agent. Close the explicit
     // dispatcher protocol only; retain original wait custody until this process exits.

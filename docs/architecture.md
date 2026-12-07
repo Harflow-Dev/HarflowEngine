@@ -231,3 +231,10 @@ zero without publishing terminal status, release or process-death evidence.
 Partial frames, buffered parent mismatches, acknowledgement failures, poison and
 unknown commits retain custody with classified causes. This shutdown guarantee
 applies only to the observable healthy boundary, not every owner-death race.
+
+The production [background requirement](background-requirement.md) declaration
+uses HFTI v4 and an exact-payload HFTW v2 handoff. The canonical production
+validator decodes historical v2 and declared v4 records individually; private
+v3 fixture admission remains explicit. Required declarations preserve the
+existing untracked execution path, while incidental declarations bind the fixed
+600,000-millisecond policy before T0.

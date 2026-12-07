@@ -76,3 +76,10 @@ pub struct WriterReady {
     pub revision: u64,
     pub ownership_revision: u64,
 }
+
+/// Durable caller declaration; historical invitations have no declaration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BackgroundRequirement {
+    Required,
+    Incidental,
+}

@@ -3,7 +3,7 @@ use super::{Error, io, writer_service::Runtime};
 use hf_domain::task_runtime::*;
 impl Runtime {
     pub(super) fn eligible_idle(&mut self) -> Result<Option<IdleCandidate>, Error> {
-        if self.entry.writer().admission.0.is_none()
+        if self.entry.writer().admission.idle_policy().is_none()
             || self.task.is_none()
             || self.input_close_cause.is_some()
             || !self.entry.writer().idle_cancel_clear(io::deadline())?
@@ -26,7 +26,7 @@ impl Runtime {
             .idle_candidate(progress.stdout_end, progress.stderr_end))
     }
     pub(super) fn idle_command(&mut self, operation: WriterOperation) -> Result<(), Error> {
-        if self.entry.writer().admission.0.is_none() {
+        if self.entry.writer().admission.idle_policy().is_none() {
             return Err(Error::Refused);
         }
         let (outcome, candidate) = match operation {

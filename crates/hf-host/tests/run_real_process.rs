@@ -127,18 +127,25 @@ fn identify(scratch: &Scratch, found: &[ProcessIdentity]) -> (ProcessIdentity, P
     );
     (parent, agent)
 }
-fn run_case(name: &str, steps: &str) {
+fn run_case(name: &str, steps: &str, background_requirement: Option<&str>) {
     let scratch = Scratch::new(name);
     let gate = scratch.gate("a");
     // Armed before anything is launched: a timeout, a panic or an unknown outcome of the
     // first ctl keeps the scratch directory and prints its path.
     let mut guard = Guard::new(&scratch, &gate);
-    let (code, stdout, stderr) = ctl(
-        &scratch,
-        steps,
-        &run_args(&scratch, "Run the scripted task."),
-    );
+    let mut args = run_args(&scratch, "Run the scripted task.");
+    if let Some(requirement) = background_requirement {
+        args.splice(
+            1..1,
+            ["--background-requirement".into(), requirement.into()],
+        );
+    }
+    let (code, stdout, stderr) = ctl(&scratch, steps, &args);
     if code != Some(0) {
+        assert!(
+            background_requirement.is_none(),
+            "the declared incidental route must be admitted: {stdout}{stderr}"
+        );
         // A host that fails qualification refuses the run: refusal coverage only.
         assert_eq!(code, Some(1), "{stdout}{stderr}");
         assert!(
@@ -169,6 +176,13 @@ fn run_case(name: &str, steps: &str) {
     guard.release_gate();
     let status = wait_for("a completed task", Duration::from_secs(30), || {
         let (code, text, _) = ctl(&scratch, "", &["status", &task, "--json"]);
+        if code == Some(0)
+            && ["failed", "cancelled"]
+                .iter()
+                .any(|state| text.contains(&format!("\"status\": \"{state}\"")))
+        {
+            panic!("task reached a non-success terminal status: {text}");
+        }
         (code == Some(0) && text.contains("\"status\": \"completed\"")).then_some(text)
     });
     assert!(
@@ -190,12 +204,23 @@ fn ctl_run_unbuffered_lines_completes() {
     run_case(
         "burst",
         "read,init,burst:12,stderr:200,gate:a,result,eofwait,exit:0",
+        None,
     );
 }
 
 #[test]
 fn ctl_run_megabyte_burst_completes() {
-    run_case("mib", "read,init,mib:1,gate:a,result,eofwait,exit:0");
+    run_case("mib", "read,init,mib:1,gate:a,result,eofwait,exit:0", None);
+}
+
+#[test]
+#[ignore = "requires an explicitly qualified caller host"]
+fn public_incidental_run_bootstraps_writer_and_publishes_original_success() {
+    run_case(
+        "incidental",
+        "read,init,burst:1,gate:a,result,eofwait,exit:0",
+        Some("incidental"),
+    );
 }
 
 #[test]

@@ -106,9 +106,9 @@ pub fn prepare(
     deadline: Instant,
     cutoff: Instant,
 ) -> Result<LifecycleEvidence, Error> {
-    let invitation = hf_interfaces::task_runtime::decode_invitation(&request.payload)
+    let invitation = hf_interfaces::task_runtime::decode_production_invitation(&request.payload)
         .map_err(|_| Error::Refused)?;
-    if &invitation.source != hold.source() {
+    if &invitation.invitation.source != hold.source() {
         return Err(Error::Refused);
     }
     let store = hold.open_validation_store_until(deadline, cutoff)?;
@@ -136,7 +136,7 @@ pub(super) fn prepare_fixture_idle(
     cutoff: Instant,
     policy: hf_domain::task_runtime::FixtureIdlePolicy,
 ) -> Result<LifecycleEvidence, Error> {
-    let admission = super::idle_admission::Admission(Some(policy));
+    let admission = super::idle_admission::Admission::Fixture(policy);
     let invitation = admission.decode(&request.payload)?;
     if &invitation.source != hold.source() {
         return Err(Error::Refused);

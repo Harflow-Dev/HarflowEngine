@@ -2,7 +2,9 @@
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 use super::{
-    harness::{Ctx, Outcome, Script, WriterConfig, start_owner_fixture_idle, with_case},
+    harness::{
+        Ctx, Outcome, Script, WriterConfig, start_owner, start_owner_fixture_idle, with_case,
+    },
     serial_case,
 };
 use crate::task_runtime::{seams::WriterPoint, writer_service::Runtime as WriterRuntime};
@@ -51,6 +53,60 @@ fn drive_replay(case: &mut super::harness::OwnerCase, ctx: &Ctx, released: &Atom
         );
         thread::sleep(Duration::from_millis(1));
     }
+}
+
+#[test]
+fn declared_incidental_natural_background_completion_publishes_success() {
+    let _serial = serial_case();
+    let ctx = Ctx::new("natural-incidental");
+    let seed = ctx.seed_declared_incidental("read,init,background_natural,eofwait,exit:0");
+    let case = start_owner(
+        &ctx,
+        &seed,
+        &WriterConfig::default(),
+        &Rc::new(Script::default()),
+        None,
+    );
+    let (outcome, reply) = with_case(&ctx, case, |case| {
+        case.runtime.initialize().unwrap();
+        let end = Instant::now() + Duration::from_secs(20);
+        loop {
+            if case.runtime.tick().unwrap() {
+                return Outcome::Settled(0);
+            }
+            assert!(
+                Instant::now() < end,
+                "natural background run did not settle"
+            );
+            thread::sleep(Duration::from_millis(1));
+        }
+    });
+    assert_eq!(outcome, Outcome::Settled(0));
+    assert!(
+        matches!(reply, Some(Ok(crate::task_runtime::dispatch_child::Reply::Started(task))) if task == seed.binding.task.as_str())
+    );
+    assert!(!ctx.fake.gates.join("stop-frame").exists());
+
+    let observation = seed.evidence().observation;
+    assert!(observation.input_closed && observation.drained);
+    assert_eq!(observation.exit, ProcessExit::Code(0));
+    assert_eq!(observation.requirement, StoredRequirement::Incidental);
+    assert_eq!(observation.obligations, Completeness::Complete);
+    assert!(
+        observation
+            .result
+            .as_ref()
+            .is_some_and(|result| result.success)
+    );
+    let witness = observation
+        .obligation_witness
+        .as_ref()
+        .expect("natural inventory");
+    assert_eq!(witness.observed_items.len(), 1);
+    assert!(!witness.observed_items[0].failed);
+    let status = seed.status_text().unwrap();
+    assert!(status.contains("\"status\":\"completed\""), "{status}");
+    assert!(status.contains("natural settled"), "{status}");
 }
 
 fn assert_order(stdout: &[u8]) {

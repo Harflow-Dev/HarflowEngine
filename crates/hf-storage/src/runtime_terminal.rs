@@ -16,6 +16,28 @@ use hf_domain::{
 };
 use rusqlite::params;
 use std::time::Instant;
+enum TerminalCorrection<'a> {
+    Stop(&'a dyn hf_application::task_runtime::IncidentalStopAdmission),
+    Natural(&'a dyn hf_application::task_runtime::NaturalResultAdmission),
+}
+impl TerminalCorrection<'_> {
+    fn admit(&self, current: &LifecycleEvidence, observation: &ExecutionObservation) -> Result<()> {
+        match self {
+            Self::Stop(admission) => {
+                admission
+                    .admit(current, observation)
+                    .map_err(|_| Error::InvalidOwnership)?;
+                crate::lifecycle_invariants::validate_incidental(&current.binding, observation)
+            }
+            Self::Natural(admission) => {
+                admission
+                    .admit(current, observation)
+                    .map_err(|_| Error::InvalidOwnership)?;
+                crate::lifecycle_invariants::validate_natural(&current.binding, observation)
+            }
+        }
+    }
+}
 pub struct TerminalPublication<'a> {
     pub task: &'a TaskCreate,
     pub observation: &'a ExecutionObservation,
@@ -50,7 +72,25 @@ impl Store {
             fence,
             expected_revision,
             p,
-            Some(incidental),
+            Some(TerminalCorrection::Stop(incidental)),
+            deadline,
+        )
+    }
+    pub fn publish_task_terminal_natural(
+        &self,
+        binding: &LifecycleBinding,
+        fence: &Fence,
+        expected_revision: u64,
+        p: &TerminalPublication<'_>,
+        natural: &dyn hf_application::task_runtime::NaturalResultAdmission,
+        deadline: Instant,
+    ) -> Result<Option<LifecycleEvidence>> {
+        self.publish_terminal(
+            binding,
+            fence,
+            expected_revision,
+            p,
+            Some(TerminalCorrection::Natural(natural)),
             deadline,
         )
     }
@@ -60,7 +100,7 @@ impl Store {
         fence: &Fence,
         expected_revision: u64,
         p: &TerminalPublication<'_>,
-        incidental: Option<&dyn hf_application::task_runtime::IncidentalStopAdmission>,
+        correction: Option<TerminalCorrection<'_>>,
         deadline: Instant,
     ) -> Result<Option<LifecycleEvidence>> {
         ownership_write::generation(self, &binding.generation)?;
@@ -75,13 +115,12 @@ impl Store {
             let mut current=lifecycle_read::load(self,tx,binding)?.ok_or(Error::OwnershipConflict)?;
             ownership_write::fenced(&current.ownership,fence)?;
             if current.revision!=expected_revision || !matches!(current.ownership.phase,Phase::SpawnObserved|Phase::AcceptanceRecorded) {return Err(Error::StaleOwnership);}
-            if let Some(admission) = incidental {
+            if let Some(admission) = &correction {
                 if current.cancel.is_some() { return Err(Error::OwnershipConflict); }
-                admission.admit(&current,p.observation).map_err(|_|Error::InvalidOwnership)?;
-                crate::lifecycle_invariants::validate_incidental(binding,p.observation)?;
+                admission.admit(&current,p.observation)?;
                 if crate::cancel_request::load(tx,binding)?.is_some() { return Ok(None); }
             }
-            validate(&current,p,incidental.is_some())?;
+            validate(&current,p,correction.is_some(),matches!(correction,Some(TerminalCorrection::Natural(_))))?;
             let progress=|o:&ExecutionObservation|CaptureProgress {stdout_end:o.stdout_end,stderr_end:o.stderr_end,known_loss:o.capture_known_loss};
             p.capture.admit(&DurableCaptureRequest {binding,child:current.ownership.child.as_ref().ok_or(Error::InvalidOwnership)?,previous:progress(&current.observation),next:progress(p.observation)}).map_err(|_|Error::InvalidOwnership)?;
             p.settlement.admit(&current,p.observation).map_err(|_|Error::InvalidOwnership)?;
@@ -109,6 +148,7 @@ fn validate(
     current: &LifecycleEvidence,
     p: &TerminalPublication<'_>,
     incidental: bool,
+    natural: bool,
 ) -> Result<()> {
     if incidental {
         crate::lifecycle_invariants::validate_shape(&current.observation, p.observation)?;
@@ -144,7 +184,13 @@ fn validate(
     {
         return Err(Error::InvalidOwnership);
     }
-    validate_projection(current, p, exit)
+    if natural {
+        let mut projected = current.clone();
+        projected.observation = p.observation.clone();
+        validate_projection(&projected, p, exit)
+    } else {
+        validate_projection(current, p, exit)
+    }
 }
 fn terminal_outcome(
     current: &LifecycleEvidence,

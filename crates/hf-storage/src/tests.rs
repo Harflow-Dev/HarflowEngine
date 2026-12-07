@@ -47,6 +47,7 @@ mod event_seek_tests;
 mod event_snapshot_tests;
 mod initialize_tests;
 mod io_wait_tests;
+mod natural_terminal_tests;
 mod ownership_atomicity_tests;
 mod ownership_tests;
 mod read_session_deadline_tests;

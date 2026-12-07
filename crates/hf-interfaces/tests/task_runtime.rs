@@ -142,7 +142,10 @@ fn invitation() -> ProductionInvitation {
         environment_digest: digest(),
         prompt_digest: digest(),
         metadata_digest: digest(),
-        configuration_digest: digest(),
+        configuration_digest: Digest::new(
+            "6e02a7850e357be797b783eaadf7344fd5bb97ddcba2891452a58aa23d688e11".into(),
+        )
+        .unwrap(),
         invocation_digest: digest(),
         expected_version: "2.1.322".into(),
     }
@@ -352,5 +355,7 @@ fn spawn_validator_binds_intent_and_requires_exact_task_facts() {
 
 #[path = "task_runtime/contracts.rs"]
 mod contracts;
+#[path = "task_runtime/declaration.rs"]
+mod declaration;
 #[path = "task_runtime/writer_codecs.rs"]
 mod writer;

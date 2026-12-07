@@ -50,7 +50,12 @@ fn emitted_lists_keep_the_canonical_order_in_both_availability_states() {
     let shared: Vec<_> = with_store
         .iter()
         .copied()
-        .filter(|capability| *capability != "task-cancel-intent.v1")
+        .filter(|capability| {
+            !matches!(
+                *capability,
+                "task-cancel-intent.v1" | "run-background-requirement.v1"
+            )
+        })
         .collect();
     assert!(is_subsequence(&shared));
     assert!(is_subsequence(&without_store));
@@ -71,6 +76,7 @@ fn emitted_lists_keep_the_canonical_order_in_both_availability_states() {
             "task-artifacts.v1",
             "task-continuation-stop.v1",
             "task-cancel-intent.v1",
+            "run-background-requirement.v1",
         ]
     );
 }

@@ -123,7 +123,12 @@ fn start_owner_admitted(
         Box::new(seams::install_caller(ctx.scripted.hook())),
         Box::new(seams::install_owner(script.hook())),
     ];
-    let (config, scripted, root) = (config.clone(), ctx.scripted.clone(), seed.root.clone());
+    let (config, scripted, root, prepared_payload) = (
+        config.clone(),
+        ctx.scripted.clone(),
+        seed.root.clone(),
+        seed.preparation.payload.clone(),
+    );
     let test = ctx.chain.test.clone();
     let bootstrap_root = root.to_str().unwrap().to_owned();
     hooks.push(Box::new(seams::install_slot(Rc::new(
@@ -146,12 +151,13 @@ fn start_owner_admitted(
                     install,
                     policy,
                 )?,
-                None => ThreadWriter::spawn(
+                None => ThreadWriter::spawn_prepared(
                     root.clone(),
                     bootstrap,
                     (writer_end, owner_end),
                     release,
                     install,
+                    prepared_payload.clone(),
                 )?,
             };
             Ok(WriterSlot::Thread(Box::new(thread)))

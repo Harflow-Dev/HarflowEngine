@@ -61,7 +61,12 @@ fn parse_command(command: &str, args: &[String]) -> Result<Parsed, UsageError> {
         let (name, explicit) = arg
             .split_once('=')
             .map_or((arg.as_str(), None), |(a, b)| (a, Some(b)));
-        if command != "run" || !matches!(name, "--backend" | "--freedom" | "--repo" | "--prompt") {
+        if command != "run"
+            || !matches!(
+                name,
+                "--backend" | "--freedom" | "--repo" | "--prompt" | "--background-requirement"
+            )
+        {
             return Err(error("unrecognized or unsupported argument"));
         }
         if values.contains_key(name) {
@@ -104,6 +109,15 @@ fn finish(
             text,
         });
     }
+    let background_requirement = match values.remove("--background-requirement").as_deref() {
+        None | Some("required") => hf_domain::task_runtime::BackgroundRequirement::Required,
+        Some("incidental") => hf_domain::task_runtime::BackgroundRequirement::Incidental,
+        _ => {
+            return Err(error(
+                "--background-requirement must be required or incidental",
+            ));
+        }
+    };
     let mut required = |name| {
         values
             .remove(name)
@@ -116,6 +130,7 @@ fn finish(
             freedom: required("--freedom")?,
             repo: required("--repo")?,
             prompt: required("--prompt")?,
+            background_requirement,
         },
     })
 }

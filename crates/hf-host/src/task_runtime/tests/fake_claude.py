@@ -252,6 +252,60 @@ def run(steps, sid):
                   "tools": [{"name": "Read"}]})
             put(text_line(sid, 9))
             emit(result(sid, False))
+        elif name == "selective_stop_single":
+            task_id, run_id, tool_id = "task-a", "run-a", "target-tool"
+            emit({"type": "assistant", "session_id": sid, "message": {"id": "stop-root",
+                 "content": [{"type": "tool_use", "id": tool_id, "name": "Bash",
+                              "input": {"command": "printf target"}}]}})
+            background(sid, "task_started", task_id, is_backgrounded=True,
+                       run_id=run_id, tool_use_id=tool_id)
+            emit({"type": "user", "session_id": sid, "message": {"content": [
+                {"type": "tool_result", "tool_use_id": tool_id, "content": "target"}]}})
+            emit(result(sid, False))
+            actual = sys.stdin.buffer.readline(513)
+            with open(os.path.join(os.environ["FAKE_GATES"], "stop-frame"), "wb") as handle:
+                handle.write(actual)
+            try:
+                control = json.loads(actual)
+                request_id = control["request_id"]
+                valid = (
+                    control == {"type": "control_request", "request_id": request_id,
+                                "request": {"subtype": "stop_task", "task_id": task_id}}
+                    and len(request_id) == 32
+                    and all(char in "0123456789abcdef" for char in request_id)
+                )
+            except (ValueError, KeyError, TypeError):
+                valid = False
+                request_id = ""
+            if not valid:
+                sys.exit(93)
+            background(sid, "task_updated", task_id, run_id=run_id,
+                       patch={"status": "killed"})
+            background(sid, "task_notification", task_id, run_id=run_id,
+                       tool_use_id=tool_id, status="stopped")
+            emit({"type": "control_response",
+                  "response": {"subtype": "success", "request_id": request_id,
+                               "response": {}}})
+            put(text_line(sid, 9))
+            emit({**result(sid, False), "result": "settled"})
+        elif name == "background_natural":
+            task_id, run_id, tool_id = "task-a", "run-a", "natural-tool"
+            emit({"type": "assistant", "session_id": sid, "message": {"id": "natural-root",
+                 "content": [{"type": "tool_use", "id": tool_id, "name": "Bash",
+                              "input": {"command": "printf natural"}}]}})
+            background(sid, "task_started", task_id, is_backgrounded=True,
+                       run_id=run_id, tool_use_id=tool_id)
+            emit({"type": "user", "session_id": sid, "message": {"content": [
+                {"type": "tool_result", "tool_use_id": tool_id, "content": "natural"}]}})
+            emit(result(sid, False))
+            background(sid, "task_updated", task_id, run_id=run_id,
+                       patch={"status": "completed"})
+            background(sid, "task_notification", task_id, run_id=run_id,
+                       tool_use_id=tool_id, status="completed")
+            emit({"type": "system", "subtype": "init", "session_id": sid,
+                  "tools": [{"name": "Read"}]})
+            put(text_line(sid, 9))
+            emit({**result(sid, False), "result": "natural settled"})
         elif name == "background_after_eof":
             while sys.stdin.buffer.read(4096):
                 pass

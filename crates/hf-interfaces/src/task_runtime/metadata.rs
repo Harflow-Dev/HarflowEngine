@@ -15,6 +15,7 @@ pub struct InitialLaunchMetadata {
     pub configuration_reference: String,
 }
 pub struct CanonicalLaunchValidator;
+pub(super) struct LegacyLaunchValidator;
 pub fn encode_metadata(m: &InitialLaunchMetadata) -> Result<Vec<u8>, InvalidIntent> {
     if hf_domain::timestamp::parse_micros(&m.created_at).is_none()
         || m.repo.len() > 4096
@@ -88,7 +89,7 @@ pub fn intent_payload(request: &PreparedRequest, intent: &LaunchIntentCreate) ->
     }
     bytes
 }
-impl InitialIntentValidator for CanonicalLaunchValidator {
+impl InitialIntentValidator for LegacyLaunchValidator {
     fn validate(
         &self,
         request: &PreparedRequest,
@@ -123,7 +124,7 @@ impl InitialIntentValidator for CanonicalLaunchValidator {
         Ok(())
     }
 }
-impl SpawnProjectionValidator for CanonicalLaunchValidator {
+impl SpawnProjectionValidator for LegacyLaunchValidator {
     fn validate(
         &self,
         intent: &LaunchIntent,
@@ -155,7 +156,7 @@ impl SpawnProjectionValidator for CanonicalLaunchValidator {
         Ok(())
     }
 }
-impl RuntimeParticipantDecoder for CanonicalLaunchValidator {
+impl RuntimeParticipantDecoder for LegacyLaunchValidator {
     fn participants(
         &self,
         request: &PreparedRequest,
@@ -207,4 +208,53 @@ fn preflight_projections(m: &InitialLaunchMetadata) -> Result<(), InvalidIntent>
         None,
     )?;
     Ok(())
+}
+
+impl InitialIntentValidator for CanonicalLaunchValidator {
+    fn validate(
+        &self,
+        request: &PreparedRequest,
+        intent: &LaunchIntentCreate,
+    ) -> Result<(), InvalidIntent> {
+        let decoded = super::decode_production_invitation(&request.payload)?;
+        let mut normalized = request.clone();
+        normalized.payload = super::encode_invitation(&decoded.invitation)?;
+        InitialIntentValidator::validate(&LegacyLaunchValidator, &normalized, intent)
+    }
+}
+impl SpawnProjectionValidator for CanonicalLaunchValidator {
+    fn validate(
+        &self,
+        intent: &LaunchIntent,
+        facts: &SpawnProjectionFacts<'_>,
+        header: &[u8],
+        status: &[u8],
+        prompt: &str,
+    ) -> Result<(), InvalidIntent> {
+        InitialIntentValidator::validate(self, &intent.preparation, &intent.create)?;
+        let mut normalized = intent.clone();
+        normalized.preparation.payload = super::encode_invitation(
+            &super::decode_production_invitation(&intent.preparation.payload)?.invitation,
+        )?;
+        SpawnProjectionValidator::validate(
+            &LegacyLaunchValidator,
+            &normalized,
+            facts,
+            header,
+            status,
+            prompt,
+        )
+    }
+}
+impl RuntimeParticipantDecoder for CanonicalLaunchValidator {
+    fn participants(
+        &self,
+        request: &PreparedRequest,
+    ) -> Result<Vec<hf_domain::process::ProcessIdentity>, InvalidIntent> {
+        let mut normalized = request.clone();
+        normalized.payload = super::encode_invitation(
+            &super::decode_production_invitation(&request.payload)?.invitation,
+        )?;
+        LegacyLaunchValidator.participants(&normalized)
+    }
 }

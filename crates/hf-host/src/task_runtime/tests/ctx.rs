@@ -15,10 +15,11 @@ use hf_domain::{
     task_launch::CliSessionId,
     task_lifecycle::LifecycleBinding,
     task_read::TaskId,
-    task_runtime::{LaunchIntentCreate, ProductionInvitation},
+    task_runtime::{BackgroundRequirement, LaunchIntentCreate, ProductionInvitation},
 };
 use hf_interfaces::task_runtime::{
-    InitialLaunchMetadata, encode_environment, encode_invitation, encode_metadata,
+    InitialLaunchMetadata, declaration_configuration_digest, decode_metadata,
+    encode_declared_invitation, encode_environment, encode_invitation, encode_metadata,
 };
 use hf_platform::backend_launch::{observe_binary_pin, observe_selection};
 use hf_storage::{Limits, RootHold, Store};
@@ -136,6 +137,31 @@ impl Ctx {
             policy,
         )
         .unwrap();
+        seed
+    }
+    /// A production v4 incidental launch prepared through the canonical T0 validator.
+    pub(super) fn seed_declared_incidental(&self, steps: &str) -> Seed {
+        let mut seed = self.seed_unprepared(
+            steps,
+            hf_backends::backend_launch::CLAUDE_VERSION,
+            "Run the scripted task.",
+        );
+        let config = declaration_configuration_digest(BackgroundRequirement::Incidental);
+        let mut metadata = decode_metadata(&seed.intent.metadata).unwrap();
+        metadata.configuration_reference = config.as_str().to_owned();
+        seed.intent.metadata = encode_metadata(&metadata).unwrap();
+        let hash = hf_storage::Sha256Digest;
+        seed.intent.metadata_digest = hash.digest_parts(&[&seed.intent.metadata]);
+        seed.invitation.configuration_digest = config;
+        seed.invitation.metadata_digest = seed.intent.metadata_digest.clone();
+        let payload =
+            encode_declared_invitation(&seed.invitation, BackgroundRequirement::Incidental)
+                .unwrap();
+        seed.preparation.payload = payload.clone();
+        seed.preparation.digest = hash.digest_parts(&[&payload]);
+        let hold = HeldRoot::open(&seed.root, &seed.invitation, deadline()).unwrap();
+        let at = deadline();
+        crate::task_runtime::prepare(&hold, &seed.preparation, &seed.intent, at, at).unwrap();
         seed
     }
     fn build(

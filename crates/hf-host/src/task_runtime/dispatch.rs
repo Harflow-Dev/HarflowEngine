@@ -129,6 +129,7 @@ fn commit_and_launch(
         intent,
         admitted.environment,
         deadline,
+        &preparation.payload,
     )
     .map_err(classify)
 }
@@ -145,8 +146,10 @@ fn build_launch(
 ) -> Result<Launch, RunFailure> {
     let invitation =
         super::dispatch_request::invitation(admitted, source).map_err(|_| refused())?;
-    let payload =
-        hf_interfaces::task_runtime::encode_invitation(&invitation).map_err(|_| refused())?;
+    let payload = admitted
+        .admission
+        .encode(&invitation)
+        .map_err(|_| refused())?;
     let preparation = PreparedRequest {
         operation: invitation.binding.operation.clone(),
         session: invitation.ownership_session.clone(),

@@ -66,3 +66,12 @@ pub use writer::{
 
 mod selective_stop;
 pub use selective_stop::encode_stop_task;
+
+mod declaration;
+pub use declaration::{
+    DecodedInvitation, INCIDENTAL_IDLE_MILLIS, declaration_configuration,
+    declaration_configuration_digest, decode_production_invitation, encode_declared_invitation,
+};
+
+mod writer_prepared;
+pub use writer_prepared::{decode_writer_bootstrap_prepared, encode_writer_bootstrap_prepared};

@@ -41,6 +41,7 @@ pub(super) fn request(ctx: &Ctx) -> hf_application::ctl::task_run::RunRequest {
             .unwrap()
             .into(),
         prompt: format!("Run the scripted task in {}.", ctx.dir.display()),
+        background_requirement: hf_domain::task_runtime::BackgroundRequirement::Required,
     }
 }
 /// The dispatcher-side hooks: the scripted caller and the fake as the selected backend.
