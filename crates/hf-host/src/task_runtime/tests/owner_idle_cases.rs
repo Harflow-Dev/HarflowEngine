@@ -25,6 +25,12 @@ use std::{
     time::{Duration, Instant},
 };
 
+fn isolated(name: &str) {
+    super::cancel_subprocess::require_case(&format!(
+        "task_runtime::tests::owner_idle_cases::{name}"
+    ));
+}
+
 const POLICY: FixtureIdlePolicy = FixtureIdlePolicy {
     requirement: FixtureRequirement::Required,
     idle_millis: 40,
@@ -81,7 +87,9 @@ fn drive_bounded(case: &mut OwnerCase) -> Outcome {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn original_owner_closes_idle_child_and_keeps_final_result_conservative() {
+    isolated("original_owner_closes_idle_child_and_keeps_final_result_conservative");
     let _serial = serial_case();
     let (observation, status, stdout, status_text) = run_fixture(
         "owner-idle-required",
@@ -111,7 +119,9 @@ fn original_owner_closes_idle_child_and_keeps_final_result_conservative() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn explicit_incidental_policy_uses_the_same_conservative_cutoff() {
+    isolated("explicit_incidental_policy_uses_the_same_conservative_cutoff");
     let _serial = serial_case();
     let policy = FixtureIdlePolicy {
         requirement: FixtureRequirement::Incidental,
@@ -135,7 +145,9 @@ fn explicit_incidental_policy_uses_the_same_conservative_cutoff() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn no_background_closes_naturally_without_waiting_for_idle_timeout() {
+    isolated("no_background_closes_naturally_without_waiting_for_idle_timeout");
     let _serial = serial_case();
     let policy = FixtureIdlePolicy {
         idle_millis: 21_600_000,
@@ -159,7 +171,9 @@ fn no_background_closes_naturally_without_waiting_for_idle_timeout() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_natural_followup_turn_restarts_the_idle_interval() {
+    isolated("a_natural_followup_turn_restarts_the_idle_interval");
     let _serial = serial_case();
     let policy = FixtureIdlePolicy {
         idle_millis: 300,
@@ -185,7 +199,9 @@ fn a_natural_followup_turn_restarts_the_idle_interval() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn partial_background_frame_keeps_owner_input_open_past_the_idle_limit() {
+    isolated("partial_background_frame_keeps_owner_input_open_past_the_idle_limit");
     let _serial = serial_case();
     let policy = FixtureIdlePolicy {
         idle_millis: 40,
@@ -258,7 +274,9 @@ fn partial_background_frame_keeps_owner_input_open_past_the_idle_limit() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn pending_cancel_prevents_idle_cutoff_and_remains_the_terminal_outcome() {
+    isolated("pending_cancel_prevents_idle_cutoff_and_remains_the_terminal_outcome");
     let _serial = serial_case();
     let ctx = Ctx::new("owner-idle-cancel");
     let seed = ctx.seed_fixture_idle(
@@ -334,7 +352,9 @@ fn pending_cancel_prevents_idle_cutoff_and_remains_the_terminal_outcome() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn fixture_idle_codec_rejects_mismatched_policy_and_production_v2_bytes() {
+    isolated("fixture_idle_codec_rejects_mismatched_policy_and_production_v2_bytes");
     let _serial = serial_case();
     let ctx = Ctx::new("owner-idle-codec-negative");
     let seed = ctx.seed(

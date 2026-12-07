@@ -8,7 +8,7 @@ use hf_domain::ctl::{
     task_projection::owner_capture,
     task_rows::ProcessRecord,
 };
-use task_reads_support::{NONE_MARKERS, World, identity, record, root, task_id};
+use task_reads_support::{NONE_MARKERS, RESPONDER, World, identity, record, root, task_id};
 
 fn observation(pid: u32, seconds: u64) -> PidObservation {
     PidObservation::Present(
@@ -83,7 +83,8 @@ fn terminal_records_skip_owner_observation_and_have_no_live_supervision() {
     assert!(!out.view.projection.active);
     assert_eq!(out.view.projection.identity_state, "dead");
     assert_eq!(out.view.supervision, None);
-    assert_eq!(world.calls("observe"), 0);
+    assert_eq!(world.record_probes(), 0);
+    assert_eq!(world.observed(RESPONDER), 1);
 }
 
 #[test]
@@ -104,7 +105,8 @@ fn terminal_looking_status_without_exit_code_remains_unobserved() {
     let supervision = out.view.supervision.unwrap();
     assert_eq!(supervision.owner, IdentityVerdict::Dead);
     assert_eq!(supervision.process, IdentityVerdict::Alive);
-    assert_eq!(world.calls("observe"), 2);
+    assert_eq!(world.record_probes(), 2);
+    assert_eq!(world.observed(RESPONDER), 1);
 }
 
 #[test]
@@ -134,7 +136,8 @@ fn dead_task_stays_running_while_its_verified_owner_can_settle_it() {
         out.view.supervision.as_ref().unwrap().process,
         IdentityVerdict::Dead
     );
-    assert_eq!(world.calls("observe"), 2);
+    assert_eq!(world.record_probes(), 2);
+    assert_eq!(world.observed(RESPONDER), 1);
 }
 
 #[test]
@@ -229,7 +232,8 @@ fn a_live_owner_keeps_dead_task_in_active_page_and_counts() {
     assert!(counts.complete);
     assert_eq!(counts.active, Some(1));
     assert_eq!(counts.active_root, Some(1));
-    assert_eq!(world.calls("observe"), 2);
+    assert_eq!(world.record_probes(), 2);
+    assert_eq!(world.observed(RESPONDER), 1);
 }
 
 #[test]
@@ -259,7 +263,8 @@ fn counts_do_not_probe_owner_when_the_task_process_is_alive_or_undecidable() {
 
         assert!(out.items.is_empty());
         assert_eq!(out.counts.unwrap().active_root, Some(1));
-        assert_eq!(world.calls("observe"), 1);
+        assert_eq!(world.record_probes(), 1);
+        assert_eq!(world.observed(RESPONDER), 1);
     }
 }
 
@@ -272,7 +277,8 @@ fn missing_owner_evidence_is_undecidable_without_a_probe() {
     let supervision = out.view.supervision.unwrap();
     assert_eq!(supervision.owner, IdentityVerdict::Undecidable);
     assert_eq!(supervision.process, IdentityVerdict::Alive);
-    assert_eq!(world.calls("observe"), 1);
+    assert_eq!(world.record_probes(), 1);
+    assert_eq!(world.observed(RESPONDER), 1);
 }
 
 #[test]
@@ -297,5 +303,6 @@ fn one_list_caches_each_owner_and_agent_pid_observation() {
                 && supervision.process == IdentityVerdict::Alive
         })
     }));
-    assert_eq!(world.calls("observe"), 2);
+    assert_eq!(world.record_probes(), 2);
+    assert_eq!(world.observed(RESPONDER), 1);
 }

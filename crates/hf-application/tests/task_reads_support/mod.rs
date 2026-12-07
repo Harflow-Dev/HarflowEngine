@@ -33,6 +33,8 @@ pub use history::{History, items, log_facts, page_of, stored_prompt};
 pub use pending::PendingWorld;
 use std::{cell::RefCell, collections::HashMap, time::Instant};
 
+/// The pid of the responding process (`World::view`): every read request probes it once.
+pub const RESPONDER: u32 = 500;
 pub const BOOT: &str = "abcdef01-2345-6789-abcd-ef0123456789";
 pub const NONE_MARKERS: EnvMarkers = EnvMarkers {
     present: false,
@@ -137,7 +139,7 @@ impl World {
         Self {
             class: RootClass::MarkedStore,
             view: Ok(ProcessView {
-                pid: 500,
+                pid: RESPONDER,
                 session: 77,
                 ancestors: vec![400, 300],
             }),
@@ -162,6 +164,14 @@ impl World {
     }
 
     pub fn reads(&self, markers: EnvMarkers) -> Reads<'_> {
+        assert!(
+            self.tasks
+                .iter()
+                .flat_map(|task| task.process.iter().chain(task.owner.iter()))
+                .chain(self.callers.iter().map(|caller| &caller.process))
+                .all(|process| process.pid != RESPONDER),
+            "no record may use the responder pid"
+        );
         Reads {
             roots: self,
             store: self,
@@ -177,6 +187,21 @@ impl World {
             .iter()
             .filter(|entry| entry.starts_with(prefix))
             .count()
+    }
+
+    /// The exact number of observations of `pid`.
+    pub fn observed(&self, pid: u32) -> usize {
+        let wanted = format!("observe:{pid}");
+        self.log
+            .borrow()
+            .iter()
+            .filter(|entry| **entry == wanted)
+            .count()
+    }
+
+    /// Observations of record and caller processes: every observation but the responder's.
+    pub fn record_probes(&self) -> usize {
+        self.calls("observe") - self.observed(RESPONDER)
     }
 
     pub fn order(&self) -> Vec<String> {

@@ -24,6 +24,12 @@ use std::{
     time::{Duration, Instant},
 };
 
+fn isolated(name: &str) {
+    super::cancel_subprocess::require_case(&format!(
+        "task_runtime::tests::owner_eof_replay::{name}"
+    ));
+}
+
 const POLICY: FixtureIdlePolicy = FixtureIdlePolicy {
     requirement: hf_domain::owner_policy::Requirement::Required,
     idle_millis: 40,
@@ -56,7 +62,9 @@ fn drive_replay(case: &mut super::harness::OwnerCase, ctx: &Ctx, released: &Atom
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn declared_incidental_natural_background_completion_publishes_success() {
+    isolated("declared_incidental_natural_background_completion_publishes_success");
     let _serial = serial_case();
     let ctx = Ctx::new("natural-incidental");
     let seed = ctx.seed_declared_incidental("read,init,background_natural,eofwait,exit:0");
@@ -144,7 +152,9 @@ fn assert_order(stdout: &[u8]) {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn owner_reopens_and_drains_background_followup_after_idle_stdin_close() {
+    isolated("owner_reopens_and_drains_background_followup_after_idle_stdin_close");
     let _serial = serial_case();
     let ctx = Ctx::new("eof-r");
     let seed = ctx.seed_fixture_idle("read,background_replay,exit:0", POLICY);

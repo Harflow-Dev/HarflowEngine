@@ -26,6 +26,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+fn isolated(name: &str) {
+    super::cancel_subprocess::require_case(&format!("task_runtime::tests::ack_loss::{name}"));
+}
+
 const STEPS: &str = "read,init,text,result,eofwait,exit:0";
 const VERSION: &str = hf_backends::backend_launch::CLAUDE_VERSION;
 
@@ -62,7 +66,9 @@ pub(super) fn retain_with(
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn ack_loss_after_t0_requires_positive_no_spawn_proof() {
+    isolated("ack_loss_after_t0_requires_positive_no_spawn_proof");
     let _serial = serial_case();
     require_clean_environment();
     let ctx = Ctx::new("t0");
@@ -114,7 +120,9 @@ fn ack_loss_after_t0_requires_positive_no_spawn_proof() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn ack_loss_after_t1_reports_unknown_and_never_relaunches() {
+    isolated("ack_loss_after_t1_reports_unknown_and_never_relaunches");
     let _serial = serial_case();
     let ctx = Ctx::new("t1");
     let seed = ctx.seed(STEPS, VERSION);
@@ -132,7 +140,9 @@ fn ack_loss_after_t1_reports_unknown_and_never_relaunches() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn unsupported_version_is_a_positive_refusal() {
+    isolated("unsupported_version_is_a_positive_refusal");
     let _serial = serial_case();
     let ctx = Ctx::new("t1-contrast");
     let seed = ctx.seed(STEPS, "2.0.0");
@@ -148,7 +158,9 @@ fn unsupported_version_is_a_positive_refusal() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn ack_loss_after_t2_reports_unknown_and_owner_retains_custody() {
+    isolated("ack_loss_after_t2_reports_unknown_and_owner_retains_custody");
     let _serial = serial_case();
     let ctx = Ctx::new("t2");
     let seed = ctx.seed(STEPS, VERSION);
@@ -164,7 +176,9 @@ fn ack_loss_after_t2_reports_unknown_and_owner_retains_custody() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn ack_loss_around_started_send_effects_once() {
+    isolated("ack_loss_around_started_send_effects_once");
     started_fails();
     started_dispatcher_gone();
     started_normal();

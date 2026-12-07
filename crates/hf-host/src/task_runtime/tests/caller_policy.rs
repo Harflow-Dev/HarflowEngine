@@ -12,6 +12,10 @@ use hf_domain::ctl::state_root::StateRoot;
 use hf_storage::{Limits, Store};
 use std::{cell::Cell, rc::Rc};
 
+fn isolated(name: &str) {
+    super::cancel_subprocess::require_case(&format!("task_runtime::tests::caller_policy::{name}"));
+}
+
 fn run(ctx: &Ctx) -> Result<String, RunFailure> {
     let root = StateRoot::from_normalized(ctx.root().to_str().unwrap().into());
     run_for_ctl_exit(&root, &request(ctx))
@@ -56,7 +60,9 @@ fn candidates(ctx: &Ctx) -> usize {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn run_refuses_detected_agent_ancestry() {
+    isolated("run_refuses_detected_agent_ancestry");
     let _serial = serial_case();
     require_clean_environment();
     let ctx = Ctx::new("anc");
@@ -74,7 +80,9 @@ fn run_refuses_detected_agent_ancestry() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn run_refuses_unreadable_caller_inventory() {
+    isolated("run_refuses_unreadable_caller_inventory");
     let _serial = serial_case();
     require_clean_environment();
     for errno in [1, 3] {
@@ -91,7 +99,9 @@ fn run_refuses_unreadable_caller_inventory() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn run_refuses_incomplete_ancestry() {
+    isolated("run_refuses_incomplete_ancestry");
     let _serial = serial_case();
     require_clean_environment();
     let me = std::process::id();
@@ -118,7 +128,9 @@ fn run_refuses_incomplete_ancestry() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn run_refuses_caller_change_at_final_observation() {
+    isolated("run_refuses_caller_change_at_final_observation");
     let _serial = serial_case();
     require_clean_environment();
     let me = std::process::id();
@@ -145,7 +157,9 @@ fn run_refuses_caller_change_at_final_observation() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn ordinary_shell_parent_is_not_agent_evidence() {
+    isolated("ordinary_shell_parent_is_not_agent_evidence");
     let _serial = serial_case();
     require_clean_environment();
     let ctx = Ctx::new("shell");

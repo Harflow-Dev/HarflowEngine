@@ -25,6 +25,12 @@ use std::{
     time::{Duration, Instant},
 };
 
+fn isolated(name: &str) {
+    super::cancel_subprocess::require_case(&format!(
+        "task_runtime::tests::owner_idle_selective_stop_cases::{name}"
+    ));
+}
+
 const POLICY: FixtureIdlePolicy = FixtureIdlePolicy {
     requirement: FixtureRequirement::Incidental,
     idle_millis: 40,
@@ -97,7 +103,9 @@ fn production_stop_selection_requires_exactly_one_open_task() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn declared_incidental_run_uses_writer_stop_once_and_keeps_original_success() {
+    isolated("declared_incidental_run_uses_writer_stop_once_and_keeps_original_success");
     let _serial = serial_case();
     let ctx = Ctx::new("declared-idle-stop");
     let seed = ctx.seed_declared_incidental("read,init,selective_stop_single,eofwait,exit:0");
@@ -247,7 +255,9 @@ fn assert_measured_order(ctx: &Ctx) {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn owner_idle_selective_stop_writes_once_and_preserves_only_the_measured_order() {
+    isolated("owner_idle_selective_stop_writes_once_and_preserves_only_the_measured_order");
     let _serial = serial_case();
     let ctx = Ctx::new("owner-idle-selective-stop");
     let seed = ctx.seed_fixture_idle("read,init,selective_stop,eofwait,exit:0", POLICY);
@@ -281,7 +291,9 @@ fn owner_idle_selective_stop_writes_once_and_preserves_only_the_measured_order()
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn pending_cancel_after_child_exit_forces_conservative_terminal_fallback() {
+    isolated("pending_cancel_after_child_exit_forces_conservative_terminal_fallback");
     let _serial = serial_case();
     let ctx = Ctx::new("ss-cancel");
     let seed = ctx.seed_fixture_idle("read,init,selective_stop,eofwait,exit:0", POLICY);

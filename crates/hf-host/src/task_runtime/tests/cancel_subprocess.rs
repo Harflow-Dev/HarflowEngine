@@ -1,6 +1,7 @@
 //! The ordinary unit-test gate runs cancellation owner cases in fresh processes to reset
 //! process-local lease state. Child cases require an exact runner marker, so `--include-ignored`
 //! cannot run their root-opening bodies in the parent process.
+use super::fresh_cases::CASES;
 use std::{
     fs::{self, File},
     io::Write,
@@ -11,48 +12,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-const CASES: &[&str] = &[
-    "task_runtime::tests::cancel_owner_cases::empty_cancel_poll_keeps_the_cached_envelope_valid_for_later_capture_and_finish",
-    "task_runtime::tests::cancel_owner_cases::adopted_request_signals_the_original_child_once_and_finishes_cancelled",
-    "task_runtime::tests::cancel_owner_cases::kill_escalation_uses_five_second_boundary_and_occurs_once",
-    "task_runtime::tests::cancel_owner_cases::identity_mismatch_refusals_keep_owner_custody_until_child_exit",
-    "task_runtime::tests::cancel_owner_failure_cases::failure_after_term_retains_child_and_prevents_kill_escalation",
-    "task_runtime::tests::cancel_owner_failure_cases::illegal_adoption_ack_retains_without_advancing_the_owner_cache",
-    "task_runtime::tests::cancel_owner_failure_cases::mismatched_adoption_envelope_retains_without_advancing_the_owner_cache",
-    "task_runtime::tests::cancel_owner_failure_cases::corrupt_pending_request_read_retains_without_cancelling",
-    "task_runtime::tests::cancel_owner_failure_cases::failed_atomic_adoption_retains_without_publishing_cancel",
-    "task_runtime::tests::owner_cases::adoption_then_natural_exit_before_signal_is_cancelled_without_signal",
-    "task_runtime::tests::owner_cases::request_after_owner_observed_exit_loses_and_remains_unadopted",
-    "task_runtime::tests::writer_cases::empty_cancel_polls_leave_writer_healthy_then_adoption_preserves_result_summary",
-    "task_runtime::tests::control_busy::control_write_retries_busy_before_open_and_request_with_one_deadline",
-    "task_runtime::tests::writer_owner_loss::clean_owner_eof_after_ack_closes_descriptors_before_hold",
-    "task_runtime::tests::writer_owner_loss::prepared_writer_exits_cleanly_on_eof_without_creating_a_task",
-    "task_runtime::tests::writer_owner_loss::owner_loss_before_parent_validation_retains_the_buffered_command",
-    "task_runtime::tests::writer_owner_loss::owner_loss_during_ack_send_retains_without_an_acknowledgement",
-    "task_runtime::tests::writer_owner_loss::partial_frame_eof_retains_the_poisoned_writer",
-    "task_runtime::tests::writer_owner_loss::poisoned_writer_does_not_use_the_clean_eof_boundary",
-    "task_runtime::tests::writer_cases::append_uncertainty_never_becomes_terminal_fact",
-    "task_runtime::tests::writer_owner_loss::unpublished_raw_bytes_refuse_the_clean_eof_boundary_without_prior_poison",
-    "task_runtime::tests::survivor_cancel_cases::discovery_precedes_term_and_the_publication_follows_it",
-    "task_runtime::tests::survivor_cancel_cases::skipped_publication_does_not_delay_term_or_kill",
-    "task_runtime::tests::survivor_cancel_cases::fatal_publication_after_term_keeps_custody_and_sends_no_kill",
-    "task_runtime::tests::survivor_cancel_cases::adoption_followed_by_natural_exit_discovers_nothing",
-    "task_runtime::tests::survivor_cancel_cases::exit_during_the_signal_stops_discovery_for_good",
-    "task_runtime::tests::survivor_control_cases::cancel_reporting_read_is_guarded_and_never_fails_the_committed_cancel",
-    "task_runtime::tests::survivor_marker_cases::an_unrecordable_marker_still_flushes_the_pending_archive_before_the_terminal",
-    "task_runtime::tests::survivor_marker_cases::a_fatal_marker_acknowledgement_retains_the_owner_and_publishes_no_terminal",
-    "task_runtime::tests::survivor_cancel_cases::cancel_time_discovery_defers_the_periodic_scan",
-    "task_runtime::tests::survivor_owner_cases::marker_is_recorded_once_between_the_last_discovery_and_the_terminal_publication",
-    "task_runtime::tests::survivor_owner_cases::zero_item_archive_is_created_for_the_marker_when_nothing_was_discovered",
-    "task_runtime::tests::survivor_owner_cases::skipped_marker_acknowledgement_never_blocks_the_terminal",
-    "task_runtime::tests::survivor_owner_cases::a_pending_archive_is_flushed_by_the_marker_exchange",
-    "task_runtime::tests::survivor_owner_cases::an_unrecordable_marker_is_skipped_locally_and_nothing_is_sent",
-    "task_runtime::tests::survivor_owner_cases::an_exit_seen_before_the_first_scan_never_discovers",
-    "task_runtime::tests::survivor_owner_cases::running_task_with_a_marker_reads_and_cancels_validly_then_completes",
-    "task_runtime::tests::survivor_owner_cases::running_task_with_a_marker_stays_valid_when_the_terminal_publication_fails",
-    "task_runtime::tests::survivor_pipe_cases::pipe_holding_descendant_is_reported_running_then_terminates_with_the_marker",
-    "task_runtime::tests::survivor_pipe_cases::skipped_final_write_with_a_recorded_live_descendant_reports_it_present_but_unrecorded",
-];
 pub(super) const CHILD_CASE_ENV: &str = "HARFLOW_CANCEL_TEST_CASE";
 const LARGE_OUTPUT_HELPER: &str = "task_runtime::tests::cancel_subprocess::large_output_helper";
 const DESCRIPTOR_HELPER: &str =
@@ -301,7 +260,9 @@ fn cancellation_owner_cases_run_in_fresh_processes() {
     let mut failures = Vec::new();
     for case in CASES {
         let scratch = Scratch::new();
+        let started = Instant::now();
         let output = run_case(&executable, case, &scratch, Duration::from_secs(60));
+        println!("isolated case {case}: {:.2?}", started.elapsed());
         if output.timed_out || !output.status.success() || !output.stdout.contains("running 1 test")
         {
             failures.push(format!(

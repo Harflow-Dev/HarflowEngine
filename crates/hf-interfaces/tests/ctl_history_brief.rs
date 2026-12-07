@@ -94,9 +94,10 @@ fn fits(task: &Value) -> bool {
 
 #[test]
 fn a_large_outcome_and_diagnostic_are_trimmed_in_the_references_order() {
-    // Values computed by brief_status() of task_reads.py (HarflowMCP a426c5a) on this document:
+    // Values computed by brief_status() of task_reads.py (HarflowMCP 3ce4b9d) on this document:
     // the two long texts are halved to 32 characters, then the outcome and the diagnostic are
-    // dropped, largest first, and the recent activity is kept.
+    // dropped, largest first, and the recent activity is kept. The observation note (the
+    // responder probe's text, over 32 characters) is halved after them and the task id last.
     let long = "\u{e9}".repeat(600);
     let fake = scripted(
         &[
@@ -118,18 +119,21 @@ fn a_large_outcome_and_diagnostic_are_trimmed_in_the_references_order() {
             "backend",
             "continuation_stop",
             "detail_refs",
+            "dispatch_origin",
             "duration_seconds",
             "error",
             "exit_code",
             "finished_at",
             "needs_reconciliation",
             "observation_mode",
+            "observation_note",
             "observed_exit",
             "persisted_status",
             "process_identity_state",
             "recent_activity",
             "recovered",
             "repo_path",
+            "responding_server",
             "session_id",
             "started_at",
             "status",
@@ -146,6 +150,7 @@ fn a_large_outcome_and_diagnostic_are_trimmed_in_the_references_order() {
             "error",
             "outcome",
             "failure_diagnostic",
+            "observation_note",
             "task_id"
         ]
     );
@@ -194,10 +199,16 @@ fn the_larger_of_the_unbounded_objects_goes_first_and_the_smaller_stays_if_that_
     assert!(fits(&task), "over the bound");
     assert!(task.get("successor_tasks").is_none());
     assert_eq!(task["supervision"], big_text(5_000));
-    // The reference halves the 36 character task id and drops the empty summary list first.
+    // The reference (HarflowMCP 3ce4b9d) halves the observation note and the 36 character task
+    // id and drops the empty recent_activity list; the unbounded object that follows is this engine's.
     assert_eq!(
         dropped(&task),
-        ["task_id", "recent_activity", "successor_tasks"]
+        [
+            "observation_note",
+            "task_id",
+            "recent_activity",
+            "successor_tasks"
+        ]
     );
     let swapped = scripted(
         &[

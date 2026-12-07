@@ -16,6 +16,7 @@ mod driver;
 mod empty_root_run;
 mod failure_map;
 mod flush;
+mod fresh_cases;
 mod harness;
 mod held;
 mod io_lock_opens;

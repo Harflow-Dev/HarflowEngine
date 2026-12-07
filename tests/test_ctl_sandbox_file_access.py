@@ -17,6 +17,7 @@ from pathlib import Path
 
 import ctl_support
 import seed_support as seeds
+from bytes_support import responder_problem
 from reads_support import ReadsCase
 from seed_support import A, D
 
@@ -39,12 +40,32 @@ STORE_READS = {
 UNREADABLE = "State root cannot be read"
 
 
-def without_observed_at(value):
-    """Drop `observed_at` at every level: it is the one field that differs between runs."""
+RESPONDER = "<responding_server>"
+
+
+def normalised(value):
+    """Drop the per-run fields at every level so two runs can be compared.
+
+    `observed_at` is the one field that differs between runs by clock. `responding_server` differs by
+    process (it names the harflow-ctl process that answered): a present identity is validated and
+    replaced by a constant marker, null stays null, and a missing key stays missing. A malformed
+    identity raises instead of being normalised away.
+    """
     if isinstance(value, dict):
-        return {k: without_observed_at(v) for k, v in value.items() if k != "observed_at"}
+        result = {}
+        for key, item in value.items():
+            if key == "observed_at":
+                continue
+            if key == "responding_server":
+                problem = responder_problem(item)
+                if problem is not None:
+                    raise AssertionError("responding_server: " + problem)
+                result[key] = item if item is None else RESPONDER
+            else:
+                result[key] = normalised(item)
+        return result
     if isinstance(value, list):
-        return [without_observed_at(v) for v in value]
+        return [normalised(v) for v in value]
     return value
 
 
@@ -81,7 +102,7 @@ class SandboxCase(ReadsCase):
             capture_output=True, encoding="utf-8", timeout=seeds.TIMEOUT,
         )
         stdout = json.loads(done.stdout) if done.stdout.strip() else None
-        return done.returncode, done.stderr, without_observed_at(stdout)
+        return done.returncode, done.stderr, normalised(stdout)
 
 
 class AuthorisedReadTests(SandboxCase):

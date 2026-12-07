@@ -17,6 +17,9 @@ from pathlib import Path
 from ctl_support import FIXTURES
 
 STAMP_PATTERN = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?\+00:00$")
+# Process-start evidence as the reader formats it: always UTC with six fractional digits, see
+# `start_time` in crates/hf-interfaces/src/ctl/read_docs.rs (format string at line 33).
+PROCESS_START_PATTERN = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\+00:00$")
 RUST_VERSION = "0.0.13+rust"
 
 SUBSTITUTIONS = {
@@ -38,6 +41,9 @@ SUBSTITUTIONS = {
     "status_subset": "Task bodies are compared on the exact key intersection; the fixture keys Rust does not "
                      "emit (SEED_ABSENT and RUST_UNPROJECTED) and the Rust keys the fixture lacks (RUST_ONLY) are asserted as "
                      "exact enumerated sets and removed before the byte comparison.",
+    "responding_server": "Identity of the responding harflow-ctl process: a different process on every run. A "
+                         "present identity must be exactly {pid, start_time} with an integer pid in 2..2^31-1 and "
+                         "a UTC start time, and is replaced by the fixture's; null and missing stay distinct.",
     "session_id": "Known difference: Rust cannot represent a null session id (the store column is NOT NULL, "
                   "TaskFacts.session_id is a String), so a task without one reports \"\" where Python "
                   "reports null.",
@@ -47,11 +53,11 @@ SUBSTITUTIONS = {
 SEED_ABSENT = {
     "status": frozenset((
         "allowed_commands", "auto_continue", "base_commit", "caller_approvals", "caller_write_approvals",
-        "depth", "dispatch_origin", "enforcement", "extra_path_certification", "extra_writable_paths",
+        "depth", "enforcement", "extra_path_certification", "extra_writable_paths",
         "interaction_owner", "lineage_detected", "live_input", "max_depth", "max_turns", "outcome",
         "parent_task_id", "reasoning_effort", "root_task_id", "spawned_by", "start_dirty",
     )),
-    "brief": frozenset(("dispatch_origin", "parent_task_id", "root_task_id")),
+    "brief": frozenset(("parent_task_id", "root_task_id")),
 }
 _LIVE = "read-time observation of the reader or live owner; Rust has no projection"
 _LOG = "parsed from the raw stream log at read time; Rust has no stream-log projection"
@@ -68,20 +74,17 @@ UNPROJECTED_REASONS = {
     "note": "Python's supervision text; Rust removes a stored note (task_docs.rs) and uses its own "
             "classifier, which gives no note for a completed task",
     "notices": _LOG, "num_turns": _LOG,
-    "observation_note": "Python's observer-continuity text; Rust gives its own text only when a parent "
-                        "observer is known (read_docs.rs)",
     "output_capture": _LIVE, "owned_by_live_server": _LIVE, "pending_messages": _VIEW,
     "permission_denials": _LOG, "queued_followup_count": _VIEW, "queued_followups": _VIEW,
     "raw_stream_log": _PATH, "recovery_activity": _VIEW,
-    "responding_server": "identity of the responding Python process; Rust has no such process identity",
     "resume_command": "derived from backend, session and path authority at read time; Rust has no projection",
     "summary": _LOG, "supervision": _LIVE, "total_cost_usd": _LOG, "usage": _LOG,
 }
 RUST_UNPROJECTED = {
     "status": frozenset(UNPROJECTED_REASONS),
     "brief": frozenset((
-        "background_idle_seconds", "input_channel", "last_captured_output_at", "note", "observation_note",
-        "output_capture", "owned_by_live_server", "responding_server", "supervision",
+        "background_idle_seconds", "input_channel", "last_captured_output_at", "note",
+        "output_capture", "owned_by_live_server", "supervision",
     )),
 }
 # Keys Rust emits that Python's status, brief and batch rows do not: a real wire difference of the
@@ -142,6 +145,42 @@ def observed(*paths):
             recent(case, at(doc, path))
             put(doc, path, at(expected, path))
     return tagged(rule, "observed_at")
+
+
+def responder_problem(value):
+    """Why `value` is not a valid responding_server, or None. null is valid; a missing key is not a value."""
+    if value is None:
+        return None
+    if not isinstance(value, dict) or set(value) != {"pid", "start_time"}:
+        return "not exactly {pid, start_time}: %r" % (value,)
+    pid, start = value["pid"], value["start_time"]
+    if type(pid) is not int or not 2 <= pid <= 2**31 - 1:
+        return "pid is not an integer in 2..2^31-1: %r" % (pid,)
+    if not isinstance(start, str) or not PROCESS_START_PATTERN.fullmatch(start):
+        return "start_time is not a UTC process start stamp: %r" % (start,)
+    try:
+        datetime.datetime.strptime(start, "%Y-%m-%dT%H:%M:%S.%f+00:00")
+    except ValueError:
+        return "start_time is not a real calendar time: %r" % (start,)
+    return None
+
+
+def responder(*paths):
+    """Replace the responding_server at `paths` by the fixture's after validating it.
+
+    The key must be present. A present identity must pass `responder_problem` and the fixture must
+    carry one too; null is accepted only against a null fixture value, so null and an identity are
+    never substituted for each other.
+    """
+    def rule(case, doc, expected):
+        for path in paths:
+            container, key = at(doc, path[:-1]), path[-1]
+            case.assertIn(key, container, path)
+            got, want = container[key], at(expected, path)
+            case.assertIsNone(responder_problem(got), path)
+            case.assertEqual(got is None, want is None, path)
+            container[key] = want
+    return tagged(rule, "responding_server")
 
 
 def sha256_text(text):

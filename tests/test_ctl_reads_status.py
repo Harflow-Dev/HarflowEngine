@@ -8,18 +8,21 @@ import time
 import unittest
 
 import seed_support as seeds
+from bytes_support import responder_problem
 from ctl_support import binary
 from reads_support import ENVELOPE, MISSING, ReadsCase, day
 from seed_support import A, B, C, D
 
 TASK_KEYS = {
     "artifact_summary", "backend", "chain_root_task_id", "continuation_of_task_id",
-    "continuation_stop", "duration_seconds", "exit_code",
+    "continuation_stop", "dispatch_origin", "duration_seconds", "exit_code",
     "finished_at", "freedom", "group", "model", "needs_reconciliation", "observation_mode",
-    "observed_exit", "output_drained", "owner", "persisted_status", "phase_slots",
-    "process_identity_state", "recovered", "repo_path", "session_id", "started_at", "status",
-    "task_id", "title",
+    "observation_note", "observed_exit", "output_drained", "owner", "persisted_status", "phase_slots",
+    "process_identity_state", "recovered", "repo_path", "responding_server", "session_id",
+    "started_at", "status", "task_id", "title",
 }
+UNKNOWN_NOTE = "Dispatch-origin or responding-process identity is unavailable; observer continuity cannot be determined."
+OBSERVER_NOTE = "Parent-process identity could not be qualified alive; observer continuity cannot be determined."
 NEVER_INVENTED = {
     "parent_task_id", "last_output_tail", "summary", "raw_stream_log", "events_log",
     "resume_command", "messages", "recovery_activity",
@@ -127,6 +130,11 @@ class StatusTests(ReadsCase):
              "duration_seconds": 300.0, "title": "First", "group": "g1", "model": "m1"},
         )
         self.assertNotIn("resolved_from", task)
+        self.assertIsNone(task["dispatch_origin"])
+        self.assertIsNotNone(task["responding_server"])
+        self.assertIsNone(responder_problem(task["responding_server"]))
+        self.assertNotEqual(task["responding_server"]["pid"], os.getpid())
+        self.assertEqual((task["observation_mode"], task["observation_note"]), ("unknown", UNKNOWN_NOTE))
 
     def test_links_and_failed_status(self):
         task = self.good("status", C)["task"]
@@ -220,7 +228,8 @@ class StatusTests(ReadsCase):
         self.assertEqual(task["observer_state"], "alive")
         self.assertEqual(set(task["observing_process"]), {"pid", "start_time"})
         self.assertEqual(task["observing_process"]["pid"], os.getpid())
-        self.assertNotIn("observation_note", task)
+        self.assertEqual(task["observation_note"], UNKNOWN_NOTE)
+        self.assertNotEqual(task["observation_note"], OBSERVER_NOTE)
         started = datetime.datetime.fromisoformat(task["observing_process"]["start_time"])
         self.assertEqual(started.utcoffset(), datetime.timedelta(0))
         text = subprocess.run(["ps", "-o", "lstart=", "-p", str(os.getpid())], capture_output=True,
@@ -246,7 +255,7 @@ class StatusTests(ReadsCase):
             (task["observer_kind"], task["observing_process"], task["observer_state"]),
             ("parent_process", None, "undecidable"),
         )
-        self.assertTrue(task["observation_note"])
+        self.assertEqual(task["observation_note"], OBSERVER_NOTE)
 
 
 class BatchTests(ReadsCase):

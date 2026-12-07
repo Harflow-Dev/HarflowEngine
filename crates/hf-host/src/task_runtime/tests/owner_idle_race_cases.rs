@@ -17,8 +17,16 @@ use std::{
     time::{Duration, Instant},
 };
 
+fn isolated(name: &str) {
+    super::cancel_subprocess::require_case(&format!(
+        "task_runtime::tests::owner_idle_race_cases::{name}"
+    ));
+}
+
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn late_complete_frames_invalidate_the_confirmed_idle_permit() {
+    isolated("late_complete_frames_invalidate_the_confirmed_idle_permit");
     let _serial = serial_case();
     let policy = FixtureIdlePolicy {
         requirement: Requirement::Required,

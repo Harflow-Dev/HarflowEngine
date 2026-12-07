@@ -39,4 +39,6 @@ def run(case, name):
     batch = argv[0] == "status-batch"
     where = ("tasks", 0) if batch else ("task",)
     clock = policy.observed((*where, "continuation_stop", "observed_at"))
-    return case.read(*argv, "--json"), [clock, policy.status_subset("brief" if "--brief" in argv else "status", where)]
+    responding = policy.responder((*where, "responding_server"))
+    subset = policy.status_subset("brief" if "--brief" in argv else "status", where)
+    return case.read(*argv, "--json"), [clock, responding, subset]

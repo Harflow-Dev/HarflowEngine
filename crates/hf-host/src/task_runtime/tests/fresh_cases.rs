@@ -1,0 +1,150 @@
+//! The fresh-process cases of the cancellation owner runner, and a guard that the registry and the
+//! ignored test functions of this directory agree. The runner (`cancel_subprocess`) runs each case
+//! alone in a new test process because every task root leases a lock file for the life of its process.
+use std::{collections::BTreeSet, fs, path::Path};
+
+const RUNNER_REASONS: [&str; 2] = [
+    "run in a fresh process by the cancellation owner test runner",
+    "run in a fresh process by the cancellation subprocess runner",
+];
+const HELPER_REASON: &str = "output capture fixture for cancellation subprocess runner";
+const HELPERS: [&str; 3] = [
+    "cancel_subprocess::large_output_helper",
+    "cancel_subprocess::inherited_descriptor_helper",
+    "cancel_subprocess::descriptor_holder_helper",
+];
+const PREFIX: &str = "task_runtime::tests::";
+
+pub(super) const CASES: &[&str] = &[
+    "task_runtime::tests::cancel_owner_cases::empty_cancel_poll_keeps_the_cached_envelope_valid_for_later_capture_and_finish",
+    "task_runtime::tests::cancel_owner_cases::adopted_request_signals_the_original_child_once_and_finishes_cancelled",
+    "task_runtime::tests::cancel_owner_cases::kill_escalation_uses_five_second_boundary_and_occurs_once",
+    "task_runtime::tests::cancel_owner_cases::identity_mismatch_refusals_keep_owner_custody_until_child_exit",
+    "task_runtime::tests::cancel_owner_failure_cases::failure_after_term_retains_child_and_prevents_kill_escalation",
+    "task_runtime::tests::cancel_owner_failure_cases::illegal_adoption_ack_retains_without_advancing_the_owner_cache",
+    "task_runtime::tests::cancel_owner_failure_cases::mismatched_adoption_envelope_retains_without_advancing_the_owner_cache",
+    "task_runtime::tests::cancel_owner_failure_cases::corrupt_pending_request_read_retains_without_cancelling",
+    "task_runtime::tests::cancel_owner_failure_cases::failed_atomic_adoption_retains_without_publishing_cancel",
+    "task_runtime::tests::owner_cases::adoption_then_natural_exit_before_signal_is_cancelled_without_signal",
+    "task_runtime::tests::owner_cases::request_after_owner_observed_exit_loses_and_remains_unadopted",
+    "task_runtime::tests::writer_cases::empty_cancel_polls_leave_writer_healthy_then_adoption_preserves_result_summary",
+    "task_runtime::tests::control_busy::control_write_retries_busy_before_open_and_request_with_one_deadline",
+    "task_runtime::tests::writer_owner_loss::clean_owner_eof_after_ack_closes_descriptors_before_hold",
+    "task_runtime::tests::writer_owner_loss::prepared_writer_exits_cleanly_on_eof_without_creating_a_task",
+    "task_runtime::tests::writer_owner_loss::owner_loss_before_parent_validation_retains_the_buffered_command",
+    "task_runtime::tests::writer_owner_loss::owner_loss_during_ack_send_retains_without_an_acknowledgement",
+    "task_runtime::tests::writer_owner_loss::partial_frame_eof_retains_the_poisoned_writer",
+    "task_runtime::tests::writer_owner_loss::poisoned_writer_does_not_use_the_clean_eof_boundary",
+    "task_runtime::tests::writer_cases::append_uncertainty_never_becomes_terminal_fact",
+    "task_runtime::tests::writer_owner_loss::unpublished_raw_bytes_refuse_the_clean_eof_boundary_without_prior_poison",
+    "task_runtime::tests::survivor_cancel_cases::discovery_precedes_term_and_the_publication_follows_it",
+    "task_runtime::tests::survivor_cancel_cases::skipped_publication_does_not_delay_term_or_kill",
+    "task_runtime::tests::survivor_cancel_cases::fatal_publication_after_term_keeps_custody_and_sends_no_kill",
+    "task_runtime::tests::survivor_cancel_cases::adoption_followed_by_natural_exit_discovers_nothing",
+    "task_runtime::tests::survivor_cancel_cases::exit_during_the_signal_stops_discovery_for_good",
+    "task_runtime::tests::survivor_control_cases::cancel_reporting_read_is_guarded_and_never_fails_the_committed_cancel",
+    "task_runtime::tests::survivor_marker_cases::an_unrecordable_marker_still_flushes_the_pending_archive_before_the_terminal",
+    "task_runtime::tests::survivor_marker_cases::a_fatal_marker_acknowledgement_retains_the_owner_and_publishes_no_terminal",
+    "task_runtime::tests::survivor_cancel_cases::cancel_time_discovery_defers_the_periodic_scan",
+    "task_runtime::tests::survivor_owner_cases::marker_is_recorded_once_between_the_last_discovery_and_the_terminal_publication",
+    "task_runtime::tests::survivor_owner_cases::zero_item_archive_is_created_for_the_marker_when_nothing_was_discovered",
+    "task_runtime::tests::survivor_owner_cases::skipped_marker_acknowledgement_never_blocks_the_terminal",
+    "task_runtime::tests::survivor_owner_cases::a_pending_archive_is_flushed_by_the_marker_exchange",
+    "task_runtime::tests::survivor_owner_cases::an_unrecordable_marker_is_skipped_locally_and_nothing_is_sent",
+    "task_runtime::tests::survivor_owner_cases::an_exit_seen_before_the_first_scan_never_discovers",
+    "task_runtime::tests::survivor_owner_cases::running_task_with_a_marker_reads_and_cancels_validly_then_completes",
+    "task_runtime::tests::survivor_owner_cases::running_task_with_a_marker_stays_valid_when_the_terminal_publication_fails",
+    "task_runtime::tests::survivor_pipe_cases::pipe_holding_descendant_is_reported_running_then_terminates_with_the_marker",
+    "task_runtime::tests::survivor_pipe_cases::skipped_final_write_with_a_recorded_live_descendant_reports_it_present_but_unrecorded",
+    "task_runtime::tests::owner_idle_cases::original_owner_closes_idle_child_and_keeps_final_result_conservative",
+    "task_runtime::tests::owner_idle_cases::explicit_incidental_policy_uses_the_same_conservative_cutoff",
+    "task_runtime::tests::owner_idle_cases::no_background_closes_naturally_without_waiting_for_idle_timeout",
+    "task_runtime::tests::owner_idle_cases::a_natural_followup_turn_restarts_the_idle_interval",
+    "task_runtime::tests::owner_idle_cases::partial_background_frame_keeps_owner_input_open_past_the_idle_limit",
+    "task_runtime::tests::owner_idle_cases::pending_cancel_prevents_idle_cutoff_and_remains_the_terminal_outcome",
+    "task_runtime::tests::owner_idle_cases::fixture_idle_codec_rejects_mismatched_policy_and_production_v2_bytes",
+    "task_runtime::tests::owner_idle_selective_stop_cases::declared_incidental_run_uses_writer_stop_once_and_keeps_original_success",
+    "task_runtime::tests::owner_idle_selective_stop_cases::owner_idle_selective_stop_writes_once_and_preserves_only_the_measured_order",
+    "task_runtime::tests::owner_idle_selective_stop_cases::pending_cancel_after_child_exit_forces_conservative_terminal_fallback",
+    "task_runtime::tests::owner_idle_race_cases::late_complete_frames_invalidate_the_confirmed_idle_permit",
+    "task_runtime::tests::owner_eof_replay::declared_incidental_natural_background_completion_publishes_success",
+    "task_runtime::tests::owner_eof_replay::owner_reopens_and_drains_background_followup_after_idle_stdin_close",
+    "task_runtime::tests::ack_loss::ack_loss_after_t0_requires_positive_no_spawn_proof",
+    "task_runtime::tests::ack_loss::ack_loss_after_t1_reports_unknown_and_never_relaunches",
+    "task_runtime::tests::ack_loss::unsupported_version_is_a_positive_refusal",
+    "task_runtime::tests::ack_loss::ack_loss_after_t2_reports_unknown_and_owner_retains_custody",
+    "task_runtime::tests::ack_loss::ack_loss_around_started_send_effects_once",
+    "task_runtime::tests::caller_policy::run_refuses_detected_agent_ancestry",
+    "task_runtime::tests::caller_policy::run_refuses_unreadable_caller_inventory",
+    "task_runtime::tests::caller_policy::run_refuses_incomplete_ancestry",
+    "task_runtime::tests::caller_policy::run_refuses_caller_change_at_final_observation",
+    "task_runtime::tests::caller_policy::ordinary_shell_parent_is_not_agent_evidence",
+];
+
+/// `file::function` of every test in this directory carrying the one-line `#[ignore = "..."]`
+/// attribute, grouped by reason class (runner reasons, output capture helpers). A trimmed line
+/// that starts with `#[ignore` but is not that exact one-line form (bare or multi-line) panics.
+fn ignored_functions() -> (BTreeSet<String>, BTreeSet<String>) {
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/task_runtime/tests");
+    let (mut runner, mut helpers) = (BTreeSet::new(), BTreeSet::new());
+    for entry in fs::read_dir(&directory).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|extension| extension.to_str()) != Some("rs") {
+            continue;
+        }
+        let file = path.file_stem().unwrap().to_str().unwrap().to_string();
+        let text = fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = text.lines().map(str::trim).collect();
+        for (at, line) in lines.iter().enumerate() {
+            let Some(reason) = line
+                .strip_prefix("#[ignore = \"")
+                .and_then(|rest| rest.strip_suffix("\"]"))
+            else {
+                assert!(
+                    !line.starts_with("#[ignore"),
+                    "{file}:{}: an ignore attribute that is not the one-line form: {line}",
+                    at + 1
+                );
+                continue;
+            };
+            let declaration = lines[at + 1..]
+                .iter()
+                .find(|next| !next.starts_with("#["))
+                .and_then(|next| next.strip_prefix("fn "))
+                .unwrap_or_else(|| {
+                    panic!("{file}: no function after the ignore at line {}", at + 1)
+                });
+            let name = format!("{file}::{}", declaration.split('(').next().unwrap());
+            if RUNNER_REASONS.contains(&reason) {
+                runner.insert(name);
+            } else if reason == HELPER_REASON {
+                helpers.insert(name);
+            } else {
+                panic!("{name}: an ignore reason the runner does not know: {reason}");
+            }
+        }
+    }
+    (runner, helpers)
+}
+
+#[test]
+fn every_ignored_runner_case_is_registered_and_every_registration_exists() {
+    let registered: Vec<&str> = CASES
+        .iter()
+        .map(|case| {
+            case.strip_prefix(PREFIX)
+                .unwrap_or_else(|| panic!("{case}"))
+        })
+        .collect();
+    let unique: BTreeSet<String> = registered.iter().map(|case| (*case).to_string()).collect();
+    assert_eq!(unique.len(), registered.len(), "a case is registered twice");
+    let (runner, helpers) = ignored_functions();
+    let unregistered: Vec<_> = runner.difference(&unique).collect();
+    let missing: Vec<_> = unique.difference(&runner).collect();
+    assert!(
+        unregistered.is_empty() && missing.is_empty(),
+        "ignored but not registered: {unregistered:?}; registered but not ignored: {missing:?}"
+    );
+    let expected: BTreeSet<String> = HELPERS.iter().map(|name| (*name).to_string()).collect();
+    assert_eq!(helpers, expected, "the output capture helpers changed");
+}

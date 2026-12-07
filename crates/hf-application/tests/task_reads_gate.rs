@@ -5,7 +5,7 @@ mod task_reads_support;
 use hf_application::ctl::task_reads::{ViewFailure, list, status};
 use hf_domain::ctl::caller::{PidObservation, ProcessView, RefusalKind};
 use task_reads_support::{
-    NONE_MARKERS, World, caller,
+    NONE_MARKERS, RESPONDER, World, caller,
     gate::{ALL, Path, refused, run, stale, world},
     identity, record, root, task_id,
 };
@@ -136,7 +136,12 @@ fn observed_terminal_records_are_dead_without_an_identity_check() {
         all.iter()
             .all(|view| view.projection.identity_state == "dead")
     );
-    assert_eq!(world.calls("observe"), 0);
+    assert_eq!(world.record_probes(), 0);
+    assert_eq!(
+        world.observed(RESPONDER),
+        2,
+        "one responder probe per request"
+    );
 }
 
 #[test]

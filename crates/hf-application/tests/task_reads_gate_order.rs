@@ -56,9 +56,11 @@ fn without_a_marker_the_order_is_root_view_snapshot_damage_detection() {
             "damaged",
             "related",
             "lookup",
-            "record_stop"
+            "record_stop",
+            "observe"
         ]
     );
+    assert_eq!(world.log.borrow().last().unwrap(), "observe:500");
     let world = self::world();
     run(&world, EMPTY_MARKER, Path::List).unwrap();
     assert_eq!(
