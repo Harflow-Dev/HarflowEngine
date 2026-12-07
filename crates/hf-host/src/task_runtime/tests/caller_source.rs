@@ -21,8 +21,9 @@ use std::{
     time::Instant,
 };
 
-const PP: u32 = 71_001;
-const PPP: u32 = 71_002;
+// Above the macOS pid limit (99,999), so a real test or parent pid can never collide with them.
+const PP: u32 = 1_000_001;
+const PPP: u32 = 1_000_002;
 
 #[derive(Clone, Debug)]
 struct Node {
