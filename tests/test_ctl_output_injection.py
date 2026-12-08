@@ -50,12 +50,16 @@ class EventBodyTests(FeedsCase):
         self.assertIs(type(events[0]["input"]["number"][KEY]), int)
         self.assertEqual(events[0]["input"]["forged"][KEY], FORGERY)
 
-    @unittest.expectedFailure
     def test_a_stored_integer_beyond_64_bits_keeps_its_digits(self):
-        # The body is parsed without big integers, so 10**30 is printed as the float 1e+30.
-        self.seed("append_event", {"task_id": A, **seeds.event(2, "tool_call", STAMP, call_id="c2", name="Read", input={"big": 10 ** 30})})
+        # The seed tool stores 10**30 as a float, so the body is rewritten through SQL.
+        self.seed("append_event", {"task_id": A, **seeds.event(2, "tool_call", STAMP, call_id="c2", name="Read", input={"big": 0})})
+        body = json.loads(self.reading("SELECT body FROM event_records WHERE task=? AND seq=2", (A,))[0][0])
+        body["input"]["big"] = 10 ** 30
+        self.sql("UPDATE event_records SET body=? WHERE task=? AND seq=2", (json.dumps(body).encode(), A))
         done = self.read("task-events", A, "--json", "--from", "newest")
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
         self.assertIn('"big": 1000000000000000000000000000000', done.stdout)
+        self.assertEqual(done.stdout, dumps(json.loads(done.stdout)))
 
     def test_the_forgery_cannot_forge_members_of_the_document(self):
         document = json.loads(self.read("task-events", A, "--json").stdout)
