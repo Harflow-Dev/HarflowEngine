@@ -96,10 +96,22 @@ fn a_duplicate_key_keeps_its_last_value_in_either_order() {
             "o",
             format!(r#"{{"x": {BIG}}}"#),
         ),
+        (
+            format!(r#""o":{{"x":{BIG}}},"o":{{"x":2.5}}"#),
+            "o",
+            r#"{"x": 2.5}"#.to_string(),
+        ),
+        (
+            format!(r#""o":{{"x":2.5}},"o":{{"x":{BIG}}}"#),
+            "o",
+            format!(r#"{{"x": {BIG}}}"#),
+        ),
     ];
     for (extra, key, value) in cases {
         let expected = list(&[&event(0, &[(key, &value)])]);
-        assert_eq!(events_of(vec![body(&extra)]), expected, "{extra}");
+        let text = events_of(vec![body(&extra)]);
+        assert_eq!(text, expected, "{extra}");
+        assert_eq!(text.contains("1000000"), value.contains(BIG), "{extra}");
     }
 }
 

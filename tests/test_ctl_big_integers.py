@@ -90,15 +90,45 @@ class BriefTests(BigCase):
         self.assertEqual(bare["recent_activity"], compact)
         return compact
 
-    def test_a_recent_line_prints_the_exact_integer_in_both_forms(self):
-        for literal in INTEGERS:
-            with self.subTest(literal=literal):
-                self.setUp()
-                value = json.loads(literal)
-                self.assertEqual(self.lines(literal), ["tool  t  " + (str(value) if value else "/p")])
-
     def test_a_negative_zero_command_falls_through_to_the_path(self):
         self.assertEqual(self.lines("-0"), ["tool  t  /p"])
+
+
+def _brief_test(literal):
+    def test(self):
+        value = json.loads(literal)
+        self.assertEqual(self.lines(literal), ["tool  t  " + (str(value) if value else "/p")])
+    return test
+
+
+for _literal in INTEGERS:
+    _name = "test_a_recent_line_prints_the_exact_integer_%s_in_both_forms" % _literal.replace("-", "minus_")
+    setattr(BriefTests, _name, _brief_test(_literal))
+
+
+class PrettyTests(BigCase):
+    """Without `--json` the history reads are refused; the pretty writer is reached by statistics."""
+
+    def test_task_events_without_json_is_a_usage_error_that_prints_nothing(self):
+        self.store(0, "tool_call", {"call_id": "c", "name": "Read", "input": {"big": 0}}, '"big": 0', '"big": ' + str(10 ** 30))
+        done = self.read("task-events", A)
+        self.assertEqual((done.returncode, done.stdout), (2, ""))
+        self.assertIn("task-events requires --json", done.stderr)
+
+    def test_a_retention_integer_beyond_64_bits_prints_exactly_without_json(self):
+        env = {"HARFLOW_RETENTION_DAYS": str(10 ** 30)}
+        args = ("statistics-page", "--since", "2026-01-01T00:00:00Z", "--before", "2027-01-01T00:00:00Z")
+        pretty, compact = self.read(*args, env=env), self.read(*args, "--json", env=env)
+        for done in (pretty, compact):
+            self.assertEqual((done.returncode, done.stderr), (0, ""), done.stdout[:300])
+        bare = json.loads(pretty.stdout)
+        self.assertEqual(bare["retention"], {"state": "days", "days": 10 ** 30})
+        self.assertEqual(pretty.stdout, dumps(bare, indent=2))
+        enveloped = json.loads(compact.stdout)["result"]
+        for document in (bare, enveloped):
+            del document["observed_at"]  # the clock of each run
+        self.assertEqual(enveloped, bare)
+        self.assertIn('"days": %d,\n' % 10 ** 30, pretty.stdout)
 
 
 class HeaderDefectTests(BigCase):

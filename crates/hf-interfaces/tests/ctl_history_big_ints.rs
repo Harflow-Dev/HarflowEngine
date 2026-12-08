@@ -5,6 +5,9 @@
 mod ctl_big_ints_support;
 mod ctl_reads_support;
 use ctl_big_ints_support::*;
+use ctl_reads_support::*;
+use hf_domain::ctl::caller::PidObservation;
+use hf_interfaces::ctl::dispatch::dispatch;
 
 const U64_MAX: &str = "18446744073709551615";
 const U64_OVER: &str = "18446744073709551616";
@@ -228,4 +231,53 @@ fn a_page_is_trimmed_by_the_exact_size_of_its_documents() {
     assert!(kept < count && kept >= 1, "{kept}");
     assert_eq!(doc["result"]["has_newer"], true);
     assert!(out.stdout.contains(BIG));
+}
+
+#[test]
+fn task_events_refuses_a_run_without_json_so_no_pretty_writer_sees_its_integers() {
+    let mut fake = settled();
+    script(&mut fake, vec![body(&format!(r#""x":{BIG}"#))]);
+    let out = dispatch(&args(&["task-events", ID]), &fake);
+    assert_eq!(out.code, 2);
+    assert_eq!(out.stdout, "");
+    assert_eq!(
+        out.stderr,
+        "harflow-ctl: error: task-events requires --json\n"
+    );
+}
+
+#[test]
+fn the_pretty_writer_prints_a_result_relative_big_integer_as_the_json_writer_does() {
+    // The only reachable pretty path with out-of-band integers: the retention days of
+    // `statistics-page`, at `/retention/days` of the bare result and `/result/retention/days`
+    // of the envelope.
+    let mut fake = fake("running", None, PidObservation::Absent);
+    fake.retention = Some(BIG.to_string());
+    let window = [
+        "--since",
+        "2026-01-01T00:00:00Z",
+        "--before",
+        "2027-01-01T00:00:00Z",
+    ];
+    let run = |json: bool| {
+        let mut list = vec!["statistics-page"];
+        list.extend(window);
+        list.extend(json.then_some("--json"));
+        dispatch(&args(&list), &fake)
+    };
+    let (pretty, compact) = (run(false), run(true));
+    assert_eq!((pretty.code, compact.code), (0, 0), "{}", pretty.stderr);
+    let days = format!("\"days\": {BIG}");
+    assert!(
+        compact.stdout.contains(&format!("{days},")),
+        "{}",
+        compact.stdout
+    );
+    assert!(
+        pretty.stdout.contains(&format!("{days},\n")),
+        "{}",
+        pretty.stdout
+    );
+    assert!(pretty.stdout.starts_with("{\n  \""), "{}", pretty.stdout);
+    assert!(!pretty.stdout.contains("e+30"), "{}", pretty.stdout);
 }
