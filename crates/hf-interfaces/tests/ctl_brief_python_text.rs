@@ -156,5 +156,5 @@ fn a_short_non_string_summary_is_not_reported_as_cut() {
 
 // `note` is rebuilt by the status document from its typed source, not read from the stored
 // blob, so a stored non-string `note` is not observable here.
-// The `sessions.orchestrator` of a header is bounded by `bound_header`, which is not reached
-// through `status --brief`; it is not covered here.
+// The `sessions.orchestrator` of a header is bounded by `bound_header`, which `status --brief`
+// does not reach; `task-list-page` does, and ctl_brief_python_text_cuts.rs covers it there.

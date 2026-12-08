@@ -12,16 +12,20 @@ from seed_support import A
 
 
 class BriefCase(HistoryCase):
+    pristine = None
+
     def brief_of(self, payload):
+        """The brief task of a status blob that is the pristine one plus `payload`: nothing an
+        earlier call or subTest stored is kept."""
         if not getattr(self, "seeded", False):
             self.world(seeds.task(A))
             self.seeded = True
-        db = sqlite3.connect(self.state + "/store.sqlite3")
-        try:
-            blob = db.execute("SELECT status FROM task_headers WHERE id=?", (A,)).fetchone()[0]
-        finally:
-            db.close()
-        status = {**json.loads(blob), **payload}
+            db = sqlite3.connect(self.state + "/store.sqlite3")
+            try:
+                self.pristine = json.loads(db.execute("SELECT status FROM task_headers WHERE id=?", (A,)).fetchone()[0])
+            finally:
+                db.close()
+        status = {**self.pristine, **payload}
         self.sql("UPDATE task_headers SET status=? WHERE id=?", (json.dumps(status, ensure_ascii=False).encode(), A))
         return self.good("status", A, "--brief")["task"]
 
@@ -142,3 +146,92 @@ class NonStringTextTests(BriefCase):
         task = self.brief_of({"summary": value})
         self.assertEqual(task["summary"], json.dumps(value).encode()[:1024].decode())
         self.assertEqual(task["truncated_fields"], ["summary"])
+
+
+class BriefResetTests(BriefCase):
+    def test_a_field_stored_by_an_earlier_call_does_not_leak_into_the_next(self):
+        first = self.brief_of({"summary": "from the first call"})
+        self.assertEqual(first["summary"], "from the first call")
+        second = self.brief_of({"error": "from the second call"})
+        self.assertEqual(second["error"], "from the second call")
+        self.assertNotIn("summary", second)
+
+
+def python_cut(text, limit):
+    """`_text` of the reference: encode, slice, decode with errors ignored."""
+    return text.encode("utf-8")[:limit].decode("utf-8", errors="ignore")
+
+
+class MultibyteCutTests(BriefCase):
+    UNITS = ("\u00e9", "\u20ac", "\U0001f600")
+
+    def test_str_cut_at_160_bytes_lands_on_a_character_boundary(self):
+        for unit in self.UNITS:
+            for letters in range(150, 160):
+                value = ["a" * letters + unit]
+                for field in ("outcome", "failure_diagnostic"):
+                    with self.subTest(field=field, unit=unit, letters=letters):
+                        task = self.brief_of({field: value})
+                        self.assertEqual(task[field], python_cut(str(value), 160))
+                        self.assertLessEqual(len(task[field].encode()), 160)
+                        self.assertEqual(task["truncated_fields"], [field])
+
+    def test_json_dumps_cut_at_1_kib_lands_on_a_character_boundary(self):
+        for unit in self.UNITS:
+            for letters in range(1012, 1022):
+                value = ["a" * letters + unit]
+                with self.subTest(unit=unit, letters=letters):
+                    dumped = json.dumps(value, ensure_ascii=False)
+                    for field in ("summary", "error"):
+                        task = self.brief_of({field: value})
+                        self.assertEqual(task[field], python_cut(dumped, 1024))
+                        self.assertLessEqual(len(task[field].encode()), 1024)
+                    self.assertEqual(self.brief_of({"summary": value})["truncated_fields"],
+                                     ["summary"] if len(dumped.encode()) > 1024 else [])
+
+
+REPR_ELEMENTS = (
+    "a\x01", "l1\nl2", "b\\s", "it's", 'say "hi"', "both ' and \"", "\t\r\x7f\x85\xa0\u200b", "\u00e9\u0301",
+)
+
+
+class ReprEscapeTests(BriefCase):
+    def test_escapes_inside_a_list_use_the_python_repr_spelling(self):
+        for element in REPR_ELEMENTS + (None,):
+            value = [element] if element is not None else [{"k": ["\x01"]}]
+            for field in ("outcome", "failure_diagnostic"):
+                with self.subTest(field=field, value=value):
+                    self.assertEqual(self.brief_of({field: value})[field], str(value))
+
+    def test_a_json_dumps_of_escapes_matches_python(self):
+        for element in REPR_ELEMENTS:
+            value = [element]
+            with self.subTest(value=value):
+                self.assertEqual(self.brief_of({"summary": value})["summary"], json.dumps(value, ensure_ascii=False))
+
+
+class OrchestratorTests(HistoryCase):
+    def listed(self, orchestrator):
+        self.world(seeds.task(A))
+        db = sqlite3.connect(self.state + "/store.sqlite3")
+        try:
+            header = json.loads(db.execute("SELECT header FROM task_headers WHERE id=?", (A,)).fetchone()[0])
+        finally:
+            db.close()
+        header["sessions"] = {"orchestrator": orchestrator, "other": 1}
+        self.sql("UPDATE task_headers SET header=? WHERE id=?", (json.dumps(header, ensure_ascii=False).encode(), A))
+        return self.good("task-list-page")["result"]["items"][0]["sessions"]
+
+    def test_a_list_orchestrator_is_python_str(self):
+        self.assertEqual(self.listed(["a", 1]), {"orchestrator": str(["a", 1])})
+
+    def test_a_string_orchestrator_is_cut_at_128_characters(self):
+        value = "a" * 127 + "\u00e9tail"
+        self.assertEqual(self.listed(value), {"orchestrator": value[:128]})
+
+    def test_a_list_orchestrator_is_cut_at_128_characters_not_bytes(self):
+        for letters in (124, 125, 126):
+            value = ["a" * letters + "\U0001f600tail"]
+            with self.subTest(letters=letters):
+                self.setUp()
+                self.assertEqual(self.listed(value), {"orchestrator": str(value)[:128]})
