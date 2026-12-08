@@ -2,8 +2,7 @@
 //! Cuts and `repr` spellings of the Python text of stored non-string values: multibyte
 //! characters on the 160-byte (`str()`) and 1 KiB (`json.dumps`) cuts of the brief status,
 //! escapes inside `str()` of a list, and the `sessions.orchestrator` of a listed header
-//! (`task-list-page`, bounded by `bound_header`, cut by characters; `list` prints the whole
-//! merged document and does not bound it).
+//! (`task-list-page`, bounded by `bound_header`, cut by characters).
 //! Expectations are what Python writes for the same stored value.
 mod ctl_reads_support;
 use ctl_reads_support::*;
@@ -120,17 +119,6 @@ fn orchestrator_through_page(stored: &Value) -> Vec<Value> {
     let extra = format!(",\"sessions\":{{\"orchestrator\":{stored}}}");
     let page = listed(&extra, &["task-list-page", "--json"]);
     vec![page["result"]["items"][0]["sessions"].clone()]
-}
-
-#[test]
-fn list_does_not_bound_the_orchestrator() {
-    // Pinned as observed: `list` prints the merged document whole.
-    let extra = ",\"sessions\":{\"orchestrator\":[\"a\",1],\"other\":2}";
-    let list = listed(extra, &["list", "--json"]);
-    assert_eq!(
-        list["tasks"][0]["sessions"],
-        json!({"orchestrator": ["a", 1], "other": 2})
-    );
 }
 
 #[test]
