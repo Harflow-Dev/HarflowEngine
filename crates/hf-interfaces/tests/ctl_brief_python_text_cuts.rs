@@ -76,10 +76,8 @@ fn a_multibyte_character_crossing_the_1_kib_cut_is_dropped_whole() {
             let expected = format!("[\"{}{kept}", "a".repeat(letters));
             assert_eq!(shown, expected, "{field} {unit:?} after {letters}");
             assert!(shown.len() <= 1024 && shown.len() >= 1022);
-            // Only the summary is reported as cut by this projection when it is.
-            if field == "summary" {
-                assert_eq!(cut_fields(&task), ["summary"]);
-            }
+            // The cut is reported for the field that was cut.
+            assert_eq!(cut_fields(&task), [field]);
         }
     }
 }
@@ -115,17 +113,16 @@ fn listed(extra: &str, command: &[&str]) -> Value {
     serde_json::from_str::<Value>(&out.stdout).unwrap()
 }
 
-fn orchestrator_through_page(stored: &Value) -> Vec<Value> {
+fn orchestrator_through_page(stored: &Value) -> Value {
     let extra = format!(",\"sessions\":{{\"orchestrator\":{stored}}}");
     let page = listed(&extra, &["task-list-page", "--json"]);
-    vec![page["result"]["items"][0]["sessions"].clone()]
+    page["result"]["items"][0]["sessions"].clone()
 }
 
 #[test]
 fn a_list_orchestrator_is_written_as_python_str() {
-    for shown in orchestrator_through_page(&json!(["a", 1])) {
-        assert_eq!(shown, json!({"orchestrator": "['a', 1]"}));
-    }
+    let shown = orchestrator_through_page(&json!(["a", 1]));
+    assert_eq!(shown, json!({"orchestrator": "['a', 1]"}));
 }
 
 #[test]
@@ -133,9 +130,8 @@ fn a_long_orchestrator_is_cut_by_characters_not_bytes() {
     // Character 128 is multibyte, so the cut text is longer than 128 bytes.
     let string = format!("{}\u{e9}tail", "a".repeat(127));
     let expected_string = format!("{}\u{e9}", "a".repeat(127));
-    for shown in orchestrator_through_page(&json!(string)) {
-        assert_eq!(shown, json!({"orchestrator": expected_string}));
-    }
+    let shown = orchestrator_through_page(&json!(string));
+    assert_eq!(shown, json!({"orchestrator": expected_string}));
     // `['` is two characters, so 126 letters leave the emoji as the 129th character: dropped,
     // and 125 letters make it the 128th: kept.
     for (letters, keeps_emoji) in [(125, true), (126, false)] {
@@ -146,8 +142,7 @@ fn a_long_orchestrator_is_cut_by_characters_not_bytes() {
             if keeps_emoji { "\u{1f600}" } else { "" }
         );
         assert_eq!(expected.chars().count(), 128);
-        for shown in orchestrator_through_page(&stored) {
-            assert_eq!(shown, json!({"orchestrator": expected}), "{letters}");
-        }
+        let shown = orchestrator_through_page(&stored);
+        assert_eq!(shown, json!({"orchestrator": expected}), "{letters}");
     }
 }
