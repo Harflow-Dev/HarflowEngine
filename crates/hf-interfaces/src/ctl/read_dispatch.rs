@@ -32,15 +32,15 @@ pub(super) fn failure(json: bool, doc: &ErrorDoc) -> Outcome {
 
 /// `body` is the envelope payload; `plain` is what a run without `--json` prints.
 pub(super) fn success(json: bool, body: Value, plain: Value) -> Outcome {
-    success_with(json, body, plain, &Exacts::default())
+    success_with(json, body, plain, Exacts::default())
 }
 
 /// As `success`; `exacts` are integers of the bare result, written as they are stored.
-pub(super) fn success_with(json: bool, body: Value, plain: Value, exacts: &Exacts) -> Outcome {
+pub(super) fn success_with(json: bool, body: Value, plain: Value, exacts: Exacts) -> Outcome {
     let stdout = if json {
         py_float::line_with(&render::stamp(CTL_FORMAT, body), &exacts.under("/result"))
     } else {
-        py_float::pretty_with(&plain, exacts)
+        py_float::pretty_with(&plain, &exacts)
     };
     Outcome {
         stdout,
@@ -71,7 +71,7 @@ pub(super) fn rendered_with<T>(
     match outcome {
         Err(error) => failure(json, &describe(&error, path, root.as_str())),
         Ok(value) => match build(value) {
-            Ok((body, plain, exacts)) => success_with(json, body, plain, &exacts),
+            Ok((body, plain, exacts)) => success_with(json, body, plain, exacts),
             Err(Inconsistent) => failure(json, &inconsistent(root.as_str())),
         },
     }

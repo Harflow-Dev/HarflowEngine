@@ -26,6 +26,7 @@ mod feed_docs;
 mod history_dispatch;
 mod history_docs;
 pub mod json_scan;
+mod json_string;
 mod pending_cursor;
 mod pending_dispatch;
 mod pending_docs;

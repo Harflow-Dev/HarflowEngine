@@ -4,19 +4,22 @@
 //! serde's own `Value`, so every other value keeps its spelling; the misread tokens are listed
 //! by JSON pointer with their exact digits, for the writers and sizers in `py_exact` to use.
 //! The list is built only here, from the bytes serde accepted. No marker exists in the value.
-use super::py_exact::{Exact, segment};
+use super::{
+    json_string,
+    py_exact::{Exacts, Node, segment},
+};
 use serde_json::Value;
 use std::collections::HashMap;
 
-/// Deeper than serde accepts; the walk gives up (an empty list) rather than recurse further.
+/// Deeper than serde accepts; the walk gives up (an empty set) rather than recurse further.
 const MAX_DEPTH: usize = 130;
 /// A run of this many digits may be an integer serde misreads.
 const LONG_RUN: usize = 19;
 
 pub(super) struct ExactBody {
     pub value: Value,
-    /// Pointers are relative to `value`.
-    pub exact: Vec<Exact>,
+    /// Positions are relative to `value`.
+    pub exact: Exacts,
 }
 
 /// The body as serde reads it, plus its misread integers. `None` where serde rejects it.
@@ -25,30 +28,9 @@ pub(super) fn parse_body(bytes: &[u8]) -> Option<ExactBody> {
     let exact = if may_misread(bytes) && has_float(&value) {
         Walk::new(bytes).misread().unwrap_or_default()
     } else {
-        Vec::new()
+        Exacts::default()
     };
     Some(ExactBody { value, exact })
-}
-
-/// Keeps the entries whose pointer still holds a number in `within`.
-pub(super) fn retain(exact: &mut Vec<Exact>, within: &Value) {
-    exact.retain(|entry| matches!(within.pointer(&entry.pointer), Some(Value::Number(_))));
-}
-
-/// The entries of the object's own members, by key.
-pub(super) fn top_level(exact: &[Exact]) -> HashMap<String, String> {
-    exact
-        .iter()
-        .filter_map(|entry| {
-            let key = entry.pointer.strip_prefix('/')?;
-            (!key.contains('/')).then(|| {
-                (
-                    key.replace("~1", "/").replace("~0", "~"),
-                    entry.text.clone(),
-                )
-            })
-        })
-        .collect()
 }
 
 /// A cheap, conservative test on the raw bytes (string contents included, so a false positive
@@ -92,8 +74,9 @@ fn misread(negative: bool, digits: &str) -> bool {
     }
 }
 
-/// A single pass over bytes serde already accepted. Duplicate keys keep the last member, as
-/// serde's map does, so the entries under an overwritten key are dropped.
+/// A single pass over bytes serde already accepted. It builds the set bottom-up, so no path is
+/// ever spelled out. Duplicate keys keep the last member, as serde's map does, so what was found
+/// under an overwritten key is dropped.
 struct Walk<'a> {
     bytes: &'a [u8],
     at: usize,
@@ -104,10 +87,8 @@ impl<'a> Walk<'a> {
         Self { bytes, at: 0 }
     }
 
-    fn misread(mut self) -> Option<Vec<Exact>> {
-        let mut found = Vec::new();
-        self.value("", 0, &mut found)?;
-        Some(found)
+    fn misread(mut self) -> Option<Exacts> {
+        Some(Exacts::from_node(self.value(0)?))
     }
 
     fn peek(&self) -> Option<u8> {
@@ -125,40 +106,44 @@ impl<'a> Walk<'a> {
         (self.peek() == Some(byte)).then(|| self.at += 1)
     }
 
-    fn value(&mut self, path: &str, depth: usize, found: &mut Vec<Exact>) -> Option<()> {
+    fn value(&mut self, depth: usize) -> Option<Node> {
         if depth > MAX_DEPTH {
             return None;
         }
         self.blanks();
         match self.peek()? {
-            b'{' => self.object(path, depth, found),
-            b'[' => self.array(path, depth, found),
-            b'"' => self.string().map(drop),
-            b'-' | b'0'..=b'9' => self.number(path, found),
+            b'{' => self.object(depth),
+            b'[' => self.array(depth),
+            b'"' => self.string().map(|_| Node::default()),
+            b'-' | b'0'..=b'9' => self.number(),
             _ => {
                 while matches!(self.peek(), Some(b'a'..=b'z')) {
                     self.at += 1;
                 }
-                Some(())
+                Some(Node::default())
             }
         }
     }
 
-    fn array(&mut self, path: &str, depth: usize, found: &mut Vec<Exact>) -> Option<()> {
+    fn array(&mut self, depth: usize) -> Option<Node> {
         self.at += 1;
+        let mut node = Node::default();
         self.blanks();
         if self.peek() == Some(b']') {
             self.at += 1;
-            return Some(());
+            return Some(node);
         }
         for index in 0usize.. {
-            self.value(&format!("{path}/{index}"), depth + 1, found)?;
+            let item = self.value(depth + 1)?;
+            if !item.is_empty() {
+                node.children.insert(index.to_string(), item);
+            }
             self.blanks();
             match self.peek()? {
                 b',' => self.at += 1,
                 b']' => {
                     self.at += 1;
-                    return Some(());
+                    return Some(node);
                 }
                 _ => return None,
             }
@@ -166,36 +151,39 @@ impl<'a> Walk<'a> {
         None
     }
 
-    fn object(&mut self, path: &str, depth: usize, found: &mut Vec<Exact>) -> Option<()> {
+    fn object(&mut self, depth: usize) -> Option<Node> {
         self.at += 1;
+        let mut members: HashMap<String, Node> = HashMap::new();
         self.blanks();
         if self.peek() == Some(b'}') {
             self.at += 1;
-            return Some(());
+            return Some(Node::default());
         }
-        let mut members: HashMap<String, Vec<Exact>> = HashMap::new();
         loop {
-            self.blanks();
             let key = self.string()?;
             self.eat(b':')?;
-            let mut inner = Vec::new();
-            self.value(&format!("{path}/{}", segment(&key)), depth + 1, &mut inner)?;
-            members.insert(key, inner);
+            let item = self.value(depth + 1)?;
+            if !item.is_empty() {
+                members.insert(segment(&key), item);
+            } else if !members.is_empty() {
+                members.remove(&segment(&key));
+            }
             self.blanks();
             match self.peek()? {
                 b',' => self.at += 1,
                 b'}' => {
                     self.at += 1;
-                    break;
+                    return Some(Node {
+                        text: None,
+                        children: members,
+                    });
                 }
                 _ => return None,
             }
         }
-        found.extend(members.into_values().flatten());
-        Some(())
     }
 
-    fn number(&mut self, path: &str, found: &mut Vec<Exact>) -> Option<()> {
+    fn number(&mut self) -> Option<Node> {
         let start = self.at;
         while matches!(
             self.peek(),
@@ -204,79 +192,25 @@ impl<'a> Walk<'a> {
             self.at += 1;
         }
         let token = std::str::from_utf8(&self.bytes[start..self.at]).ok()?;
+        let mut node = Node::default();
         if token.bytes().any(|byte| matches!(byte, b'.' | b'e' | b'E')) {
-            return Some(());
+            return Some(node);
         }
         let (negative, digits) = token
             .strip_prefix('-')
             .map_or((false, token), |rest| (true, rest));
         if misread(negative, digits) {
-            let text = match (negative, digits) {
+            node.text = Some(match (negative, digits) {
                 (true, "0") => "0".to_string(),
                 (true, _) => format!("-{digits}"),
                 _ => digits.to_string(),
-            };
-            found.push(Exact {
-                pointer: path.to_string(),
-                text,
             });
         }
-        Some(())
+        Some(node)
     }
 
-    /// The decoded text of a string; surrogate pairs were validated by serde.
     fn string(&mut self) -> Option<String> {
         self.blanks();
-        if self.peek()? != b'"' {
-            return None;
-        }
-        self.at += 1;
-        let mut out: Vec<u8> = Vec::new();
-        loop {
-            let byte = self.peek()?;
-            self.at += 1;
-            match byte {
-                b'"' => return String::from_utf8(out).ok(),
-                b'\\' => {
-                    let escape = self.peek()?;
-                    self.at += 1;
-                    match escape {
-                        b'n' => out.push(b'\n'),
-                        b'r' => out.push(b'\r'),
-                        b't' => out.push(b'\t'),
-                        b'b' => out.push(8),
-                        b'f' => out.push(12),
-                        b'u' => {
-                            let ch = self.unicode()?;
-                            let mut buf = [0u8; 4];
-                            out.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
-                        }
-                        other => out.push(other),
-                    }
-                }
-                other => out.push(other),
-            }
-        }
-    }
-
-    fn hex4(&mut self) -> Option<u32> {
-        let digits = self.bytes.get(self.at..self.at + 4)?;
-        self.at += 4;
-        u32::from_str_radix(std::str::from_utf8(digits).ok()?, 16).ok()
-    }
-
-    fn unicode(&mut self) -> Option<char> {
-        let first = self.hex4()?;
-        if (0xD800..0xDC00).contains(&first) {
-            if self.bytes.get(self.at..self.at + 2)? != b"\\u" {
-                return None;
-            }
-            self.at += 2;
-            let second = self.hex4()?;
-            return char::from_u32(
-                0x10000 + ((first - 0xD800) << 10) + (second.checked_sub(0xDC00)?),
-            );
-        }
-        char::from_u32(first)
+        json_string::decode(self.bytes, &mut self.at)
     }
 }

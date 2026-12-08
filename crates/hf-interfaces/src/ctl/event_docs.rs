@@ -103,7 +103,7 @@ fn render(record: &EventRecord) -> Result<(Value, Exacts), Inconsistent> {
         .filter(|(key, _)| !NOT_CONTENT.contains(&key.as_str()))
         .collect();
     let content = Value::Object(content);
-    exact_body::retain(&mut exact, &content);
+    exact.retain_within(&content);
     let (content, cut) = truncate(content, 0);
     let Value::Object(mut event) = content else {
         return Err(Inconsistent);
@@ -115,8 +115,7 @@ fn render(record: &EventRecord) -> Result<(Value, Exacts), Inconsistent> {
         event.insert("truncated".into(), json!(true));
     }
     let event = Value::Object(stamp(event));
-    exact_body::retain(&mut exact, &event);
-    let exact = Exacts::new(exact);
+    exact.retain_within(&event);
     let size = utf8_size_with(&event, &exact);
     if size <= EVENT_BYTES {
         return Ok((event, exact));
@@ -161,10 +160,10 @@ pub fn event_result(
         .iter()
         .map(render)
         .collect::<Result<Vec<_>, _>>()?;
-    let mut exacts = Vec::new();
+    let mut exacts = Exacts::default();
     let mut events = Vec::new();
     for (index, (event, exact)) in rendered.into_iter().enumerate() {
-        exacts.extend(exact.under(&format!("/events/{index}")).into_entries());
+        exacts.attach(&format!("/events/{index}"), exact);
         events.push(event);
     }
     let log = &out.log;
@@ -196,7 +195,7 @@ pub fn event_result(
             json!({"input": input, "task_id": out.task.as_str()}),
         );
     }
-    Ok((result, Exacts::new(exacts)))
+    Ok((result, exacts))
 }
 
 /// Whether the whole printed document fits its bound: sized as Python's `ensure_ascii`

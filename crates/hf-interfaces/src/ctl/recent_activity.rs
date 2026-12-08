@@ -166,7 +166,7 @@ pub fn recent_lines(bodies: &[Vec<u8>]) -> Vec<String> {
                 value: Value::Object(fields),
                 exact,
             }) => Some(Event {
-                digits: exact_body::top_level(&exact),
+                digits: exact.top_level(),
                 fields,
             }),
             _ => None,
