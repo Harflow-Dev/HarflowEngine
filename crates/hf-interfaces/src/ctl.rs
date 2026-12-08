@@ -34,6 +34,7 @@ mod py_codec;
 mod py_exact;
 mod py_float;
 mod py_json;
+mod py_str;
 mod py_value;
 mod read_dispatch;
 mod read_docs;

@@ -1,5 +1,5 @@
 //! The bounded `outcome` and `failure_diagnostic` of a brief status.
-use super::{bound::python_str, brief::text};
+use super::{brief::text, py_str::str_of};
 use serde_json::{Map, Value, json};
 
 const OUTCOME: [&str; 8] = [
@@ -92,10 +92,7 @@ pub(super) fn project(
         return false;
     };
     let Value::Object(map) = stored else {
-        result.insert(
-            key.to_string(),
-            json!(text(&python_str(stored), VALUE_BYTES)),
-        );
+        result.insert(key.to_string(), json!(text(&str_of(stored), VALUE_BYTES)));
         return true;
     };
     let mut value = map.clone();

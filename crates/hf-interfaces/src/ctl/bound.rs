@@ -4,6 +4,7 @@
 use super::{
     py_exact::{Exacts, Place, segment},
     py_float::number_text,
+    py_str::str_of,
 };
 use serde_json::{Map, Value, json};
 
@@ -173,7 +174,7 @@ pub fn bound_header(header: &Map<String, Value>) -> Map<String, Value> {
             .get("orchestrator")
             .filter(|value| is_truthy(value));
         let normalized = match orchestrator {
-            Some(value) => json!({"orchestrator": cut(&python_str(value), 128)}),
+            Some(value) => json!({"orchestrator": cut(&str_of(value), 128)}),
             None => json!({}),
         };
         result.insert("sessions".into(), normalized);
@@ -242,17 +243,5 @@ fn is_truthy(value: &Value) -> bool {
         Value::String(text) => !text.is_empty(),
         Value::Array(items) => !items.is_empty(),
         Value::Object(map) => !map.is_empty(),
-    }
-}
-
-/// Python's `str(value)` for scalars: text as it is, `True`, `False`, `None`, numbers. Lists
-/// and objects keep their compact JSON form, where Python writes its own `repr`.
-pub(super) fn python_str(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Bool(true) => "True".to_owned(),
-        Value::Bool(false) => "False".to_owned(),
-        Value::Null => "None".to_owned(),
-        other => other.to_string(),
     }
 }
