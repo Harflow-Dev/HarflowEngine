@@ -21,7 +21,10 @@ fn brief_of(field: &str, raw_json: &str) -> Value {
 
 fn text_of(field: &str, raw_json: &str) -> String {
     let task = brief_of(field, raw_json);
-    task[field].as_str().unwrap_or_else(|| panic!("{task}")).to_owned()
+    task[field]
+        .as_str()
+        .unwrap_or_else(|| panic!("{task}"))
+        .to_owned()
 }
 
 #[test]
@@ -43,14 +46,24 @@ fn a_non_object_outcome_is_written_as_python_str() {
     ];
     for (stored, expected) in cases {
         assert_eq!(text_of("outcome", stored), expected, "outcome {stored}");
-        assert_eq!(text_of("failure_diagnostic", stored), expected, "diagnostic {stored}");
+        assert_eq!(
+            text_of("failure_diagnostic", stored),
+            expected,
+            "diagnostic {stored}"
+        );
     }
 }
 
 #[test]
 fn a_list_holding_a_single_key_dictionary_uses_the_python_repr_of_it() {
-    assert_eq!(text_of("outcome", r#"[{"k": "it's"}]"#), "[{'k': \"it's\"}]");
-    assert_eq!(text_of("failure_diagnostic", r#"[{"k": {"j": 1}}]"#), "[{'k': {'j': 1}}]");
+    assert_eq!(
+        text_of("outcome", r#"[{"k": "it's"}]"#),
+        "[{'k': \"it's\"}]"
+    );
+    assert_eq!(
+        text_of("failure_diagnostic", r#"[{"k": {"j": 1}}]"#),
+        "[{'k': {'j': 1}}]"
+    );
 }
 
 #[test]
@@ -66,7 +79,12 @@ fn a_long_list_outcome_is_cut_to_160_bytes_and_reported() {
     let shown = task["outcome"].as_str().unwrap();
     assert_eq!(shown.len(), 160);
     assert!(shown.starts_with("[1, 1, 1, "), "{shown}");
-    assert!(task["truncated_fields"].as_array().unwrap().contains(&"outcome".into()));
+    assert!(
+        task["truncated_fields"]
+            .as_array()
+            .unwrap()
+            .contains(&"outcome".into())
+    );
 }
 
 #[test]
@@ -81,7 +99,10 @@ fn a_non_string_summary_and_error_are_written_as_json_dumps() {
         ("[1e16,0.1]", "[1e+16, 0.1]"),
         ("5", "5"),
         (r#"{"k":"é"}"#, "{\"k\": \"é\"}"),
-        (r#"["it's","a\"b\n\u0001"]"#, "[\"it's\", \"a\\\"b\\n\\u0001\"]"),
+        (
+            r#"["it's","a\"b\n\u0001"]"#,
+            "[\"it's\", \"a\\\"b\\n\\u0001\"]",
+        ),
     ];
     for (stored, expected) in cases {
         for field in ["summary", "error"] {
@@ -99,7 +120,11 @@ fn a_non_string_summary_and_error_are_written_as_json_dumps() {
 #[test]
 fn strings_in_summary_and_error_are_unchanged() {
     for field in ["summary", "error"] {
-        assert_eq!(text_of(field, r#""it's \"é\" [1]""#), "it's \"é\" [1]", "{field}");
+        assert_eq!(
+            text_of(field, r#""it's \"é\" [1]""#),
+            "it's \"é\" [1]",
+            "{field}"
+        );
     }
 }
 
@@ -110,13 +135,23 @@ fn a_long_non_string_summary_is_cut_to_1_kib_and_reported() {
     let shown = task["summary"].as_str().unwrap();
     assert_eq!(shown.len(), 1024);
     assert!(shown.starts_with("[1, 1, 1, "), "{shown}");
-    assert!(task["truncated_fields"].as_array().unwrap().contains(&"summary".into()));
+    assert!(
+        task["truncated_fields"]
+            .as_array()
+            .unwrap()
+            .contains(&"summary".into())
+    );
 }
 
 #[test]
 fn a_short_non_string_summary_is_not_reported_as_cut() {
     let task = brief_of("summary", "[1,2]");
-    assert!(!task["truncated_fields"].as_array().unwrap().contains(&"summary".into()));
+    assert!(
+        !task["truncated_fields"]
+            .as_array()
+            .unwrap()
+            .contains(&"summary".into())
+    );
 }
 
 // `note` is rebuilt by the status document from its typed source, not read from the stored
