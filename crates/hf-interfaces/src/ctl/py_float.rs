@@ -3,21 +3,8 @@
 //! library's `{:e}`), laid out by Python's rule: an exponent when the decimal exponent is
 //! below -4 or at least 16, written with a sign and at least two digits, and `.0` for an
 //! integral value in fixed form.
+use super::py_exact::{Exacts, Place, segment};
 use serde_json::{Number, Value};
-
-/// An integer of any size written out of band: where the document has JSON pointer `pointer`
-/// (RFC 6901), these decimal digits are written instead of the value found there. Only the
-/// renderer that owns the document passes one; nothing in a document can ask for it.
-#[derive(Clone, Copy)]
-pub struct Exact<'a> {
-    pub pointer: &'a str,
-    pub digits: &'a str,
-}
-
-/// The JSON pointer segment of an object key.
-pub(super) fn segment(key: &str) -> String {
-    key.replace('~', "~0").replace('/', "~1")
-}
 
 /// The shortest digits that read back as `value`, in `{:e}` form. Where several decimals of
 /// that length read back, Python takes the one nearest the exact value, an exact tie going to
@@ -164,49 +151,13 @@ fn write(out: &mut String, value: &Value, indent: Option<usize>, depth: usize, a
     }
 }
 
-/// Where a walk of a document stands, kept only when an out-of-band integer was asked for.
-pub(super) struct Place<'a> {
-    exact: Option<Exact<'a>>,
-    path: String,
-}
-
-impl<'a> Place<'a> {
-    pub(super) fn new(exact: Option<Exact<'a>>) -> Self {
-        Self {
-            exact,
-            path: String::new(),
-        }
-    }
-
-    /// The digits to write for the value at this place, if it is the one asked for.
-    pub(super) fn exact_here(&self) -> Option<&'a str> {
-        self.exact
-            .filter(|exact| exact.pointer == self.path)
-            .map(|exact| exact.digits)
-    }
-
-    /// Steps into a member. The segment is built only when an override is waiting.
-    pub(super) fn enter(&mut self, segment: impl FnOnce() -> String) -> usize {
-        let mark = self.path.len();
-        if self.exact.is_some() {
-            self.path.push('/');
-            self.path.push_str(&segment());
-        }
-        mark
-    }
-
-    pub(super) fn leave(&mut self, mark: usize) {
-        self.path.truncate(mark);
-    }
-}
-
 /// One line as `json.dumps` writes it by default, newline-terminated.
 pub fn line(value: &Value) -> String {
-    line_with(value, None)
+    line_with(value, &Exacts::default())
 }
 
 /// As `line`, writing `exact` where it points.
-pub fn line_with(value: &Value, exact: Option<Exact<'_>>) -> String {
+pub fn line_with(value: &Value, exact: &Exacts) -> String {
     let mut text = String::new();
     write(&mut text, value, None, 0, &mut Place::new(exact));
     text.push('\n');
@@ -215,11 +166,11 @@ pub fn line_with(value: &Value, exact: Option<Exact<'_>>) -> String {
 
 /// As `json.dumps(indent=2)`, newline-terminated.
 pub fn pretty(value: &Value) -> String {
-    pretty_with(value, None)
+    pretty_with(value, &Exacts::default())
 }
 
 /// As `pretty`, writing `exact` where it points.
-pub fn pretty_with(value: &Value, exact: Option<Exact<'_>>) -> String {
+pub fn pretty_with(value: &Value, exact: &Exacts) -> String {
     let mut text = String::new();
     write(&mut text, value, Some(2), 0, &mut Place::new(exact));
     text.push('\n');

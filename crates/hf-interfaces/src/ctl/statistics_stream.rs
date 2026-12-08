@@ -1,6 +1,6 @@
 //! Private experiment: sealed Statistics observations rendered without output side effects.
 pub use super::feed_docs::StatsDoc;
-use super::{feed_docs::item_value, py_float, read_errors, render};
+use super::{feed_docs::item_value, py_exact::Exacts, py_float, read_errors, render};
 use hf_application::ctl::task_reads::{ReadError, StatisticsObservation, StatsOut};
 use serde_json::{Value, json};
 use std::time::Instant;
@@ -110,7 +110,7 @@ fn metadata(mut value: Value) -> Value {
 fn metadata_line(kind: &str, doc: &StatsDoc<'_>, value: Value) -> String {
     py_float::line_with(
         &frame(kind, 0, json!({"metadata": metadata(value)})),
-        doc.exact("/metadata/retention/days"),
+        &Exacts::from(doc.exact("/metadata/retention/days")),
     )
 }
 

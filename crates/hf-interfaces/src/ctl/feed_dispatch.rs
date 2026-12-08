@@ -4,7 +4,8 @@ use super::{
     dispatch::{CtlServices, Outcome},
     feed_cursor::{decode_feed, decode_statistics},
     feed_docs::{StatsDoc, feed_result, feed_size, recovery_body},
-    py_float::{self, Exact},
+    py_exact::Exacts,
+    py_float,
     read_dispatch::{failure, success},
     read_errors::{ReadPath, describe},
     render,
@@ -32,11 +33,11 @@ pub(super) fn recovery(read: &Reads<'_>, root: &StateRoot, args: &RecoveryArgs) 
 
 /// A result printed as Python writes it: the envelope with `--json`, the bare result indented
 /// without.
-fn emit(json: bool, body: Value, plain: Value, exact: [Option<Exact<'_>>; 2]) -> Outcome {
+fn emit(json: bool, body: Value, plain: Value, exact: [Exacts; 2]) -> Outcome {
     let stdout = if json {
-        py_float::line_with(&render::stamp(CTL_FORMAT, body), exact[0])
+        py_float::line_with(&render::stamp(CTL_FORMAT, body), &exact[0])
     } else {
-        py_float::pretty_with(&plain, exact[1])
+        py_float::pretty_with(&plain, &exact[1])
     };
     Outcome {
         stdout,
@@ -64,7 +65,7 @@ pub(super) fn interactions(read: &Reads<'_>, root: &StateRoot, args: &Interactio
                 args.json,
                 json!({"result": result.clone()}),
                 result,
-                [None, None],
+                [Exacts::default(), Exacts::default()],
             )
         }
     }
@@ -106,8 +107,8 @@ pub(super) fn statistics(
         Ok(out) => {
             let result = doc.result(&out, services.now_micros());
             let exact = [
-                doc.exact("/result/retention/days"),
-                doc.exact("/retention/days"),
+                Exacts::from(doc.exact("/result/retention/days")),
+                Exacts::from(doc.exact("/retention/days")),
             ];
             emit(
                 args.json,

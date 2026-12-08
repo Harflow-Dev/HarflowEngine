@@ -1,7 +1,10 @@
 //! A listing header is at most 2 KiB; full content stays on the direct detail route. The
 //! sizes are those of Python's `json.dumps(..., ensure_ascii=True)`, which the contract's
 //! budget was written against.
-use super::py_float::{Exact, Place, number_text, segment};
+use super::{
+    py_exact::{Exacts, Place, segment},
+    py_float::number_text,
+};
 use serde_json::{Map, Value, json};
 
 pub(super) const HEADER_BYTES: usize = 2048;
@@ -53,21 +56,26 @@ const METADATA: [&str; 9] = [
 
 /// The serialized size of `value` as Python's `json.dumps` with `ensure_ascii` writes it.
 pub fn python_size(value: &Value) -> usize {
-    python_size_with(value, None)
+    python_size_with(value, &Exacts::default())
 }
 
 /// As `python_size`, counting `exact` where it points.
-pub fn python_size_with(value: &Value, exact: Option<Exact<'_>>) -> usize {
+pub fn python_size_with(value: &Value, exact: &Exacts) -> usize {
     sized(value, Style::ASCII, &mut Place::new(exact))
 }
 
 /// As `python_size` with `ensure_ascii=False`: non-ASCII text counts as UTF-8 bytes.
 pub fn utf8_size(value: &Value) -> usize {
-    sized(value, Style::UTF8, &mut Place::new(None))
+    utf8_size_with(value, &Exacts::default())
+}
+
+/// As `utf8_size`, counting `exact` where it points.
+pub fn utf8_size_with(value: &Value, exact: &Exacts) -> usize {
+    sized(value, Style::UTF8, &mut Place::new(exact))
 }
 
 /// As `python_size` with `separators=(",", ":")`, counting `exact` where it points.
-pub fn compact_size_with(value: &Value, exact: Option<Exact<'_>>) -> usize {
+pub fn compact_size_with(value: &Value, exact: &Exacts) -> usize {
     sized(value, Style::COMPACT, &mut Place::new(exact))
 }
 
