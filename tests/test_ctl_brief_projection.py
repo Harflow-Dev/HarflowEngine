@@ -11,10 +11,11 @@ from history_support import HistoryCase
 from seed_support import A
 
 
-class ProjectionTests(HistoryCase):
-    def brief(self, case):
-        payload = CASES[case]["payload"]
-        self.world(seeds.task(A))
+class BriefCase(HistoryCase):
+    def brief_of(self, payload):
+        if not getattr(self, "seeded", False):
+            self.world(seeds.task(A))
+            self.seeded = True
         db = sqlite3.connect(self.state + "/store.sqlite3")
         try:
             blob = db.execute("SELECT status FROM task_headers WHERE id=?", (A,)).fetchone()[0]
@@ -23,6 +24,11 @@ class ProjectionTests(HistoryCase):
         status = {**json.loads(blob), **payload}
         self.sql("UPDATE task_headers SET status=? WHERE id=?", (json.dumps(status, ensure_ascii=False).encode(), A))
         return self.good("status", A, "--brief")["task"]
+
+
+class ProjectionTests(BriefCase):
+    def brief(self, case):
+        return self.brief_of(CASES[case]["payload"])
 
     def check(self, case, expected_outcome=None, expected_diagnostic=None):
         task = self.brief(case)
@@ -74,8 +80,65 @@ class ProjectionTests(HistoryCase):
         self.assertEqual(CASES["unsorted"]["outcome"]["local_upstream"], {"z": 1, "y": 2, "x": 3, "w": 4})
         self.assertEqual(task["truncated_fields"], CASES["unsorted"]["truncated_fields"])
 
-    @unittest.expectedFailure
     def test_a_list_diagnostic_is_cut_as_the_reference_writes_it(self):
-        """The reference takes `str()` of a non-object, so a list reads `[1, 2]`; this engine
-        writes its compact JSON, `[1,2]`."""
+        """The reference takes `str()` of a non-object, so a list reads `[1, 2]`."""
         self.check("list")
+
+    @unittest.expectedFailure
+    def test_a_multi_key_summary_keeps_insertion_order_as_the_reference_writes_it(self):
+        """Known difference: a stored object is read into a sorted map, so `json.dumps` of it
+        lists the members alphabetically, where the reference keeps insertion order."""
+        value = {"z": 1, "a": 2}
+        task = self.brief_of({"summary": value})
+        self.assertEqual(task["summary"], json.dumps(value, ensure_ascii=False))
+
+
+NON_OBJECTS = (
+    [1, 2],
+    [1, [2, [3]]],
+    [True, False, None],
+    True,
+    False,
+    [1e16, 0.1, 1.5],
+    1e16,
+    0.1,
+    7,
+    ["it's", 'e\u0301"x', "\u00e9"],
+    [{"k": "it's"}],
+)
+
+
+class NonStringTextTests(BriefCase):
+    def test_outcome_and_diagnostic_that_are_not_objects_are_python_str_cut_to_160_bytes(self):
+        for value in NON_OBJECTS + ("raw 'text' \u00e9",):
+            with self.subTest(value=value):
+                task = self.brief_of({"outcome": value, "failure_diagnostic": value})
+                expected = str(value)
+                self.assertEqual(task["outcome"], expected)
+                self.assertEqual(task["failure_diagnostic"], expected)
+                # The reference reports every non-object as cut, as in the "scalars" case.
+                self.assertEqual(task["truncated_fields"], ["outcome", "failure_diagnostic"])
+
+    def test_a_long_list_is_cut_at_160_bytes_and_reported(self):
+        value = list(range(200))
+        task = self.brief_of({"failure_diagnostic": value})
+        self.assertEqual(task["failure_diagnostic"], str(value).encode()[:160].decode())
+        self.assertEqual(task["truncated_fields"], ["failure_diagnostic"])
+
+    def test_summary_and_error_that_are_not_strings_are_json_dumps(self):
+        for value in NON_OBJECTS + ({"k": "\u00e9"}, {"k": [None, True]}):
+            for field in ("summary", "error"):
+                with self.subTest(field=field, value=value):
+                    task = self.brief_of({field: value})
+                    self.assertEqual(task[field], json.dumps(value, ensure_ascii=False))
+                    self.assertEqual(task["truncated_fields"], [])
+
+    def test_a_string_summary_is_unchanged(self):
+        value = "it's \"\u00e9\" [1]"
+        self.assertEqual(self.brief_of({"summary": value})["summary"], value)
+
+    def test_a_long_non_string_summary_is_cut_at_1_kib_and_reported(self):
+        value = list(range(2000))
+        task = self.brief_of({"summary": value})
+        self.assertEqual(task["summary"], json.dumps(value).encode()[:1024].decode())
+        self.assertEqual(task["truncated_fields"], ["summary"])
