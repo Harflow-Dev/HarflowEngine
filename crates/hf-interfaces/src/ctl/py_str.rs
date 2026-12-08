@@ -3,11 +3,7 @@
 //! Object members keep this engine's sorted order, where Python keeps insertion order.
 use super::py_float;
 use hf_domain::ctl::text::py_repr;
-use serde_json::{Number, Value};
-
-fn number(number: &Number) -> String {
-    py_float::number_text(number)
-}
+use serde_json::Value;
 
 /// `str(value)`: text as it is at the top level, `repr` for what it holds.
 pub(super) fn str_of(value: &Value) -> String {
@@ -22,7 +18,7 @@ fn repr_of(value: &Value) -> String {
         Value::Null => "None".to_owned(),
         Value::Bool(true) => "True".to_owned(),
         Value::Bool(false) => "False".to_owned(),
-        Value::Number(value) => number(value),
+        Value::Number(value) => py_float::number_text(value),
         Value::String(text) => py_repr(text),
         Value::Array(items) => {
             let parts: Vec<String> = items.iter().map(repr_of).collect();
@@ -43,7 +39,7 @@ pub(super) fn dumps(value: &Value) -> String {
     match value {
         Value::Null => "null".to_owned(),
         Value::Bool(flag) => flag.to_string(),
-        Value::Number(value) => number(value),
+        Value::Number(value) => py_float::number_text(value),
         Value::String(text) => quoted(text),
         Value::Array(items) => {
             let parts: Vec<String> = items.iter().map(dumps).collect();
