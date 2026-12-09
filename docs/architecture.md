@@ -188,10 +188,11 @@ uses at most 258 record-provider calls and 516 boot-provider calls, without a
 kernel-syscall count claim. Init remains a distinct root-owned anchor, caller UID
 uses real UID, and root-owned ancestors are permitted. The explicitly selected
 `MacOsArm64Sdk26_5` decoder is a pure 648-byte observational decoder for the
-separately checked SDK 26.5 layout on macOS 26.6.2 arm64. Production reads every
-ancestry link, init included, from `kern.proc.pid` through hf-sys `read_into` and
-decodes it, on a host whose architecture, `kern.osrelease` and `kern.osversion` are in
-a reviewed allowlist (currently aarch64, 25.6.0, 25G83), checked on every read (owner
+separately checked SDK 26.5 layout on macOS 26.6.2 (25G83) and 26.7.3 (25G342)
+arm64. Production reads every ancestry link, init included, from `kern.proc.pid`
+through hf-sys `read_into` and decodes it, on a host whose architecture,
+`kern.osrelease` and `kern.osversion` are in a reviewed allowlist (currently
+aarch64, 25.6.0, builds 25G83 and 25G342), checked on every read (owner
 decision 2026-11-18, coordinator session, option A). Any other host or OS update makes
 every caller observation refuse until that build is qualified by a reviewed change.
 There is no libproc fallback; libproc refuses root-owned non-init processes for an

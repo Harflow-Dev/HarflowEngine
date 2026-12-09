@@ -21,7 +21,7 @@ use std::{
 };
 use sysctl::{Ctl, Sysctl};
 
-const QUALIFIED: (&str, &str) = ("25.6.0", "25G83");
+const QUALIFIED: [(&str, &str); 2] = [("25.6.0", "25G83"), ("25.6.0", "25G342")];
 const RECORD_LEN: usize = 648;
 const MAX_ROOT_CHAIN_ATTEMPTS: usize = 50;
 const SEARCH_BUDGET: Duration = Duration::from_secs(20);
@@ -38,7 +38,10 @@ fn deadline() -> Instant {
 fn qualified_or_refused() -> bool {
     let release = os_string("kern.osrelease");
     let version = os_string("kern.osversion");
-    if release.as_deref() == Some(QUALIFIED.0) && version.as_deref() == Some(QUALIFIED.1) {
+    if QUALIFIED
+        .iter()
+        .any(|(r, v)| release.as_deref() == Some(*r) && version.as_deref() == Some(*v))
+    {
         return true;
     }
     eprintln!("unqualified host ({release:?}, {version:?}): asserting refusal");

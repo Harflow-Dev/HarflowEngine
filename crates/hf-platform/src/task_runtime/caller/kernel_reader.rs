@@ -16,7 +16,7 @@ use sysctl::{Ctl, Sysctl};
 
 /// Reviewed `(kern.osrelease, kern.osversion)` pairs on aarch64. Adding one needs its own
 /// layout qualification run and review.
-const QUALIFIED: [(&str, &str); 1] = [("25.6.0", "25G83")];
+const QUALIFIED: [(&str, &str); 2] = [("25.6.0", "25G83"), ("25.6.0", "25G342")];
 const RECORD_LEN: usize = 648;
 const BUFFER_LEN: usize = 1024;
 

@@ -74,6 +74,25 @@ fn qualified_host_decodes_init_and_non_init_fixtures() {
 }
 
 #[test]
+fn qualified_25g342_host_reads_and_decodes_one_record() {
+    let mut platform = Fake::qualified(Ok(RECORD_LEN));
+    platform.strings = Ok(("25.6.0".into(), "25G342".into()));
+    let record = read_record_with(&mut platform, 42).expect("qualified record");
+    assert_eq!(
+        record,
+        CallerProcessRecord {
+            pid: 42,
+            parent: 1,
+            uid: 501,
+            status: 2,
+            start_seconds: 1234,
+            start_microseconds: 5678,
+        }
+    );
+    assert_eq!(platform.reads, vec![42]);
+}
+
+#[test]
 fn mismatched_pid_record_is_refused() {
     let mut platform = Fake::qualified(Ok(RECORD_LEN));
     platform.claimed_pid = Some(7);
@@ -114,6 +133,10 @@ fn system_reader_refuses_unqualified_os_release() {
         ("25.6.1", "25G83"),
         ("25.6.0", "25G84"),
         ("26.0.0", "25G83"),
+        ("25.6.0", "25G341"),
+        ("25.6.0", "25G3420"),
+        ("25.6.1", "25G342"),
+        ("25.6.0", "25g342"),
     ];
     for (release, version) in unlisted {
         let mut platform = Fake::qualified(Ok(RECORD_LEN));
@@ -137,6 +160,11 @@ fn qualify_refuses_unsupported_architecture() {
         qualify("aarch64", "25.6.0", "25G83"),
         Some(CallerRecordLayout::MacOsArm64Sdk26_5)
     );
+    assert_eq!(
+        qualify("aarch64", "25.6.0", "25G342"),
+        Some(CallerRecordLayout::MacOsArm64Sdk26_5)
+    );
+    assert_eq!(qualify("x86_64", "25.6.0", "25G342"), None);
 }
 
 /// Every record, init and non-init, through the fake platform with scripted boot bookends.

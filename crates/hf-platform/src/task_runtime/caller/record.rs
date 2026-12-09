@@ -4,7 +4,7 @@ use std::io;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CallerRecordLayout {
-    /// SDK 26.5 layout, observed separately on macOS 26.6.2 arm64.
+    /// SDK 26.5 layout, observed separately on macOS 26.6.2 (25G83) and 26.7.3 (25G342) arm64.
     MacOsArm64Sdk26_5,
 }
 
