@@ -4,7 +4,7 @@ use super::{
     cli_history::kind_list,
     dispatch::{CtlServices, Outcome, invalid_choice},
     event_cursor, event_docs, history_docs,
-    read_dispatch::rendered,
+    read_dispatch::{rendered, rendered_with},
     read_errors::ReadPath,
 };
 use hf_application::ctl::task_reads::{
@@ -43,9 +43,9 @@ pub(super) fn events(
     let outcome = reads::events(read, root, &request, &|out| {
         event_docs::fits(out, &filter, now)
     });
-    rendered(true, root, outcome, ReadPath::History, |out| {
-        let result = event_docs::event_result(&out, &filter, now)?;
-        Ok((json!({"result": result.clone()}), result))
+    rendered_with(true, root, outcome, ReadPath::History, |out| {
+        let (result, exacts) = event_docs::event_result(&out, &filter, now)?;
+        Ok((json!({"result": result.clone()}), result, exacts))
     })
 }
 

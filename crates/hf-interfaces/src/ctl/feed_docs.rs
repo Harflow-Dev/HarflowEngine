@@ -4,7 +4,7 @@ use super::{
     bound::{compact_size_with, python_size_with, utf8_size},
     feed_cursor,
     history_docs::iso_micros,
-    py_float::Exact,
+    py_exact::{Exact, Exacts},
 };
 use hf_application::ctl::task_reads::{FeedPage, RecoveryOut, StatsMeta, StatsOut, StatsSizing};
 use hf_domain::ctl::{
@@ -178,11 +178,12 @@ fn stamp(now: Option<i64>) -> String {
 
 impl StatsDoc<'_> {
     /// The retention days when they do not fit u64, to be written out of band at `pointer`.
-    pub fn exact(&self, pointer: &'static str) -> Option<Exact<'_>> {
+    pub fn exact(&self, pointer: &'static str) -> Option<Exact> {
         match &self.retention {
-            Retention::Days(digits) if digits.parse::<u64>().is_err() => {
-                Some(Exact { pointer, digits })
-            }
+            Retention::Days(digits) if digits.parse::<u64>().is_err() => Some(Exact {
+                pointer: pointer.to_string(),
+                text: digits.clone(),
+            }),
             _ => None,
         }
     }
@@ -290,7 +291,7 @@ pub(super) fn oversized_statistics_source(facts: &StatFacts) -> bool {
     if text_bytes <= (PAYLOAD_BYTES - 512) / 6 {
         return false;
     }
-    compact_size_with(&payload(facts), None) > PAYLOAD_BYTES
+    compact_size_with(&payload(facts), &Exacts::default()) > PAYLOAD_BYTES
 }
 
 impl StatsSizing for StatsDoc<'_> {
@@ -300,7 +301,7 @@ impl StatsSizing for StatsDoc<'_> {
     fn candidate(&self, meta: &StatsMeta, items: &[StatItem]) -> usize {
         compact_size_with(
             &self.ready(meta, items, None),
-            self.exact("/retention/days"),
+            &Exacts::from(self.exact("/retention/days")),
         )
     }
     fn cursor(&self, generation: &str, offset: usize) -> String {
@@ -311,7 +312,7 @@ impl StatsSizing for StatsDoc<'_> {
     fn document(&self, meta: &StatsMeta, items: &[StatItem], cursor: Option<&str>) -> usize {
         python_size_with(
             &self.ready(meta, items, cursor),
-            self.exact("/retention/days"),
+            &Exacts::from(self.exact("/retention/days")),
         )
     }
 }

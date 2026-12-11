@@ -2,7 +2,11 @@
 //! allow-list of scalar fields, cuts text to display lengths, adds detail references and
 //! trims the whole document to 8 KiB under `ensure_ascii` sizing. Fields with no source
 //! in this engine stay absent.
-use super::{bound::python_size, brief_outcome::project};
+use super::{
+    bound::python_size,
+    brief_outcome::project,
+    py_str::{dumps, str_of},
+};
 use hf_domain::task_read::TaskId;
 use serde_json::{Map, Value, json};
 
@@ -65,13 +69,6 @@ pub(super) fn text(value: &str, maximum: usize) -> String {
         end -= 1;
     }
     value[..end].to_string()
-}
-
-fn shown(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        other => other.to_string(),
-    }
 }
 
 fn identity(value: Option<&Value>) -> Option<Value> {
@@ -142,7 +139,7 @@ fn prose(payload: &Map<String, Value>, result: &mut Map<String, Value>) -> Vec<V
         };
         let original = match original {
             Value::String(original) => original.clone(),
-            other => other.to_string(),
+            other => dumps(other),
         };
         let kept = text(&original, TEXT_BYTES);
         if kept != original {
@@ -250,7 +247,7 @@ pub fn brief_status(payload: &Map<String, Value>, recent: &[String]) -> Map<Stri
     if let Some(summary) = artifacts(payload) {
         result.insert("artifact_summary".into(), summary);
     }
-    let task = payload.get("task_id").map(shown).unwrap_or_default();
+    let task = payload.get("task_id").map(str_of).unwrap_or_default();
     let id = text(&task, 64);
     let mut truncated = prose(payload, &mut result);
     for (name, outcome) in [("outcome", true), ("failure_diagnostic", false)] {

@@ -3,7 +3,9 @@ use super::{
     cli::{PageArgs, Parsed},
     cursor,
     dispatch::{CtlServices, Outcome, invalid_choice},
-    feed_dispatch, history_dispatch, pending_dispatch, read_docs,
+    feed_dispatch, history_dispatch, pending_dispatch,
+    py_exact::Exacts,
+    py_float, read_docs,
     read_errors::{ErrorDoc, ReadPath, describe, inconsistent},
     render,
     task_docs::Inconsistent,
@@ -30,10 +32,15 @@ pub(super) fn failure(json: bool, doc: &ErrorDoc) -> Outcome {
 
 /// `body` is the envelope payload; `plain` is what a run without `--json` prints.
 pub(super) fn success(json: bool, body: Value, plain: Value) -> Outcome {
+    success_with(json, body, plain, Exacts::default())
+}
+
+/// As `success`; `exacts` are integers of the bare result, written as they are stored.
+pub(super) fn success_with(json: bool, body: Value, plain: Value, exacts: Exacts) -> Outcome {
     let stdout = if json {
-        render::line(&render::stamp(CTL_FORMAT, body))
+        py_float::line_with(&render::stamp(CTL_FORMAT, body), &exacts.under("/result"))
     } else {
-        render::pretty(&plain)
+        py_float::pretty_with(&plain, &exacts)
     };
     Outcome {
         stdout,
@@ -48,10 +55,23 @@ pub(super) fn rendered<T>(
     path: ReadPath,
     build: impl FnOnce(T) -> Result<(Value, Value), Inconsistent>,
 ) -> Outcome {
+    rendered_with(json, root, outcome, path, |value| {
+        build(value).map(|(body, plain)| (body, plain, Exacts::default()))
+    })
+}
+
+/// As `rendered`, for a build that also returns the exact integers of the bare result.
+pub(super) fn rendered_with<T>(
+    json: bool,
+    root: &StateRoot,
+    outcome: Result<T, ReadError>,
+    path: ReadPath,
+    build: impl FnOnce(T) -> Result<(Value, Value, Exacts), Inconsistent>,
+) -> Outcome {
     match outcome {
         Err(error) => failure(json, &describe(&error, path, root.as_str())),
         Ok(value) => match build(value) {
-            Ok((body, plain)) => success(json, body, plain),
+            Ok((body, plain, exacts)) => success_with(json, body, plain, exacts),
             Err(Inconsistent) => failure(json, &inconsistent(root.as_str())),
         },
     }

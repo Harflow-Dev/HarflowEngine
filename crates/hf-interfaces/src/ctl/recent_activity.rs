@@ -1,6 +1,7 @@
 //! `recent_activity` of a brief status: the last meaningful events of the log as one-line
 //! strings, from the stored event bodies. Streamed text merges into one line, a successful
 //! tool result says nothing its call did not, and a body that does not parse is skipped.
+use super::exact_body::{self, ExactBody};
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 
@@ -15,7 +16,29 @@ const MEANINGFUL: [&str; 6] = [
     "undelivered",
 ];
 
-type Event = Map<String, Value>;
+/// A stored event: its members, and the exact digits of top-level integers serde misreads.
+#[derive(Default)]
+struct Event {
+    fields: Map<String, Value>,
+    digits: HashMap<String, String>,
+}
+
+impl Event {
+    fn get(&self, key: &str) -> Option<&Value> {
+        self.fields.get(key)
+    }
+
+    /// The text of a member, from its exact digits when it is such an integer.
+    fn text(&self, key: &str) -> Option<String> {
+        let value = self.get(key)?;
+        Some(
+            self.digits
+                .get(key)
+                .cloned()
+                .unwrap_or_else(|| text_of(value)),
+        )
+    }
+}
 
 fn truthy(value: &Value) -> bool {
     match value {
@@ -42,9 +65,8 @@ fn text_of(value: &Value) -> String {
 /// The first truthy of the named fields, as text.
 fn first(event: &Event, keys: &[&str]) -> Option<String> {
     keys.iter()
-        .filter_map(|key| event.get(*key))
-        .find(|value| truthy(value))
-        .map(text_of)
+        .find(|key| event.get(key).is_some_and(truthy))
+        .and_then(|key| event.text(key))
 }
 
 fn one_line(text: &str) -> String {
@@ -102,7 +124,7 @@ fn line_of(event: &Event, names: &HashMap<String, String>) -> Option<String> {
             if event.get("ok").is_none_or(truthy) {
                 return None;
             }
-            let call = event.get("call_id").map(text_of).unwrap_or_default();
+            let call = event.text("call_id").unwrap_or_default();
             let name = names.get(&call).map_or("a tool call", String::as_str);
             let output = first(event, &["output_tail"]).unwrap_or_default();
             match output.lines().find(|line| !line.trim().is_empty()) {
@@ -139,8 +161,14 @@ fn line_of(event: &Event, names: &HashMap<String, String>) -> Option<String> {
 pub fn recent_lines(bodies: &[Vec<u8>]) -> Vec<String> {
     let events: Vec<Event> = bodies
         .iter()
-        .filter_map(|body| match serde_json::from_slice(body) {
-            Ok(Value::Object(event)) => Some(event),
+        .filter_map(|body| match exact_body::parse_body(body) {
+            Some(ExactBody {
+                value: Value::Object(fields),
+                exact,
+            }) => Some(Event {
+                digits: exact.top_level(),
+                fields,
+            }),
             _ => None,
         })
         .collect();
@@ -148,9 +176,9 @@ pub fn recent_lines(bodies: &[Vec<u8>]) -> Vec<String> {
         .iter()
         .filter(|event| kind(event) == "tool_call")
         .filter_map(|event| {
-            let call = event.get("call_id").filter(|value| truthy(value))?;
+            event.get("call_id").filter(|value| truthy(value))?;
             let tool = first(event, &["tool"]).unwrap_or_else(|| "a tool call".to_string());
-            Some((text_of(call), tool))
+            Some((event.text("call_id")?, tool))
         })
         .collect();
     let live = streaming(&events);
@@ -158,9 +186,13 @@ pub fn recent_lines(bodies: &[Vec<u8>]) -> Vec<String> {
     for (position, event) in events.iter().enumerate() {
         if kind(event) == "assistant_delta" {
             if let Some((_, words)) = live.as_ref().filter(|(at, _)| *at == position) {
-                let mut merged = Event::new();
-                merged.insert("kind".into(), Value::String("streaming".to_string()));
-                merged.insert("text".into(), Value::String(words.clone()));
+                let mut merged = Event::default();
+                merged
+                    .fields
+                    .insert("kind".into(), Value::String("streaming".to_string()));
+                merged
+                    .fields
+                    .insert("text".into(), Value::String(words.clone()));
                 lines.extend(line_of(&merged, &names));
             }
         } else if MEANINGFUL.contains(&kind(event)) {

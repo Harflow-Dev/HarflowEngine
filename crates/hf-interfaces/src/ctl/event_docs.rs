@@ -1,9 +1,11 @@
 //! The `task-events` result: events rendered from their stored bodies, cursors, span,
 //! gaps and the log object. A stored body is never served as it is.
 use super::{
-    bound::{python_size, utf8_size},
+    bound::{python_size_with, utf8_size_with},
     event_cursor,
+    exact_body::{self, ExactBody},
     history_docs::iso_micros,
+    py_exact::Exacts,
     task_docs::Inconsistent,
 };
 use hf_application::{ctl::task_reads::EventsOut, event_read::EventRecord};
@@ -80,11 +82,15 @@ fn stamp(mut event: Map<String, Value>) -> Map<String, Value> {
 }
 
 /// The event of a stored body, with this engine's envelope and the bounds of the contract.
-fn render(record: &EventRecord) -> Result<Value, Inconsistent> {
+fn render(record: &EventRecord) -> Result<(Value, Exacts), Inconsistent> {
     let (Some(seq), Some(kind)) = (record.seq, record.kind.as_ref()) else {
         return Err(Inconsistent);
     };
-    let Ok(Value::Object(body)) = serde_json::from_slice(&record.body) else {
+    let Some(ExactBody {
+        value: Value::Object(body),
+        mut exact,
+    }) = exact_body::parse_body(&record.body)
+    else {
         return Err(Inconsistent);
     };
     let observed = body
@@ -96,7 +102,9 @@ fn render(record: &EventRecord) -> Result<Value, Inconsistent> {
         .into_iter()
         .filter(|(key, _)| !NOT_CONTENT.contains(&key.as_str()))
         .collect();
-    let (content, cut) = truncate(Value::Object(content), 0);
+    let content = Value::Object(content);
+    exact.retain_within(&content);
+    let (content, cut) = truncate(content, 0);
     let Value::Object(mut event) = content else {
         return Err(Inconsistent);
     };
@@ -106,10 +114,11 @@ fn render(record: &EventRecord) -> Result<Value, Inconsistent> {
     if cut {
         event.insert("truncated".into(), json!(true));
     }
-    let event = stamp(event);
-    let size = utf8_size(&Value::Object(event.clone()));
+    let event = Value::Object(stamp(event));
+    exact.retain_within(&event);
+    let size = utf8_size_with(&event, &exact);
     if size <= EVENT_BYTES {
-        return Ok(Value::Object(event));
+        return Ok((event, exact));
     }
     let mut stub = Map::new();
     stub.insert("seq".into(), json!(seq));
@@ -118,7 +127,7 @@ fn render(record: &EventRecord) -> Result<Value, Inconsistent> {
     stub.insert("truncated".into(), json!(true));
     stub.insert("oversized".into(), json!(true));
     stub.insert("bytes".into(), json!(size));
-    Ok(Value::Object(stamp(stub)))
+    Ok((Value::Object(stamp(stub)), Exacts::default()))
 }
 
 /// `"default"`, `"all"` or the sorted explicit list.
@@ -138,18 +147,25 @@ fn gap(gap: &EventGap) -> Value {
     json!({"after_seq": gap.after_seq, "before_seq": gap.before_seq, "reason": reason})
 }
 
-/// The `result` object. `now` stamps `observed_at`.
+/// The `result` object, and the exact integers inside it by JSON pointer. `now` stamps
+/// `observed_at`.
 pub fn event_result(
     out: &EventsOut,
     filter: &EventFilter,
     now: Option<i64>,
-) -> Result<Value, Inconsistent> {
+) -> Result<(Value, Exacts), Inconsistent> {
     let page = &out.page;
-    let events = page
+    let rendered = page
         .events
         .iter()
         .map(render)
         .collect::<Result<Vec<_>, _>>()?;
+    let mut exacts = Exacts::default();
+    let mut events = Vec::new();
+    for (index, (event, exact)) in rendered.into_iter().enumerate() {
+        exacts.attach(&format!("/events/{index}"), exact);
+        events.push(event);
+    }
     let log = &out.log;
     let mut result = json!({
         "task_id": out.task.as_str(),
@@ -179,14 +195,14 @@ pub fn event_result(
             json!({"input": input, "task_id": out.task.as_str()}),
         );
     }
-    Ok(result)
+    Ok((result, exacts))
 }
 
 /// Whether the whole printed document fits its bound: sized as Python's `ensure_ascii`
 /// output, newline included, less the reserve for the prefix echo. A page that cannot be
 /// rendered counts as fitting, so the failure surfaces from the final render.
 pub fn fits(out: &EventsOut, filter: &EventFilter, now: Option<i64>) -> bool {
-    let Ok(result) = event_result(out, filter, now) else {
+    let Ok((result, exacts)) = event_result(out, filter, now) else {
         return true;
     };
     let document = json!({
@@ -196,5 +212,5 @@ pub fn fits(out: &EventsOut, filter: &EventFilter, now: Option<i64>) -> bool {
         "result": result,
         "v": WIRE_VERSION,
     });
-    python_size(&document) + 1 + RESERVE_BYTES <= DOCUMENT_BYTES
+    python_size_with(&document, &exacts.under("/result")) + 1 + RESERVE_BYTES <= DOCUMENT_BYTES
 }
