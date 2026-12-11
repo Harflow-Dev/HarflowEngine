@@ -1,10 +1,12 @@
-//! Pure observational decoding; the layout is selected only by the qualified kernel reader.
+//! Pure observational decoding. The kernel reader selects the layout; its structural self-witness
+//! decodes the own and init records with it, and then gates every later target read.
 use super::unknown;
 use std::io;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CallerRecordLayout {
-    /// SDK 26.5 layout, observed separately on macOS 26.6.2 (25G83) and 26.7.3 (25G342) arm64.
+    /// SDK 26.5 layout: 648 bytes, observed on macOS 26.6.2 (25G83), 26.7.3 (25G342) and
+    /// 27.2.1 (26B131) arm64. Names a layout, not a list of hosts.
     MacOsArm64Sdk26_5,
 }
 

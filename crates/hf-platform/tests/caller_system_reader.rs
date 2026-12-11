@@ -1,9 +1,9 @@
 #![cfg(all(target_os = "macos", target_arch = "aarch64"))]
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 //! Real reads of this process's ancestry, freshly spawned children and root-owned ancestries
-//! found on this machine. Every test first evaluates whether this host build is qualified; an
-//! unqualified host must refuse explicitly. Chain identities come from the kernel record and
-//! are compared with libproc-derived identities wherever libproc can read the process.
+//! found on this machine. A successful `current_caller` is evidence that the structural
+//! self-witness passed on this host. Chain identities come from the kernel record and are
+//! compared with libproc-derived identities wherever libproc can read the process.
 
 use hf_application::process::IdentityPort;
 use hf_platform::process::MacIdentity;
@@ -19,34 +19,13 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use sysctl::{Ctl, Sysctl};
 
-const QUALIFIED: [(&str, &str); 2] = [("25.6.0", "25G83"), ("25.6.0", "25G342")];
 const RECORD_LEN: usize = 648;
 const MAX_ROOT_CHAIN_ATTEMPTS: usize = 50;
 const SEARCH_BUDGET: Duration = Duration::from_secs(20);
 
-fn os_string(name: &str) -> Option<String> {
-    Ctl::new(name).ok()?.value_string().ok()
-}
-
 fn deadline() -> Instant {
     Instant::now() + Duration::from_secs(30)
-}
-
-/// Returns false after asserting the explicit refusal when this host is not qualified.
-fn qualified_or_refused() -> bool {
-    let release = os_string("kern.osrelease");
-    let version = os_string("kern.osversion");
-    if QUALIFIED
-        .iter()
-        .any(|(r, v)| release.as_deref() == Some(*r) && version.as_deref() == Some(*v))
-    {
-        return true;
-    }
-    eprintln!("unqualified host ({release:?}, {version:?}): asserting refusal");
-    assert!(current_caller(deadline()).is_err());
-    false
 }
 
 enum Kernel {
@@ -196,9 +175,6 @@ fn compare_with_libproc(observation: &CallerObservation) {
 
 #[test]
 fn observe_caller_uses_system_reader_end_to_end() {
-    if !qualified_or_refused() {
-        return;
-    }
     let observation = current_caller(deadline()).expect("ordinary caller completes");
     assert_eq!(observation.init.uid, 0);
     assert!(!observation.chain.is_empty());
@@ -206,9 +182,6 @@ fn observe_caller_uses_system_reader_end_to_end() {
 
 #[test]
 fn live_ancestry_of_test_process_completes_to_init() {
-    if !qualified_or_refused() {
-        return;
-    }
     let observation = current_caller(deadline()).expect("ordinary caller completes");
     let chain = &observation.chain;
     assert_eq!(chain[0].identity.pid(), std::process::id());
@@ -225,9 +198,6 @@ fn live_ancestry_of_test_process_completes_to_init() {
 
 #[test]
 fn kernel_identities_match_libproc_for_ancestry_and_spawned_children() {
-    if !qualified_or_refused() {
-        return;
-    }
     compare_with_libproc(&current_caller(deadline()).expect("own ancestry"));
     let children = [Sleeper::spawn(), Sleeper::spawn()];
     for child in &children {
@@ -241,9 +211,6 @@ fn kernel_identities_match_libproc_for_ancestry_and_spawned_children() {
 
 #[test]
 fn live_ancestry_with_expired_deadline_refuses() {
-    if !qualified_or_refused() {
-        return;
-    }
     let expired = Instant::now()
         .checked_sub(Duration::from_secs(1))
         .unwrap_or_else(Instant::now);
@@ -370,9 +337,6 @@ fn observe_other_root_chain() -> Option<CallerObservation> {
 
 #[test]
 fn observe_caller_admits_root_owned_ancestor_when_present() {
-    if !qualified_or_refused() {
-        return;
-    }
     let own = kernel_walk(std::process::id(), None)
         .ok()
         .expect("own kernel ancestry");

@@ -1,5 +1,8 @@
 # E2-C S1: qualify macOS build 25G342
 
+Superseded: the build allowlist described here was replaced by a structural self-witness on
+2026-12-11. See [E2-C-S1-structural-host.md](E2-C-S1-structural-host.md).
+
 Date: 2026-12-10. Base `1c03431`. Status: agent-shell run green; owner Terminal.app run passed (2026-12-10).
 
 Repeats the qualification of [E2-C-S1-init-reader.md](E2-C-S1-init-reader.md), including its 2026-11-19 owner run

@@ -1,5 +1,8 @@
 # E2-C S1: caller kernel-record reader
 
+Superseded: the build allowlist described here was replaced by a structural self-witness on
+2026-12-11. See [E2-C-S1-structural-host.md](E2-C-S1-structural-host.md).
+
 Later qualification of build 25G342: see [E2-C-S1-host-25G342.md](E2-C-S1-host-25G342.md).
 
 Date: 2026-11-18. Revision-3 base `7addf2a`; option A base `64d018a`. Status: option A implemented (`492f24f`), local checks green;

@@ -71,11 +71,10 @@ fn same_incarnation(a: &CallerProcessRecord, b: &CallerProcessRecord) -> bool {
 #[test]
 fn kernel_reader_reads_root_owned_non_init_process() {
     let (release, version) = SystemKernel.os_strings().expect("os strings");
-    if qualify(std::env::consts::ARCH, &release, &version).is_none() {
-        eprintln!("unqualified host ({release}, {version}): asserting refusal");
-        assert!(read_record(1).is_err());
-        return;
-    }
+    eprintln!("host ({release}, {version}): asserting the structural witness");
+    let cache = WitnessCache::new();
+    read_record_with(&mut SystemKernel, &cache, std::process::id()).expect("witnessed own record");
+    assert!(cache.holds(&(release, version)).expect("cache readable"));
     let unprivileged = nix::unistd::getuid().as_raw() != 0;
     let mut stable = Vec::new();
     for (pid, command) in candidates() {

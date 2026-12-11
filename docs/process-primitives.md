@@ -120,13 +120,18 @@ returned size; field validation does not independently prove the entire kernel
 structure was returned. Observation failures remain unknown.
 
 Caller evidence reads every ancestry link, init included, from `kern.proc.pid` through
-hf-sys and decodes it, only on a host whose architecture, `kern.osrelease` and
-`kern.osversion` are in a reviewed allowlist (owner decision 2026-11-18, option A). Any OS or
-build update therefore makes every caller observation refuse until the new build is qualified
-by a reviewed change. libproc, which refuses root-owned non-init ancestors such as `login` or
-`sshd` for an unprivileged caller, is no longer used for chain links; the writer, owner and
-recovery identity reads still use it, and the kernel record is sampled by tests to agree with
-it on pid, parent, uid and start time.
+hf-sys and decodes it. Before any target record is decoded, a structural self-witness reads
+this process's own record and init's record and compares them with independent values
+(`getpid`, `getppid` before and after, `geteuid`, libproc's start time for this process, and
+the expected status and root identity of init). A mismatch refuses that observation and the
+witness is retried on the next read; no target record is read after it (a self or init
+target was already read as witness evidence). The
+witness is cached per `(kern.osrelease, kern.osversion)` pair. There is no OS build list
+(owner decision 2026-12-11, option B, reversing option A of 2026-11-18). libproc, which
+refuses root-owned non-init ancestors such as `login` or `sshd` for an unprivileged caller,
+is no longer used for chain links; the writer, owner and recovery identity reads still use
+it, and the kernel record is sampled by tests to agree with it on pid, parent, uid and start
+time.
 
 The locked closure adds32 packages, including libproc's build-time bindgen0.72.1,
 clang-sys1.9.1/libloading0.8.9, libc0.2.191 and sysctl's enum-as-inner/thiserror

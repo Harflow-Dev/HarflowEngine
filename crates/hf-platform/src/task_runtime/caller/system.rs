@@ -1,5 +1,5 @@
-//! Production evidence source: qualified `kern.proc.pid` records for every link (owner
-//! decision 2026-11-18, option A), sysctl boot observations and actual `getuid`.
+//! Production evidence source: witnessed `kern.proc.pid` records for every link (owner
+//! decision 2026-12-11, option B), sysctl boot observations and actual `getuid`.
 use super::{CallerEvidenceSource, CallerProcessRecord, kernel_reader, unknown};
 use std::{io, time::Instant};
 use sysctl::{Ctl, Sysctl};

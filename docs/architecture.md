@@ -188,15 +188,21 @@ uses at most 258 record-provider calls and 516 boot-provider calls, without a
 kernel-syscall count claim. Init remains a distinct root-owned anchor, caller UID
 uses real UID, and root-owned ancestors are permitted. The explicitly selected
 `MacOsArm64Sdk26_5` decoder is a pure 648-byte observational decoder for the
-separately checked SDK 26.5 layout on macOS 26.6.2 (25G83) and 26.7.3 (25G342)
-arm64. Production reads every ancestry link, init included, from `kern.proc.pid`
-through hf-sys `read_into` and decodes it, on a host whose architecture,
-`kern.osrelease` and `kern.osversion` are in a reviewed allowlist (currently
-aarch64, 25.6.0, builds 25G83 and 25G342), checked on every read (owner
-decision 2026-11-18, coordinator session, option A). Any other host or OS update makes
-every caller observation refuse until that build is qualified by a reviewed change.
-There is no libproc fallback; libproc refuses root-owned non-init processes for an
-unprivileged caller, which would refuse Terminal and SSH sessions. Chain identities are
+separately checked SDK 26.5 layout, observed on macOS 26.6.2 (25G83), 26.7.3 (25G342) and
+27.2.1 (26B131) arm64. Production reads every ancestry link, init included, from
+`kern.proc.pid` through hf-sys `read_into` and decodes it. The read requires arm64 and
+an exact 648-byte record, and runs only after a structural self-witness: this process's own
+record must equal `getpid`, `getppid` (read before and after), `geteuid`, status running and
+libproc's start time for this process, and init's record must show parent 0, uid 0 and status
+running. The result is cached per `(kern.osrelease, kern.osversion)` pair and is repeated when
+the pair changes. A failed witness refuses that observation and is retried on the next read;
+no target record is read after it (a self or init target was already read as witness evidence).
+No OS build list exists (owner decision 2026-12-11, option B, reversing the exact allowlist
+of 2026-11-18; see the
+[E2-C S1 structural-host receipt](migration-receipts/E2-C-S1-structural-host.md)).
+There is no libproc fallback: libproc refuses root-owned non-init processes for an
+unprivileged caller, which would refuse Terminal and SSH sessions, and it only witnesses this
+process's own start time. Chain identities are
 compared elsewhere with libproc-derived identities, so the kernel record must equal
 libproc on pid, parent, effective uid and start time wherever libproc can read the
 process; tests sample that invariant. `writer_link`, `owner_entry` and recovery keep
