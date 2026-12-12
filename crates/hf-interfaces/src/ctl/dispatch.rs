@@ -4,6 +4,12 @@ use super::{
     read_dispatch, render,
 };
 use hf_application::ctl::task_reads::{ArtifactTargetPort, PendingLimits, Reads};
+use hf_application::workflow::{
+    catalog::DeleteResult,
+    ctl::{CtlFailure, Validation},
+    save::SaveExpectations,
+};
+use hf_domain::workflow::json::{Json, JsonObject};
 use hf_domain::{
     ctl::{
         identity::{CTL_FORMAT, HostIdentity, PRODUCT_VERSION, PROGRAM, VERSION_INFO_FORMAT},
@@ -13,6 +19,10 @@ use hf_domain::{
     process::ProcessIdentity,
 };
 use serde_json::json;
+fn unavailable(what: &str) -> CtlFailure {
+    CtlFailure::Refused(format!("{what} is unavailable on this platform."))
+}
+
 /// Everything with an effect, supplied by the composition root.
 pub trait CtlServices {
     fn survivor_report(
@@ -58,6 +68,36 @@ pub trait CtlServices {
         Err(hf_application::ctl::task_run::RunFailure::Refused(
             "Execution is unavailable on this platform.".into(),
         ))
+    }
+    /// The text of a workflow definition input: a file path, or `-` for standard input. At
+    /// most 1 MiB; the refusal is the text to report.
+    fn workflow_input(&self, _source: &str) -> Result<String, String> {
+        Err("Workflow definitions cannot be read on this platform.".into())
+    }
+    fn workflow_validate(
+        &self,
+        _root: &StateRoot,
+        _definition: &Json,
+    ) -> Result<Validation, CtlFailure> {
+        Err(unavailable("Workflow validation"))
+    }
+    fn workflow_list(&self, _root: &StateRoot) -> Result<Vec<JsonObject>, CtlFailure> {
+        Err(unavailable("Workflow listing"))
+    }
+    fn workflow_get(&self, _root: &StateRoot, _name: &str) -> Result<JsonObject, CtlFailure> {
+        Err(unavailable("Workflow reading"))
+    }
+    fn workflow_save(
+        &self,
+        _root: &StateRoot,
+        _name: &str,
+        _definition: &JsonObject,
+        _expected: &SaveExpectations,
+    ) -> Result<JsonObject, CtlFailure> {
+        Err(unavailable("Workflow saving"))
+    }
+    fn workflow_delete(&self, _root: &StateRoot, _name: &str) -> Result<DeleteResult, CtlFailure> {
+        Err(unavailable("Workflow deletion"))
     }
     fn resolve_state_root(&self) -> Result<StateRoot, InvalidStateRoot>;
     fn host_identity(&self) -> HostIdentity;
@@ -241,6 +281,7 @@ fn run(parsed: Parsed, services: &dyn CtlServices, format: &str, json_requested:
             ),
             Err(invalid) => root_error(invalid, format, json_requested),
         },
+        Parsed::Workflow(args) => super::workflow_dispatch::run(services, &args),
         read => match services.resolve_state_root() {
             Ok(root) => read_dispatch::run_read(&read, &root, services, json_requested),
             Err(invalid) => root_error(invalid, format, json_requested),

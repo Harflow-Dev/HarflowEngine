@@ -1,9 +1,9 @@
 //! An agent candidate: its settings, its fallbacks and the checks that need no backend.
 use hf_domain::workflow::json::{Json, JsonObject};
 use hf_domain::workflow::observe::{MAX_STORED, is_absolute};
-use hf_domain::workflow::rule_shape::CandidateRule;
+use hf_domain::workflow::rule_shape::{CandidateRule, DefinitionRule};
 use hf_domain::workflow::text::is_blank;
-use hf_domain::workflow::vocab::EFFORTS;
+use hf_domain::workflow::vocab::{EFFORTS, MAX_JSON_DEPTH};
 
 use super::Validator;
 use super::field::{Check, positive, refuse};
@@ -39,6 +39,10 @@ fn flag(candidate: &JsonObject, key: &str) -> bool {
 impl Validator<'_> {
     /// `_candidate(raw, grants)`: a normalized copy, or the first refusal.
     pub fn candidate(&self, raw: &Json, grants: bool) -> Check<JsonObject> {
+        // Clone, drop and the checks below recurse over the value: refuse depth first.
+        if raw.nests_beyond(MAX_JSON_DEPTH) {
+            return Err(refuse(DefinitionRule::TooDeep));
+        }
         let Json::Object(source) = raw else {
             return Err(refuse(CandidateRule::CandidateNotObject));
         };

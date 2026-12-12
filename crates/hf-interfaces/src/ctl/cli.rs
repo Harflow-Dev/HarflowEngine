@@ -9,6 +9,7 @@ pub use super::cli_pending::{PendingPageArgs, PendingStatusArgs};
 use super::cli_scan::{Opt, Scan, duration_seconds, error, int_option, py_repr, scan};
 
 pub use super::cli_watch::WatchArgs;
+pub use super::cli_workflow::WorkflowArgs;
 
 pub const PROGRAM: &str = "harflow-ctl";
 pub const VERSION_PROGRAM: &str = "harflow-ctl version-info";
@@ -100,6 +101,7 @@ pub enum Parsed {
     Watch(WatchArgs),
     PendingPage(PendingPageArgs),
     PendingStatus(PendingStatusArgs),
+    Workflow(WorkflowArgs),
 }
 fn unrecognized(program: &str, extras: &[String]) -> UsageError {
     error(
@@ -262,6 +264,7 @@ pub(super) fn is_watch_invocation(argv: &[String]) -> bool {
 
 fn command_options(name: &str) -> Vec<Opt> {
     match name {
+        name if super::cli_workflow::is_workflow(name) => super::cli_workflow::options(name),
         "state-recover" => super::cli_recover::OPTIONS.to_vec(),
         "status" => vec![OBSERVER, BRIEF],
         "task-events" => EVENT_OPTIONS.to_vec(),
@@ -281,6 +284,9 @@ fn command_options(name: &str) -> Vec<Opt> {
 fn build(name: &str, program: &str, parsed: &Scan) -> Result<(Parsed, usize), UsageError> {
     let both = |value| Ok((value, 0));
     match name {
+        name if super::cli_workflow::is_workflow(name) => {
+            super::cli_workflow::build(name, program, parsed)
+        }
         "version-info" => both(Parsed::VersionInfo { json: parsed.json }),
         "state-inspect" => both(Parsed::StateInspect { json: parsed.json }),
         "state-recover" => both(super::cli_recover::parse(program, parsed)?),
@@ -329,12 +335,16 @@ pub fn parse_ctl(argv: &[String], reads: bool) -> Result<Parsed, UsageError> {
     let known = COMMANDS
         .iter()
         .chain(READ_COMMANDS.iter().filter(|_| reads))
+        .chain(super::cli_workflow::READ_COMMANDS.iter().filter(|_| reads))
+        .chain(super::cli_workflow::WRITE_COMMANDS.iter())
         .find(|name| **name == command.as_str());
     let Some(name) = known.copied() else {
         let mut choices = COMMANDS.to_vec();
         if reads {
             choices.extend(READ_COMMANDS);
+            choices.extend(super::cli_workflow::READ_COMMANDS);
         }
+        choices.extend(super::cli_workflow::WRITE_COMMANDS);
         let choices = choices
             .iter()
             .map(|name| format!("'{name}'"))

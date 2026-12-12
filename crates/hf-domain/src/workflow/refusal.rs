@@ -106,6 +106,12 @@ pub enum DocumentReason {
     MalformedReference,
     /// An operating-system failure reading or listing the source.
     Os(String),
+    /// The stored document is longer than the stored-read bound.
+    TooLarge {
+        max_bytes: usize,
+    },
+    /// The stored text cannot be read as JSON; the text says why.
+    Unreadable(String),
 }
 
 /// How a refused source is classified.

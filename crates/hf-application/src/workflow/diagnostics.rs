@@ -30,7 +30,8 @@ fn segment_json(segment: &ReferenceSegment) -> JsonObject {
     object
 }
 
-fn report_json(report: &MissingReference) -> Json {
+/// A missing reference as a JSON object, in the reference's key order.
+pub fn report_json(report: &MissingReference) -> Json {
     let mut object = segment_json(&report.segment);
     object.insert("target_workflow_id", Json::text(&report.target_workflow_id));
     object.insert(

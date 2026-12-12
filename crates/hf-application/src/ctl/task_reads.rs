@@ -28,6 +28,7 @@ mod statistics_observation;
 mod statistics_page;
 mod watch;
 pub mod watch_ports;
+mod workflow_gate;
 
 pub use artifacts::{
     ArtifactCursorArg, ArtifactEntry, ArtifactPage, ArtifactRequest, NextCursor, artifacts,
@@ -63,6 +64,7 @@ pub use statistics_observation::{StatisticsObservation, statistics_observation};
 pub use statistics_page::{StatsMeta, StatsOut, StatsPage, StatsSizing};
 pub use watch::task_list_watch;
 pub use watch_ports::{WatchOpenPort, WatchSessionPort};
+pub use workflow_gate::{Admission, workflow_read_gate};
 
 use hf_domain::ctl::{
     caller::{EnvMarkers, RefusalKind},

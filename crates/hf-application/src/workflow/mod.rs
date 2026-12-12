@@ -7,6 +7,8 @@ pub mod references;
 pub mod validate;
 
 pub mod catalog;
+pub mod command_grammar;
+pub mod ctl;
 pub mod save;
 mod save_defaults;
 

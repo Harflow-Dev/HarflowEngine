@@ -9,10 +9,13 @@ pub mod inventory;
 #[cfg(target_os = "macos")]
 mod kernel_spelling;
 pub mod operation_id;
+pub mod path_resolver;
 #[cfg(target_os = "macos")]
 pub mod recovery_fs;
 pub mod state_observer;
 pub mod state_root;
+pub mod system_clock;
+pub mod workflow_ids;
 
 #[cfg(target_os = "macos")]
 pub mod archive_fs;

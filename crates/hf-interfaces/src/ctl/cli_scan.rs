@@ -192,6 +192,20 @@ pub(super) fn int_option(program: &str, flag: &str, text: &str) -> Result<i64, U
     })
 }
 
+/// As `int_option`, keeping the integer's full size.
+pub(super) fn int_option_exact(
+    program: &str,
+    flag: &str,
+    text: &str,
+) -> Result<hf_domain::ctl::py_int::PyInt, UsageError> {
+    parse(text).ok_or_else(|| {
+        error(
+            program,
+            format!("argument {flag}: invalid int value: {}", py_repr(text)),
+        )
+    })
+}
+
 pub(super) use hf_domain::ctl::text::py_repr;
 
 /// `--since`: a non-negative integer and one unit of `smhdw`, as whole seconds.

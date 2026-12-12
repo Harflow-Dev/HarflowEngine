@@ -158,6 +158,41 @@ fn run_refuses_caller_change_at_final_observation() {
 
 #[test]
 #[ignore = "run in a fresh process by the cancellation owner test runner"]
+fn run_refuses_caller_change_under_the_init_lease() {
+    isolated("run_refuses_caller_change_under_the_init_lease");
+    let _serial = serial_case();
+    require_clean_environment();
+    let me = std::process::id();
+    // An empty root: observation 1 admits, 2 precedes the initialization, 3 is made under
+    // the lease. Every later observation succeeds, so a retry would initialize the root.
+    let ctx = Ctx::new("under-lease");
+    std::fs::create_dir(ctx.root()).unwrap();
+    std::fs::set_permissions(
+        ctx.root(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o700),
+    )
+    .unwrap();
+    let (count, hook) = t0_counter();
+    let _hooks = dispatcher_hooks(&ctx, Some(hook));
+    ctx.scripted
+        .rule(me, 3, Effect::Restart(ctx.chain.parent.pid()));
+    assert_refused(run(&ctx));
+    assert_eq!(count.get(), 0, "no T0, probe or spawn");
+    // Only the lock files of the initialization remain: no store was created.
+    let names: Vec<_> = std::fs::read_dir(ctx.root())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    assert!(
+        names
+            .iter()
+            .all(|name| name == "store.lock" || name == "io.lock"),
+        "{names:?}"
+    );
+}
+
+#[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn ordinary_shell_parent_is_not_agent_evidence() {
     isolated("ordinary_shell_parent_is_not_agent_evidence");
     let _serial = serial_case();

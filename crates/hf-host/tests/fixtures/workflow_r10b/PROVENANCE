@@ -1,0 +1,47 @@
+R10-B ctl fixtures: Python reference outcomes of the five workflow definition paths.
+
+Generated, not hand-written. Regenerate with the run_corpus.sh named below and diff before updating.
+The recorded workflow ids, `updated_at` values and digests of content that carries them differ on
+every run; the replay test normalizes them, so a regeneration changes only those values.
+
+HarflowMCP checkout: /Users/Shared/Code/Harflow/HarflowMCP
+HarflowMCP HEAD:       3ce4b9d9f69b3ce6ac6320af549868942eb302ac
+Reference commit:      5f2ce12b858a670b01f32f64520404c0a1ec5cef (the commit the plan and R10-A cite)
+src/ tree at 5f2ce12:  28feab1ad4d6e7de92d03be541c80d9fa3d607e0 (the sources are extracted from this
+                       commit with git archive; the checkout's later src/ tree is not used)
+Python:                3.11.15 (HarflowMCP .venv)
+Command per step:      env -i HOME=<scratch home> HARFLOW_STATE_ROOT=<scratch case dir>/root PYTHONHASHSEED=0
+                       PYTHONPATH=<extracted src> PATH=/usr/bin:/bin LC_ALL=C.UTF-8
+                       <HarflowMCP .venv python> -s -P -c "from harflow_mcp.ctl import main; ..." <argv>
+Driver:                /Users/Shared/Code/Harflow/.claude-work/engine/r10b/corpus/run_corpus.sh
+Scratch:               /Users/Shared/Code/Harflow/.claude-work/engine/r10b/corpus/scratch (nothing else is written)
+
+Scope: the harflow-ctl commands workflow-validate, workflow-list, workflow-get, workflow-save and
+workflow-delete, one process per step. No backend is invoked: definitions name real backends but nothing
+launches, and no workflow run is started. The S09 `definitions` and `parallel-nested` scenarios are
+reproduced as their definition-only sequences (save, get, list, stale save, delete, reference notice) with
+the real backend `claude` in place of the harness-only `conformance_fake`.
+
+Fixture format: ctl.json is {"cases": [{id, steps: [...]}]}. A step has argv, stdin, write (files written
+before the step, name -> text), capture (the name under which the step's workflow_id is kept), stdout,
+stderr and exit. `{work}` stands for the case directory and `{id:NAME}` for a captured workflow id, in argv,
+stdin, written files and outputs.
+
+Comparison (tests/ctl_workflow_oracle.rs) normalizes only product_version, the values of generated
+`workflow_id` fields, updated_at values and `definition_sha256` digests (of pinned definitions that carry a
+generated id and time). Captured ids, `legacy-` ids and every other digest are compared exactly. Every other difference is listed in that test's
+DIFFERENCES table with its reason.
+
+Generator sources (sha256):
+  892762573e0ba554fe979999ddfd64d669d911f0b90c4c9e1a0225a4911748c4  gen_r10b_corpus.py
+  62485a4aa9255bc0ca9c554163a1fe05ec27521352d2973b80ec6fb59e430e1e  run_corpus.sh
+
+Fixtures (sha256):
+  7040345f04d8d410f1a8235008ff4087c6db9610177e37d08d9d8cb9e3993812  ctl.json
+
+Added in review round 1: the allowed-commands case (about 175 validate steps over claude, vibe, codex and
+cursor at write_in_repo, publish and the refused freedoms, covering valid exact and prefix patterns and
+each refusal class of the grammar), input-forms (UTF-8 decode error variants, an over-limit integer, a
+workflow_id the save overwrites, a directory as input) and help (-h of the five commands).
+The R10-A backend_facts.json command outcomes are checked against the production table by
+tests/workflow_command_grammar_corpus.rs.

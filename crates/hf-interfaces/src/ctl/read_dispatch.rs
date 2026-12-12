@@ -244,5 +244,6 @@ fn command_name(parsed: &Parsed) -> &'static str {
         Parsed::StateRecover { .. } => "state-recover",
         Parsed::VersionInfo { .. } => "version-info",
         Parsed::Help(_) => "help",
+        Parsed::Workflow(_) => "workflow",
     }
 }

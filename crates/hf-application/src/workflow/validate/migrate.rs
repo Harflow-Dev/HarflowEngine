@@ -1,6 +1,7 @@
 //! Normalization of saved definitions before validation, and the read projection.
 use hf_domain::workflow::json::{Json, JsonObject};
 use hf_domain::workflow::rule_shape::DefinitionRule;
+use hf_domain::workflow::vocab::MAX_JSON_DEPTH;
 
 use super::field::{Check, refuse};
 use crate::workflow::identity::workflow_identity;
@@ -16,6 +17,9 @@ fn default_orchestrator() -> Json {
 /// Moves a Start prompt into the orchestrator's instructions and fills the defaults that
 /// predate them. Works on a copy; a non-object orchestrator is left for validation.
 pub fn migrate_orchestrator_instructions(definition: &JsonObject) -> Check<JsonObject> {
+    if definition.nests_beyond(MAX_JSON_DEPTH) {
+        return Err(refuse(DefinitionRule::TooDeep));
+    }
     let mut value = definition.clone();
     value.set_default("orchestrator", default_orchestrator());
     let Some(Json::Object(mut orchestrator)) = value.get("orchestrator").cloned() else {

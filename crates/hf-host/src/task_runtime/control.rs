@@ -1,4 +1,6 @@
-//! Existing-root task control; only cancellation reaches a write-capable Store.
+//! Existing-root task control; cancellation and the workflow definition mutations
+//! (`workflow_mutation`, which applies the same caller authority) are the only ctl paths that
+//! reach a write-capable Store.
 use super::{caller_evidence, control_store, timestamp};
 use hf_application::ctl::{
     state_inspect::{RootClass, StorePolicy, classify_root},

@@ -13,6 +13,11 @@ mod store_reads;
 mod store_statistics;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod store_watch;
+mod workflow_services;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod workflow_store_host;
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+mod workflow_store_other;
 use std::{io::Write, process::ExitCode};
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args_os()

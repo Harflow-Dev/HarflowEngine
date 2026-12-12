@@ -79,6 +79,15 @@ pub(super) const CASES: &[&str] = &[
     "task_runtime::tests::caller_policy::run_refuses_incomplete_ancestry",
     "task_runtime::tests::caller_policy::run_refuses_caller_change_at_final_observation",
     "task_runtime::tests::caller_policy::ordinary_shell_parent_is_not_agent_evidence",
+    "task_runtime::tests::workflow_authority::save_and_delete_refuse_a_caller_descended_from_a_recorded_task",
+    "task_runtime::tests::workflow_authority::an_ordinary_shell_caller_may_save_and_delete",
+    "task_runtime::tests::workflow_authority::an_unconfirmed_caller_chain_refuses_without_creating_the_root",
+    "task_runtime::tests::workflow_authority::an_unreadable_caller_record_refuses_without_creating_the_root",
+    "task_runtime::tests::workflow_authority::a_caller_that_changes_before_the_root_is_created_creates_nothing",
+    "task_runtime::tests::workflow_authority::a_caller_that_changes_at_each_checkpoint_leaves_the_catalog_unchanged",
+    "task_runtime::tests::workflow_authority::a_caller_that_changes_under_the_init_lease_creates_nothing_even_when_later_checks_pass",
+    "task_runtime::tests::workflow_authority::an_entropy_failure_refuses_a_save_and_changes_nothing",
+    "task_runtime::tests::caller_policy::run_refuses_caller_change_under_the_init_lease",
 ];
 
 /// `file::function` of every test in this directory carrying the one-line `#[ignore = "..."]`

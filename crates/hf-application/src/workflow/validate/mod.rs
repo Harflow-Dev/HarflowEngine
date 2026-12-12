@@ -57,10 +57,9 @@ impl<'a> Validator<'a> {
     /// Normalizes `raw` and qualifies the result the way a save would store it.
     ///
     /// Depth guard: fallback validation, qualification, clone, drop and rendering recurse
-    /// over the value, so an iterative check at the start of `validate` (in `normalize`) and
-    /// of `qualify_stored` refuses containers nested deeper than `MAX_JSON_DEPTH`.
-    /// `Validator::candidate` and `migrate::project_definition` are not guarded yet; R10-B
-    /// decides how its entry points are guarded.
+    /// over the value, so an iterative check at the start of `validate` (in `normalize`), of
+    /// `qualify_stored`, of `Validator::candidate` and of `migrate::project_definition`
+    /// refuses containers nested deeper than `MAX_JSON_DEPTH`.
     pub fn validate(&self, raw: &Json) -> Result<JsonObject, WorkflowFailure> {
         let definition = self.normalize(raw)?;
         let mut view = definition.clone();

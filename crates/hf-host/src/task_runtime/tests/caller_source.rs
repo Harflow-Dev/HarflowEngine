@@ -136,6 +136,11 @@ impl Scripted {
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         state.rules.push(Rule { pid, nth, effect });
     }
+    /// How many observations starting at `pid` have been made.
+    pub(super) fn seen(&self, pid: u32) -> usize {
+        let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        state.counts.get(&pid).copied().unwrap_or(0)
+    }
     pub(super) fn pids() -> (u32, u32) {
         (PP, PPP)
     }

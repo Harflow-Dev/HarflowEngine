@@ -164,3 +164,25 @@ fn pin_names(definition: &mut JsonObject, tree: &DependencyTree) {
         }
     }
 }
+
+/// The document a first save of the validated `definition` would store, with a placeholder
+/// id and time: the same pure steps `save` applies, for checking that it would read back.
+/// `raw` is the definition as authored; `tree` supplies the pinned names of workflow nodes.
+pub fn first_save_document(
+    definition: &JsonObject,
+    raw: &JsonObject,
+    tree: Option<&DependencyTree>,
+) -> JsonObject {
+    let mut document = definition.clone();
+    document.remove("workflow_id");
+    document.insert("execution_contract", Json::text("delegation"));
+    document.insert("context_delivery", Json::text("optimized_v1"));
+    execution_modes(&mut document, raw, None);
+    document.insert("revision", Json::Int(JsonInt::from_i64(0).increment()));
+    document.insert("workflow_id", Json::Str("0".repeat(32)));
+    if let Some(tree) = tree {
+        pin_names(&mut document, tree);
+    }
+    document.insert("updated_at", Json::Float(0.0));
+    document
+}

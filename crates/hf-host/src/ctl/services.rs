@@ -124,6 +124,53 @@ impl CtlServices for HostServices {
         }
     }
 
+    fn workflow_input(&self, source: &str) -> Result<String, String> {
+        super::workflow_services::input(source)
+    }
+    fn workflow_validate(
+        &self,
+        root: &StateRoot,
+        definition: &hf_domain::workflow::json::Json,
+    ) -> Result<hf_application::workflow::ctl::Validation, hf_application::workflow::ctl::CtlFailure>
+    {
+        super::workflow_services::validate(self, root, definition)
+    }
+    fn workflow_list(
+        &self,
+        root: &StateRoot,
+    ) -> Result<Vec<hf_domain::workflow::json::JsonObject>, hf_application::workflow::ctl::CtlFailure>
+    {
+        super::workflow_services::list(self, root)
+    }
+    fn workflow_get(
+        &self,
+        root: &StateRoot,
+        name: &str,
+    ) -> Result<hf_domain::workflow::json::JsonObject, hf_application::workflow::ctl::CtlFailure>
+    {
+        super::workflow_services::get(self, root, name)
+    }
+    fn workflow_save(
+        &self,
+        root: &StateRoot,
+        name: &str,
+        definition: &hf_domain::workflow::json::JsonObject,
+        expected: &hf_application::workflow::save::SaveExpectations,
+    ) -> Result<hf_domain::workflow::json::JsonObject, hf_application::workflow::ctl::CtlFailure>
+    {
+        super::workflow_services::save(self, root, name, definition, expected)
+    }
+    fn workflow_delete(
+        &self,
+        root: &StateRoot,
+        name: &str,
+    ) -> Result<
+        hf_application::workflow::catalog::DeleteResult,
+        hf_application::workflow::ctl::CtlFailure,
+    > {
+        super::workflow_services::delete(self, root, name)
+    }
+
     fn resolve_state_root(&self) -> Result<StateRoot, InvalidStateRoot> {
         resolve_state_root(std::env::var_os("HARFLOW_STATE_ROOT"))
     }

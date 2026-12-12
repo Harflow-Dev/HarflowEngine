@@ -23,8 +23,9 @@
 //! | `UnsupportedLayout`                            | unsupported layout   |
 //! | `LimitExceeded`                                | limit exceeded       |
 //! | anything else                                  | unavailable          |
-use super::Error;
+use super::{Error, root_open::OpenFailure};
 use hf_application::ctl::task_run::RunFailure;
+use hf_platform::task_runtime::raw::{PrivateRootError, private_root_error};
 use std::{
     path::Path,
     time::{Duration, Instant},
@@ -73,7 +74,7 @@ pub(super) fn out_of_time() -> RunFailure {
     busy_deadline()
 }
 
-fn kind(error: &hf_storage::Error) -> &'static str {
+pub(super) fn kind(error: &hf_storage::Error) -> &'static str {
     use hf_storage::Error as E;
     match error {
         E::Replaced => "replaced",
@@ -138,6 +139,34 @@ pub(super) fn retrying<T>(
                 std::thread::sleep(hf_storage::LOCK_RETRY);
             }
             other => return other,
+        }
+    }
+}
+
+/// The first check failed: the root exists but is not a private directory of the user.
+fn root_mode_refused(path: &Path, error: &std::io::Error) -> RunFailure {
+    if private_root_error(error) == PrivateRootError::LooseMode {
+        return RunFailure::Refused(format!(
+            "State root {} allows group or other access; it must be a directory owned by the \
+             current user with no group or other permissions. No state was changed.",
+            path.display()
+        ));
+    }
+    RunFailure::Refused(format!(
+        "State root {} must be an existing, non-symlinked directory at its canonical path, \
+         owned by the current user, with no group or other permissions. No state was changed.",
+        path.display()
+    ))
+}
+
+impl From<OpenFailure> for RunFailure {
+    fn from(failure: OpenFailure) -> Self {
+        match failure {
+            OpenFailure::Refused => refused(),
+            OpenFailure::NotPrivate { path, error } => root_mode_refused(&path, &error),
+            OpenFailure::State(inspection) => RunFailure::State(inspection),
+            OpenFailure::Storage { path, error, stage } => storage(&path, &error, stage),
+            OpenFailure::OutOfTime => out_of_time(),
         }
     }
 }

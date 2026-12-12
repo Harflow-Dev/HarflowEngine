@@ -45,6 +45,7 @@ mod survivor_pipe_cases;
 mod survivor_reads;
 mod survivor_rig;
 pub(super) mod thread_writer;
+mod workflow_authority;
 mod writer_cases;
 mod writer_config;
 mod writer_owner_loss;

@@ -41,6 +41,13 @@ impl Limits {
     };
 }
 
+/// The bounds a stored definition document is read back under, the envelope's own level
+/// included: the one limit used by get, list and the read-back check of save.
+pub const STORED: Limits = Limits {
+    max_bytes: 4 * MAX_TEXT_BYTES,
+    max_depth: MAX_DEPTH + 1,
+};
+
 struct Reader<'a> {
     text: &'a str,
     bytes: &'a [u8],

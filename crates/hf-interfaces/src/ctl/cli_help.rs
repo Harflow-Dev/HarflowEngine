@@ -10,6 +10,9 @@ pub fn help_text(command: Option<&str>) -> String {
     {
         return text;
     }
+    if let Some(text) = command.and_then(super::cli_workflow::help) {
+        return text;
+    }
     match command {
         Some("run") => "usage: harflow-ctl run --backend claude --freedom unrestricted --repo ABS --prompt TEXT [--background-requirement required|incidental] [--json]\n".into(),
         Some("cancel") => "usage: harflow-ctl cancel TASK [--json]\n".into(),
@@ -56,8 +59,13 @@ pub fn help_text(command: Option<&str>) -> String {
         None => concat!(
             "usage: harflow-ctl [-h] command ...\n\n",
             "commands:\n",
-            "  version-info   report side-effect-free Harflow v1 compatibility\n",
-            "  state-inspect  inspect state without mutation\n\n",
+            "  version-info       report side-effect-free Harflow v1 compatibility\n",
+            "  state-inspect      inspect state without mutation\n",
+            "  workflow-validate  validate workflows\n",
+            "  workflow-list      list workflows\n",
+            "  workflow-get       get workflows\n",
+            "  workflow-save      save workflows\n",
+            "  workflow-delete    delete workflows\n\n",
             "State root: HARFLOW_STATE_ROOT, otherwise the home directory's .harflow.\n",
         )
         .to_string(),

@@ -129,5 +129,9 @@ pub fn reason_message(reason: &DocumentReason) -> String {
         DocumentReason::MalformedConnection => "Malformed definition connection".to_string(),
         DocumentReason::MalformedReference => "Malformed workflow reference identity".to_string(),
         DocumentReason::Os(text) => text.clone(),
+        DocumentReason::TooLarge { max_bytes } => {
+            format!("Definition document is larger than {max_bytes} bytes")
+        }
+        DocumentReason::Unreadable(text) => text.clone(),
     }
 }

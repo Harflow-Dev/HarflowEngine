@@ -230,7 +230,9 @@ fn on_a_host_without_store_reads_both_commands_are_unknown_choices() {
         );
         assert!(
             out.stderr
-                .ends_with("(choose from 'version-info', 'state-inspect')\n"),
+                .ends_with(
+                    "(choose from 'version-info', 'state-inspect', 'workflow-save', 'workflow-delete')\n"
+                ),
             "not offered: {}",
             out.stderr
         );
