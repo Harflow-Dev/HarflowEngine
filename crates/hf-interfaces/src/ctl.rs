@@ -34,7 +34,7 @@ mod pending_dispatch;
 mod pending_docs;
 mod py_codec;
 mod py_exact;
-mod py_float;
+pub(crate) mod py_float;
 mod py_json;
 mod py_str;
 mod py_value;

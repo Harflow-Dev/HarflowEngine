@@ -30,17 +30,39 @@ fn wait_for<T>(what: &str, within: Duration, mut probe: impl FnMut() -> Option<T
     }
 }
 
+/// Retries only `Busy` (the detached owner can still hold the store) with a short backoff.
+/// One cutoff is fixed before the first attempt; no attempt or storage call starts or runs
+/// past it, and once it has passed the last original error fails the test.
+fn retry_busy<T>(mut attempt: impl FnMut(Instant) -> hf_storage::Result<T>) -> T {
+    let cutoff = Instant::now() + Duration::from_secs(5);
+    loop {
+        match attempt(cutoff) {
+            Ok(value) => return value,
+            Err(hf_storage::Error::Busy) if Instant::now() < cutoff => {
+                std::thread::sleep(Duration::from_millis(40));
+                // The sleep may cross the cutoff: no attempt starts after it.
+                assert!(
+                    Instant::now() < cutoff,
+                    "store read failed: {:?}",
+                    hf_storage::Error::Busy
+                );
+            }
+            Err(error) => panic!("store read failed: {error:?}"),
+        }
+    }
+}
+
 fn recorded(root: &Path) -> Vec<ProcessIdentity> {
-    Store::open_with(
-        root,
-        Limits::default(),
-        deadline(),
-        hf_platform::lease::shared(),
-        hf_host::task_runtime::store_options::suppressed(),
-    )
-    .unwrap()
-    .retained_runtime_processes(8, deadline())
-    .unwrap()
+    retry_busy(|cutoff| {
+        Store::open_with(
+            root,
+            Limits::default(),
+            cutoff,
+            hf_platform::lease::shared(),
+            hf_host::task_runtime::store_options::suppressed(),
+        )?
+        .retained_runtime_processes(8, cutoff)
+    })
 }
 
 fn command(pid: u32) -> String {

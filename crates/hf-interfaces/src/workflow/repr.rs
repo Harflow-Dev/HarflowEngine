@@ -2,7 +2,7 @@
 use hf_domain::ctl::text::py_repr;
 use hf_domain::workflow::json::Json;
 
-use super::py_float;
+use crate::ctl::py_float::repr as float_repr;
 
 /// `repr(value)` of the Python object a decoded JSON value becomes.
 pub fn repr_of(value: &Json) -> String {
@@ -11,7 +11,7 @@ pub fn repr_of(value: &Json) -> String {
         Json::Bool(true) => "True".to_string(),
         Json::Bool(false) => "False".to_string(),
         Json::Int(number) => number.text(),
-        Json::Float(number) => py_float::repr(*number)
+        Json::Float(number) => float_repr(*number)
             .replace("NaN", "nan")
             .replace("Infinity", "inf"),
         Json::Str(text) => py_repr(text),

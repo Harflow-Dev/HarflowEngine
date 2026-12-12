@@ -48,3 +48,11 @@ Python outcome is kept only as evidence in the parity fixtures.
    stacks, with work-bound tests.
 5. Depth guards for `Validator::candidate` and `migrate::project_definition` stay
    with R10-B.
+
+## R10-B note (2026-12-13)
+
+R10A-D9 ("test tables until R12") is changed under delegation: R10-B composes a
+provisional production backend table generated from Python 0.0.11 backend facts,
+plus the ported Claude and Vibe `allowed_commands` grammar. R12 still owns the
+real backend capability table, command-pattern bounds and Unicode category table,
+and replaces the provisional one. See [R10-B](../migration-receipts/R10-B.md).

@@ -1,7 +1,7 @@
 //! JSON text as Python's `json.dumps` writes it, in four modes.
 use hf_domain::workflow::json::{Json, JsonObject};
 
-use super::py_float;
+use crate::ctl::py_float::repr as float_repr;
 
 /// The layout of rendered text.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -84,7 +84,7 @@ impl Writer {
             Json::Null => self.out.push_str("null"),
             Json::Bool(flag) => self.out.push_str(if *flag { "true" } else { "false" }),
             Json::Int(number) => self.out.push_str(&number.text()),
-            Json::Float(number) => self.out.push_str(&py_float::repr(*number)),
+            Json::Float(number) => self.out.push_str(&float_repr(*number)),
             Json::Str(text) => escape(&mut self.out, text, self.style.ascii()),
             Json::Array(items) if items.is_empty() => self.out.push_str("[]"),
             Json::Array(items) => {
