@@ -44,6 +44,10 @@ impl Stage {
         before: "conversation_before_commit",
         after: "conversation_after_commit",
     };
+    pub(crate) const WORKFLOW_DEFINITIONS: Self = Self {
+        before: "workflow_definitions_before_commit",
+        after: "workflow_definitions_after_commit",
+    };
     pub(crate) const CAPTURE: Self = Self {
         before: "capture_before_commit",
         after: "capture_after_commit",

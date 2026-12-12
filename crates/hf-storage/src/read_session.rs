@@ -124,7 +124,7 @@ impl ReadSession {
     }
     /// One read transaction: binding, marker and SQL identity are checked on entry and
     /// the binding and deadline on exit.
-    fn read<T>(
+    pub(crate) fn read<T>(
         &self,
         deadline: Instant,
         action: impl FnOnce(&ReadContext<'_>, &Connection) -> Result<T>,

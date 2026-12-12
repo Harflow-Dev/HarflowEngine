@@ -86,7 +86,7 @@ use std::{
 pub use verify::{RECORD_BUDGET, VERIFY_PERIOD, Verification};
 pub use writer_open::{probe, probe_with_deadline};
 
-pub const SCHEMA_VERSION: u32 = 9;
+pub const SCHEMA_VERSION: u32 = 10;
 pub const APPLICATION_ID: u32 = 1_212_560_210;
 #[derive(Debug)]
 pub enum Error {
@@ -107,6 +107,11 @@ pub enum Error {
     DeadlineExceeded,
     LimitExceeded,
     CommitOutcomeUnknown,
+    /// The workflow definition catalog is over, or would cross, its size bound.
+    CatalogLimitExceeded {
+        max_definitions: u64,
+        max_bytes: u64,
+    },
     NeedsCheckpoint,
     WalMissing,
     /// `store.fence` names this generation: a whole-store check failed. Writer open,
@@ -356,6 +361,13 @@ pub fn marker_is_current(root: impl AsRef<Path>) -> bool {
 }
 
 mod cancel_request;
+mod workflow_definitions;
+mod workflow_definitions_write;
+pub use workflow_definitions::{
+    CatalogTotals, Change, DefinitionReadRows, MAX_CATALOG_BYTES, MAX_CATALOG_DEFINITIONS, Put,
+    StoredDefinition,
+};
+pub use workflow_definitions_write::DefinitionRows;
 mod cancel_target;
 mod lifecycle_codec;
 mod lifecycle_write;

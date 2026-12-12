@@ -153,6 +153,7 @@ pub(crate) fn initialize(
     transaction.execute_batch(crate::write_tx::SEQUENCE_SCHEMA)?;
     transaction.execute_batch(crate::lifecycle_codec::SCHEMA)?;
     transaction.execute_batch(crate::cancel_request::SCHEMA)?;
+    transaction.execute_batch(crate::workflow_definitions::SCHEMA)?;
     timeout(&transaction, deadline)?;
     transaction
         .commit()

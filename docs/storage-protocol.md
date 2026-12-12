@@ -625,7 +625,7 @@ part of a terminal publication: `publish_task_terminal` admits it when the captu
 carries the same flag, the observation gap is set, and the status still follows the storage
 rule (`completed` only for exit 0 with a successful result witness). The loss and the gap are
 monotonic; no public incomplete marker exists.
-Schema9 adds independent `cancel_requests` bound to task, operation, attempt and root
+Schema10 adds `workflow_definitions(name TEXT PRIMARY KEY COLLATE NOCASE, document BLOB)`, a WITHOUT ROWID table of opaque documents bounded at 10,000 definitions and 256 MiB per catalog read or write. Schema9 added independent `cancel_requests` bound to task, operation, attempt and root
 generation. First requests use the full durability path without publishing a watch
 revision; original-writer adoption publishes the fenced intent atomically. Replays
 and empty polls make no commit. See [task runtime](task-runtime-core.md).
@@ -649,7 +649,7 @@ one of four variants: dataset generation rotation with a watch revision bump, a 
 a dataset (paging) generation rotation only, or nothing. `commit_sequence.value` therefore
 increases by exactly one per committed write and never on a rollback, a pre-commit failure or a
 read. Test-only stage hooks keep their names (`before_task_catalog_commit`, `ownership_before_commit`,
-`conversation_before_commit`, `capture_before_commit`, `capture_before_terminal` and the matching
+`conversation_before_commit`, `capture_before_commit`, `workflow_definitions_before_commit`, `capture_before_terminal` and the matching
 `after_` hooks) and are selected by a label passed to `Store::write`. Checks that must precede the
 action (table presence, ownership or capture schema) run inside the action, in the same
 transaction. Initialization writes the first schema in its own exclusive transaction and is the only
