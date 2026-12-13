@@ -94,3 +94,9 @@ fn hex(mut code: u32) -> String {
     }
     digits.iter().rev().collect()
 }
+
+/// Python's `str.strip()` set: `char::is_whitespace` plus the separators U+001C to U+001F.
+pub fn py_is_blank(text: &str) -> bool {
+    text.chars()
+        .all(|c| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
+}

@@ -64,3 +64,5 @@ pub mod task_runtime;
 pub mod worker_marker;
 
 pub mod mcp_allowlist;
+
+pub mod backend_launch;

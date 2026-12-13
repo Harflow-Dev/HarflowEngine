@@ -52,3 +52,13 @@ pub mod setup;
 pub mod survivor;
 
 pub mod mcp_allowlist;
+
+pub mod py_int;
+
+pub mod text;
+
+pub mod launch_options;
+
+pub mod backend_capabilities;
+
+pub mod launch_refusal;

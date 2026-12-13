@@ -6,11 +6,10 @@ use hf_application::task_launch::{ClaudeDiscoveryPort, LiveInputCodecPort};
 use hf_backends::backend_launch::{CLAUDE_VERSION, MAX_PROMPT_BYTES, prepare_claude};
 use hf_domain::{
     capture::FileIdentity,
+    launch_options::LaunchOptions,
     ownership::Digest,
     prepared_launch::{BinaryMetadata, BinaryPin},
-    task_launch::{
-        CliSessionId, DiscoveredClaude, LaunchPermission, LaunchRefusal, LaunchSpec, PreparedStdin,
-    },
+    task_launch::{CliSessionId, DiscoveredClaude, LaunchRefusal, LaunchSpec, PreparedStdin},
 };
 use std::{
     cell::Cell,
@@ -44,8 +43,7 @@ fn spec() -> LaunchSpec {
         session_id: CliSessionId::new("123e4567-e89b-12d3-a456-426614174000".into()).unwrap(),
         prompt: "Inspect the current source tree.".into(),
         cwd: "/workspace/project".into(),
-        permission: LaunchPermission::Unrestricted,
-        options: Vec::new(),
+        launch: LaunchOptions::legacy(),
     }
 }
 
@@ -127,27 +125,14 @@ fn invocation_uses_the_measured_binary_and_fixed_live_protocol_without_prompt_ar
         ]
     );
     assert!(!prepared.args.iter().any(|arg| arg.contains(&prompt)));
-    assert_eq!((codec.calls.get(), discovery.calls.get()), (1, 1));
+    // Planning encodes the live line once and verification re-derives it once.
+    assert_eq!((codec.calls.get(), discovery.calls.get()), (2, 1));
 }
 
 #[test]
-fn unsupported_permission_options_prompt_and_directory_refuse_before_external_ports() {
+fn prompt_and_directory_refuse_before_external_ports() {
     let (mut discovery, codec) = ports(b"prompt\n".to_vec());
     let cases = [
-        (
-            LaunchSpec {
-                permission: LaunchPermission::Unsupported("default".into()),
-                ..spec()
-            },
-            LaunchRefusal::UnsupportedPermission,
-        ),
-        (
-            LaunchSpec {
-                options: vec!["--dangerously-skip-permissions".into()],
-                ..spec()
-            },
-            LaunchRefusal::UnsupportedOption,
-        ),
         (
             LaunchSpec {
                 prompt: "  \n".into(),
@@ -217,7 +202,8 @@ fn unsupported_version_and_unpinned_binary_are_refused_after_discovery() {
         prepare_claude(&spec(), &mut discovery, &codec, deadline()),
         Err(LaunchRefusal::UnsupportedVersion)
     );
-    assert_eq!((codec.calls.get(), discovery.calls.get()), (1, 1));
+    // Planning encodes the live line once and verification re-derives it once.
+    assert_eq!((codec.calls.get(), discovery.calls.get()), (2, 1));
 
     let mut bad = discovered(CLAUDE_VERSION);
     bad.binary.metadata.identity.inode = 0;
@@ -226,7 +212,7 @@ fn unsupported_version_and_unpinned_binary_are_refused_after_discovery() {
         prepare_claude(&spec(), &mut discovery, &codec, deadline()),
         Err(LaunchRefusal::InvalidDiscovery)
     );
-    assert_eq!((codec.calls.get(), discovery.calls.get()), (2, 2));
+    assert_eq!((codec.calls.get(), discovery.calls.get()), (4, 2));
 }
 
 #[test]

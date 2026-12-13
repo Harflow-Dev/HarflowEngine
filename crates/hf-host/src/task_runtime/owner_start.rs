@@ -44,8 +44,7 @@ impl Runtime {
             session_id: v.session.clone(),
             prompt: intent.prompt,
             cwd: v.cwd.clone(),
-            permission: LaunchPermission::Unrestricted,
-            options: Vec::new(),
+            launch: hf_domain::launch_options::LaunchOptions::legacy(),
         };
         let preparation = hf_backends::backend_launch::prepare_claude(
             &spec,

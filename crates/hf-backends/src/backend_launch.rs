@@ -5,10 +5,12 @@
 // independently; conformance/claude_fake/recordings pins CLI 2.1.322. This
 // composition is the canonical Python production shape, not a claim that the
 // exact unrestricted/live combination has a new real-provider qualification.
-use hf_application::task_launch::{
-    BackendPreparationPort, ClaudeDiscoveryPort, LiveInputCodecPort,
+use crate::claude::ClaudeLaunch;
+use hf_application::{
+    backend_launch::{BackendLaunchPlanner, LaunchRequest, PlanRefusal},
+    task_launch::{BackendPreparationPort, ClaudeDiscoveryPort, LiveInputCodecPort},
 };
-use hf_domain::task_launch::*;
+use hf_domain::{launch_options::StdinPlan, task_launch::*, text::py_is_blank};
 use std::time::Instant;
 
 // Recorded CLI version, not an executable hash or test-backend selector.
@@ -39,13 +41,7 @@ impl<D: ClaudeDiscoveryPort, C: LiveInputCodecPort> BackendPreparationPort
     }
 }
 pub fn validate_spec(spec: &LaunchSpec) -> Result<(), LaunchRefusal> {
-    if spec.permission != LaunchPermission::Unrestricted {
-        return Err(LaunchRefusal::UnsupportedPermission);
-    }
-    if !spec.options.is_empty() {
-        return Err(LaunchRefusal::UnsupportedOption);
-    }
-    if spec.prompt.trim().is_empty()
+    if py_is_blank(&spec.prompt)
         || spec.prompt.len() > MAX_PROMPT_BYTES
         || spec.prompt.contains('\0')
     {
@@ -55,6 +51,14 @@ pub fn validate_spec(spec: &LaunchSpec) -> Result<(), LaunchRefusal> {
         return Err(LaunchRefusal::InvalidDirectory);
     }
     Ok(())
+}
+fn refusal(error: PlanRefusal) -> LaunchRefusal {
+    match error {
+        PlanRefusal::Capability => LaunchRefusal::UnsupportedOption,
+        PlanRefusal::InvalidPrompt => LaunchRefusal::InvalidPrompt,
+        PlanRefusal::Codec => LaunchRefusal::Codec,
+        PlanRefusal::Unsafe(_) => LaunchRefusal::UnsafeInvocation,
+    }
 }
 pub fn prepare_claude(
     spec: &LaunchSpec,
@@ -66,42 +70,32 @@ pub fn prepare_claude(
     if Instant::now() >= deadline {
         return Err(LaunchRefusal::Deadline);
     }
-    let initial_input = codec.encode_user_line(&spec.prompt)?;
-    if initial_input.is_empty()
-        || initial_input.len() > MAX_PROMPT_BYTES * 6 + 256
-        || initial_input.last() != Some(&b'\n')
-        || initial_input[..initial_input.len() - 1].contains(&b'\n')
-        || initial_input.contains(&0)
-    {
-        return Err(LaunchRefusal::Codec);
-    }
+    let planner = ClaudeLaunch::new(codec);
+    let request = LaunchRequest {
+        session: Some(&spec.session_id),
+        prompt: &spec.prompt,
+        cwd: &spec.cwd,
+        options: &spec.launch,
+    };
+    let plan = planner.plan(&request).map_err(refusal)?;
+    planner.verify(&request, &plan).map_err(refusal)?;
     let executable = discovery.discover(deadline)?;
     validate_discovery(&executable)?;
     if Instant::now() >= deadline {
         return Err(LaunchRefusal::Deadline);
     }
+    let (stdin, initial_input) = match plan.stdin {
+        StdinPlan::Live(bytes) => (PreparedStdin::LivePipe, bytes),
+        StdinPlan::PipeOnce(bytes) => (PreparedStdin::PipeOnce, bytes),
+        StdinPlan::Null => (PreparedStdin::Null, Vec::new()),
+    };
     Ok(PreparedInvocation {
         session_id: spec.session_id.clone(),
         executable,
-        args: [
-            "-p",
-            "--output-format",
-            "stream-json",
-            "--verbose",
-            "--include-partial-messages",
-            "--permission-mode",
-            "bypassPermissions",
-            "--input-format",
-            "stream-json",
-            "--session-id",
-            spec.session_id.as_str(),
-        ]
-        .iter()
-        .map(|s| (*s).into())
-        .collect(),
+        args: plan.args,
         initial_input,
         cwd: spec.cwd.clone(),
-        stdin: PreparedStdin::LivePipe,
+        stdin,
     })
 }
 fn validate_discovery(value: &DiscoveredClaude) -> Result<(), LaunchRefusal> {

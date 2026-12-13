@@ -26,18 +26,11 @@ impl CliSessionId {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum LaunchPermission {
-    Unrestricted,
-    Unsupported(String),
-}
-#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LaunchSpec {
     pub session_id: CliSessionId,
     pub prompt: String,
     pub cwd: String,
-    pub permission: LaunchPermission,
-    /// Meaningful options outside this checkpoint are explicitly refused.
-    pub options: Vec<String>,
+    pub launch: crate::launch_options::LaunchOptions,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LaunchRefusal {
@@ -54,6 +47,7 @@ pub enum LaunchRefusal {
     Deadline,
     ProbeUnsettled,
     Codec,
+    UnsafeInvocation,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DiscoveredClaude {
@@ -65,12 +59,17 @@ pub struct DiscoveredClaude {
 pub enum PreparedStdin {
     /// Write the first user line, retaining the pipe for owner-controlled EOF.
     LivePipe,
+    /// Write every initial byte, then close the pipe.
+    PipeOnce,
+    /// Stdin is /dev/null; nothing is written.
+    Null,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PreparedInvocation {
     pub session_id: CliSessionId,
     pub executable: DiscoveredClaude,
-    /// Excludes argv[0]. Never contains the user prompt.
+    /// Excludes argv[0]. The positional shape carries the prompt after `--`; the other shapes
+    /// never contain it. Never logged or persisted (its only consumer is the owner's spawn).
     pub args: Vec<String>,
     pub initial_input: Vec<u8>,
     pub cwd: String,
