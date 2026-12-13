@@ -73,6 +73,15 @@ version and fixed policy/budget versions. Inherited channel, live parent/peer an
 physical source checks remain mandatory platform/host admission; decoded bytes
 alone grant nothing. HFOP fixture permissions and assignment remain unchanged.
 
+The run environment travels as HFTE-v1 and is bound by one shared definition in
+hf-domain: at most 4096 entries, 4096 bytes per key, 131072 bytes per `KEY=value\0`
+record and 786432 bytes in total, counted as the kernel counts (record bytes plus 8
+bytes per entry for the pointer). The encoding is at most 13 bytes of prefix plus that
+total, so the owner's receive limit is derived from the bounds and stays under the 4 MiB
+blob ceiling. The owner receive also has an overall 15 s deadline from the first
+frame. Dispatch admission refuses an environment over the count or size bounds with a
+dedicated refusal, before any state is created or changed.
+
 HFTCANCEL-v1 remains a closed legacy codec with no production caller. Durable
 requests supersede its socket peer-generation transport assumption. The bounded
 canonical cancel formatter preserves result.task_id/status/cascade, always reports

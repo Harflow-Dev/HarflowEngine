@@ -39,6 +39,7 @@ impl RetainCause {
     pub(super) fn new(phase: Phase, error: &Error) -> Self {
         let (kind, errno) = match error {
             Error::Refused => ("refused", None),
+            Error::EnvironmentBounds => ("environment_bounds", None),
             Error::NotStarted(_) => ("not_started", None),
             Error::Poisoned => ("poisoned", None),
             Error::Storage(_) => ("storage", None),

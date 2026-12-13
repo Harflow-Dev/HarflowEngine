@@ -6,6 +6,7 @@ use hf_domain::process::{IdentityObservation, ProcessIdentity};
 use hf_platform::process::MacIdentity;
 use std::{
     cell::Cell,
+    ffi::OsString,
     fs,
     io::Write,
     os::unix::{
@@ -191,6 +192,29 @@ impl Drop for Guard<'_> {
         }
     }
 }
+/// The cleared environment every `harflow-ctl` run starts from.
+pub fn base_env(scratch: &Scratch, steps: &str) -> Vec<(OsString, OsString)> {
+    let path = |p: PathBuf| p.into_os_string();
+    vec![
+        (
+            "PATH".into(),
+            format!("{}:/usr/bin:/bin", scratch.bin.display()).into(),
+        ),
+        ("HOME".into(), scratch.dir.clone().into_os_string()),
+        (
+            "HARFLOW_STATE_ROOT".into(),
+            scratch.root.clone().into_os_string(),
+        ),
+        ("FAKE_STEPS".into(), steps.into()),
+        ("FAKE_VERSION".into(), "2.1.322".into()),
+        ("FAKE_GATES".into(), scratch.gates.clone().into_os_string()),
+        ("FAKE_LOG".into(), path(scratch.dir.join("starts.log"))),
+        ("FAKE_PIDFILE".into(), path(scratch.dir.join("desc.pid"))),
+        ("FAKE_OUTLOG".into(), path(scratch.dir.join("stdout.log"))),
+        ("FAKE_ERRLOG".into(), path(scratch.dir.join("stderr.log"))),
+        ("FAKE_ENVDUMP".into(), path(scratch.dir.join("env.dump"))),
+    ]
+}
 /// A bounded `harflow-ctl` run with a cleared environment. On timeout only that direct
 /// child is killed. Returns the exit code, stdout and stderr.
 pub fn ctl<S: AsRef<str>>(
@@ -198,21 +222,22 @@ pub fn ctl<S: AsRef<str>>(
     steps: &str,
     args: &[S],
 ) -> (Option<i32>, String, String) {
+    ctl_with(scratch, steps, args, &[])
+}
+/// As `ctl`, with extra variables on top of `base_env`.
+pub fn ctl_with<S: AsRef<str>>(
+    scratch: &Scratch,
+    steps: &str,
+    args: &[S],
+    extra: &[(OsString, OsString)],
+) -> (Option<i32>, String, String) {
     let args: Vec<&str> = args.iter().map(AsRef::as_ref).collect();
     let (out, err) = (scratch.dir.join("ctl.out"), scratch.dir.join("ctl.err"));
     let mut child = Command::new(env!("CARGO_BIN_EXE_harflow-ctl"))
         .args(&args)
         .env_clear()
-        .env("PATH", format!("{}:/usr/bin:/bin", scratch.bin.display()))
-        .env("HOME", &scratch.dir)
-        .env("HARFLOW_STATE_ROOT", &scratch.root)
-        .env("FAKE_STEPS", steps)
-        .env("FAKE_VERSION", "2.1.322")
-        .env("FAKE_GATES", &scratch.gates)
-        .env("FAKE_LOG", scratch.dir.join("starts.log"))
-        .env("FAKE_PIDFILE", scratch.dir.join("desc.pid"))
-        .env("FAKE_OUTLOG", scratch.dir.join("stdout.log"))
-        .env("FAKE_ERRLOG", scratch.dir.join("stderr.log"))
+        .envs(base_env(scratch, steps))
+        .envs(extra.iter().map(|(k, v)| (k, v)))
         .current_dir(&scratch.dir)
         .stdin(Stdio::null())
         .stdout(fs::File::create(&out).unwrap())

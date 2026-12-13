@@ -148,10 +148,13 @@ modeled evidence, final checks and the next ownership prerequisites.
 
 ## Current API bounds
 
-SpawnSpec allows at most128 arguments and128 environment entries,65536 aggregate
-argument/environment bytes,4096 bytes per executable/cwd path and1048576 retained
-bytes per stream. Input counts are checked before iteration; size arithmetic is
-checked. Private stdin accepts at most65536 bytes per call and returns the accepted
+SpawnSpec allows at most 128 arguments with 65536 aggregate argument bytes,
+and an environment bounded by the shared hf-domain definition: at most 4096 entries,
+4096 bytes per key, 131072 bytes per `KEY=value\0` record and 786432 bytes in total
+(records plus 8 bytes per entry), with 4096 bytes per executable/cwd path and 1048576
+retained bytes per stream. Argument and path counts are checked before iteration; the
+environment count is checked during iteration and stops at the first entry over the bound.
+Size arithmetic is checked. Private stdin accepts at most65536 bytes per call and returns the accepted
 count so callers retain unsent bytes. Each pump reads at most65536 bytes total,
 shared between streams, and polls at most20ms before fresh deadline checks. The
 20ms value bounds a poll wait, not a whole pump invocation. Interrupted reads

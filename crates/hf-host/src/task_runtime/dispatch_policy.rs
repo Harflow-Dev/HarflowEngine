@@ -1,8 +1,10 @@
 //! Pre-effect request validation, environment capture and caller inventory.
 use super::Error;
 use hf_application::ctl::task_run::RunRequest;
+use hf_domain::environment::environment_fits;
 use hf_platform::task_runtime::caller::CallerObservation;
 use std::{
+    ffi::OsString,
     path::{Path, PathBuf},
     time::Instant,
 };
@@ -88,7 +90,15 @@ pub(super) fn validate_request(request: &RunRequest) -> Result<PathBuf, Error> {
 
 type EncodedEnvironment = (Vec<(String, String)>, Vec<u8>);
 pub(super) fn environment() -> Result<EncodedEnvironment, Error> {
-    let mut environment: Vec<(String, String)> = std::env::vars_os()
+    environment_from(std::env::vars_os())
+}
+/// Orders, bounds and encodes a caller environment. Non-UTF-8 text and key-shape failures
+/// are the generic refusal; only the count and size bounds have their own error.
+pub(super) fn environment_from(
+    values: impl IntoIterator<Item = (OsString, OsString)>,
+) -> Result<EncodedEnvironment, Error> {
+    let mut environment: Vec<(String, String)> = values
+        .into_iter()
         .map(|(k, v)| {
             Ok((
                 k.into_string().map_err(|_| Error::Refused)?,
@@ -97,17 +107,16 @@ pub(super) fn environment() -> Result<EncodedEnvironment, Error> {
         })
         .collect::<Result<_, Error>>()?;
     environment.sort();
-    let encoded = hf_interfaces::task_runtime::encode_environment(&environment)
-        .map_err(|_| Error::Refused)?;
-    let args_bound = 4096usize;
     if environment
         .iter()
-        .map(|(k, v)| k.len() + v.len())
-        .sum::<usize>()
-        + args_bound
-        > 65536
+        .any(|(k, _)| k.is_empty() || k.contains('='))
+        || environment.windows(2).any(|pair| pair[0].0 == pair[1].0)
     {
         return Err(Error::Refused);
     }
+    environment_fits(environment.iter().map(|(k, v)| (k.len(), v.len())))
+        .map_err(|_| Error::EnvironmentBounds)?;
+    let encoded = hf_interfaces::task_runtime::encode_environment(&environment)
+        .map_err(|_| Error::Refused)?;
     Ok((environment, encoded))
 }

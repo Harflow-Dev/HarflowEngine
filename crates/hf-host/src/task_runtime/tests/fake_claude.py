@@ -158,6 +158,14 @@ def spawn_probe(role, arg, **options):
     sys.exit(96)
 
 
+def dump_environment(path):
+    """The received environment as NUL-terminated key and value bytes, written atomically."""
+    data = b"".join(key + b"\0" + value + b"\0" for key, value in os.environb.items())
+    with open(path + ".tmp", "wb") as handle:
+        handle.write(data)
+    os.replace(path + ".tmp", path)
+
+
 def run(steps, sid):
     sys.stdin = sys.stdin
     for step in steps:
@@ -325,6 +333,8 @@ def run(steps, sid):
             put(b"e" * int(arg), 2)
         elif name == "gate":
             gate(arg)
+        elif name == "dumpenv":
+            dump_environment(os.environ["FAKE_ENVDUMP"])
         elif name == "eofwait":
             while sys.stdin.buffer.read(4096):
                 pass
@@ -354,6 +364,8 @@ def run(steps, sid):
 
 probe_descriptors()
 if "--version" in sys.argv:
+    if os.environ.get("FAKE_ENVDUMP"):
+        dump_environment(os.environ["FAKE_ENVDUMP"] + ".version")
     print(os.environ.get("FAKE_VERSION", "2.1.322") + " (Claude Code)")
     sys.exit(0)
 if "--descendant" in sys.argv:

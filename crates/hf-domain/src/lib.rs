@@ -10,6 +10,8 @@ pub mod event_read;
 
 pub mod process;
 
+pub mod environment;
+
 pub mod ownership;
 
 pub mod fixture;

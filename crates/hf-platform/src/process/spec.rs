@@ -1,3 +1,4 @@
+use hf_domain::environment::environment_fits;
 use std::ffi::OsString;
 use std::io;
 use std::path::PathBuf;
@@ -9,40 +10,31 @@ pub struct SpawnSpec {
     pub environment: Vec<(OsString, OsString)>,
     pub capture_limit: usize,
 }
+/// Argument budget; the environment has its own shared bounds.
+const MAX_ARGS: usize = 128;
+const MAX_ARG_BYTES: usize = 65536;
 impl SpawnSpec {
     pub(super) fn validate(&self) -> io::Result<()> {
-        if self.args.len() > 128
-            || self.environment.len() > 128
+        let invalid = |message: &'static str| io::Error::new(io::ErrorKind::InvalidInput, message);
+        if self.args.len() > MAX_ARGS
             || self.executable.as_os_str().len() > 4096
             || self.cwd.as_os_str().len() > 4096
         {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "spawn input count/path exceeds bound",
-            ));
+            return Err(invalid("spawn input count/path exceeds bound"));
         }
-        let bytes = self
+        let arg_bytes = self
             .args
             .iter()
-            .map(|v| v.len())
-            .chain(
-                self.environment
-                    .iter()
-                    .flat_map(|(k, v)| [k.len(), v.len()]),
-            )
-            .try_fold(0_usize, |sum, len| sum.checked_add(len))
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "spawn size overflow"))?;
+            .try_fold(0_usize, |sum, arg| sum.checked_add(arg.len()))
+            .ok_or_else(|| invalid("spawn size overflow"))?;
+        environment_fits(self.environment.iter().map(|(k, v)| (k.len(), v.len())))
+            .map_err(|_| invalid("spawn environment exceeds bound"))?;
         if !self.executable.is_absolute()
             || !self.cwd.is_absolute()
-            || self.args.len() > 128
-            || self.environment.len() > 128
-            || bytes > 65536
+            || arg_bytes > MAX_ARG_BYTES
             || self.capture_limit > 1_048_576
         {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "invalid bounded spawn specification",
-            ));
+            return Err(invalid("invalid bounded spawn specification"));
         }
         Ok(())
     }

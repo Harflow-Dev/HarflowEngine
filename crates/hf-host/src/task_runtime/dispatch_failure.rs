@@ -49,6 +49,22 @@ pub(super) fn refused() -> RunFailure {
     RunFailure::Refused("Standalone launch admission refused or incomplete.".into())
 }
 
+/// A failed admission: only an environment over the launch bounds has its own text.
+pub(super) fn admission(error: &Error) -> RunFailure {
+    match error {
+        Error::EnvironmentBounds => environment_bounds(),
+        _ => refused(),
+    }
+}
+
+fn environment_bounds() -> RunFailure {
+    RunFailure::Refused(
+        "The caller environment exceeds the launch bounds (at most 4096 variables, 128 KiB per \
+         variable and 768 KiB in total); reduce the environment and retry. No state was changed."
+            .into(),
+    )
+}
+
 pub(super) fn busy() -> RunFailure {
     RunFailure::Busy("State is busy; retry the run. No launch intent was recorded.".into())
 }
@@ -117,6 +133,7 @@ fn storage_failure(path: &Path, error: &hf_storage::Error, stage: Stage) -> RunF
 pub(super) fn failure(path: &Path, error: &Error, stage: Stage) -> RunFailure {
     match error {
         Error::Storage(error) => storage_failure(path, error, stage),
+        Error::EnvironmentBounds => environment_bounds(),
         _ => refused(),
     }
 }

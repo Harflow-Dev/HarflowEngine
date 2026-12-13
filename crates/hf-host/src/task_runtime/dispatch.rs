@@ -62,7 +62,8 @@ pub fn run_for_ctl_exit(root: &StateRoot, request: &RunRequest) -> Result<String
     let cutoff = deadline
         .checked_sub(LAUNCH_RESERVE)
         .unwrap_or_else(Instant::now);
-    let admitted = super::dispatch_request::admit(request, deadline).map_err(|_| refused())?;
+    let admitted =
+        super::dispatch_request::admit(request, deadline).map_err(|e| failure::admission(&e))?;
     let path = Path::new(root.as_str());
     super::dispatch_policy::preflight(path, &admitted.repo).map_err(|_| refused())?;
     let store = open_checked(&Open {

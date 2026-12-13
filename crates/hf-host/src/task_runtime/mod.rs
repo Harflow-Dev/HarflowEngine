@@ -79,6 +79,8 @@ pub use writer_link::{StderrDrain, WriterDrain, WriterLink};
 #[derive(Debug)]
 pub enum Error {
     Refused,
+    /// The caller environment exceeds the launch bounds; produced only at admission.
+    EnvironmentBounds,
     NotStarted(String),
     Poisoned,
     Storage(hf_storage::Error),

@@ -120,7 +120,7 @@ pub fn observe_selection(
     Ok(pin)
 }
 fn path_candidate(environment: &[(OsString, OsString)]) -> Result<PathBuf, LaunchRefusal> {
-    if environment.len() > 128 {
+    if environment.len() > hf_domain::environment::MAX_ENVIRONMENT_ENTRIES {
         return Err(LaunchRefusal::InvalidDiscovery);
     }
     let paths: Vec<_> = environment
