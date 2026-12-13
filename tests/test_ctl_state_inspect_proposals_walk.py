@@ -4,7 +4,6 @@ import unittest
 
 from proposal_case import *  # noqa: F401,F403
 from proposal_case import ProposalCase
-from platform_scope import macos_platform_layer
 
 
 class FactWalkTests(ProposalCase):
@@ -15,7 +14,6 @@ class FactWalkTests(ProposalCase):
             for index in range(files):
                 os.close(os.open(os.path.join(directory, f"f{index}"), os.O_WRONLY | os.O_CREAT, 0o644))
 
-    @macos_platform_layer
     def test_over_100000_entries_no_proposal(self):
         # 100 directories of 999 files: exactly 100,000 entries, the largest tree accepted.
         os.makedirs(self.state)
@@ -29,7 +27,6 @@ class FactWalkTests(ProposalCase):
         self.assertEqual((over["status"], over["reason"]), ("incompatible", "unmarked_nonempty"))
         assert_no_proposal(self, over)
 
-    @macos_platform_layer
     def test_the_entry_count_includes_directories_and_nested_entries(self):
         os.makedirs(self.state)
         self.populate(100, 998)
@@ -54,7 +51,6 @@ class FactWalkTests(ProposalCase):
                     self.cleanup()
 
     @unittest.skipUnless(hasattr(os, "mkfifo"), "FIFOs exist on Unix only")
-    @macos_platform_layer
     def test_a_special_entry_anywhere_in_the_tree_is_unsafe(self):
         self.stray()
         os.makedirs(os.path.join(self.state, "a", "b"))
@@ -76,7 +72,6 @@ class FactWalkTests(ProposalCase):
         self.assertEqual((result["status"], result["reason"]), ("incompatible", "infrastructure_unavailable"))
         assert_no_proposal(self, result)
 
-    @macos_platform_layer
     def test_symlinks_recorded_not_followed(self):
         self.stray()
         outside = os.path.join(self.base, "outside")
@@ -96,7 +91,6 @@ class FactWalkTests(ProposalCase):
         assert_proposal(self, result)
         self.assertEqual(snapshot(self.base), before)
 
-    @macos_platform_layer
     def test_inspecting_with_a_proposal_changes_nothing(self):
         rust_root(self.state)
         os.remove(os.path.join(self.state, "store.sqlite3-wal"))
@@ -112,7 +106,6 @@ class FactReadableTests(ProposalCase):
         "store.watermark", "store.wal-acceptance", "store.recovery",
     )
 
-    @macos_platform_layer
     def test_unreadable_reserved_file_has_no_proposal(self):
         if not hasattr(os, "geteuid") or os.geteuid() == 0:
             self.skipTest("permission bits do not bind this user")
@@ -165,7 +158,6 @@ class NonRegularReservedFileTests(ProposalCase):
         else:
             self.symlink(self.write("target", b"x", root=self.base), path)
 
-    @macos_platform_layer
     def test_non_regular_store_state_file_keeps_its_proposal_and_verdict(self):
         for name in self.NAMES:
             for kind in ("directory", "symlink"):

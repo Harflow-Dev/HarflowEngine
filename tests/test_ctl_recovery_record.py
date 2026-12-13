@@ -11,7 +11,6 @@ import unittest
 from ctl_rows import JOURNAL, OPERATION
 from ctl_support import CtlCase, journal, rust_root
 from proposal_support import assert_no_proposal, assert_proposal
-from platform_scope import macos_recovery_proposal
 
 RECORD = "store.recovery"
 OTHER = "fedcba9876543210fedcba9876543210"
@@ -65,7 +64,6 @@ class RecoveryRecordInspectTests(CtlCase):
         self.build("completed", "pending")
         self.assertEqual(self.verdict(), ("incompatible", "recovery_interrupted"))
 
-    @macos_recovery_proposal
     def test_pending_record_without_a_journal_is_recovery_interrupted(self):
         self.build(None, "pending")
         # Plan 3.3: an uncommitted record with no journal leaves the root eligible.
@@ -109,7 +107,6 @@ class RecoveryRecordInspectTests(CtlCase):
                 finally:
                     self.cleanup()
 
-    @macos_recovery_proposal
     def test_malformed_or_non_regular_record_is_an_invalid_marker(self):
         cases = {
             "garbage": b"\x00garbage",
@@ -155,7 +152,6 @@ class RecoveryRecordInspectTests(CtlCase):
         finally:
             os.chmod(path, 0o600)
 
-    @macos_recovery_proposal
     def test_commit_lost_fence_is_infrastructure_unavailable(self):
         self.build()
         generation = "a" * 32

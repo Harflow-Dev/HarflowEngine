@@ -1,11 +1,11 @@
 //! Read-only observation of a state root: link-aware stats and bounded reads.
 //! It never creates, locks, writes, renames or opens a database.
 //!
-//! Reads go through a `RootHandle`. On macOS the handle is a no-follow directory
-//! descriptor and every leaf is opened relative to it, so a swapped root or ancestor
-//! cannot redirect a read and a swapped FIFO cannot block it. Other targets (Linux is
-//! W02, Windows WIN02) re-open by path after a link-aware stat; on Unix they compare
-//! file identity after opening, which narrows but does not close a replacement race.
+//! Reads go through a `RootHandle`. On macOS and Linux the handle is a no-follow
+//! directory descriptor and every leaf is opened relative to it, so a swapped root or
+//! ancestor cannot redirect a read and a swapped FIFO cannot block it. Other targets
+//! (Windows WIN02) re-open by path after a link-aware stat; that fallback is untested and
+//! does not close a replacement race.
 use hf_application::{ctl::state_inspect::StateObserverPort, watermark};
 use hf_domain::ctl::{
     inspect::{FileState, RootFacts, RootStat},
@@ -14,13 +14,13 @@ use hf_domain::ctl::{
     state_root::StateRoot,
 };
 use std::{fs, io::ErrorKind, path::Path};
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 mod descriptor;
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 mod path_based;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 use descriptor::RootHandle;
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 use path_based::RootHandle;
 const MARKER_BOUND: u64 = 16_384;
 const IDENTITY_BOUND: u64 = 128;
@@ -40,9 +40,10 @@ impl StateObserverPort for FsStateObserver {
         if stat != RootStat::Present {
             return facts;
         }
-        // The walk records the device as a 32-bit value.
+        // The inventory walk records the same device through `dev_i64`; `dev` is already the
+        // unsigned identity `MetadataExt::dev` reports; the cast gives the same bits as `dev_i64(st_dev)`.
         facts.root_id = id.map(|(dev, ino)| FileIdentity {
-            dev: i64::from(dev as i32),
+            dev: dev as i64,
             ino,
         });
         let unreadable = || RootFacts::without_files(RootStat::Unreadable);

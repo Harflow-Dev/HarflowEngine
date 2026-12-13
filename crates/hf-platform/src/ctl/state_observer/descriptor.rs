@@ -1,10 +1,11 @@
-//! macOS reads relative to a no-follow directory descriptor. The descriptor is checked
+//! macOS and Linux read relative to a no-follow directory descriptor. The descriptor is checked
 //! against the identity of the lstat chain; directories are listed from descriptors
 //! opened relative to it, entries are classified with `fstatat(AT_SYMLINK_NOFOLLOW)`
 //! (nothing is opened to classify it), and every leaf is opened with
 //! `O_NOFOLLOW | O_NONBLOCK` and confirmed regular by `fstat` on the open descriptor.
 //! Names stay native bytes until after the last filesystem call that uses them.
 use super::{FileId, finish_read};
+use crate::ctl::stat_conv::{dev_u64, mode_bits};
 use hf_domain::ctl::inspect::{EntryKind, FileState, RootEntry};
 use nix::{
     dir::Dir,
@@ -26,14 +27,14 @@ fn flags(extra: OFlag) -> OFlag {
     OFlag::O_RDONLY | OFlag::O_NOFOLLOW | OFlag::O_NONBLOCK | OFlag::O_CLOEXEC | extra
 }
 fn kind_bits(mode: libc::mode_t) -> u32 {
-    u32::from(mode) & u32::from(libc::S_IFMT)
+    mode_bits(mode) & mode_bits(libc::S_IFMT)
 }
 impl RootHandle {
     pub(super) fn open(path: &Path, id: FileId) -> Option<Self> {
         let fd = open(path, flags(OFlag::O_DIRECTORY), Mode::empty()).ok()?;
         let stat = fstat(&fd).ok()?;
         // The same widening `std::os::unix::fs::MetadataExt::dev` applies.
-        let opened = Some((stat.st_dev as u64, stat.st_ino));
+        let opened = Some((dev_u64(stat.st_dev), stat.st_ino));
         (opened == id).then_some(Self { fd })
     }
     /// Lists `directory` (relative to the root descriptor) from a fresh descriptor, so
@@ -87,8 +88,8 @@ impl RootHandle {
     fn kind_of(&self, name: &OsStr) -> Option<EntryKind> {
         match fstatat(&self.fd, name, AtFlags::AT_SYMLINK_NOFOLLOW) {
             Ok(stat) => Some(match kind_bits(stat.st_mode) {
-                bits if bits == u32::from(libc::S_IFREG) => EntryKind::File,
-                bits if bits == u32::from(libc::S_IFDIR) => EntryKind::Directory,
+                bits if bits == mode_bits(libc::S_IFREG) => EntryKind::File,
+                bits if bits == mode_bits(libc::S_IFDIR) => EntryKind::Directory,
                 _ => EntryKind::Other,
             }),
             Err(Errno::ENOENT) => None,
@@ -108,7 +109,7 @@ impl RootHandle {
         let Ok(stat) = fstat(&fd) else {
             return FileState::Unreadable;
         };
-        if kind_bits(stat.st_mode) != u32::from(libc::S_IFREG) {
+        if kind_bits(stat.st_mode) != mode_bits(libc::S_IFREG) {
             return FileState::NotRegular;
         }
         let size = u64::try_from(stat.st_size).unwrap_or(u64::MAX);

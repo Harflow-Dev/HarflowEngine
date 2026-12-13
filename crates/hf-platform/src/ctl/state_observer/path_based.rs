@@ -1,8 +1,8 @@
-//! Path-based reads for targets without the descriptor-relative implementation.
+//! Path-based reads for Windows, which has no descriptor-relative implementation.
 //! Each read lstats, opens, then (on Unix) compares file identity; off Unix the
 //! link-aware stat is the only guard. The root and its ancestors are re-resolved by
-//! name on every call, so a concurrent replacement can redirect a read. These targets
-//! are W02 and WIN02 and are not qualified.
+//! name on every call, so a concurrent replacement can redirect a read. This target
+//! is WIN02 and is not qualified.
 use super::{FileId, file_id, finish_read};
 use hf_domain::ctl::inspect::{EntryKind, FileState, RootEntry};
 use std::{

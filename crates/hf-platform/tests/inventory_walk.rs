@@ -1,4 +1,4 @@
-#![cfg(target_os = "macos")]
+#![cfg(any(target_os = "macos", target_os = "linux"))]
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 //! The inventory walk against hostile directories: recorded attributes, exclusions,
@@ -33,7 +33,7 @@ fn recorded_attributes_are_the_no_follow_attributes_of_each_entry() {
     for (name, body_is) in [("file", "file"), ("dir", "dir"), ("link", "link")] {
         let meta = fs::symlink_metadata(fixture.0.join(name)).unwrap();
         let entry = &inventory.entries[name];
-        assert_eq!(entry.stat.dev, i64::from(meta.dev() as i32), "{name}");
+        assert_eq!(entry.stat.dev, meta.dev() as i64, "{name}");
         assert_eq!(entry.stat.ino, meta.ino(), "{name}");
         assert_eq!(entry.stat.mode, meta.mode(), "{name}");
         assert_eq!(
@@ -56,7 +56,7 @@ fn recorded_attributes_are_the_no_follow_attributes_of_each_entry() {
     }
     let root = fs::symlink_metadata(&fixture.0).unwrap();
     assert_eq!(inventory.root.ino, root.ino());
-    assert_eq!(inventory.root.dev, i64::from(root.dev() as i32));
+    assert_eq!(inventory.root.dev, root.dev() as i64);
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn the_lock_identity_is_the_stable_lock_files_identity() {
     let identity = fixture.walk(10).unwrap().lock.unwrap();
     assert_eq!(
         (identity.dev, identity.ino),
-        (i64::from(meta.dev() as i32), meta.ino())
+        (meta.dev() as i64, meta.ino())
     );
 }
 

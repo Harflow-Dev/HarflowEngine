@@ -12,6 +12,8 @@ pub mod operation_id;
 pub mod path_resolver;
 #[cfg(target_os = "macos")]
 pub mod recovery_fs;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+pub(crate) mod stat_conv;
 pub mod state_observer;
 pub mod state_root;
 pub mod system_clock;

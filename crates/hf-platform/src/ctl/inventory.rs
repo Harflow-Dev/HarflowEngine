@@ -1,6 +1,6 @@
 //! A bounded, no-follow inventory of a state root, for recovery proposals.
 //!
-//! On macOS the walk runs on directory descriptors: the root is opened without following
+//! On macOS and Linux the walk runs on directory descriptors: the root is opened without following
 //! a link, every directory is opened relative to its parent without following a link, and
 //! every entry is classified with `fstatat(AT_SYMLINK_NOFOLLOW)`, so a path swapped
 //! during the walk cannot redirect it. Symbolic links are recorded with their target and
@@ -8,7 +8,7 @@
 //! `INVENTORY_EXCLUDED` that is not a regular file (the name is otherwise skipped). Each entry's attributes are read
 //! before and after it is visited, and a difference, or a vanished entry, is `Changed`.
 //! The walk reads no file, opens no database and takes no lease. Other targets cannot
-//! walk a root (`Unsupported`): recovery is store-gated to macOS.
+//! walk a root (`Unsupported`).
 use hf_application::ctl::state_inspect::InventoryPort;
 use hf_domain::ctl::{
     recovery_proposal::{Inventory, InventoryFailure},
@@ -20,11 +20,11 @@ pub struct FsInventory;
 
 impl InventoryPort for FsInventory {
     fn walk(&self, root: &StateRoot, bound: usize) -> Result<Inventory, InventoryFailure> {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         {
             descriptor::walk(std::path::Path::new(root.as_str()), bound)
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         {
             let _ = (root, bound);
             Err(InventoryFailure::Unsupported)
@@ -32,8 +32,9 @@ impl InventoryPort for FsInventory {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(crate) mod descriptor {
+    use crate::ctl::stat_conv::{dev_i64, dev_u64, mode_bits};
     use hf_domain::ctl::recovery_proposal::{
         EntryBody, EntryStat, FileIdentity, INVENTORY_EXCLUDED, Inventory, InventoryEntry,
         InventoryFailure,
@@ -64,7 +65,7 @@ pub(crate) mod descriptor {
     }
 
     fn kind(stat: &FileStat) -> u32 {
-        u32::from(stat.st_mode) & u32::from(libc::S_IFMT)
+        mode_bits(stat.st_mode) & mode_bits(libc::S_IFMT)
     }
 
     fn attributes(stat: &FileStat) -> Result<EntryStat, Failure> {
@@ -74,9 +75,9 @@ pub(crate) mod descriptor {
             .and_then(|seconds| seconds.checked_add(stat.st_mtime_nsec))
             .ok_or(Failure::Unreadable)?;
         Ok(EntryStat {
-            dev: i64::from(stat.st_dev),
+            dev: dev_i64(stat.st_dev),
             ino: stat.st_ino,
-            mode: u32::from(stat.st_mode),
+            mode: mode_bits(stat.st_mode),
             size: stat.st_size,
             mtime_ns,
         })
@@ -98,8 +99,8 @@ pub(crate) mod descriptor {
         match fstatat(root, LOCK_NAME, AtFlags::AT_SYMLINK_NOFOLLOW) {
             Err(Errno::ENOENT) => Ok(None),
             Err(_) => Err(Failure::Unreadable),
-            Ok(stat) if kind(&stat) == u32::from(libc::S_IFREG) => Ok(Some(FileIdentity {
-                dev: i64::from(stat.st_dev),
+            Ok(stat) if kind(&stat) == mode_bits(libc::S_IFREG) => Ok(Some(FileIdentity {
+                dev: dev_i64(stat.st_dev),
                 ino: stat.st_ino,
             })),
             Ok(_) => Err(Failure::Unreadable),
@@ -116,7 +117,7 @@ pub(crate) mod descriptor {
         let named = std::fs::symlink_metadata(path).map_err(|_| Failure::Changed)?;
         let unchanged = {
             use std::os::unix::fs::MetadataExt;
-            named.ino() == opened.st_ino && named.dev() == opened.st_dev as u64
+            named.ino() == opened.st_ino && named.dev() == dev_u64(opened.st_dev)
         };
         // The root's own attributes change when a top-level entry is added or removed.
         if !unchanged
@@ -127,7 +128,7 @@ pub(crate) mod descriptor {
         }
         Ok(Inventory {
             root: FileIdentity {
-                dev: i64::from(opened.st_dev),
+                dev: dev_i64(opened.st_dev),
                 ino: opened.st_ino,
             },
             lock,
@@ -135,6 +136,7 @@ pub(crate) mod descriptor {
         })
     }
 
+    #[cfg(target_os = "macos")]
     pub(crate) fn entry_at(dir: &OwnedFd, name: &OsStr) -> Result<InventoryEntry, Failure> {
         Walker {
             budget: 0,
@@ -142,6 +144,7 @@ pub(crate) mod descriptor {
         }
         .entry(dir, name, 0)
     }
+    #[cfg(target_os = "macos")]
     pub(crate) fn names_at(dir: &OwnedFd) -> Result<Vec<OsString>, Failure> {
         Walker {
             budget: 0,
@@ -196,7 +199,7 @@ pub(crate) mod descriptor {
                 let name = raw.to_str().ok_or(Failure::Unreadable)?;
                 if top && INVENTORY_EXCLUDED.contains(&name) {
                     // Excluded from the inventory, but only as a regular file.
-                    if kind(&stat_at(dir, &raw)?) != u32::from(libc::S_IFREG) {
+                    if kind(&stat_at(dir, &raw)?) != mode_bits(libc::S_IFREG) {
                         return Err(Failure::Special);
                     }
                     continue;
@@ -217,8 +220,8 @@ pub(crate) mod descriptor {
             let before = stat_at(dir, name)?;
             let stat = attributes(&before)?;
             let body = match kind(&before) {
-                bits if bits == u32::from(libc::S_IFREG) => EntryBody::File,
-                bits if bits == u32::from(libc::S_IFLNK) => {
+                bits if bits == mode_bits(libc::S_IFREG) => EntryBody::File,
+                bits if bits == mode_bits(libc::S_IFLNK) => {
                     // EINVAL: the link was replaced by something that is not a link.
                     let target = readlinkat(dir, name).map_err(|errno| match errno {
                         Errno::EINVAL => Failure::Changed,
@@ -226,7 +229,7 @@ pub(crate) mod descriptor {
                     })?;
                     EntryBody::Link(target.to_str().ok_or(Failure::Unreadable)?.to_string())
                 }
-                bits if bits == u32::from(libc::S_IFDIR) => {
+                bits if bits == mode_bits(libc::S_IFDIR) => {
                     EntryBody::Directory(self.directory(dir, name, &stat, depth)?)
                 }
                 _ => return Err(Failure::Special),

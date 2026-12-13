@@ -170,7 +170,7 @@ qualified for explicit cleanup. No signal outcome proves subsequent exit/drain.
 
 ## Linux lease, identity and process view
 
-These adapters exist on Linux, but no Linux ctl path composes them yet.
+These adapters exist on Linux, but no Linux ctl path composes them yet. (The lease-free `state-inspect` observer and inventory walk are separate and do run on Linux.)
 
 Lease. The Linux lease registry is the macOS one (device/inode keys, quarantine, never-closed
 descriptors, reader and writer counts, identity re-qualification) with a different kernel

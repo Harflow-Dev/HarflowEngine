@@ -4,11 +4,9 @@ import unittest
 
 from proposal_case import *  # noqa: F401,F403
 from proposal_case import ProposalCase
-from platform_scope import macos_platform_layer
 
 
 class ProposalFieldTests(ProposalCase):
-    @macos_platform_layer
     def test_a_finished_uncommitted_journal_of_our_engine_gives_a_fresh_proposal_with_its_digest(self):
         self.unfinished_journal("completed")
         path = os.path.join(self.state, JOURNAL)
@@ -21,14 +19,12 @@ class ProposalFieldTests(ProposalCase):
         self.assertEqual(result["recovery"]["phase"], "proposed")
         self.assertIs(result["recovery"]["resumable"], False)
 
-    @macos_platform_layer
     def test_no_prior_journal_is_null_and_a_temporary_alone_is_not_a_prior_journal(self):
         self.stray()
         self.assertIsNone(assert_proposal(self, self.inspect())["prior_journal_sha256"])
         self.unfinished_journal("completed", name=JOURNAL + ".pending")
         self.assertIsNone(assert_proposal(self, self.inspect())["prior_journal_sha256"])
 
-    @macos_platform_layer
     def test_the_lock_identity_is_the_stable_lock_files_identity_or_null(self):
         self.stray()
         self.assertIsNone(assert_proposal(self, self.inspect())["lock_identity"])
@@ -41,13 +37,11 @@ class ProposalFieldTests(ProposalCase):
         self.assertNotEqual((info.st_dev, info.st_ino), (legacy_info.st_dev, legacy_info.st_ino))
         self.assertEqual(assert_proposal(self, self.inspect())["lock_identity"], [info.st_dev, info.st_ino])
 
-    @macos_platform_layer
     def test_the_root_identity_is_the_roots_device_and_inode(self):
         self.stray()
         info = os.lstat(self.state)
         self.assertEqual(assert_proposal(self, self.inspect())["root_identity"], [info.st_dev, info.st_ino])
 
-    @macos_platform_layer
     def test_each_inspection_proposes_a_fresh_operation_over_the_same_inventory(self):
         self.stray()
         first, second = self.inspect(), self.inspect()
@@ -58,7 +52,6 @@ class ProposalFieldTests(ProposalCase):
         self.assertEqual(one["inventory_sha256"], two["inventory_sha256"])
         self.assertEqual(one["root_identity"], two["root_identity"])
 
-    @macos_platform_layer
     def test_the_inventory_digest_moves_with_the_tree(self):
         self.stray()
         base = assert_proposal(self, self.inspect())["inventory_sha256"]
@@ -68,7 +61,6 @@ class ProposalFieldTests(ProposalCase):
         self.write("added", b"y")
         self.assertNotEqual(touched, assert_proposal(self, self.inspect())["inventory_sha256"])
 
-    @macos_platform_layer
     def test_excluded_names_do_not_change_the_inventory_digest(self):
         self.stray()
         bare = assert_proposal(self, self.inspect())["inventory_sha256"]
@@ -85,7 +77,6 @@ class ProposalFieldTests(ProposalCase):
         if reference_available():
             self.assertEqual(decoded["inventory_sha256"], reference_inventory_digest(self.state, drop=EXTRA_EXCLUDED))
 
-    @macos_platform_layer
     def test_the_names_outside_the_exclusions_are_inventoried(self):
         self.stray()
         bare = assert_proposal(self, self.inspect())["inventory_sha256"]
@@ -94,7 +85,6 @@ class ProposalFieldTests(ProposalCase):
 
 
 class TokenTests(ProposalCase):
-    @macos_platform_layer
     def test_token_round_trips_through_the_cli_output(self):
         self.stray()
         result = self.inspect()
@@ -109,7 +99,6 @@ class TokenTests(ProposalCase):
             self.assertEqual(reference_decode(token), {"ok": decoded})
             self.assertEqual(reference_encode(decoded), token)
 
-    @macos_platform_layer
     def test_token_round_trips_canonical_with_ensure_ascii_escaping(self):
         # A state root and entry names outside ASCII (and one with a newline and quotes):
         # the reference decodes the token and recomputes the digest byte for byte.
@@ -127,7 +116,6 @@ class TokenTests(ProposalCase):
         raw = base64.urlsafe_b64decode(result["recovery"]["confirmation_token"] + "==").decode("ascii")
         self.assertIn("\\u00e9tat-\\u4e2d\\u6587-\\ud83d\\ude00", raw)
 
-    @macos_platform_layer
     def test_the_plain_output_carries_the_same_recovery_object_shape(self):
         self.stray()
         plain = self.ctl("state-inspect")
@@ -138,7 +126,6 @@ class TokenTests(ProposalCase):
         self.assertEqual(set(document["recovery"]), set(structured["recovery"]))
         assert_proposal(self, document)
 
-    @macos_platform_layer
     def test_the_token_is_bound_to_this_engine_and_root(self):
         self.stray()
         result = self.inspect()
@@ -146,7 +133,6 @@ class TokenTests(ProposalCase):
         self.assertEqual(decoded["engine_version"], result["engine_version"])
         self.assertEqual(decoded["state_root"], self.state)
 
-    @macos_platform_layer
     def test_the_specimen_recovery_object_has_the_documented_keys(self):
         from ctl_support import fixture
 
