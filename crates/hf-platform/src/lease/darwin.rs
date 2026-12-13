@@ -1,4 +1,5 @@
 use super::*;
+#[cfg(target_os = "macos")]
 use nix::fcntl::{FcntlArg, fcntl};
 use std::{
     collections::BTreeMap,
@@ -14,6 +15,9 @@ struct Entry {
     path: PathBuf,
     parent: Key,
     file: ManuallyDrop<File>,
+    /// The Linux `flock` holder; `None` while no kernel lock is held through this entry.
+    #[cfg(target_os = "linux")]
+    held: Option<lock_linux::Held>,
     readers: usize,
     writer: bool,
 }
@@ -109,7 +113,7 @@ pub(super) fn acquire(
         _ => (),
     }
     if entry.readers == 0 {
-        lock(&entry.file, mode)?;
+        lock_entry(entry, mode)?;
     }
     match mode {
         LeaseMode::Shared => entry.readers += 1,
@@ -170,6 +174,8 @@ fn open(
                 path: path.to_path_buf(),
                 parent: (metadata.dev(), metadata.ino()),
                 file,
+                #[cfg(target_os = "linux")]
+                held: None,
                 readers: 0,
                 writer: false,
             },
@@ -188,6 +194,30 @@ fn qualify(path: &Path, key: Key, parent: Key) -> Result<(), LeaseError> {
     }
     Ok(())
 }
+#[cfg(target_os = "macos")]
+fn lock_entry(entry: &mut Entry, mode: LeaseMode) -> Result<(), LeaseError> {
+    lock(&entry.file, mode)
+}
+#[cfg(target_os = "linux")]
+fn lock_entry(entry: &mut Entry, mode: LeaseMode) -> Result<(), LeaseError> {
+    if entry.held.is_some() {
+        // A retained lock never authorizes another local holder.
+        return Err(LeaseError::Busy);
+    }
+    entry.held = Some(lock_linux::lock(&entry.file, mode)?);
+    Ok(())
+}
+/// Releases the kernel lock of an entry with no remaining holders; `false` means the
+/// kernel state is unknown.
+#[cfg(target_os = "macos")]
+fn unlock_entry(entry: &mut Entry) -> bool {
+    set(&entry.file, nix::libc::F_UNLCK).is_ok()
+}
+#[cfg(target_os = "linux")]
+fn unlock_entry(entry: &mut Entry) -> bool {
+    lock_linux::unlock(&mut entry.held, nix::fcntl::Flock::unlock)
+}
+#[cfg(target_os = "macos")]
 fn lock(file: &File, mode: LeaseMode) -> Result<(), LeaseError> {
     set(
         file,
@@ -197,6 +227,7 @@ fn lock(file: &File, mode: LeaseMode) -> Result<(), LeaseError> {
         },
     )
 }
+#[cfg(target_os = "macos")]
 fn set(file: &File, kind: i16) -> Result<(), LeaseError> {
     let record = nix::libc::flock {
         l_start: 0,
@@ -224,25 +255,33 @@ impl Drop for Guard {
             Ok(s) => s,
             Err(e) => e.into_inner(),
         };
-        if let Some(entry) = state.entries.get_mut(&self.key) {
-            match self.mode {
-                LeaseMode::Shared => entry.readers = entry.readers.saturating_sub(1),
-                LeaseMode::Exclusive => entry.writer = false,
-            }
-            if entry.readers == 0 && !entry.writer && set(&entry.file, nix::libc::F_UNLCK).is_err()
-            {
-                // Unknown kernel state must never authorize another local holder.
-                entry.writer = true;
-            }
+        release(&mut state, self.key, self.mode, unlock_entry);
+    }
+}
+/// Drops one holder; `unlock` is injected so tests can fail the kernel unlock.
+fn release(state: &mut State, key: Key, mode: LeaseMode, unlock: impl FnOnce(&mut Entry) -> bool) {
+    if let Some(entry) = state.entries.get_mut(&key) {
+        match mode {
+            LeaseMode::Shared => entry.readers = entry.readers.saturating_sub(1),
+            LeaseMode::Exclusive => entry.writer = false,
+        }
+        if entry.readers == 0 && !entry.writer && !unlock(entry) {
+            // Unknown kernel state must never authorize another local holder.
+            entry.writer = true;
         }
     }
 }
+
+#[cfg(target_os = "linux")]
+mod lock_linux;
 
 #[cfg(test)]
 #[path = "darwin/tests.rs"]
 mod lease_tests;
 
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod exec;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use exec::{
     ExecLeaseBarrier, barrier as exec_barrier, check_exec_image, restore_blocking_stdio,
 };

@@ -23,6 +23,11 @@ pub use survivors::{
 };
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use table::PsProcessView;
+#[cfg(all(unix, any(test, target_os = "linux")))]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::{LinuxIdentity, ProcProcessView, current_parent_identity};
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PlatformSupport {
     MacOsPrimitives,

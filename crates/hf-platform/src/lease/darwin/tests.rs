@@ -13,7 +13,7 @@ mod tests {
 
     static TEST_LOCK: Mutex<()> = Mutex::new(());
 
-    fn case_guard() -> std::sync::MutexGuard<'static, ()> {
+    pub(super) fn case_guard() -> std::sync::MutexGuard<'static, ()> {
         let until = Instant::now() + Duration::from_secs(5);
         loop {
             match TEST_LOCK.try_lock() {
@@ -27,7 +27,7 @@ mod tests {
         }
     }
 
-    fn root() -> PathBuf {
+    pub(super) fn root() -> PathBuf {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!(
             "hf-lease-{}-{}",
@@ -38,7 +38,7 @@ mod tests {
         fs::canonicalize(root).unwrap()
     }
 
-    fn acquire(path: &Path, mode: LeaseMode) -> Result<Box<dyn LeaseGuard>, LeaseError> {
+    pub(super) fn acquire(path: &Path, mode: LeaseMode) -> Result<Box<dyn LeaseGuard>, LeaseError> {
         super::acquire(path, mode, true, Instant::now() + Duration::from_secs(1))
     }
 
@@ -224,15 +224,41 @@ mod tests {
             .write(true)
             .open(path)
             .unwrap();
-        let result = match set(&file, nix::libc::F_WRLCK) {
+        let result = probe_exclusive(file);
+        println!("R04C_LOCK={result}");
+    }
+
+    #[cfg(target_os = "macos")]
+    fn probe_exclusive(file: File) -> &'static str {
+        match set(&file, nix::libc::F_WRLCK) {
             Ok(()) => {
                 set(&file, nix::libc::F_UNLCK).unwrap();
                 "ACQUIRED"
             }
             Err(LeaseError::Busy) => "BLOCKED",
             Err(error) => panic!("external lock probe failed: {error:?}"),
-        };
-        println!("R04C_LOCK={result}");
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn probe_exclusive(file: File) -> &'static str {
+        use nix::fcntl::{Flock, FlockArg};
+        match Flock::lock(file, FlockArg::LockExclusiveNonblock) {
+            Ok(lock) => {
+                // The lock object stays alive through the probe, then unlocks explicitly.
+                match lock.unlock() {
+                    Ok(file) => drop(file),
+                    Err((flock, errno)) => {
+                        // Never run the lock object's destructor, which may panic.
+                        std::mem::forget(flock);
+                        panic!("external lock probe unlock failed: {errno}");
+                    }
+                }
+                "ACQUIRED"
+            }
+            Err((_, nix::errno::Errno::EAGAIN)) => "BLOCKED",
+            Err((_, errno)) => panic!("external lock probe failed: {errno}"),
+        }
     }
 
     struct ProbeChild(Child);
@@ -289,7 +315,7 @@ mod tests {
         let _ = reader.join();
     }
 
-    fn external_lock_probe(path: &Path) -> String {
+    pub(super) fn external_lock_probe(path: &Path) -> String {
         let mut child = ProbeChild(
             Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -331,3 +357,11 @@ mod tests {
             .to_owned()
     }
 }
+
+#[cfg(test)]
+#[path = "tests_release.rs"]
+mod release_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "tests_linux.rs"]
+mod interop;

@@ -167,3 +167,37 @@ not rebound by this slice; such a child requires cooperative cleanup or a later
 explicitly designed ownership-recovery path. A fresh identity alone cannot override
 the missing original binding. Previously registered children may be freshly
 qualified for explicit cleanup. No signal outcome proves subsequent exit/drain.
+
+## Linux lease, identity and process view
+
+These adapters exist on Linux, but no Linux ctl path composes them yet.
+
+Lease. The Linux lease registry is the macOS one (device/inode keys, quarantine, never-closed
+descriptors, reader and writer counts, identity re-qualification) with a different kernel
+lock: `flock(2)` through a duplicate of the registry descriptor, taken nonblocking when the
+first local reader or the writer arrives and released when the last holder leaves. Python's
+state ownership takes `flock` on the same lock files, and on Linux `flock` and fcntl record
+locks do not conflict, so a record lock would not exclude a live Python holder. macOS keeps
+fcntl record locks, which conflict with `flock` there. A failed unlock keeps the entry
+unavailable and its lock object is never dropped. Second-descriptor hazard: on macOS an
+`open` and `close` of a lock file in the same process drops the fcntl lease; on Linux a
+second in-process `flock` on another descriptor conflicts with the lease (`EWOULDBLOCK`).
+
+Identity. `LinuxIdentity` reads `/proc/<pid>/stat` (field 22, start time in clock ticks since
+boot) and `/proc/sys/kernel/random/boot_id`, read before and after each observation; both
+must be valid and equal for any definitive verdict. The start time is encoded as
+`seconds = 1 + ticks / 1_000_000`, `microseconds = ticks % 1_000_000`: an opaque,
+boot-relative value that ignores the clock rate on purpose and must not be converted into
+wall-clock time. It is boot-relative so that stepping the system clock cannot turn a living
+process into a mismatch; PID reuse inside one boot changes the start ticks, except within
+the same tick. Live states `R S D T t W I P` and `Z` give an identity (parity with macOS,
+where a zombie still has process info); `X`, `x`, `K` and unknown states do not. Absence is
+proved only by a failed stat read plus an `ESRCH` presence probe (no signal) under a stable
+boot id.
+
+Process view. `ProcProcessView` scans numeric `/proc` entries under one deadline, indexes
+`(pid, ppid)` and walks from the calling process to parent 0 or 1. A missing ancestor, a
+cycle, a malformed or unreadable stat (including hidepid), an empty table or more than 65,536
+rows is a failure to look, never a partial chain. Entries that vanish mid-scan are skipped.
+`observe` reports `Present` (live states), `Zombie` (`Z`), `Absent` (stat failed and `ESRCH`)
+and `Unknown` otherwise. The executable-path observation is not implemented on Linux yet.

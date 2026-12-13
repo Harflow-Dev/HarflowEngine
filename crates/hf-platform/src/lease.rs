@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, OnceLock},
     time::Instant,
 };
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
 mod darwin;
 pub fn shared() -> Arc<dyn LeasePort> {
     static INSTANCE: OnceLock<Arc<Adapter>> = OnceLock::new();
@@ -20,11 +20,11 @@ impl LeasePort for Adapter {
         create: bool,
         deadline: Instant,
     ) -> Result<Box<dyn LeaseGuard>, LeaseError> {
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        #[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
         {
             darwin::acquire(path, mode, create, deadline)
         }
-        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        #[cfg(not(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux")))]
         {
             let _ = (path, mode, create, deadline);
             Err(LeaseError::Unavailable)
