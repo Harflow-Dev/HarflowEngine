@@ -6,6 +6,7 @@ pub mod status;
 
 mod antigravity;
 mod claude_code;
+mod cli_flow;
 mod cli_run;
 mod codex;
 mod context;
@@ -26,6 +27,26 @@ mod tests_cli;
 #[cfg(test)]
 #[path = "setup/tests_install.rs"]
 mod tests_install;
+
+#[cfg(test)]
+#[path = "setup/tests_cli_install.rs"]
+mod tests_cli_install;
+
+#[cfg(test)]
+#[path = "setup/tests_cli_uninstall.rs"]
+mod tests_cli_uninstall;
+
+#[cfg(test)]
+#[path = "setup/tests_cli_rows.rs"]
+mod tests_cli_rows;
+
+#[cfg(test)]
+#[path = "setup/tests_cli_removal.rs"]
+mod tests_cli_removal;
+
+#[cfg(test)]
+#[path = "setup/tests_cli_faults.rs"]
+mod tests_cli_faults;
 
 #[cfg(test)]
 #[path = "setup/tests_install_cursor.rs"]

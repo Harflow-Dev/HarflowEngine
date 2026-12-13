@@ -66,6 +66,11 @@ impl ClientResult {
         Self::new(client, Status::Failed, detail)
     }
 
+    pub fn with_steps(mut self, steps: Vec<String>) -> Self {
+        self.steps = steps;
+        self
+    }
+
     pub fn with_diagnostics(mut self, diagnostics: Vec<String>) -> Self {
         self.diagnostics = diagnostics;
         self

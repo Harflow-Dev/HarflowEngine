@@ -115,14 +115,6 @@ fn refusals() -> Vec<Difference> {
         missing("install-no-server", false),
         missing("install-no-server-json", true),
         missing("dry-run-no-server", true),
-        refusal(
-            "uninstall-empty-home",
-            "P28A-1",
-            REFUSED,
-            1,
-            error_document("setup_error", NOT_YET),
-            format!("error: {NOT_YET}\n"),
-        ),
         abbreviation("abbrev-stat", "unrecognized arguments: --stat", false),
         abbreviation(
             "abbrev-js-with-status",

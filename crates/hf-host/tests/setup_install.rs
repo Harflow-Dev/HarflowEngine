@@ -19,7 +19,9 @@ fn a_selection_with_an_unserved_client_is_refused_before_the_gate_and_every_effe
         &[][..],
         &["--client", "all"],
         &["--client", "claude-desktop,vibe"],
-        &["--client", "codex"],
+        &["--client", "codex,opencode"],
+        &["--client", "vibe"],
+        &["--client", "opencode"],
     ] {
         for action in [&[][..], &["--dry-run"], &["--uninstall"]] {
             let root = rig("interim");

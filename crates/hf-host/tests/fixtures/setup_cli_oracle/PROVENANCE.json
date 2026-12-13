@@ -1,0 +1,40 @@
+{
+  "description": "P28c1 harflow-setup install, --dry-run and --uninstall oracle for claude-code, codex and antigravity: Python reference outcomes (stdout, stderr, exit) with the resulting file tree and the fake CLIs' argv and cwd log. The fake CLIs reply in sequence from a counter file under reply/ (shell builtins only); no 60 s timeout scenarios are included.",
+  "reference": {
+    "checkout": "/Users/Shared/Code/Harflow/HarflowMCP",
+    "head": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+    "src_tree": "2b46628a21df48410801a9b0c53474401fbd724f",
+    "python": "3.11.15",
+    "command": "env HOME=<root>/home PATH=<root>/bin HARFLOW_STATE_ROOT=<root>/state HF_ARGV_LOG=<root>/argv.log LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 sh -c 'umask 022; exec <venv python> -I -B -c <program> <argv>' (cwd <root>/cwd, stdin /dev/null); each scenario's runs execute in order against one root"
+  },
+  "generator": {
+    "directory": "/Users/Shared/Code/Harflow/.claude-work/engine/streams/c/p28c1-corpus",
+    "scripts": [
+      {
+        "file": "gen_corpus.py",
+        "bytes": 11256,
+        "sha256": "866b35d29e0315e436d0e0ee08ea948d4d035f6aadc7c872979970de2e9d079f"
+      },
+      {
+        "file": "scenarios.py",
+        "bytes": 18129,
+        "sha256": "fcf5ac16a36f546a30ccb6478c8fb65cd886e1f412857b4891d4dcab6456c0d1"
+      }
+    ]
+  },
+  "safety": "Explicit environment only; fake CLIs log argv and cwd, reply from scripted sequences and are the only programs on PATH; a sentinel tree outside every root is compared before and after each scenario and the run aborts on any change.",
+  "normalization": "Scenario root to <ROOT>; product_version to <VERSION>; backup stamps (.bak-YYYYmmdd-HHMMSS with an optional .N) to .bak-<STAMP>; temporary file names (.<name>.XXXXXXXX before a quote) to <TMP>. The result tree lists every path under the root except bin/, argv.log and reply/, with modes and contents, sorted after normalization.",
+  "platform": "Captured on macOS (darwin) under umask 022. On Linux the replay rewrites only the default desktop config location.",
+  "files": [
+    {
+      "file": "scenarios.json",
+      "bytes": 124643,
+      "sha256": "119f2db31f680d5ba44ac8160007214505523a96a12f1ac89bb9719c517b8c04"
+    },
+    {
+      "file": "expected.json",
+      "bytes": 209326,
+      "sha256": "cb54a1a5322bbd3d947f631047805030bf381508d67e630c86748dfa76337d22"
+    }
+  ]
+}

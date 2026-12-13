@@ -43,7 +43,7 @@ const GATE: &str = "The mutation gate is the blanket worker-marker rule: any of 
 const NAN: &str = "Python's json module accepts NaN and Infinity and writes them back; this engine refuses them as invalid JSON.";
 const PATH: &str = "<ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json";
 
-fn decoder(id: &str, python: &str, rust: &str, count: usize) -> Difference {
+pub fn decoder(id: &str, python: &str, rust: &str, count: usize) -> Difference {
     Difference {
         id: id.to_owned(),
         row: "P28A-2",
@@ -56,7 +56,7 @@ fn decoder(id: &str, python: &str, rust: &str, count: usize) -> Difference {
     }
 }
 
-fn gate_same_text(id: &str) -> Difference {
+pub fn gate_same_text(id: &str) -> Difference {
     Difference {
         id: id.to_owned(),
         row: "P28B-1",

@@ -1,0 +1,3952 @@
+[
+ {
+  "id": "add-claude-code-ok",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-ok-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-claude-code-fails-with-output",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'denied\n'; printf '%s' 'more\n' >&2; exit 2;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-fails-with-output-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'denied\n'; printf '%s' 'more\n' >&2; exit 2;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-claude-code-fails-silently",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 3;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-long-output-trimmed",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-signal-exit",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) kill -9 $$;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-non-utf8-output",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '\\377'; exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-ok-with-output-is-still-applied",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added.\n'; printf '%s' 'warn\n' >&2; exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-exit-one-without-collision",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'boom'; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-collision-text-at-exit-two",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 2;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-collision-text-at-exit-zero",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-collision-text-at-exit-one",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-collision-on-stderr",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n' >&2; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-uppercase-collision",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP SERVER HARFLOW ALREADY EXISTS IN USER CONFIG\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-other-servers-collision",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server not-harflow already exists in user config\n'; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-collision-then-everything-fails",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '%s' 'no\n'; exit 1;;\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-reinstall-twice",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) exit 0;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-absent-cli-is-skipped",
+  "bins": {
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-absent-cli-named-fails-json",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-claude-code-launch-error",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "bin/claude": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/claude": "0755"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "add-claude-code-launch-error-json",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "bin/claude": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/claude": "0755"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-codex-ok",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-ok-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-codex-fails-with-output",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'denied\n'; printf '%s' 'more\n' >&2; exit 2;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-fails-with-output-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'denied\n'; printf '%s' 'more\n' >&2; exit 2;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-codex-fails-silently",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 3;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-long-output-trimmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; exit 1;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-signal-exit",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) kill -9 $$;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-non-utf8-output",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '\\377'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-ok-with-output-is-still-applied",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added.\n'; printf '%s' 'warn\n' >&2; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-exit-one-without-collision",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'boom'; exit 1;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-collision-text-at-exit-two",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 2;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-collision-text-at-exit-zero",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-collision-text-at-exit-one",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-collision-on-stderr",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n' >&2; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-uppercase-collision",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP SERVER HARFLOW ALREADY EXISTS IN USER CONFIG\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-other-servers-collision",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server not-harflow already exists in user config\n'; exit 1;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-collision-then-everything-fails",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '%s' 'no\n'; exit 1;;\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-reinstall-twice",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) exit 0;;\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-absent-cli-is-skipped",
+  "bins": {
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-absent-cli-named-fails-json",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-codex-launch-error",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "bin/codex": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/codex": "0755"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "add-codex-launch-error-json",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "bin/codex": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/codex": "0755"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-antigravity-ok",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-ok-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-antigravity-fails-with-output",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'denied\n'; printf '%s' 'more\n' >&2; exit 2;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-fails-with-output-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'denied\n'; printf '%s' 'more\n' >&2; exit 2;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-antigravity-fails-silently",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 3;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-long-output-trimmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-signal-exit",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) kill -9 $$;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-non-utf8-output",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '\\377'; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-ok-with-output-is-still-applied",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added.\n'; printf '%s' 'warn\n' >&2; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-exit-one-without-collision",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'boom'; exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-collision-text-at-exit-two",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 2;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-collision-text-at-exit-zero",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-collision-text-at-exit-one",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-collision-on-stderr",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n' >&2; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-uppercase-collision",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP SERVER HARFLOW ALREADY EXISTS IN USER CONFIG\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-other-servers-collision",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server not-harflow already exists in user config\n'; exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-collision-then-everything-fails",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '%s' 'no\n'; exit 1;;\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-reinstall-twice",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) exit 0;;\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-absent-cli-is-skipped",
+  "bins": {
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-absent-cli-named-fails-json",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-antigravity-launch-error",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "bin/agy": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/agy": "0755"
+  },
+  "argv": [
+   "--client",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "add-antigravity-launch-error-json",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "bin/agy": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/agy": "0755"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-claude-code-reinstall-two-runs",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) exit 0;;\n1) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n2) exit 0;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "runs": [
+   [
+    "--client",
+    "claude-code"
+   ],
+   [
+    "--client",
+    "claude-code"
+   ]
+  ]
+ },
+ {
+  "id": "add-codex-reinstall-two-runs",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) exit 0;;\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "runs": [
+   [
+    "--client",
+    "codex"
+   ],
+   [
+    "--client",
+    "codex"
+   ]
+  ]
+ },
+ {
+  "id": "add-antigravity-reinstall-two-runs",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) exit 0;;\n*) exit 0;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "runs": [
+   [
+    "--client",
+    "antigravity"
+   ],
+   [
+    "--client",
+    "antigravity"
+   ]
+  ]
+ },
+ {
+  "id": "replace-ok",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-ok-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "replace-remove-reports-absent",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '%s' 'No MCP server named \"harflow\" in user scope\n'; exit 1;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-remove-reports-absent-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '%s' 'No MCP server named \"harflow\" in user scope\n'; exit 1;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "replace-remove-absent-text-at-exit-two",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '%s' 'No MCP server named \"harflow\" in user scope\n'; exit 2;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-remove-other-name-absent",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '%s' 'No MCP server named \"harflow2\" in user scope\n'; exit 1;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-remove-fails",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '%s' 'locked\n'; printf '%s' 'x\n' >&2; exit 3;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-remove-fails-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '%s' 'locked\n'; printf '%s' 'x\n' >&2; exit 3;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "replace-remove-fails-silently",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 1;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-readd-fails-collision",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-readd-fails-collision-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "replace-readd-fails-silently",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 4;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-readd-fails-after-absent",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '%s' 'No MCP server named \"harflow\" in user scope\n'; exit 1;;\n*) printf '%s' 'no\n'; exit 2;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-readd-long-output-trimmed",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) printf '%s' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-remove-non-utf8",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '\\377'; exit 0;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-readd-non-utf8",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) printf '\\377'; exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-remove-signal",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) kill -9 $$;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-readd-signal",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) kill -9 $$;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "replace-remove-exit-zero-with-text",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) printf '%s' 'gone, really\n'; exit 0;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code"
+  ]
+ },
+ {
+  "id": "dry-run-claude-code",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-claude-code-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-claude-code-no-server",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-claude-code-absent-cli-previews-with-a-note",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "claude-code",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-codex",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-codex-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-codex-no-server",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-codex-absent-cli-previews-with-a-note",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "codex",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-antigravity",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-antigravity-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-antigravity-no-server",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-antigravity-absent-cli-previews-with-a-note",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "antigravity",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-all-three-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-skips-the-gate",
+  "bins": {
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-never-writes-the-config",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   ".claude.json": "{}"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "remove-claude-code-ok",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-ok-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-claude-code-not-found",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named \"harflow\" in user scope\n'; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-not-found-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named \"harflow\" in user scope\n'; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-claude-code-not-found-on-stderr",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'NO MCP SERVER NAMED \"HARFLOW\" IN USER SCOPE\n' >&2; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-not-found-at-exit-two",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named \"harflow\" in user scope\n'; exit 2;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-other-name-not-found",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named \"harflow2\"\n'; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-fails",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'locked\n'; exit 3;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-fails-silently",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-long-output-trimmed",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; exit 1;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-non-utf8",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '\\377'; exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-signal",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) kill -9 $$;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-exit-zero-any-text",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'whatever'; exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-removed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[{\"name\": \"harflow\", \"transport\": {\"type\": \"stdio\", \"command\": \"{root}/bin/harflow-server\", \"args\": [], \"env\": {\"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed global MCP server '\\''harflow'\\''.\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-removed-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[{\"name\": \"harflow\", \"transport\": {\"type\": \"stdio\", \"command\": \"{root}/bin/harflow-server\", \"args\": [], \"env\": {\"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed global MCP server '\\''harflow'\\''.\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-codex-not-found",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named '\\''harflow'\\'' found.\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-not-found-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named '\\''harflow'\\'' found.\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-codex-removed-on-stderr",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed global MCP server '\\''harflow'\\''.\n' >&2; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-uppercase-and-padded",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' '  REMOVED GLOBAL MCP SERVER '\\''HARFLOW'\\''.  \n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-line-among-others",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'note\nNo MCP server named '\\''harflow'\\'' found.\nmore\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-crlf-lines",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf 'note\\r\\nRemoved global MCP server 'harflow'.\\r\\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-vertical-tab-separates-lines",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf 'a\\vNo MCP server named 'harflow' found.\\fb'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-line-glued-to-stdout-tail",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'tail'; printf '%s' 'Removed global MCP server '\\''harflow'\\''.\n' >&2; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-substring-is-not-a-line",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'ok: Removed global MCP server '\\''harflow'\\''.\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-longer-name",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed global MCP server '\\''harflow2'\\''.\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-missing-period",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed global MCP server '\\''harflow'\\''\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-removed-before-absent",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named '\\''harflow'\\'' found.\nRemoved global MCP server '\\''harflow'\\''.\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-absent-before-removed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed global MCP server '\\''harflow'\\''.\nNo MCP server named '\\''harflow'\\'' found.\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-unrecognised",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'hello\n'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-unrecognised-silent",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-removed-text-at-exit-one",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed global MCP server '\\''harflow'\\''.\n'; exit 1;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-absent-text-at-exit-one",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named '\\''harflow'\\'' found.\n'; exit 1;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-fails",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; printf '%s' 'worse\n' >&2; exit 5;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-fails-silently",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 2;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-long-output-trimmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-non-utf8",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '\\377' >&2; exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-signal",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) kill -9 $$;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-removed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server \"harflow\"\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-removed-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server \"harflow\"\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-antigravity-not-found",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Error: MCP server \"harflow\" not found\n'; exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-not-found-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Error: MCP server \"harflow\" not found\n'; exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-antigravity-removed-on-stderr",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server \"harflow\"\n' >&2; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-uppercase-and-padded",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' '  REMOVED MCP SERVER \"HARFLOW\"  \n'; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-line-among-others",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'a\nError: MCP server \"harflow\" not found\nb\n'; exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-crlf-lines",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf 'x\\r\\nError: MCP server \"harflow\" not found\\r\\n'; exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-longer-name",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Error: MCP server \"harflow2\" not found\n'; exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-removed-without-quotes",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server harflow\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-absent-text-at-exit-zero",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Error: MCP server \"harflow\" not found\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-absent-text-at-exit-two",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Error: MCP server \"harflow\" not found\n'; exit 2;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-removed-text-at-exit-one",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server \"harflow\"\n'; exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-unrecognised",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'hello\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-unrecognised-silent",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-fails",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; exit 7;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-fails-silently",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-long-output-trimmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; exit 1;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-non-utf8",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '\\377'; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-signal",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) kill -9 $$;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-absent-cli-is-skipped",
+  "bins": {},
+  "files": {},
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-absent-cli-named-fails-json",
+  "bins": {},
+  "files": {},
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-claude-code-launch-error",
+  "bins": {},
+  "files": {
+   "bin/claude": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/claude": "0755"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-claude-code-needs-no-server",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-codex-absent-cli-is-skipped",
+  "bins": {},
+  "files": {},
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-absent-cli-named-fails-json",
+  "bins": {},
+  "files": {},
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-codex-launch-error",
+  "bins": {},
+  "files": {
+   "bin/codex": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/codex": "0755"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-codex-needs-no-server",
+  "bins": {
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-antigravity-absent-cli-is-skipped",
+  "bins": {},
+  "files": {},
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-absent-cli-named-fails-json",
+  "bins": {},
+  "files": {},
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-antigravity-launch-error",
+  "bins": {},
+  "files": {
+   "bin/agy": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/agy": "0755"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-antigravity-needs-no-server",
+  "bins": {
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "trio-install-ok",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity"
+  ]
+ },
+ {
+  "id": "trio-install-mixed",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; exit 2;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity"
+  ]
+ },
+ {
+  "id": "trio-install-claude-unknown-like-failure",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n*) printf '%s' 'no\n'; exit 3;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'late\n' >&2; exit 9;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity"
+  ]
+ },
+ {
+  "id": "trio-uninstall-ok",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed global MCP server '\\''harflow'\\''.\n'; exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server \"harflow\"\n'; exit 0;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "trio-uninstall-mixed",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named \"harflow\" in user scope\n'; exit 1;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' '?\n'; exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; exit 7;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "trio-uninstall-nothing-registered",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named \"harflow\" in user scope\n'; exit 1;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named '\\''harflow'\\'' found.\n'; exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Error: MCP server \"harflow\" not found\n'; exit 1;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "trio-dry-run",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "trio-install-ok-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "trio-install-mixed-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n1) exit 0;;\n*) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; exit 2;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "trio-install-claude-unknown-like-failure-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server harflow already exists in user config\n'; exit 1;;\n*) printf '%s' 'no\n'; exit 3;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'late\n' >&2; exit 9;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "trio-uninstall-ok-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed global MCP server '\\''harflow'\\''.\n'; exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server \"harflow\"\n'; exit 0;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--json",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "trio-uninstall-mixed-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named \"harflow\" in user scope\n'; exit 1;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' '?\n'; exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; exit 7;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--json",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "trio-uninstall-nothing-registered-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named \"harflow\" in user scope\n'; exit 1;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'No MCP server named '\\''harflow'\\'' found.\n'; exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Error: MCP server \"harflow\" not found\n'; exit 1;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--json",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "trio-dry-run-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--json",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "trio-install-one-absent-cli",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n",
+   "reply/agy.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity"
+  ]
+ },
+ {
+  "id": "trio-absent-agy-skipped-human",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity"
+  ]
+ },
+ {
+  "id": "trio-absent-agy-skipped-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "trio-uninstall-absent-agy-skipped",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "trio-install-no-server",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity"
+  ]
+ },
+ {
+  "id": "trio-install-no-server-json",
+  "bins": {},
+  "files": {},
+  "argv": [
+   "--client",
+   "claude-code,codex,antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-claude-code-after-install-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-claude-code-config-dir-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "home/cc/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "env": {
+   "CLAUDE_CONFIG_DIR": "{root}/home/cc"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-claude-code-bad-config-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "home/.claude.json": "{bad"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-antigravity-after-install-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n",
+   "home/.gemini/config/mcp_config.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-antigravity-after-uninstall-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server \"harflow\"\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n",
+   "home/.gemini/config/mcp_config.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--json",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "inspect-codex-after-install-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[{\"name\": \"harflow\", \"transport\": {\"type\": \"stdio\", \"command\": \"{root}/bin/harflow-server\", \"args\": [], \"env\": {\"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-codex-non-stdio-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[{\"name\": \"harflow\", \"transport\": {\"type\": \"streamable_http\", \"url\": \"http://x\"}}]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-codex-bad-listing-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' 'not json'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-claude-code-after-uninstall-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n",
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-claude-code-malformed-depth",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-claude-code-malformed-depth",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-codex-malformed-depth",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-codex-malformed-depth",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-antigravity-malformed-depth",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-antigravity-malformed-depth",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-claude-code-parent-unconfirmed",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-claude-code-parent-unconfirmed",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "codex": "exit 0",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/claude.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "claude-code",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-codex-parent-unconfirmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-codex-parent-unconfirmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-antigravity-parent-unconfirmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-antigravity-parent-unconfirmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "agy": "echo \"agy $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/agy.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/agy.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "antigravity",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-dry-run-skips-the-gate-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "harflow-server": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "codex",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-precedes-the-server-lookup",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; exit 0; fi\nC=\"{root}/reply/codex.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/codex.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "codex"
+  ]
+ }
+]

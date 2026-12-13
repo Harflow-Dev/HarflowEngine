@@ -2,7 +2,9 @@
 //! Every run is confined: the test-only confinement variable, HOME, PATH, the state root and every
 //! override sit inside the scenario root, and the fake CLIs there only log their argv.
 #![allow(dead_code, clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+pub mod cli_differences;
 pub mod differences;
+pub mod replay;
 pub mod tree;
 
 use crate::setup_status_support::{Ran, Root, get, materialize, strings, text};

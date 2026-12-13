@@ -1,5 +1,7 @@
 //! Pure values for `harflow-setup`: the client registry, selection, inspection results and the
 //! Python path and quoting rules the setup documents inherit. No I/O happens here.
+pub mod cli_client;
+pub mod cli_result;
 pub mod client;
 pub mod config_edit;
 pub mod inspection;

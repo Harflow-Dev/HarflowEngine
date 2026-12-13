@@ -1,12 +1,14 @@
 //! The install, dry-run and uninstall use cases: per-client effects run in selection order, each
 //! client's fault stays its own row, and nothing is rolled back.
 use super::{
+    cli_flow,
     context::{Availability, Ctx, Fault},
     cursor, desktop,
     port::SetupPort,
     status::{availability, registration},
 };
 use hf_domain::setup::{
+    cli_client::CliKind,
     client::ClientId,
     outcome::{ClientResult, Status},
     path_env::DEPENDENCY_BINARIES,
@@ -59,7 +61,7 @@ pub fn mutation_gate(port: &dyn SetupPort) -> Option<String> {
 
 /// Whether the install and uninstall use cases serve this client in this engine.
 pub fn serves(client: ClientId) -> bool {
-    matches!(client, ClientId::ClaudeDesktop | ClientId::Cursor)
+    matches!(client, ClientId::ClaudeDesktop | ClientId::Cursor) || CliKind::of(client).is_some()
 }
 
 /// Availability with the "asking broke" case kept apart from "not installed".
@@ -97,6 +99,9 @@ fn preview(
     client: ClientId,
     registration: &Registration,
 ) -> Result<ClientResult, Fault> {
+    if let Some(kind) = CliKind::of(client) {
+        return Ok(cli_flow::preview(kind, registration));
+    }
     match client {
         ClientId::ClaudeDesktop => desktop::preview(ctx, registration),
         ClientId::Cursor => cursor::preview(ctx, registration),
@@ -105,6 +110,9 @@ fn preview(
 }
 
 fn apply(ctx: &Ctx, client: ClientId, registration: &Registration) -> Result<ClientResult, Fault> {
+    if let Some(kind) = CliKind::of(client) {
+        return cli_flow::apply(ctx, kind, registration);
+    }
     match client {
         ClientId::ClaudeDesktop => desktop::apply(ctx, registration),
         ClientId::Cursor => cursor::apply(ctx, registration),
@@ -113,6 +121,9 @@ fn apply(ctx: &Ctx, client: ClientId, registration: &Registration) -> Result<Cli
 }
 
 fn remove(ctx: &Ctx, client: ClientId) -> Result<ClientResult, Fault> {
+    if let Some(kind) = CliKind::of(client) {
+        return cli_flow::remove(ctx, kind);
+    }
     match client {
         ClientId::ClaudeDesktop => desktop::remove(ctx),
         ClientId::Cursor => cursor::remove(ctx),

@@ -14,6 +14,13 @@ fn is_line_break(c: char) -> bool {
     "\n\r\u{b}\u{c}\u{1c}\u{1d}\u{1e}\u{85}\u{2028}\u{2029}".contains(c)
 }
 
+/// `str.splitlines()`: the segments between Python's line breaks. Unlike Python it yields an extra
+/// empty segment for `\r\n` (a break after each character) and for a trailing break. That is
+/// harmless to the callers, which compare whole lines against non-empty text.
+pub fn splitlines(text: &str) -> Vec<&str> {
+    text.split(is_line_break).collect()
+}
+
 /// `str(exc).strip().splitlines()[0]`, the text of one table row; empty text stays empty.
 pub fn first_line(text: &str) -> String {
     strip(text)
