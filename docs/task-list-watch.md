@@ -90,7 +90,8 @@ after each no-publish step.
 | apply_batch (operations), put_launch_attempt | no | Out of watch scope: generic records and pending launch row. |
 | ensure_task_dataset | no | Out of watch scope by design (`runtime_init.rs`): the INSERT branch creates the empty dataset row without publishing (tested: no revision change); an existing row is a no-op. |
 | create_task, republish_header | yes | Test-only (no production caller); both publish. |
-| register_artifact, put_chain_stop, remove_chain_stop | yes (status-batch artifact summary, `stop`) | Test-only today; does not publish; must publish before any production use. `register_artifact` is classified by code, not driven by a test. |
+| register_artifact | yes (status-batch artifact summary) | Publishes generation and revision in the same transaction as an appended item (`Publish::GenerationAndRevision`); a duplicate, a guard refusal and every other refusal roll back and publish nothing. Production path of `harflow-ctl register-artifact`. |
+| put_chain_stop, remove_chain_stop | yes (`stop`) | Test-only today; does not publish; must publish before any production use. |
 | prepare_lifecycle | yes, it creates a task | Test-only legacy foundation; publishes with the task it creates. Classified by code, not driven by a test. |
 | replace_task_fixture, add_task_fixture, damage_task_fixture | yes | Test-only fixtures; republish headers and advance revision atomically, even for identical bytes. |
 | replace_artifacts_fixture | yes (artifact summary) | Test-only fixture; does not publish. |
@@ -100,7 +101,7 @@ after each no-publish step.
 | Task/status/list reads and watch observations | no | Read only; no revision, lease or fence writes. |
 
 The audit found one gap, `ownership_cancel`/`ownership_release` on a linked task (fixed above).
-The three writers above marked "does not publish; must publish before any production use" are test-only.
+The two writers above marked "does not publish; must publish before any production use" are test-only.
 Persisted lifecycle observation, pending launches, continuation reservations and read-side
 liveness stay excluded below.
 

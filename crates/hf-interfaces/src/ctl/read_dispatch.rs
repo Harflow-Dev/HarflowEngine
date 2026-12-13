@@ -234,6 +234,7 @@ fn command_name(parsed: &Parsed) -> &'static str {
         Parsed::Events(_) => "task-events",
         Parsed::Prompt(_) => "task-prompt",
         Parsed::Artifacts(_) => "task-artifacts",
+        Parsed::Register(_) => "register-artifact",
         Parsed::Recovery(_) => "recovery-activity",
         Parsed::Interactions(_) => "interaction-events",
         Parsed::Statistics(_) => "statistics-page",

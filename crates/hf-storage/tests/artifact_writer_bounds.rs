@@ -28,6 +28,11 @@ fn limit(e: &Error) -> bool {
     matches!(e, Error::LimitExceeded)
 }
 
+/// The cumulative byte bound inside the transaction; the item cap stays `limit`.
+fn full(e: &Error) -> bool {
+    matches!(e, Error::ManifestFull)
+}
+
 fn nth(n: u64) -> ArtifactItem {
     ArtifactItem {
         registered: observation(n),
@@ -92,7 +97,21 @@ fn edge(sizes: &[u64]) {
     let last = MANIFEST_MAX - ENVELOPE_A - sizes.iter().sum::<u64>() - separators;
     let at_edge = lengths(ENVELOPE_A, last);
     let over = lengths(ENVELOPE_A, last + 1);
-    refused(&w, B, || register(&w, B, &nth(99), over, ENGINE), limit);
+    // With no stored item the envelope and the item alone exceed the bound, which is
+    // refused before the transaction as a limit; otherwise the transaction refuses it.
+    let before_transaction = sizes.is_empty();
+    refused(
+        &w,
+        B,
+        || register(&w, B, &nth(99), over, ENGINE),
+        |e| {
+            if before_transaction {
+                limit(e)
+            } else {
+                full(e)
+            }
+        },
+    );
     added(&w, A, &nth(99), at_edge, ENGINE);
     let total = ENVELOPE_A as i64 + stored_lengths(&w, A) + separators as i64;
     assert_eq!(total, MANIFEST_MAX as i64, "{sizes:?}");
@@ -101,7 +120,7 @@ fn edge(sizes: &[u64]) {
         &w,
         A,
         || register(&w, A, &nth(98), lengths(ENVELOPE_A, 1), ENGINE),
-        limit,
+        full,
     );
     added(&w, B, &nth(99), at_edge, ENGINE);
 }
@@ -261,7 +280,7 @@ fn the_fixture_replace_bypasses_duplicates_the_cap_and_the_size_bound() {
         &w,
         B,
         || register(&w, B, &item("n", "/p/new"), lengths(ENVELOPE_A, 1), ENGINE),
-        limit,
+        full,
     );
     // A length beyond a SQLite integer is refused and nothing is replaced.
     let before = items(&w, B);
@@ -309,7 +328,7 @@ fn concurrent_registrations_at_the_byte_edge_admit_exactly_one() {
         .count();
     let over = outcomes
         .iter()
-        .filter(|o| matches!(o, Err(Error::LimitExceeded)))
+        .filter(|o| matches!(o, Err(Error::ManifestFull)))
         .count();
     assert_eq!((landed, over), (1, 3), "{outcomes:?}");
     assert_eq!(items(&w, A).len(), 2);

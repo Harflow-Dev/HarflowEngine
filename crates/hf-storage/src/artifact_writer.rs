@@ -1,6 +1,7 @@
 //! The production artifact manifest writer: registers one metadata-only reference to a valid
-//! task's manifest in one commit. The manifest revision (which binds artifact cursors) rotates;
-//! nothing is published to the task list.
+//! task's manifest in one commit. The manifest revision (which binds artifact cursors) rotates,
+//! and an appended item publishes the dataset generation and the watch revision in the same
+//! transaction. A duplicate or a refusal commits and publishes nothing.
 //!
 //! Each stored item carries its encoded length: the bytes of the item in the reference
 //! manifest document (`json.dumps(..., ensure_ascii=False)`), computed by the interface layer's
@@ -8,7 +9,9 @@
 //! manifest is then measured inside the transaction as the caller's envelope length (the
 //! document with an empty `items` list), plus the stored and new item lengths summed in SQL,
 //! plus the two-byte item separator between consecutive items.
-use crate::{Error, Result, Store, task_republish, task_writer::task_valid, write_tx::Publish};
+use crate::{
+    Error, Result, Store, TaskSnapshot, task_republish, task_writer::task_valid, write_tx::Publish,
+};
 use hf_domain::{
     ctl::history::{ArtifactItem, MANIFEST_ITEMS_MAX, PlanDirectory, PlanEvidence},
     task_read::TaskId,
@@ -28,6 +31,11 @@ pub const ARTIFACT_LABELS_LIMIT: usize = 1024;
 const PLAN_METHOD: &str = "observed_backend_plan";
 /// The bytes `json.dumps` writes between two items of the `items` list (`", "`).
 const ITEM_SEPARATOR: u64 = 2;
+
+/// A caller's admission guard: runs inside the write transaction, over that transaction's own
+/// view of the task rows, after `io.lock` is held and before the duplicate lookup. Returning
+/// `Err` (the guard keeps the reason) rolls the transaction back.
+pub type Guard<'g> = dyn Fn(&TaskSnapshot<'_>) -> Result<()> + 'g;
 
 /// The encoded lengths of one registration, from the interface layer's manifest codec.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,9 +87,9 @@ pub(crate) struct ItemRow<'a> {
 
 impl Store {
     /// Appends `item` to the manifest of a valid task in one commit that rotates the manifest
-    /// revision and publishes nothing else (no dataset generation or watch revision change).
-    /// A task without a manifest gets one. A duplicate (see `Registrant`) returns the stored
-    /// item without a commit.
+    /// revision and publishes the dataset generation and the watch revision. A task without a
+    /// manifest gets one. A duplicate (see `Registrant`) returns the stored item without a
+    /// commit or a publication. `guard` runs after admission and before the duplicate lookup.
     ///
     /// Refused before the transaction with `LimitExceeded`: a `path` or `note` over 4096
     /// bytes, labels over 1024 bytes together, a `tool_use_id` outside 1..=256 bytes, a plan
@@ -90,7 +98,7 @@ impl Store {
     /// missing or damaged task, or (`Caller`) a task without a header row; `TaskFinished` for a
     /// `Caller` registration to a task whose recorded status is terminal; `Incompatible` for a
     /// manifest whose header is invalid; `LimitExceeded` for a manifest already holding 100
-    /// items or a serialized manifest that would exceed 1,048,576 bytes. Checks run in that
+    /// items, `ManifestFull` for a serialized manifest that would exceed 1,048,576 bytes. Checks run in that
     /// order, with the duplicate lookup between the header check and the cap. A `plan` present
     /// for any method other than `observed_backend_plan`, or absent for it, is also refused
     /// before the transaction with `LimitExceeded` (the writer's shape refusal).
@@ -100,12 +108,17 @@ impl Store {
         item: &ArtifactItem,
         lengths: ManifestLengths,
         registrant: Registrant,
+        guard: Option<&Guard<'_>>,
         deadline: Instant,
     ) -> Result<Registered> {
         let row = item_row(item, lengths)?;
         let mut existing = None;
-        let added = self.write_unless(deadline, Publish::Nothing, None, |tx| {
+        let context = self.read_context();
+        let added = self.write_unless(deadline, Publish::GenerationAndRevision, None, |tx| {
             admit(tx, id, registrant)?;
+            if let Some(guard) = guard {
+                guard(&TaskSnapshot::new(&context, tx, deadline))?;
+            }
             existing = duplicate(tx, id, item, registrant)?;
             if existing.is_some() {
                 return Ok(None);
@@ -291,7 +304,7 @@ fn within_bounds(tx: &Transaction<'_>, id: &TaskId, lengths: ManifestLengths) ->
     .try_fold(0u64, u64::checked_add)
     .ok_or(Error::LimitExceeded)?;
     if total > MANIFEST_BYTES_LIMIT {
-        return Err(Error::LimitExceeded);
+        return Err(Error::ManifestFull);
     }
     Ok(next)
 }

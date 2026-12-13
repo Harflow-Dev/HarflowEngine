@@ -778,9 +778,15 @@ fixture-only damage writers.
 
 `Store::register_artifact` (`crates/hf-storage/src/artifact_writer.rs`) appends one metadata-only
 reference to a valid task's manifest in one commit. The commit rotates the manifest revision (which
-binds artifact cursors) and publishes nothing else: the dataset generation and the watch revision
-stay, as for the reference manifest write. A task without a manifest gets one with a valid header.
-The new item takes the next ordinal.
+binds artifact cursors) and, for an appended item, publishes the dataset generation and the watch
+revision in the same transaction. A duplicate and every refusal commit and publish nothing. A
+task without a manifest gets one with a valid header. The new item takes the next ordinal.
+
+A caller may pass a `Guard`: it runs inside the write transaction, after admission and before the
+duplicate lookup, over `TaskSnapshot` rows read from that transaction. An `Err` rolls the
+transaction back (`AdmissionRefused` when the guard holds the reason). `harflow-ctl
+register-artifact` uses it to decide the caller again. The cumulative byte bound is
+`ManifestFull`; the 100-item cap stays `LimitExceeded`.
 
 The bound is the reference's serialized size: `json.dumps(manifest, ensure_ascii=False)` with the
 default separators, at most 1,048,576 bytes. The store does not encode JSON. The interface layer's

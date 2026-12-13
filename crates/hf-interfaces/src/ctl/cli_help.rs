@@ -40,6 +40,7 @@ pub fn help_text(command: Option<&str>) -> String {
             "                               task_id\n"
         )
         .to_string(),
+        Some("register-artifact") => super::cli_register::HELP.to_string(),
         Some("task-artifacts") => concat!(
             "usage: harflow-ctl task-artifacts [-h] [--cursor CURSOR] [--limit LIMIT]\n",
             "                                  [--json]\n",

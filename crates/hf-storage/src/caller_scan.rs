@@ -40,7 +40,32 @@ impl TaskSnapshot<'_> {
         ancestors: &[u32],
         limit: Option<usize>,
     ) -> Result<Vec<CallerRow>> {
-        let sql = statements::related_callers(ancestors.len());
+        self.related(session, ancestors, limit, false)
+    }
+
+    /// As `related_callers`, and a related task whose row is damaged is returned too, with no
+    /// decidable start identity (artifact registration refuses on it).
+    pub fn related_callers_with_damaged(
+        &self,
+        session: i64,
+        ancestors: &[u32],
+        limit: Option<usize>,
+    ) -> Result<Vec<CallerRow>> {
+        self.related(session, ancestors, limit, true)
+    }
+
+    fn related(
+        &self,
+        session: i64,
+        ancestors: &[u32],
+        limit: Option<usize>,
+        damaged: bool,
+    ) -> Result<Vec<CallerRow>> {
+        let sql = if damaged {
+            statements::related_callers_damaged(ancestors.len())
+        } else {
+            statements::related_callers(ancestors.len())
+        };
         let mut rows = Vec::new();
         let mut last = String::new();
         loop {

@@ -50,12 +50,12 @@ fn a_first_registration_creates_a_valid_manifest_and_stores_every_column() {
         ]
     );
     let after = published(&w);
-    assert_eq!(
-        (&after.0, after.1),
-        (&before.0, before.1),
-        "no task publication"
+    assert_ne!(
+        after.0, before.0,
+        "an append publishes the dataset generation"
     );
-    assert_eq!(after.2, before.2 + 2, "one commit per registration");
+    assert_eq!(after.1, before.1 + 2, "and one watch revision per append");
+    assert_eq!(after.2, before.2 + 2, "in the same commit as the append");
 }
 
 #[test]
@@ -77,7 +77,9 @@ fn each_addition_rotates_the_revision_and_advances_the_sequence_by_one() {
             usual(),
             if n % 2 == 0 { CALLER } else { ENGINE },
         );
-        assert_eq!(published(&w), (generation, watch, sequence + 1));
+        let after = published(&w);
+        assert_ne!(after.0, generation, "the generation is republished");
+        assert_eq!((after.1, after.2), (watch + 1, sequence + 1));
         let current = revision(&w, A);
         assert!(!seen.contains(&current), "a fresh revision every time");
         seen.push(current);

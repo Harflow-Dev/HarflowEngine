@@ -78,7 +78,26 @@ pub fn register(
     registrant: Registrant,
 ) -> Result<Registered> {
     w.store
-        .register_artifact(&tid(id), item, lengths, registrant, later(5))
+        .register_artifact(&tid(id), item, lengths, registrant, None, later(5))
+}
+
+/// The `n`th distinct item of one task: id `a{n}`, path `/p/a`, inode `n`.
+pub fn nth_item(n: u64) -> ArtifactItem {
+    let mut built = item(&format!("a{n}"), "/p/a");
+    built.registered = observation(n);
+    built
+}
+
+/// As `register`, with an admission guard.
+pub fn register_guarded(
+    w: &World,
+    id: &str,
+    item: &ArtifactItem,
+    registrant: Registrant,
+    guard: &hf_storage::Guard<'_>,
+) -> Result<Registered> {
+    w.store
+        .register_artifact(&tid(id), item, usual(), registrant, Some(guard), later(5))
 }
 
 pub fn added(w: &World, id: &str, item: &ArtifactItem, lengths: ManifestLengths, who: Registrant) {

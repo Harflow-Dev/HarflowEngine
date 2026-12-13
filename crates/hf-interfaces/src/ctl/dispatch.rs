@@ -136,6 +136,20 @@ pub trait CtlServices {
     fn reads(&self) -> Option<Reads<'_>> {
         None
     }
+    /// Registers one artifact reference for the verified calling task.
+    fn register_artifact(
+        &self,
+        _request: &hf_application::ctl::artifact_register::RegisterRequest,
+    ) -> Result<
+        hf_application::ctl::artifact_register::Registered,
+        hf_application::ctl::artifact_register::RegisterFailure,
+    > {
+        Err(
+            hf_application::ctl::artifact_register::RegisterFailure::Artifact(
+                "Artifact registration is unavailable on this platform.".into(),
+            ),
+        )
+    }
     /// The observer of artifact target files; without it `task-artifacts` is an invalid choice.
     fn artifact_targets(&self) -> Option<&dyn ArtifactTargetPort> {
         None
@@ -265,6 +279,7 @@ fn run(parsed: Parsed, services: &dyn CtlServices, format: &str, json_requested:
             task_id,
             text,
         } => super::control_dispatch::resume(services, &task_id, text.as_deref(), json),
+        Parsed::Register(args) => super::register_dispatch::run(services, &args),
         Parsed::Help(command) => Outcome::ok(cli::help_text(command)),
         Parsed::VersionInfo { json } => version_info(services, json, format, json_requested),
         Parsed::StateInspect { json } => match services.resolve_state_root() {

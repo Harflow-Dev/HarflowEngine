@@ -194,6 +194,28 @@ def dump_environment(path):
     os.replace(path + ".tmp", path)
 
 
+def serve(name):
+    """Runs the commands the test sends over a gate socket, one JSON line each, as children of
+    this agent, and answers each with its exit code and output (P01 oracle support)."""
+    link = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    link.connect(os.path.join(os.environ["FAKE_GATES"], name))
+    buffered = b""
+    while True:
+        while b"\n" not in buffered:
+            data = link.recv(65536)
+            if not data:
+                return
+            buffered += data
+        line, _, buffered = buffered.partition(b"\n")
+        request = json.loads(line)
+        if request.get("exit"):
+            return
+        done = subprocess.run(request["cmd"], env=request["env"], cwd=request["cwd"], capture_output=True)
+        reply = {"rc": done.returncode, "out": done.stdout.decode("utf-8", "replace"),
+                 "err": done.stderr.decode("utf-8", "replace")}
+        link.sendall(json.dumps(reply).encode() + b"\n")
+
+
 def run(steps, sid):
     sys.stdin = sys.stdin
     for step in steps:
@@ -384,6 +406,8 @@ def run(steps, sid):
             put(b"e" * int(arg), 2)
         elif name == "gate":
             gate(arg)
+        elif name == "serve":
+            serve(arg)
         elif name == "dumpenv":
             dump_environment(os.environ["FAKE_ENVDUMP"])
         elif name == "eofwait":

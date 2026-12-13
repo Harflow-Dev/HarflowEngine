@@ -1,0 +1,3079 @@
+{
+ "cases": [
+  {
+   "id": "usage",
+   "seed": "wrapper",
+   "files": {
+    "report.txt": "hello",
+    "sub/log.txt": "log",
+    "empty.txt": "",
+    ".codex/config.toml": "secret",
+    ".git/config": "[core]",
+    "dir": [
+     "dir"
+    ],
+    "fifo": [
+     "fifo"
+    ],
+    "escape": [
+     "symlink",
+     "{work}/outside.txt"
+    ],
+    "link-in": [
+     "symlink",
+     "report.txt"
+    ],
+    "naïve ü.txt": "unicode"
+   },
+   "steps": [
+    {
+     "argv": [
+      "register-artifact"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl register-artifact: error: the following arguments are required: path, --kind\n",
+     "exit": 2
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "x"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl register-artifact: error: the following arguments are required: --kind\n",
+     "exit": 2
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "--kind",
+      "log"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl register-artifact: error: the following arguments are required: path\n",
+     "exit": 2
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "x",
+      "--kind",
+      "bad"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl register-artifact: error: argument --kind: invalid choice: 'bad' (choose from 'screenshot', 'log', 'report', 'other')\n",
+     "exit": 2
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "x",
+      "--kind",
+      "bad",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"usage\", \"message\": \"argument --kind: invalid choice: 'bad' (choose from 'screenshot', 'log', 'report', 'other')\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl register-artifact: error: argument --kind: invalid choice: 'bad' (choose from 'screenshot', 'log', 'report', 'other')\n",
+     "exit": 2
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "--kind"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl register-artifact: error: argument --kind: expected one argument\n",
+     "exit": 2
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "x",
+      "--kind",
+      "log",
+      "extra"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: unrecognized arguments: extra\n",
+     "exit": 2
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "x",
+      "--kind",
+      "log",
+      "--bogus"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: unrecognized arguments: --bogus\n",
+     "exit": 2
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "-h"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "usage: harflow-ctl register-artifact [-h] --kind {screenshot,log,report,other}\n                                     [--note NOTE] [--json]\n                                     path\n\nRegister an artifact reference. Retry catalog-preparation errors to advance\nbounded caller indexing.\n\npositional arguments:\n  path\n\noptions:\n  -h, --help            show this help message and exit\n  --kind {screenshot,log,report,other}\n  --note NOTE\n  --json\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "x",
+      "--kind=log",
+      "--note",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"usage\", \"message\": \"argument --note: expected one argument\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl register-artifact: error: argument --note: expected one argument\n",
+     "exit": 2
+    }
+   ]
+  },
+  {
+   "id": "human",
+   "seed": "wrapper",
+   "files": {
+    "report.txt": "hello",
+    "sub/log.txt": "log",
+    "empty.txt": "",
+    ".codex/config.toml": "secret",
+    ".git/config": "[core]",
+    "dir": [
+     "dir"
+    ],
+    "fifo": [
+     "fifo"
+    ],
+    "escape": [
+     "symlink",
+     "{work}/outside.txt"
+    ],
+    "link-in": [
+     "symlink",
+     "report.txt"
+    ],
+    "naïve ü.txt": "unicode"
+   },
+   "steps": [
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact registration requires a verified task caller\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"artifact_error\", \"message\": \"Artifact registration requires a verified task caller\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl: error: Artifact registration requires a verified task caller\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "match",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "root",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Caller task identity is unverifiable\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "empty-id",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "bad-depth",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--json"
+     ],
+     "marker": "conflict",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "bad-id",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: not a valid task id: 'not an id'\n",
+     "exit": 1
+    }
+   ]
+  },
+  {
+   "id": "markers",
+   "seed": "wrapper",
+   "files": {
+    "report.txt": "hello",
+    "sub/log.txt": "log",
+    "empty.txt": "",
+    ".codex/config.toml": "secret",
+    ".git/config": "[core]",
+    "dir": [
+     "dir"
+    ],
+    "fifo": [
+     "fifo"
+    ],
+    "escape": [
+     "symlink",
+     "{work}/outside.txt"
+    ],
+    "link-in": [
+     "symlink",
+     "report.txt"
+    ],
+    "naïve ü.txt": "unicode"
+   },
+   "steps": [
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"a9c359c2-6ce6-497d-87b3-871e497aff07\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"report\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:15:44.853491+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742654653,\n    \"size\": 5,\n    \"mtime_ns\": 1797146144253706456\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "match",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"a9c359c2-6ce6-497d-87b3-871e497aff07\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"report\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:15:44.853491+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742654653,\n    \"size\": 5,\n    \"mtime_ns\": 1797146144253706456\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "legacy",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"a9c359c2-6ce6-497d-87b3-871e497aff07\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"report\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:15:44.853491+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742654653,\n    \"size\": 5,\n    \"mtime_ns\": 1797146144253706456\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "root",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"a9c359c2-6ce6-497d-87b3-871e497aff07\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"report\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:15:44.853491+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742654653,\n    \"size\": 5,\n    \"mtime_ns\": 1797146144253706456\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "mismatch",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID does not match the confirmed live caller; unset stale worker variables in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "root-mismatch",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"a9c359c2-6ce6-497d-87b3-871e497aff07\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"report\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:15:44.853491+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742654653,\n    \"size\": 5,\n    \"mtime_ns\": 1797146144253706456\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "conflict",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "empty-id",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "bad-id",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: not a valid task id: 'not an id'\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "bad-depth",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "empty-depth",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: PB_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "depth-only",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--json"
+     ],
+     "marker": "mismatch",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"HARFLOW_TASK_ID/PB_TASK_ID does not match the confirmed live caller; unset stale worker variables in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID does not match the confirmed live caller; unset stale worker variables in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--json"
+     ],
+     "marker": "empty-id",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    }
+   ]
+  },
+  {
+   "id": "success",
+   "seed": "wrapper",
+   "files": {
+    "report.txt": "hello",
+    "sub/log.txt": "log",
+    "empty.txt": "",
+    ".codex/config.toml": "secret",
+    ".git/config": "[core]",
+    "dir": [
+     "dir"
+    ],
+    "fifo": [
+     "fifo"
+    ],
+    "escape": [
+     "symlink",
+     "{work}/outside.txt"
+    ],
+    "link-in": [
+     "symlink",
+     "report.txt"
+    ],
+    "naïve ü.txt": "unicode"
+   },
+   "steps": [
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--note",
+      " A\n note "
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"383db014-36ff-4cab-af22-3f7ca31c8e44\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"report\",\n  \"note\": \" A\\n note \",\n  \"registered_at\": \"2026-12-13T07:15:49.081177+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742655241,\n    \"size\": 5,\n    \"mtime_ns\": 1797146148612070919\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "{repo}/report.txt",
+      "--kind",
+      "report",
+      "--note",
+      " A\n note "
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"383db014-36ff-4cab-af22-3f7ca31c8e44\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"report\",\n  \"note\": \" A\\n note \",\n  \"registered_at\": \"2026-12-13T07:15:49.081177+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742655241,\n    \"size\": 5,\n    \"mtime_ns\": 1797146148612070919\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--note",
+      " A\n note ",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": [
+      "write",
+      "report.txt",
+      "changed content"
+     ],
+     "stdout": "{\"v\": 1, \"result\": {\"artifact_id\": \"be1a8cc0-66e0-4eb6-8b6e-2fc1db7a363c\", \"task_id\": \"{task}\", \"path\": \"{repo}/report.txt\", \"kind\": \"report\", \"note\": \" A\\n note \", \"registered_at\": \"2026-12-13T07:15:49.960350+00:00\", \"provenance\": {\"method\": \"verified_process_lineage\", \"task_id\": \"{task}\"}, \"registered_observation\": {\"device\": 16777231, \"inode\": 742655241, \"size\": 15, \"mtime_ns\": 1797146149538785091}}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "log"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"44cdf154-5c01-4168-84d4-fcf897266939\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"log\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:15:50.447077+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742655241,\n    \"size\": 15,\n    \"mtime_ns\": 1797146149538785091\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "screenshot",
+      "--note",
+      "ünï ☃ 😀"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"c297614d-f330-47c8-8a37-b20d184e65bb\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"screenshot\",\n  \"note\": \"\\u00fcn\\u00ef \\u2603 \\ud83d\\ude00\",\n  \"registered_at\": \"2026-12-13T07:15:50.942842+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742655241,\n    \"size\": 15,\n    \"mtime_ns\": 1797146149538785091\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "other",
+      "--note",
+      "ünï ☃ 😀",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"result\": {\"artifact_id\": \"988199bd-ac5e-481d-8ec8-4b2aaf8465eb\", \"task_id\": \"{task}\", \"path\": \"{repo}/report.txt\", \"kind\": \"other\", \"note\": \"\\u00fcn\\u00ef \\u2603 \\ud83d\\ude00\", \"registered_at\": \"2026-12-13T07:15:51.370510+00:00\", \"provenance\": {\"method\": \"verified_process_lineage\", \"task_id\": \"{task}\"}, \"registered_observation\": {\"device\": 16777231, \"inode\": 742655241, \"size\": 15, \"mtime_ns\": 1797146149538785091}}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "./sub/../report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"9864ce69-5ce9-4b91-9f81-dc35f00469e4\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"report\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:15:51.798805+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742655241,\n    \"size\": 15,\n    \"mtime_ns\": 1797146149538785091\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "sub//log.txt",
+      "--kind",
+      "log",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"result\": {\"artifact_id\": \"08608720-015f-4f17-bb26-423ae6bd8b9a\", \"task_id\": \"{task}\", \"path\": \"{repo}/sub/log.txt\", \"kind\": \"log\", \"note\": \"\", \"registered_at\": \"2026-12-13T07:15:52.225257+00:00\", \"provenance\": {\"method\": \"verified_process_lineage\", \"task_id\": \"{task}\"}, \"registered_observation\": {\"device\": 16777231, \"inode\": 742655243, \"size\": 3, \"mtime_ns\": 1797146148612285420}}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "empty.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"7cbc4be3-a502-41e1-8b2d-eb429f2022ae\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/empty.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:15:52.628437+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742655244,\n    \"size\": 0,\n    \"mtime_ns\": 1797146148612344879\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "naïve ü.txt",
+      "--kind",
+      "other",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"result\": {\"artifact_id\": \"e5c97a1e-08fa-4f80-a694-5c156c0630d3\", \"task_id\": \"{task}\", \"path\": \"{repo}/na\\u00efve \\u00fc.txt\", \"kind\": \"other\", \"note\": \"\", \"registered_at\": \"2026-12-13T07:15:53.084426+00:00\", \"provenance\": {\"method\": \"verified_process_lineage\", \"task_id\": \"{task}\"}, \"registered_observation\": {\"device\": 16777231, \"inode\": 742655253, \"size\": 7, \"mtime_ns\": 1797146148613416179}}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "link-in",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"9864ce69-5ce9-4b91-9f81-dc35f00469e4\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"report\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:15:51.798805+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742655241,\n    \"size\": 15,\n    \"mtime_ns\": 1797146149538785091\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--note",
+      "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"c022c95b-191c-4a5b-9bee-f31fdbc8b828\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"report\",\n  \"note\": \"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\",\n  \"registered_at\": \"2026-12-13T07:15:54.029326+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742655241,\n    \"size\": 15,\n    \"mtime_ns\": 1797146149538785091\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--note",
+      "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: note must be a string of at most 4096 UTF-8 bytes\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--note",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"0899cbdd-4187-403f-ab93-6ceee88fd369\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"report\",\n  \"note\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"registered_at\": \"2026-12-13T07:15:54.765065+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742655241,\n    \"size\": 15,\n    \"mtime_ns\": 1797146149538785091\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--note",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"artifact_error\", \"message\": \"note must be a string of at most 4096 UTF-8 bytes\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl: error: note must be a string of at most 4096 UTF-8 bytes\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--note",
+      "",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"result\": {\"artifact_id\": \"9864ce69-5ce9-4b91-9f81-dc35f00469e4\", \"task_id\": \"{task}\", \"path\": \"{repo}/report.txt\", \"kind\": \"report\", \"note\": \"\", \"registered_at\": \"2026-12-13T07:15:51.798805+00:00\", \"provenance\": {\"method\": \"verified_process_lineage\", \"task_id\": \"{task}\"}, \"registered_observation\": {\"device\": 16777231, \"inode\": 742655241, \"size\": 15, \"mtime_ns\": 1797146149538785091}}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind=other",
+      "--note=x"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"1a4e1217-b7d6-410f-a552-072f48cdddf3\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"other\",\n  \"note\": \"x\",\n  \"registered_at\": \"2026-12-13T07:15:55.969230+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742655241,\n    \"size\": 15,\n    \"mtime_ns\": 1797146149538785091\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "--kind",
+      "other",
+      "--",
+      "report.txt"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"38ad5c74-c7a7-46ad-848c-aa83a6dac032\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/report.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:15:56.507242+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742655241,\n    \"size\": 15,\n    \"mtime_ns\": 1797146149538785091\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "id": "paths",
+   "seed": "wrapper",
+   "files": {
+    "report.txt": "hello",
+    "sub/log.txt": "log",
+    "empty.txt": "",
+    ".codex/config.toml": "secret",
+    ".git/config": "[core]",
+    "dir": [
+     "dir"
+    ],
+    "fifo": [
+     "fifo"
+    ],
+    "escape": [
+     "symlink",
+     "{work}/outside.txt"
+    ],
+    "link-in": [
+     "symlink",
+     "report.txt"
+    ],
+    "naïve ü.txt": "unicode"
+   },
+   "steps": [
+    {
+     "argv": [
+      "register-artifact",
+      ".codex/config.toml",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact is in protected bridge or backend state\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      ".git/config",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact is in protected bridge or backend state\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "escape",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact path has no valid covering task authority\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "{work}/outside.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact path has no valid covering task authority\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "dir",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact must be an existing regular file\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "fifo",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact must be an existing regular file\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "missing",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: [Errno 2] No such file or directory: '{repo}/missing'\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "../missing",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: [Errno 2] No such file or directory: '{repo}/../missing'\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "sub/nope/x",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: [Errno 2] No such file or directory: '{repo}/sub/nope/x'\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact must be an existing regular file\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      ".",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact must be an existing regular file\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt/x",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: [Errno 20] Not a directory: '{repo}/report.txt/x'\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: path must be a string of at most 4096 UTF-8 bytes\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "/",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact path has no valid covering task authority\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "/etc/hosts",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact path has no valid covering task authority\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "{work}/state/tasks/x.json",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: [Errno 2] No such file or directory: '{work}/state/tasks/x.json'\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "sub",
+      "--kind",
+      "log",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"artifact_error\", \"message\": \"Artifact must be an existing regular file\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl: error: Artifact must be an existing regular file\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "missing",
+      "--kind",
+      "log",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"artifact_error\", \"message\": \"[Errno 2] No such file or directory: '{repo}/missing'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl: error: [Errno 2] No such file or directory: '{repo}/missing'\n",
+     "exit": 1
+    }
+   ]
+  },
+  {
+   "id": "cap",
+   "seed": "wrapper",
+   "files": {
+    "report.txt": "hello",
+    "sub/log.txt": "log",
+    "empty.txt": "",
+    ".codex/config.toml": "secret",
+    ".git/config": "[core]",
+    "dir": [
+     "dir"
+    ],
+    "fifo": [
+     "fifo"
+    ],
+    "escape": [
+     "symlink",
+     "{work}/outside.txt"
+    ],
+    "link-in": [
+     "symlink",
+     "report.txt"
+    ],
+    "naïve ü.txt": "unicode",
+    "f0.txt": "x0",
+    "f1.txt": "x1",
+    "f2.txt": "x2",
+    "f3.txt": "x3",
+    "f4.txt": "x4",
+    "f5.txt": "x5",
+    "f6.txt": "x6",
+    "f7.txt": "x7",
+    "f8.txt": "x8",
+    "f9.txt": "x9",
+    "f10.txt": "x10",
+    "f11.txt": "x11",
+    "f12.txt": "x12",
+    "f13.txt": "x13",
+    "f14.txt": "x14",
+    "f15.txt": "x15",
+    "f16.txt": "x16",
+    "f17.txt": "x17",
+    "f18.txt": "x18",
+    "f19.txt": "x19",
+    "f20.txt": "x20",
+    "f21.txt": "x21",
+    "f22.txt": "x22",
+    "f23.txt": "x23",
+    "f24.txt": "x24",
+    "f25.txt": "x25",
+    "f26.txt": "x26",
+    "f27.txt": "x27",
+    "f28.txt": "x28",
+    "f29.txt": "x29",
+    "f30.txt": "x30",
+    "f31.txt": "x31",
+    "f32.txt": "x32",
+    "f33.txt": "x33",
+    "f34.txt": "x34",
+    "f35.txt": "x35",
+    "f36.txt": "x36",
+    "f37.txt": "x37",
+    "f38.txt": "x38",
+    "f39.txt": "x39",
+    "f40.txt": "x40",
+    "f41.txt": "x41",
+    "f42.txt": "x42",
+    "f43.txt": "x43",
+    "f44.txt": "x44",
+    "f45.txt": "x45",
+    "f46.txt": "x46",
+    "f47.txt": "x47",
+    "f48.txt": "x48",
+    "f49.txt": "x49",
+    "f50.txt": "x50",
+    "f51.txt": "x51",
+    "f52.txt": "x52",
+    "f53.txt": "x53",
+    "f54.txt": "x54",
+    "f55.txt": "x55",
+    "f56.txt": "x56",
+    "f57.txt": "x57",
+    "f58.txt": "x58",
+    "f59.txt": "x59",
+    "f60.txt": "x60",
+    "f61.txt": "x61",
+    "f62.txt": "x62",
+    "f63.txt": "x63",
+    "f64.txt": "x64",
+    "f65.txt": "x65",
+    "f66.txt": "x66",
+    "f67.txt": "x67",
+    "f68.txt": "x68",
+    "f69.txt": "x69",
+    "f70.txt": "x70",
+    "f71.txt": "x71",
+    "f72.txt": "x72",
+    "f73.txt": "x73",
+    "f74.txt": "x74",
+    "f75.txt": "x75",
+    "f76.txt": "x76",
+    "f77.txt": "x77",
+    "f78.txt": "x78",
+    "f79.txt": "x79",
+    "f80.txt": "x80",
+    "f81.txt": "x81",
+    "f82.txt": "x82",
+    "f83.txt": "x83",
+    "f84.txt": "x84",
+    "f85.txt": "x85",
+    "f86.txt": "x86",
+    "f87.txt": "x87",
+    "f88.txt": "x88",
+    "f89.txt": "x89",
+    "f90.txt": "x90",
+    "f91.txt": "x91",
+    "f92.txt": "x92",
+    "f93.txt": "x93",
+    "f94.txt": "x94",
+    "f95.txt": "x95",
+    "f96.txt": "x96",
+    "f97.txt": "x97",
+    "f98.txt": "x98",
+    "f99.txt": "x99",
+    "f100.txt": "x100"
+   },
+   "steps": [
+    {
+     "argv": [
+      "register-artifact",
+      "f0.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"00c4d030-c0ec-4b7a-9ffd-42a1ccbcd933\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f0.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:05.108349+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657284,\n    \"size\": 2,\n    \"mtime_ns\": 1797146164638642943\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f1.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"aa72de07-28fd-4c57-ac08-211154efa356\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f1.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:05.497045+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657285,\n    \"size\": 2,\n    \"mtime_ns\": 1797146164638779069\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f2.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"1acf2962-b1a6-43b4-9925-1512d3f5f949\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f2.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:05.859498+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657286,\n    \"size\": 2,\n    \"mtime_ns\": 1797146164638896945\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f3.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"b6605564-cf5e-4e06-95d2-f9fb1fd900e7\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f3.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:06.271406+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657287,\n    \"size\": 2,\n    \"mtime_ns\": 1797146164638988779\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f4.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"35d466e0-a69f-4fd2-a1cf-3e8fb93f1cc4\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f4.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:06.657078+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657288,\n    \"size\": 2,\n    \"mtime_ns\": 1797146164639097821\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f5.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"4f6b85b4-5317-46ce-8e75-cd6ff9ec58f9\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f5.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:07.028357+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657289,\n    \"size\": 2,\n    \"mtime_ns\": 1797146164639181697\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f6.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"7ffb7579-79f6-42fc-a180-2c73152cb0ef\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f6.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:07.452726+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657290,\n    \"size\": 2,\n    \"mtime_ns\": 1797146164639264156\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f7.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"0d4e9637-1458-4e76-8f99-21109e788470\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f7.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:07.827466+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657291,\n    \"size\": 2,\n    \"mtime_ns\": 1797146164639404157\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f8.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"b6db593f-6c67-453e-8cca-f00267851113\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f8.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:08.205756+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657292,\n    \"size\": 2,\n    \"mtime_ns\": 1797146164639513699\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f9.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"bccec4ec-3433-4aaf-a8ad-9a01ca9a6150\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f9.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:08.627163+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657293,\n    \"size\": 2,\n    \"mtime_ns\": 1797146164639630659\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f10.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"67536a99-dbb4-430d-8735-6bf3696f14e5\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f10.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:09.027345+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657294,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164639768368\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f11.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"b59ccb13-2e01-4f31-ba38-4a83e6fa8a8b\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f11.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:09.438190+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657295,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164639866077\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f12.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"3a3c3ef7-9a08-404b-b4a9-10fa01adcac1\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f12.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:09.858936+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657296,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164639949828\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f13.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"a298f1ea-270b-4517-8093-4aaa87c7924a\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f13.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:10.289364+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657297,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164640034537\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f14.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"e942c246-7040-4f74-b686-c3883dcaa69a\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f14.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:10.711869+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657298,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164640122621\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f15.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"5f6600a0-06d0-4b37-8177-2c583a7954a3\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f15.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:11.198705+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657299,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164640212621\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f16.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"5d5ca098-9ce6-4a98-91df-bf33413a15b1\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f16.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:11.792667+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657300,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164640299872\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f17.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"63297804-4ea5-4242-bdde-6a4136eb7a9a\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f17.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:12.254346+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657301,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164640447581\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f18.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"942430bc-b13f-4864-a012-c6be0428fe11\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f18.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:12.732045+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657302,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164640578041\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f19.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"7b59e9e8-aad2-43eb-aeeb-8ac6cc6f7e83\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f19.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:13.170317+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657303,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164640811542\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f20.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"48770ed5-26b7-44ae-b4b6-369ac610c0b7\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f20.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:13.593267+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657304,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164641083461\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f21.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"ee661a1d-cb8d-4020-af8d-3ceded1975d9\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f21.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:14.069413+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657305,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164641169670\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f22.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"8ca5ecfb-1351-4310-9d64-5f2f7552e549\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f22.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:14.527090+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657306,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164641276004\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f23.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"49d29420-f53d-4fca-a98e-0aca98190e15\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f23.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:14.971345+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657307,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164641516798\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f24.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"2d663b26-c0f3-47f5-9cac-467b88ce27ba\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f24.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:15.408255+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657308,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164641627632\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f25.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"df526b19-a4a4-43f0-8dcf-7ee7839e925d\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f25.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:15.826662+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657309,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164641706633\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f26.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"7cf6d9be-fe2b-4a2d-89dd-67f6698ef8cc\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f26.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:16.321425+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657310,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164641939926\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f27.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"dbac3562-ff44-4574-8ba7-c9ae5daad279\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f27.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:16.792825+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657311,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164642086052\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f28.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"73e685be-5833-42c9-886d-4b90712c1041\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f28.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:17.246495+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657312,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164642184470\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f29.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"cfa0250a-9a4b-413c-9ee3-b8c8ab4b0f83\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f29.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:17.687799+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657313,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164642296429\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f30.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"42da832f-88be-41ed-9176-33b07adfc442\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f30.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:18.114693+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657314,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164642378846\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f31.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"866ff076-ac3e-4531-b311-2640fb8533e6\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f31.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:18.555749+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657315,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164642489680\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f32.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"4790ff82-5588-4015-8fdc-6af9d3598c43\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f32.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:19.028425+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657316,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164642582889\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f33.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"72360e4b-6a08-486a-8e14-8634770dd7bd\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f33.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:19.470855+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657317,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164642682431\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f34.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"1c51971e-ab5a-46d3-8335-2e0eb64ac07b\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f34.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:19.914895+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657318,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164642784224\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f35.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"2497498e-ea37-48bd-9f19-28d0d68e766b\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f35.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:20.324395+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657319,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164642865308\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f36.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"b0aed450-3a13-48a0-ab6a-d7cb272943f1\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f36.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:20.722111+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657320,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164642948142\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f37.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"e6667138-0cd3-4052-ae2d-566d2abafec0\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f37.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:21.115062+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657321,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643021059\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f38.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"d353a93c-eeeb-4c5b-9f1a-606ae1ff7452\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f38.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:21.540545+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657322,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643095518\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f39.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"b15e9e22-930c-42bd-b377-1d729df3495c\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f39.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:21.920966+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657323,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643175894\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f40.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"c0c4b64b-79e6-4164-8463-3038c771b3b5\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f40.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:22.346611+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657324,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643286769\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f41.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"0d4995f8-ad77-4fb6-8a88-0aed498d5524\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f41.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:22.761525+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657325,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643393062\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f42.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"e7d0e835-dd60-4f56-85b8-d5fae9e0fe4a\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f42.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:23.141332+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657326,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643497479\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f43.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"06dd8a7e-0271-43f1-b3f6-93e8834c6387\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f43.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:23.571660+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657327,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643573147\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f44.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"152b9638-c6be-4b74-b51f-f4600d956c70\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f44.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:23.949198+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657328,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643654856\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f45.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"e9435ff3-d96d-4eba-862c-bbe7f6118f91\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f45.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:24.339428+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657329,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643745606\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f46.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"6b8d3198-88ba-4290-b00f-67504fa7b537\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f46.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:24.766439+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657330,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643819482\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f47.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"8ef4ad34-4f6a-47dc-a9e0-3eb5493c9a44\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f47.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:25.126947+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657331,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643892816\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f48.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"15ca8794-02fd-42d1-9ccc-4abb56d779ed\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f48.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:25.566897+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657332,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164643968024\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f49.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"11c4241d-f509-4598-a681-463fb01edb74\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f49.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:26.073583+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657333,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164644156901\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f50.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"d59a0b06-422d-4289-a08d-4ebc945ac236\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f50.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:26.438534+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657334,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164644281860\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f51.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"63276f19-e7c9-4b13-9930-3a5b480c9bcc\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f51.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:26.670128+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657335,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164644364528\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f52.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"d46322a9-cd59-4c6e-b1f7-714a6aa051f7\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f52.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:26.882934+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657336,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164644482070\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f53.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"2e11f362-70fb-4f75-8bb5-682b84e9ef3a\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f53.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:27.094372+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657337,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164644661530\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f54.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"7da01857-a5cc-4c13-b4d4-9b674d3c5957\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f54.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:27.310704+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657338,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164644745822\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f55.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"22b8d706-daf3-40f1-afa3-249dc158bc57\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f55.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:27.528827+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657339,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164644855740\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f56.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"8689b76a-1c9f-4bfd-9bb0-3bf6f6ccd7f7\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f56.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:27.750437+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657340,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164644942240\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f57.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"cae0e670-0658-4c47-a726-03992ed26867\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f57.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:27.964580+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657341,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164645074408\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f58.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"8064e756-60c0-44b9-b5fc-04156d8114b6\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f58.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:28.164420+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657342,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164645156200\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f59.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"8f943a0e-9ea7-4a0b-9166-f050449c287e\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f59.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:28.373036+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657343,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164645391077\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f60.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"f78a66ad-ff65-40df-8662-3648b0f7f2d6\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f60.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:28.578107+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657344,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164645501786\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f61.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"89cfb0bd-c305-436c-b805-7b4035c18d05\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f61.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:28.780664+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657345,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164645600495\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f62.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"04f41b24-d4bd-43a5-84cc-fa81f3469b77\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f62.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:28.988117+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657346,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164645684954\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f63.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"4836fdab-eeed-4acb-a2b8-9187ea8e0946\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f63.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:29.192550+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657347,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164645882081\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f64.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"f80631e4-f784-4ff6-a74f-017ea8066f28\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f64.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:29.395706+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657348,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164645989873\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f65.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"94d8cd18-8bc1-4993-b078-0ee2a2339503\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f65.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:29.599830+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657349,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164646071249\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f66.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"708e93d0-c615-416c-851b-bdfdbed52915\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f66.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:29.804921+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657350,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164646148708\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f67.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"1c410fe7-8b8f-4b3b-b984-553d248ee716\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f67.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:30.012485+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657351,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164646236792\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f68.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"e62c065a-79c7-4514-b39e-e4ffe7824dd3\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f68.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:30.215507+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657352,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164646353418\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f69.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"f1da7260-cdf0-4e06-825a-636cd8e4210a\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f69.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:30.423918+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657353,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164646438043\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f70.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"27a19db4-b0ff-45a4-be33-ef8a2c54a544\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f70.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:30.628337+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657354,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164646523627\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f71.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"d4385daa-88c9-4656-8091-ae65000df733\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f71.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:30.832595+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657355,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164646598669\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f72.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"2c1daece-1d0d-4e85-b90f-767aefe3ce2c\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f72.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:31.035125+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657356,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164646691337\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f73.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"4115cdb3-fbe3-4bd2-9edf-8e2e316bbf47\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f73.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:31.236685+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657357,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164646776587\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f74.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"6109a061-f528-4797-a622-0048f0d85197\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f74.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:31.444188+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657358,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164646852671\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f75.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"d3de7fef-6fb1-4110-a959-807249a6d36b\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f75.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:31.646543+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657359,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164646958630\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f76.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"520f5956-a1e0-4708-b4e8-5855c1525f22\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f76.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:31.851031+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657360,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164647049339\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f77.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"0b7c0ce8-6f4a-4815-95da-7f4fd60f4d20\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f77.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:32.052969+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657361,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164647132090\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f78.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"9daf71c9-3e6b-41e1-a9b2-18bc26a366d4\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f78.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:32.256387+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657362,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164647282008\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f79.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"c35103fd-d322-42cf-afea-7dbfb02c8058\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f79.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:32.459512+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657363,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164647413384\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f80.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"bc44e2d8-a2e5-4102-914b-ef2f6c2d4c6c\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f80.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:32.663754+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657364,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164647514260\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f81.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"aa49910d-5f0c-4b88-b3bc-92862c14afa3\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f81.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:32.868131+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657365,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164647628177\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f82.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"08470798-630e-4feb-b979-49f118ed5694\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f82.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:33.077545+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657366,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164647724220\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f83.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"8f5b7176-0a4c-469d-9073-e634152cd0eb\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f83.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:33.287022+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657367,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164647852179\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f84.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"81904ebb-72a8-462f-91a6-b188ceca48dd\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f84.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:33.505261+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657368,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164647958429\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f85.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"05ceaeae-24d6-4b00-aba4-7363d0d5e18d\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f85.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:33.721321+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657369,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164648048722\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f86.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"821f12b6-8ffc-487f-a604-6af016a64236\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f86.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:33.931840+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657370,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164648146056\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f87.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"e8f7c455-0824-45bf-9802-bf9951715e40\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f87.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:34.131995+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657371,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164648239765\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f88.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"60435e34-3f56-4986-a3ee-f56936b1e1df\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f88.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:34.331107+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657372,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164648428516\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f89.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"35c5c80c-c0da-4afb-b734-8c1d2a0309b2\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f89.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:34.535719+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657373,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164648518934\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f90.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"8249e1cd-f077-4a15-a740-071afab7251a\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f90.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:34.733812+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657374,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164648635351\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f91.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"f0824465-2bd2-4a6b-a1cf-e99f7d4c8290\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f91.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:34.932599+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657375,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164648773852\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f92.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"8688957e-ff56-4b89-a8b0-a74701db80ed\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f92.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:35.137073+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657376,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164648858353\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f93.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"23038525-71e1-4a4a-bcd5-a3dd9478d226\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f93.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:35.336542+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657377,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164648953437\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f94.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"dec307be-6b3f-4ffb-bc50-fad21b5efe43\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f94.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:35.536429+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657378,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164649041854\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f95.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"8cf0fb2b-af20-499f-a1c0-c8182668004b\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f95.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:35.741990+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657379,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164649131772\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f96.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"0cbbbdd5-dcab-46d3-b29f-7ea6f9daaeaf\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f96.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:35.957072+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657380,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164649242564\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f97.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"16748673-e707-4f81-bbe0-d73cf77f7ec9\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f97.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:36.178098+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657381,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164649360148\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f98.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"e3bc424a-28b9-44b1-b869-50637a62ecdf\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f98.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:36.383266+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657382,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164649460149\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f99.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"11023595-877f-4101-aa67-b6911d0accfa\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f99.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:36.585871+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657383,\n    \"size\": 3,\n    \"mtime_ns\": 1797146164649545900\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f100.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Task artifact limit reached\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f0.txt",
+      "--kind",
+      "other"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\n  \"artifact_id\": \"00c4d030-c0ec-4b7a-9ffd-42a1ccbcd933\",\n  \"task_id\": \"{task}\",\n  \"path\": \"{repo}/f0.txt\",\n  \"kind\": \"other\",\n  \"note\": \"\",\n  \"registered_at\": \"2026-12-13T07:16:05.108349+00:00\",\n  \"provenance\": {\n    \"method\": \"verified_process_lineage\",\n    \"task_id\": \"{task}\"\n  },\n  \"registered_observation\": {\n    \"device\": 16777231,\n    \"inode\": 742657284,\n    \"size\": 2,\n    \"mtime_ns\": 1797146164638642943\n  }\n}\n",
+     "stderr": "",
+     "exit": 0
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f100.txt",
+      "--kind",
+      "other",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"artifact_error\", \"message\": \"Task artifact limit reached\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl: error: Task artifact limit reached\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f0.txt",
+      "--kind",
+      "log"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Task artifact limit reached\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "f0.txt",
+      "--kind",
+      "other",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": true,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"result\": {\"artifact_id\": \"00c4d030-c0ec-4b7a-9ffd-42a1ccbcd933\", \"task_id\": \"{task}\", \"path\": \"{repo}/f0.txt\", \"kind\": \"other\", \"note\": \"\", \"registered_at\": \"2026-12-13T07:16:05.108349+00:00\", \"provenance\": {\"method\": \"verified_process_lineage\", \"task_id\": \"{task}\"}, \"registered_observation\": {\"device\": 16777231, \"inode\": 742657284, \"size\": 2, \"mtime_ns\": 1797146164638642943}}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "",
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "id": "missing-root",
+   "seed": "missing",
+   "files": {
+    "report.txt": "hello",
+    "sub/log.txt": "log",
+    "empty.txt": "",
+    ".codex/config.toml": "secret",
+    ".git/config": "[core]",
+    "dir": [
+     "dir"
+    ],
+    "fifo": [
+     "fifo"
+    ],
+    "escape": [
+     "symlink",
+     "{work}/outside.txt"
+    ],
+    "link-in": [
+     "symlink",
+     "report.txt"
+    ],
+    "naïve ü.txt": "unicode"
+   },
+   "steps": [
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact registration requires a verified task caller\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "match",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"artifact_error\", \"message\": \"Artifact registration requires a verified task caller\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl: error: Artifact registration requires a verified task caller\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "root",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Caller task identity is unverifiable\n",
+     "exit": 1
+    }
+   ]
+  },
+  {
+   "id": "empty-root",
+   "seed": "empty",
+   "files": {
+    "report.txt": "hello",
+    "sub/log.txt": "log",
+    "empty.txt": "",
+    ".codex/config.toml": "secret",
+    ".git/config": "[core]",
+    "dir": [
+     "dir"
+    ],
+    "fifo": [
+     "fifo"
+    ],
+    "escape": [
+     "symlink",
+     "{work}/outside.txt"
+    ],
+    "link-in": [
+     "symlink",
+     "report.txt"
+    ],
+    "naïve ü.txt": "unicode"
+   },
+   "steps": [
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Artifact registration requires a verified task caller\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "match",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report",
+      "--json"
+     ],
+     "marker": "none",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "{\"v\": 1, \"error\": {\"code\": \"artifact_error\", \"message\": \"Artifact registration requires a verified task caller\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"0.0.14\"}\n",
+     "stderr": "harflow-ctl: error: Artifact registration requires a verified task caller\n",
+     "exit": 1
+    },
+    {
+     "argv": [
+      "register-artifact",
+      "report.txt",
+      "--kind",
+      "report"
+     ],
+     "marker": "root",
+     "env": {},
+     "wrapper": false,
+     "mutate": null,
+     "stdout": "",
+     "stderr": "harflow-ctl: error: Caller task identity is unverifiable\n",
+     "exit": 1
+    }
+   ]
+  }
+ ]
+}

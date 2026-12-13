@@ -1,0 +1,46 @@
+P01 ctl fixtures: Python reference outcomes of `harflow-ctl register-artifact`.
+
+Generated, not hand-written. Regenerate with the run_corpus.sh named below and diff before updating.
+The recorded artifact ids, times, devices, inodes and mtimes differ on every run; the replay test
+normalizes them (ids as first-seen ordinals, so a duplicate must repeat its id), so a regeneration changes
+only those values.
+
+HarflowMCP checkout: /Users/Shared/Code/Harflow/HarflowMCP
+HarflowMCP HEAD:       3ce4b9d9f69b3ce6ac6320af549868942eb302ac
+Reference commit:      5f2ce12b858a670b01f32f64520404c0a1ec5cef (the commit the plan cites)
+src/ tree at 5f2ce12:  28feab1ad4d6e7de92d03be541c80d9fa3d607e0 (extracted with git archive; the checkout's
+                       later src/ tree is not used)
+Python:                3.11.15 (HarflowMCP .venv)
+Command per step:      env HOME=<scratch home> HARFLOW_STATE_ROOT=<scratch case dir>/state PYTHONHASHSEED=0
+                       PYTHONPATH=<extracted src> PATH=/usr/bin:/bin LC_ALL=C.UTF-8 plus the step's marker
+                       variables, with the HarflowMCP .venv python -s -P -c "from harflow_mcp.ctl import main; ..." <argv>
+Driver:                /Users/Shared/Code/Harflow/.claude-work/engine/p01/corpus/run_corpus.sh
+Scratch:               /Users/Shared/Code/Harflow/.claude-work/engine/p01/corpus/scratch (nothing else is written)
+
+Scope: `register-artifact` only, one process per step. No backend is invoked.
+
+Seeding asymmetry (deliberate): for a verified caller, Python seeds a TaskRecord with store.write, as
+tests/test_artifacts.py does (backend codex, so no caller process titles; the markers are a token in the
+wrapper's command line, so identity.identity_check judges the wrapper alive; pid, pgid and start time of a
+live wrapper process), prepares the catalog with store.bootstrap_catalog, and runs each step as a child of
+that wrapper. The Rust replay launches a real `harflow-ctl run` with the scripted agent and runs each step as
+a child of that agent (the fake's `serve` step), so the record, the process identities and the ancestry are
+the engine's own. `human` steps run as children of the generator (Python) or of the test (Rust), with a
+live recorded task in the root that is not their ancestor.
+
+The marker variants (none, match, legacy, mismatch, root, root-mismatch, conflict, empty-id, bad-id,
+bad-depth, empty-depth, depth-only) are injected by the harness on both sides, because Rust `run` does not
+inject them (ledger P-ENV-3).
+
+Fixture format: ctl.json is {"cases": [{id, seed, files, steps: [...]}]}. seed is wrapper (a root with one
+live task), missing (no root) or empty (an empty root directory). files maps a name in the repository to its
+text, or to ["dir"], ["fifo"] or ["symlink", target]. A step has argv, marker, env, wrapper (run as a child
+of the task's agent), mutate (a file rewritten before the step), stdout, stderr and exit. `{repo}`, `{work}`,
+`{task}` and `{other}` stand for the repository, the case directory, the seeded task id and another valid id.
+
+Generator sources (sha256):
+  52357c8e1ad91048da77f6c4a62f93425804ecdf88c28a49b00d16717d216b88  gen_p01_corpus.py
+  5e4b14798c28c2df647db4acda1787268a97eaa7482fadf4033d3b42ba80e7f0  run_corpus.sh
+
+Fixtures (sha256):
+  ab36bf77b6d617f271dbab012d88181a35e40cbb2bc1264e966a5374c57e8d73  ctl.json

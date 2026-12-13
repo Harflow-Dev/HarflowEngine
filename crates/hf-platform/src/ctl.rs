@@ -2,6 +2,8 @@
 #[cfg(target_os = "macos")]
 mod artifact_authority;
 #[cfg(target_os = "macos")]
+pub mod artifact_register;
+#[cfg(target_os = "macos")]
 pub mod artifact_target;
 #[cfg(target_os = "macos")]
 pub mod bounded_output;

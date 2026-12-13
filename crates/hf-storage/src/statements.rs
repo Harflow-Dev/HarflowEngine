@@ -124,6 +124,24 @@ pub fn unobserved_rows(has_after: bool) -> String {
 /// Related unfinished tasks: a process row counts even when its task row is missing, and
 /// such a row can never be decided (the caller drops its start identity).
 pub fn related_callers(ancestors: usize) -> String {
+    related_callers_sql(ancestors, false)
+}
+
+/// As `related_callers`, and a related task whose row is damaged (`valid=0`) counts too, with
+/// no decidable identity: artifact registration must not lose an unreadable rival.
+pub fn related_callers_damaged(ancestors: usize) -> String {
+    related_callers_sql(ancestors, true)
+}
+
+fn related_callers_sql(ancestors: usize, damaged: bool) -> String {
+    let (admit, undecided) = if damaged {
+        (
+            "f.id IS NULL OR f.valid=0 OR",
+            "(f.id IS NULL OR f.valid=0)",
+        )
+    } else {
+        ("f.id IS NULL OR", "f.id IS NULL")
+    };
     let terminal = TERMINAL_STATUSES.map(|name| format!("'{name}'")).join(",");
     let pids = if ancestors == 0 {
         String::new()
@@ -133,9 +151,9 @@ pub fn related_callers(ancestors: usize) -> String {
     format!(
         "SELECT p.task,coalesce(f.status,''),f.exit_code,p.pid,p.start_seconds,p.start_micros,\
          p.boot_uuid,coalesce(length(CAST(f.status AS BLOB)),0),\
-         coalesce(length(CAST(p.boot_uuid AS BLOB)),0),f.id IS NULL \
+         coalesce(length(CAST(p.boot_uuid AS BLOB)),0),{undecided} \
          FROM task_processes p LEFT JOIN task_facts f ON f.id=p.task \
-         WHERE (f.id IS NULL OR (f.valid=1 AND NOT (f.status IN ({terminal}) AND f.exit_code IS NOT NULL))) \
+         WHERE ({admit} (f.valid=1 AND NOT (f.status IN ({terminal}) AND f.exit_code IS NOT NULL))) \
          AND (p.pgid=?{pids}) AND p.task>? ORDER BY p.task LIMIT ?"
     )
 }

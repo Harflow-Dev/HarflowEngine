@@ -249,6 +249,18 @@ impl Shared {
     }
 }
 
+/// Why a target is not exposed, in the order the reference decides.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Verdict {
+    Allowed,
+    /// Under bridge state or a protected name along a traversed spelling.
+    ProtectedState,
+    /// Under a backend's configuration namespace.
+    ProtectedConfiguration,
+    /// Not inside the recorded repository.
+    Outside,
+}
+
 /// Whether `target` (canonical and absolute) is exposed by the task whose repository is
 /// `repo_path`. Anything that cannot be verified is not authorized.
 pub(super) fn authorized(
@@ -257,24 +269,33 @@ pub(super) fn authorized(
     repo_path: &str,
     target: &Path,
 ) -> bool {
-    check(shared, account, repo_path, target).unwrap_or(false)
+    judge(shared, account, repo_path, target, target) == Some(Verdict::Allowed)
 }
 
-fn check(shared: &Shared, account: Account<'_>, repo_path: &str, target: &Path) -> Option<bool> {
+/// The verdict for `target`, reached by way of the `lexical` spelling the requester used:
+/// protected names are looked for along both spellings and every symlink hop. `None` when
+/// it cannot be judged.
+pub(super) fn judge(
+    shared: &Shared,
+    account: Account<'_>,
+    repo_path: &str,
+    lexical: &Path,
+    target: &Path,
+) -> Option<Verdict> {
     let home = home_directory()?;
     let recorded = Path::new(repo_path);
     let repo = match kernel_spelling(recorded, true)? {
         Spelling::Found(repo) => Some(repo),
         Spelling::Missing => None,
     };
-    let (mut traversed, _) = chain(target)?;
+    let (mut traversed, _) = chain(lexical)?;
     traversed.insert(target.to_path_buf());
     let states = shared
         .states
         .get_or_init(|| resolved(state_roots(&home)))
         .as_ref()?;
     if traversed.iter().any(|hop| inside(hop, states)) {
-        return Some(false);
+        return Some(Verdict::ProtectedState);
     }
     // The hops carry the on-disk spelling, so the names are compared exactly.
     let named = |hop: &PathBuf| {
@@ -282,7 +303,7 @@ fn check(shared: &Shared, account: Account<'_>, repo_path: &str, target: &Path) 
             .any(|part| FORBIDDEN.iter().any(|name| part.as_os_str() == *name))
     };
     if traversed.iter().any(named) {
-        return Some(false);
+        return Some(Verdict::ProtectedState);
     }
     // Only an artifact that gets this far builds the namespaces, as in the reference.
     let namespaces = shared
@@ -298,7 +319,11 @@ fn check(shared: &Shared, account: Account<'_>, repo_path: &str, target: &Path) 
         .ancestors()
         .flat_map(|parent| PROJECT.iter().map(move |name| parent.join(name)));
     if inside(target, namespaces) || inside(target, &resolved(project)?) {
-        return Some(false);
+        return Some(Verdict::ProtectedConfiguration);
     }
-    Some(repo.is_some_and(|repo| target.starts_with(repo)))
+    Some(if repo.is_some_and(|repo| target.starts_with(repo)) {
+        Verdict::Allowed
+    } else {
+        Verdict::Outside
+    })
 }

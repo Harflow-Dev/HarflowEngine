@@ -6,6 +6,7 @@ use super::cli_history::{self, ARTIFACT_OPTIONS, EVENT_OPTIONS, PROMPT_OPTIONS};
 pub use super::cli_history::{ArtifactArgs, EventArgs, PromptArgs};
 use super::cli_pending::{self, PAGE_OPTIONS as PENDING_PAGE, STATUS_OPTIONS as PENDING_STATUS};
 pub use super::cli_pending::{PendingPageArgs, PendingStatusArgs};
+pub use super::cli_register::RegisterArgs;
 use super::cli_scan::{Opt, Scan, duration_seconds, error, int_option, py_repr, scan};
 
 pub use super::cli_mcp::{EditArgs, McpAllowlistArgs};
@@ -17,8 +18,9 @@ pub const VERSION_PROGRAM: &str = "harflow-ctl version-info";
 /// Commands that need no store.
 pub const COMMANDS: [&str; 3] = ["version-info", "state-inspect", "mcp-allowlist"];
 /// Commands that read the store, in the order the usage text lists them.
-pub const READ_COMMANDS: [&str; 14] = [
+pub const READ_COMMANDS: [&str; 15] = [
     "state-recover",
+    "register-artifact",
     "list",
     "status",
     "status-batch",
@@ -96,6 +98,7 @@ pub enum Parsed {
     Events(EventArgs),
     Prompt(PromptArgs),
     Artifacts(ArtifactArgs),
+    Register(RegisterArgs),
     Recovery(RecoveryArgs),
     Interactions(InteractionArgs),
     Statistics(StatisticsArgs),
@@ -273,6 +276,7 @@ fn command_options(name: &str) -> Vec<Opt> {
         "task-events" => EVENT_OPTIONS.to_vec(),
         "task-prompt" => PROMPT_OPTIONS.to_vec(),
         "task-artifacts" => ARTIFACT_OPTIONS.to_vec(),
+        "register-artifact" => super::cli_register::OPTIONS.to_vec(),
         "recovery-activity" | "interaction-events" => PAGING_OPTIONS.to_vec(),
         "statistics-page" => STATISTICS_OPTIONS.to_vec(),
         "task-pending-page" => PENDING_PAGE.to_vec(),
@@ -321,6 +325,7 @@ fn build(name: &str, program: &str, parsed: &Scan) -> Result<(Parsed, usize), Us
         "task-events" => Ok((cli_history::events(program, parsed)?, 1)),
         "task-prompt" => Ok((cli_history::prompt(program, parsed)?, 1)),
         "task-artifacts" => Ok((cli_history::artifacts(program, parsed)?, 1)),
+        "register-artifact" => Ok((super::cli_register::parse(program, parsed)?, 1)),
         "recovery-activity" => Ok((cli_feeds::recovery(program, parsed)?, 1)),
         "interaction-events" => both(cli_feeds::interactions(program, parsed)?),
         "statistics-page" => both(cli_feeds::statistics(program, parsed)?),

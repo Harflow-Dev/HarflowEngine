@@ -19,27 +19,44 @@ pub(super) enum Spelling {
     Missing,
 }
 
+/// Why a spelling could not be read.
+pub(super) enum SpellFailure {
+    /// The open failed with this errno (absence included).
+    Errno(Errno),
+    /// The path or the kernel's spelling is not usable text, or `F_GETPATH` failed.
+    Other,
+}
+
+/// As `kernel_spelling`, keeping the errno of a failed open.
+pub(super) fn spell(path: &Path, follow: bool) -> Result<PathBuf, SpellFailure> {
+    path.to_str().ok_or(SpellFailure::Other)?;
+    let mut flags = OFlag::from_bits_retain(libc::O_EVTONLY) | OFlag::O_NONBLOCK | OFlag::O_CLOEXEC;
+    if !follow {
+        flags |= OFlag::from_bits_retain(libc::O_SYMLINK);
+    }
+    let descriptor = open(path, flags, Mode::empty()).map_err(SpellFailure::Errno)?;
+    let mut spelled = PathBuf::new();
+    catch_unwind(AssertUnwindSafe(|| {
+        fcntl(&descriptor, FcntlArg::F_GETPATH(&mut spelled))
+    }))
+    .map_err(|_| SpellFailure::Other)?
+    .map_err(|_| SpellFailure::Other)?;
+    if spelled.is_absolute() {
+        Ok(spelled)
+    } else {
+        Err(SpellFailure::Other)
+    }
+}
+
 /// `None` for every failure other than absence, including a path or spelling that is not
 /// UTF-8: nothing is guessed. The spelling comes from the kernel and `nix` unwraps it as
 /// UTF-8, so a non-UTF-8 result panics inside `nix`; that is contained here and reads as a
 /// failed lookup. The input is checked first. The containment relies on unwinding: under a
 /// `panic = "abort"` profile it would be a crash instead.
 pub(super) fn kernel_spelling(path: &Path, follow: bool) -> Option<Spelling> {
-    path.to_str()?;
-    let mut flags = OFlag::from_bits_retain(libc::O_EVTONLY) | OFlag::O_NONBLOCK | OFlag::O_CLOEXEC;
-    if !follow {
-        flags |= OFlag::from_bits_retain(libc::O_SYMLINK);
+    match spell(path, follow) {
+        Ok(found) => Some(Spelling::Found(found)),
+        Err(SpellFailure::Errno(Errno::ENOENT)) => Some(Spelling::Missing),
+        Err(_) => None,
     }
-    let descriptor = match open(path, flags, Mode::empty()) {
-        Ok(descriptor) => descriptor,
-        Err(Errno::ENOENT) => return Some(Spelling::Missing),
-        Err(_) => return None,
-    };
-    let mut spelled = PathBuf::new();
-    catch_unwind(AssertUnwindSafe(|| {
-        fcntl(&descriptor, FcntlArg::F_GETPATH(&mut spelled))
-    }))
-    .ok()?
-    .ok()?;
-    spelled.is_absolute().then_some(Spelling::Found(spelled))
 }

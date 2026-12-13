@@ -124,6 +124,33 @@ impl CtlServices for HostServices {
         }
     }
 
+    fn register_artifact(
+        &self,
+        request: &hf_application::ctl::artifact_register::RegisterRequest,
+    ) -> Result<
+        hf_application::ctl::artifact_register::Registered,
+        hf_application::ctl::artifact_register::RegisterFailure,
+    > {
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        {
+            let root = self.resolve_state_root().map_err(|invalid| {
+                hf_application::ctl::artifact_register::RegisterFailure::Artifact(
+                    invalid.message.to_string(),
+                )
+            })?;
+            hf_host::task_runtime::register_artifact(&root, request)
+        }
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        {
+            let _ = request;
+            Err(
+                hf_application::ctl::artifact_register::RegisterFailure::Artifact(
+                    "Artifact registration is unavailable on this platform.".into(),
+                ),
+            )
+        }
+    }
+
     fn workflow_input(&self, source: &str) -> Result<String, String> {
         super::workflow_services::input(source)
     }

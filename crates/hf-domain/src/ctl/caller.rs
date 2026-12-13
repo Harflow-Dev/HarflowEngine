@@ -2,8 +2,10 @@
 //!
 //! The admitted class is `NoAgentDetected`: no agent evidence was found after a complete
 //! look. It is the absence of evidence, not a credential, and it is never consulted for a
-//! mutation. The two named switches below are the only places the owner decisions on
-//! unresolved agents and missing roots are encoded.
+//! mutation. The one exception is a lineage-verified standalone task registering artifacts
+//! for itself, behind `LINEAGE_AUTHORIZES_OWN_ARTIFACT_REGISTRATION`. The named switches
+//! below are the only places the owner decisions on unresolved agents, missing roots and
+//! that registration are encoded.
 use crate::process::ProcessIdentity;
 
 /// Agent callers whose workflow ownership cannot be read are refused on the managed reads
@@ -13,6 +15,9 @@ use crate::process::ProcessIdentity;
 pub const REFUSE_UNRESOLVED_AGENTS: bool = true;
 /// A read of a root that holds no store answers empty and creates nothing.
 pub const MISSING_ROOT_READS_EMPTY: bool = true;
+/// A lineage-verified standalone task identity may authorize registering artifacts for that
+/// task only (owner decision, 2026-12-13). Lineage stays deny-side evidence everywhere else.
+pub const LINEAGE_AUTHORIZES_OWN_ARTIFACT_REGISTRATION: bool = true;
 
 /// Environment variables that mark a caller as an agent.
 pub const MARKER_KEYS: [&str; 4] = ["HARFLOW_TASK_ID", "PB_TASK_ID", "HARFLOW_DEPTH", "PB_DEPTH"];

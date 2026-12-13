@@ -158,6 +158,12 @@ pub enum Error {
     /// The artifact writer: the task's recorded status is terminal, so a caller can no longer
     /// register a reference.
     TaskFinished,
+    /// The artifact writer: the caller's admission guard refused inside the transaction, so
+    /// nothing was committed; the guard holds the reason.
+    AdmissionRefused,
+    /// The artifact writer: the serialized manifest would exceed its byte bound with the new
+    /// item (the 100-item cap is `LimitExceeded`).
+    ManifestFull,
     /// Fixture writers only: the task already exists.
     FixtureConflict,
     /// Fixture writers only: the task or its log does not exist, or an append
@@ -343,7 +349,7 @@ mod artifact_writer;
 mod task_republish;
 mod task_writer;
 pub use artifact_writer::{
-    ARTIFACT_ITEMS_LIMIT, ARTIFACT_LABELS_LIMIT, ARTIFACT_TEXT_LIMIT, MANIFEST_BYTES_LIMIT,
+    ARTIFACT_ITEMS_LIMIT, ARTIFACT_LABELS_LIMIT, ARTIFACT_TEXT_LIMIT, Guard, MANIFEST_BYTES_LIMIT,
     ManifestLengths, Registered, Registrant,
 };
 pub use task_republish::Republished;
