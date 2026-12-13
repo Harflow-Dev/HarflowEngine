@@ -25,27 +25,44 @@ pub(crate) fn refuse(rule: DependencyRule, detail: &str) -> DependencyRefusal {
 
 /// Index in source order, excluding the save candidate's old slot. Later equal copies win.
 /// Input is borrowed and depth-checked before any recursive hashing or cloning.
+/// Definitions are hashed only on an identity collision, to detect differing duplicates.
 pub fn indexed_definitions(
     codec: &dyn DefinitionCodec,
     definitions: &[JsonObject],
     substitute_name: Option<&str>,
 ) -> Result<HashMap<String, JsonObject>, ReferenceFailure> {
     let mut index: HashMap<String, JsonObject> = HashMap::new();
-    let mut hashes = HashMap::new();
+    let mut hashes: HashMap<String, Option<String>> = HashMap::new();
     for definition in definitions {
         if substitute_name == Some(text(definition, "name")) {
             continue;
         }
         check_depth(definition)?;
         let id = workflow_identity(codec, definition);
-        let hash = codec.definition_sha256(definition);
-        if hashes.get(&id).is_some_and(|previous| previous != &hash) {
-            return Err(ReferenceFailure::Dependency(refuse(
-                DependencyRule::Duplicate,
-                &id,
-            )));
+        if let Some(cached) = hashes.get_mut(&id) {
+            // All earlier copies of this id are equal, so the indexed one stands for them.
+            let previous = match cached {
+                Some(hash) => hash.clone(),
+                None => {
+                    // `hashes` and `index` are filled together, so the indexed copy exists;
+                    // the default would fail closed as a duplicate.
+                    let hash = index
+                        .get(&id)
+                        .map(|indexed| codec.definition_sha256(indexed))
+                        .unwrap_or_default();
+                    *cached = Some(hash.clone());
+                    hash
+                }
+            };
+            if previous != codec.definition_sha256(definition) {
+                return Err(ReferenceFailure::Dependency(refuse(
+                    DependencyRule::Duplicate,
+                    &id,
+                )));
+            }
+        } else {
+            hashes.insert(id.clone(), None);
         }
-        hashes.insert(id.clone(), hash);
         index.insert(id, definition.clone());
     }
     Ok(index)
