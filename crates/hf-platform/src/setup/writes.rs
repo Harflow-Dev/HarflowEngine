@@ -177,7 +177,9 @@ fn copy_exclusive_with(
         Ok(bytes) => bytes,
         Err(error) => return CopyOutcome::Failed(os_error_text(&error, from)),
     };
-    let mut target = match create_at(&parent, &parent.name, Mode::from_bits_truncate(0o666)) {
+    // Created owner-only so the copy is never more readable than its source while it is being written;
+    // `fill_backup` applies the source's mode bits once the contents are in place.
+    let mut target = match create_at(&parent, &parent.name, Mode::from_bits_truncate(0o600)) {
         Ok(file) => file,
         Err(Errno::EEXIST) => return CopyOutcome::Exists,
         Err(errno) => {

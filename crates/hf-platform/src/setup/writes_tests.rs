@@ -305,3 +305,18 @@ fn a_directory_that_cannot_be_entered_reports_permission_denied_not_exists() {
     assert!(names(&locked).is_empty());
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_backup_of_a_private_or_read_only_source_ends_with_the_sources_mode() {
+    for bits in [0o600, 0o400, 0o644] {
+        let dir = scratch(&format!("backup-mode-{bits:o}"));
+        let source = dir.join("c.json");
+        fs::write(&source, "secret").unwrap();
+        fs::set_permissions(&source, fs::Permissions::from_mode(bits)).unwrap();
+        let backup = dir.join("c.json.bak-1");
+        let outcome = copy_exclusive(source.to_str().unwrap(), backup.to_str().unwrap());
+        assert_eq!(outcome, CopyOutcome::Done);
+        assert_eq!(fs::metadata(&backup).unwrap().mode() & 0o7777, bits);
+        fs::remove_dir_all(dir).unwrap();
+    }
+}
