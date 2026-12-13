@@ -7,7 +7,7 @@ use crate::{
     Error, Identity, Result, binding::Binding, connection, fence, read_session::open_read_only,
     scan, wal, wal_acceptance, watermark,
 };
-use std::{fs, time::Instant};
+use std::time::Instant;
 
 /// How much of the store `in_place` verifies beyond marker, header and identity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,7 +80,7 @@ pub(crate) fn recheck_wal(binding: &Binding, stamp: WalStamp) -> Result<()> {
 #[cfg(unix)]
 pub(crate) fn wal_stamp(binding: &Binding) -> Result<WalStamp> {
     use std::os::unix::fs::MetadataExt;
-    let metadata = fs::symlink_metadata(binding.root().join("store.sqlite3-wal"))?;
+    let metadata = std::fs::symlink_metadata(binding.root().join("store.sqlite3-wal"))?;
     Ok(WalStamp {
         device: metadata.dev(),
         inode: metadata.ino(),

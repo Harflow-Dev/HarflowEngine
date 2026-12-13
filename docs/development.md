@@ -35,7 +35,7 @@ cp -R "$TOOLCHAIN_ACCOUNT_HOME/.cargo/registry" "$CARGO_HOME/registry"
 
 Yield during full strict Mac runs when a coordinator asks. Keep durable evidence out of `/private/tmp`.
 
-CI runs static checks, build and tests on macOS, Linux and Windows. Local checks do not establish hosted CI success. No publication or release workflow is installed.
+CI runs static checks, build and tests on macOS and Linux. Windows runs only `cargo check` and clippy on library and binary targets (formatting is OS-independent and checked on the Unix runners; Windows tests and all-target clippy are unmeasured and deferred because the platform layer is Unix-only). Local checks do not establish hosted CI success. No publication or release workflow is installed.
 
 ## D16 test-only custody support
 
