@@ -3,7 +3,7 @@ use super::recovery_codec;
 use hf_domain::ctl::{
     identity::{
         CTL_FORMAT, EVENT_FORMAT, HostIdentity, PRODUCT, PRODUCT_VERSION, SETUP_FORMAT,
-        WIRE_VERSION, capabilities_for,
+        WIRE_VERSION, capabilities_with,
     },
     inspect::{Scalar, StateInspection},
     state_root::StateRoot,
@@ -40,6 +40,7 @@ pub fn version_info(
     host: &HostIdentity,
     store_reads: bool,
     recovery: bool,
+    control: bool,
 ) -> Value {
     let contract = |format: &str| json!({"format": format, "v": WIRE_VERSION});
     stamp(
@@ -51,7 +52,7 @@ pub fn version_info(
                 "setup": contract(SETUP_FORMAT),
                 "events": contract(EVENT_FORMAT),
             },
-            "capabilities": capabilities_for(store_reads, recovery),
+            "capabilities": capabilities_with(store_reads, recovery, control),
             "os": host.os,
             "architecture": host.architecture,
             "state_root": root.as_str(),

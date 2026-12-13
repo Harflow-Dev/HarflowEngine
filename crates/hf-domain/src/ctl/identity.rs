@@ -17,6 +17,9 @@ pub enum Gate {
     Store,
     /// Advertised wherever `state-recover` is served, independent of the store-backed reads.
     Recovery,
+    /// Advertised only where the task-control paths exist (run, resume, cancel, artifacts;
+    /// macOS arm64).
+    Control,
 }
 /// One advertised capability.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,6 +45,12 @@ const fn recovery_gated(name: &'static str) -> Capability {
         gate: Gate::Recovery,
     }
 }
+const fn control_gated(name: &'static str) -> Capability {
+    Capability {
+        name,
+        gate: Gate::Control,
+    }
+}
 /// Advertised capabilities in the order of the canonical Python list (`wire_contracts.py`
 /// `CAPABILITIES`). The list grows only when a path and its evidence land.
 pub const CAPABILITIES: [Capability; 14] = [
@@ -55,25 +64,32 @@ pub const CAPABILITIES: [Capability; 14] = [
     gated("task-prompt.v1"),
     gated("task-successors.v1"),
     gated("task-list-watch.v1"),
-    gated("task-artifacts.v1"),
+    control_gated("task-artifacts.v1"),
     gated("task-continuation-stop.v1"),
-    gated("task-cancel-intent.v1"),
-    gated("run-background-requirement.v1"),
+    control_gated("task-cancel-intent.v1"),
+    control_gated("run-background-requirement.v1"),
 ];
 /// The names a handshake lists, in canonical order: the store-gated ones only when the
-/// store-backed reads exist, `state-recovery.v1` only when recovery is served.
-pub fn capabilities_for(store_reads: bool, recovery: bool) -> Vec<&'static str> {
+/// store-backed reads exist, `state-recovery.v1` only when recovery is served, and the
+/// task-control ones only when the control paths exist.
+pub fn capabilities_with(store_reads: bool, recovery: bool, control: bool) -> Vec<&'static str> {
     CAPABILITIES
         .iter()
         .filter(|capability| match capability.gate {
             Gate::Always => true,
             Gate::Store => store_reads,
             Gate::Recovery => recovery,
+            Gate::Control => control,
         })
         .map(|capability| capability.name)
         .collect()
 }
-/// The names a handshake lists where recovery is served exactly with the store-backed reads.
+/// The names a handshake lists where task control is served exactly with the store-backed reads.
+pub fn capabilities_for(store_reads: bool, recovery: bool) -> Vec<&'static str> {
+    capabilities_with(store_reads, recovery, store_reads)
+}
+/// The names a handshake lists where recovery and control are served exactly with the
+/// store-backed reads.
 pub fn capabilities(store_reads: bool) -> Vec<&'static str> {
     capabilities_for(store_reads, store_reads)
 }

@@ -27,7 +27,7 @@ def day(number):
     return STAMP % number
 
 
-@unittest.skipUnless(seeds.SUPPORTED, "the store-backed reads run on macOS arm64 only")
+@unittest.skipUnless(seeds.SUPPORTED, "the store-backed reads run on macOS arm64 and Linux only")
 class ReadsCase(CtlCase):
     """A scratch root seeded through the fixture port and read through harflow-ctl."""
 

@@ -206,10 +206,13 @@ fn unimplemented_and_unknown_paths_exit_two_with_a_choice_error() {
     let scratch = Scratch::new();
     let state = scratch.state();
     let before = scratch.tree();
-    // The store-backed reads exist on macOS arm64 only; elsewhere they are an invalid choice too.
-    let reads_supported = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+    // The store-backed reads exist on macOS arm64 and Linux; elsewhere they are an invalid choice.
+    let mac = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+    let reads_supported = mac || cfg!(target_os = "linux");
     // `state-recover` has its own gate: macOS arm64 and Linux.
-    let recovery_supported = reads_supported || cfg!(target_os = "linux");
+    let recovery_supported = reads_supported;
+    // `task-artifacts` and the other task-control paths follow the control gate: macOS arm64.
+    let control_supported = mac;
     let mut commands = vec!["bogus"];
     if !recovery_supported {
         commands.push("state-recover");
@@ -220,11 +223,13 @@ fn unimplemented_and_unknown_paths_exit_two_with_a_choice_error() {
             "status",
             "task-events",
             "task-prompt",
-            "task-artifacts",
             "recovery-activity",
             "interaction-events",
             "statistics-page",
         ]);
+    }
+    if !control_supported {
+        commands.extend(["task-artifacts", "register-artifact", "run", "resume"]);
     }
     for command in commands {
         let output = scratch.run(&[command], Some(&state));
@@ -250,15 +255,19 @@ fn unimplemented_and_unknown_paths_exit_two_with_a_choice_error() {
 }
 
 #[test]
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
 fn the_history_commands_print_their_usage_and_status_has_brief() {
     let scratch = Scratch::new();
-    for (command, option) in [
+    let mut commands = vec![
         ("task-events", "--all-kinds"),
         ("task-prompt", "--max-bytes"),
-        ("task-artifacts", "--cursor"),
         ("status", "--brief"),
-    ] {
+    ];
+    // `task-artifacts` is served with the task-control paths (macOS arm64 until slice L3).
+    if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        commands.push(("task-artifacts", "--cursor"));
+    }
+    for (command, option) in commands {
         let output = scratch.run(&[command, "-h"], None);
         assert_eq!(output.status.code(), Some(0), "{command}");
         let usage = stdout(&output);

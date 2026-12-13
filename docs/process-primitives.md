@@ -170,7 +170,7 @@ qualified for explicit cleanup. No signal outcome proves subsequent exit/drain.
 
 ## Linux lease, identity and process view
 
-These adapters exist on Linux, but no Linux ctl path composes them yet. (The lease-free `state-inspect` observer and inventory walk are separate and do run on Linux.)
+The Linux store-backed `harflow-ctl` reads compose these adapters: the lease under every read session, `ProcProcessView` as the caller process view and `current_parent_identity` for `--observer-parent`. (The lease-free `state-inspect` observer and inventory walk are separate.)
 
 Lease. The Linux lease registry is the macOS one (device/inode keys, quarantine, never-closed
 descriptors, reader and writer counts, identity re-qualification) with a different kernel
@@ -197,7 +197,12 @@ boot id.
 
 Process view. `ProcProcessView` scans numeric `/proc` entries under one deadline, indexes
 `(pid, ppid)` and walks from the calling process to parent 0 or 1. A missing ancestor, a
-cycle, a malformed or unreadable stat (including hidepid), an empty table or more than 65,536
-rows is a failure to look, never a partial chain. Entries that vanish mid-scan are skipped.
+cycle, a malformed stat, a stat that is unreadable for any reason but permission, an empty
+table or more than 65,536 rows is a failure to look, never a partial chain. Entries that
+vanish mid-scan (`ENOENT`, `ESRCH`) are skipped, and so are entries refused for permission
+(`EACCES`, `EPERM`), which is what `hidepid=1` produces for other users' processes: the view
+needs only the caller's own ancestors, and an ancestor without a row is a missing ancestor
+(`chain` fails closed), so a hidden or denied ancestor still refuses. A `hidepid=2` mount
+omits other users' entries from the listing, so they never reach the scan.
 `observe` reports `Present` (live states), `Zombie` (`Z`), `Absent` (stat failed and `ESRCH`)
 and `Unknown` otherwise. The executable-path observation is not implemented on Linux yet.

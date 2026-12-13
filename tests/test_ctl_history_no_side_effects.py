@@ -4,7 +4,8 @@ import os
 
 import seed_support as seeds
 from ctl_support import snapshot
-from history_support import ArtifactCase, event, item
+from history_support import ArtifactSeedCase, event, item
+from platform_scope import CONTROL
 from seed_support import A, B
 
 
@@ -14,7 +15,7 @@ def tree(path):
     return {key: value[:2] if key.endswith("-shm") else value for key, value in snapshot(path).items()}
 
 
-class NoSideEffectTests(ArtifactCase):
+class NoSideEffectTests(ArtifactSeedCase):
     def setUp(self):
         super().setUp()
         self.seed("remove_root")
@@ -35,6 +36,10 @@ class NoSideEffectTests(ArtifactCase):
         self.seed("change_artifact_target", {"task_id": A, "name": "f5.txt"})
 
     def families(self):
+        """Every read family; `task-artifacts` only where the task-control paths are served."""
+        return tuple(args for args in self.all_families() if CONTROL or args[0] != "task-artifacts")
+
+    def all_families(self):
         return (
             ("task-events", A), ("task-events", A, "--all-kinds", "--limit", "2"), ("task-events", A, "--from", "oldest"),
             ("task-events", A[:8], "--kinds", "notice"), ("task-events", B), ("task-events", B, "--cursor", "garbage"),
@@ -83,6 +88,6 @@ class NoSideEffectTests(ArtifactCase):
 
     def test_reading_a_root_with_no_store_creates_nothing(self):
         absent = os.path.join(self.base, "nothing")
-        for args in (("task-events", A), ("task-prompt", A), ("task-artifacts", A)):
+        for args in tuple(a for a in (("task-events", A), ("task-prompt", A), ("task-artifacts", A)) if CONTROL or a[0] != "task-artifacts"):
             self.read(*args, "--json", root=absent)
         self.assertFalse(os.path.lexists(absent))

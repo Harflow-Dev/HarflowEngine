@@ -2,17 +2,15 @@
 
 import json
 import os
-import platform
 import re
-import sys
 import unittest
 
 from ctl_support import INVALID_ROOT, CtlCase, fixture, one_document, snapshot
-from platform_scope import RECOVERY_SUPPORTED
+from platform_scope import CONTROL, RECOVERY_SUPPORTED, STORE_READS
 
-# The store-backed reads exist on macOS arm64 only; elsewhere they are an invalid choice too.
-# `state-recover` has its own gate: macOS arm64 and Linux.
-STORE_READS = sys.platform == "darwin" and platform.machine() == "arm64"
+# The store-backed reads exist on macOS arm64 and Linux; elsewhere they are an invalid choice.
+# `state-recover` has its own gate (the same platforms), and `run`, `resume`, `register-artifact`
+# and `task-artifacts` follow the task-control gate: macOS arm64 only.
 
 PRIVATE_MODES = [
     "--fixture-fixed-protocol-helper",
@@ -50,6 +48,7 @@ class UsageTests(CtlCase):
         unavailable = (
             (() if STORE_READS else ("list", "status"))
             + (() if RECOVERY_SUPPORTED else ("state-recover",))
+            + (() if CONTROL else ("run", "resume", "register-artifact", "task-artifacts"))
             + later
         )
         for command in unavailable:

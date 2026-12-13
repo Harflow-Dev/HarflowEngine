@@ -1,5 +1,6 @@
 //! argparse-compatible parsing for the implemented paths. Every other path is an
 //! invalid choice. Accepts `--opt=value`, a `--` terminator and unique prefixes.
+pub use super::cli_choices::{COMMANDS, CtlFlags, READ_COMMANDS};
 use super::cli_feeds::{self, PAGING_OPTIONS, STATISTICS_OPTIONS};
 pub use super::cli_feeds::{InteractionArgs, RecoveryArgs, StatisticsArgs};
 use super::cli_history::{self, ARTIFACT_OPTIONS, EVENT_OPTIONS, PROMPT_OPTIONS};
@@ -15,26 +16,6 @@ pub use super::cli_workflow::WorkflowArgs;
 
 pub const PROGRAM: &str = "harflow-ctl";
 pub const VERSION_PROGRAM: &str = "harflow-ctl version-info";
-/// Commands that need no store.
-pub const COMMANDS: [&str; 3] = ["version-info", "state-inspect", "mcp-allowlist"];
-/// Commands that read the store, in the order the usage text lists them.
-pub const READ_COMMANDS: [&str; 15] = [
-    "state-recover",
-    "register-artifact",
-    "list",
-    "status",
-    "status-batch",
-    "task-list-page",
-    "task-events",
-    "task-prompt",
-    "task-artifacts",
-    "recovery-activity",
-    "interaction-events",
-    "statistics-page",
-    "task-list-watch",
-    "task-pending-page",
-    "task-pending-status",
-];
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UsageError {
     pub program: String,
@@ -335,31 +316,25 @@ fn build(name: &str, program: &str, parsed: &Scan) -> Result<(Parsed, usize), Us
     }
 }
 pub fn parse_ctl(argv: &[String], reads: bool) -> Result<Parsed, UsageError> {
-    parse_ctl_with(argv, reads, reads)
+    parse_ctl_flags(argv, CtlFlags::tied(reads))
 }
 /// `state-recover` follows `recovery`; the other store-backed reads follow `reads`.
-fn read_commands(reads: bool, recovery: bool) -> impl Iterator<Item = &'static str> {
-    READ_COMMANDS.into_iter().filter(move |name| {
-        if *name == "state-recover" {
-            recovery
-        } else {
-            reads
-        }
-    })
-}
 pub fn parse_ctl_with(argv: &[String], reads: bool, recovery: bool) -> Result<Parsed, UsageError> {
-    if let Some(result) = super::cli_run::parse(argv, reads) {
+    let flags = CtlFlags {
+        recovery,
+        ..CtlFlags::tied(reads)
+    };
+    parse_ctl_flags(argv, flags)
+}
+/// Parses with each command group gated independently.
+pub fn parse_ctl_flags(argv: &[String], flags: CtlFlags) -> Result<Parsed, UsageError> {
+    if let Some(result) = super::cli_run::parse(argv, flags.control) {
         return result;
     }
     let Some((extras, command, rest)) = split_command(argv)? else {
         return Ok(Parsed::Help(None));
     };
-    let mut choices = COMMANDS.to_vec();
-    choices.extend(read_commands(reads, recovery));
-    if reads {
-        choices.extend(super::cli_workflow::READ_COMMANDS);
-    }
-    choices.extend(super::cli_workflow::WRITE_COMMANDS);
+    let choices = super::cli_choices::choices(flags);
     let Some(name) = choices
         .iter()
         .copied()

@@ -1,11 +1,10 @@
-//! The store-backed workflow services of `harflow-ctl` on macOS arm64.
+//! The store-backed workflow services of `harflow-ctl` on macOS arm64 and Linux: reads on
+//! both, saving and deleting on macOS arm64 only.
 use super::services::HostServices;
 use hf_application::ctl::task_reads::Reads;
-use hf_application::workflow::{
-    catalog::DeleteResult,
-    ctl::{CtlFailure, Validation},
-    save::SaveExpectations,
-};
+use hf_application::workflow::ctl::{CtlFailure, Validation};
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+use hf_application::workflow::{catalog::DeleteResult, save::SaveExpectations};
 use hf_domain::{
     ctl::state_root::StateRoot,
     workflow::json::{Json, JsonObject},
@@ -39,6 +38,7 @@ pub(super) fn get(
 ) -> Result<JsonObject, CtlFailure> {
     catalog::get(&reads(services)?, root, name)
 }
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub(super) fn save(
     _services: &HostServices,
     root: &StateRoot,
@@ -48,6 +48,7 @@ pub(super) fn save(
 ) -> Result<JsonObject, CtlFailure> {
     catalog::save(root, name, definition, expected)
 }
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub(super) fn delete(
     _services: &HostServices,
     root: &StateRoot,

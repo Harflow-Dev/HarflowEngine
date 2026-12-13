@@ -1,11 +1,9 @@
 //! Composition of the ctl effects: environment, host identity, the state observer and, on
-//! macOS arm64, the store-backed reads.
+//! macOS arm64 and Linux, the store-backed reads.
 use hf_application::ctl::{
     state_inspect::{ProposalPorts, StorePolicy, inspect_state},
     task_reads::{ArtifactTargetPort, PendingLimits, Reads},
 };
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-use hf_domain::ctl::caller::EnvMarkers;
 use hf_domain::{
     ctl::{
         identity::HostIdentity,
@@ -21,17 +19,6 @@ use hf_platform::ctl::{
     inventory::FsInventory, operation_id::OsOperationIds, state_observer::FsStateObserver,
     state_root::resolve_state_root,
 };
-
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-use super::store_reads::{FsRoots, SnapshotStore};
-
-/// The deadline of one read command.
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-const READ_BUDGET: std::time::Duration = std::time::Duration::from_secs(5);
-
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-static SYSTEM_PS: hf_platform::process::PsProcessView =
-    hf_platform::process::PsProcessView::system();
 
 /// The services of one command: what an artifact read keeps between its artifacts lives
 /// here and goes with the command.
@@ -251,39 +238,23 @@ impl CtlServices for HostServices {
         ))
     }
     fn store_reads_supported(&self) -> bool {
+        cfg!(any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            target_os = "linux"
+        ))
+    }
+    /// Run, resume, cancel and artifacts need the task runtime, which is macOS arm64 only.
+    fn control_supported(&self) -> bool {
         cfg!(all(target_os = "macos", target_arch = "aarch64"))
     }
     fn task_watch(
         &self,
         root: &StateRoot,
     ) -> Option<Box<dyn hf_application::ctl::task_reads::WatchOpenPort + '_>> {
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-        {
-            Some(Box::new(super::store_watch::StoreWatch::new(root)))
-        }
-        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-        {
-            let _ = root;
-            None
-        }
+        super::reads_host::task_watch(root)
     }
     fn reads(&self) -> Option<Reads<'_>> {
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-        {
-            Some(Reads {
-                roots: &FsRoots,
-                store: &SnapshotStore,
-                process: &SYSTEM_PS,
-                markers: EnvMarkers::observe(&|key| {
-                    std::env::var_os(key).map(|value| !value.is_empty())
-                }),
-                deadline: std::time::Instant::now() + READ_BUDGET,
-            })
-        }
-        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-        {
-            None
-        }
+        super::reads_host::reads()
     }
     fn artifact_targets(&self) -> Option<&dyn ArtifactTargetPort> {
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
@@ -364,14 +335,7 @@ impl CtlServices for HostServices {
         std::env::var_os("HARFLOW_RETENTION_DAYS").map(|value| value.to_string_lossy().into_owned())
     }
     fn observer_parent(&self) -> Option<ProcessIdentity> {
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-        {
-            hf_platform::process::current_parent_identity()
-        }
-        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-        {
-            None
-        }
+        super::reads_host::observer_parent()
     }
     fn backend_capabilities(
         &self,

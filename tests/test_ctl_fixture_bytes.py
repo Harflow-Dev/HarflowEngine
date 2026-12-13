@@ -15,6 +15,7 @@ import bytes_artifacts as artifacts
 import bytes_pending as pending
 import bytes_stop as stop
 import bytes_support as policy
+from platform_scope import needs_task_control
 from reads_support import ReadsCase
 
 DOC = Path(__file__).resolve().parents[1] / "docs" / "fixture-byte-comparison.md"
@@ -69,6 +70,7 @@ class FixtureBytesTests(ReadsCase):
                 done, rules = pending.run(self, scenario)
                 policy.compare(self, name, done, rules)
 
+    @needs_task_control
     def test_artifacts(self):
         for scenario in artifacts.SCENARIOS:
             name = f"ctl-task-artifacts-{scenario}.json"

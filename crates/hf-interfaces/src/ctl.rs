@@ -3,6 +3,7 @@ pub(crate) mod bound;
 mod brief;
 mod brief_outcome;
 pub mod cli;
+mod cli_choices;
 mod cli_feeds;
 mod cli_help;
 mod cli_history;

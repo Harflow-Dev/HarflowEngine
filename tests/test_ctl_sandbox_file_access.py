@@ -18,6 +18,7 @@ from pathlib import Path
 import ctl_support
 import seed_support as seeds
 from bytes_support import responder_problem
+from platform_scope import macos_sandbox
 from reads_support import ReadsCase
 from seed_support import A, D
 
@@ -69,6 +70,7 @@ def normalised(value):
     return value
 
 
+@macos_sandbox
 class SandboxCase(ReadsCase):
     def setUp(self):
         super().setUp()

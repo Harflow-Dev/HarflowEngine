@@ -1,5 +1,7 @@
 //! Mapping of storage and control failures to the ctl failure vocabulary.
-use hf_application::ctl::{task_control::ControlFailure, task_reads::ReadError};
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+use hf_application::ctl::task_control::ControlFailure;
+use hf_application::ctl::task_reads::ReadError;
 use hf_application::workflow::ctl::CtlFailure;
 
 /// A storage error as the failure it stands for. The catalog bound and an unknown commit
@@ -22,6 +24,7 @@ pub(super) fn storage(error: &hf_storage::Error) -> CtlFailure {
 }
 
 /// Failures of the authority and open steps of a mutation.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub(super) fn control(failure: ControlFailure) -> CtlFailure {
     match failure {
         ControlFailure::Refused(message) | ControlFailure::InvalidParams(message) => {

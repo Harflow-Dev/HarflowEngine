@@ -11,6 +11,7 @@ import json
 import os
 
 import seed_support as seeds
+from platform_scope import needs_task_control
 from reads_support import ReadsCase
 from seed_support import A, B
 
@@ -140,8 +141,8 @@ def item(artifact_id, name, method="verified_process_lineage", note="n", kind="r
     return entry
 
 
-class ArtifactCase(HistoryCase):
-    """A store whose task A has a real repository directory and references to files in it."""
+class ArtifactSeedCase(HistoryCase):
+    """A store whose task A has a real repository directory and artifact references seeded into it."""
 
     def setUp(self):
         super().setUp()
@@ -152,6 +153,11 @@ class ArtifactCase(HistoryCase):
     def register(self, *items, task_id=A, header_valid=True):
         reply = self.seed("write_artifacts", {"task_id": task_id, "items": list(items), "header_valid": header_valid})
         return reply["paths"]
+
+
+@needs_task_control
+class ArtifactCase(ArtifactSeedCase):
+    """The same store read through `task-artifacts`, which is served with the task-control paths."""
 
     def listed(self, *args, task_id=A, **options):
         return self.good("task-artifacts", task_id, *args, **options)["result"]

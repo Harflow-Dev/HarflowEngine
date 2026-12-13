@@ -8,10 +8,17 @@ pub fn read(pid: u32) -> Result<ProcessIdentity> {
         .identity(pid)
         .ok_or_else(|| Fail::new("the process identity of the pid cannot be read"))
 }
-#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+#[cfg(target_os = "linux")]
+pub fn read(pid: u32) -> Result<ProcessIdentity> {
+    use hf_application::process::IdentityPort;
+    hf_platform::process::LinuxIdentity
+        .identity(pid)
+        .ok_or_else(|| Fail::new("the process identity of the pid cannot be read"))
+}
+#[cfg(not(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux")))]
 pub fn read(_pid: u32) -> Result<ProcessIdentity> {
     Err(Fail::new(
-        "process identity is available on macOS arm64 only",
+        "process identity is available on macOS arm64 and Linux only",
     ))
 }
 /// A start identity for the same pid that differs from `real`.

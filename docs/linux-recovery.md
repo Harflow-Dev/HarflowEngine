@@ -44,3 +44,19 @@ must not fail where the reference succeeds):
 
 The reference engine's `control._fsync_dir` is best-effort and swallows every `OSError`; no
 Rust caller maps to it, so no caller is stricter than it.
+
+## Store-backed reads on Linux (slice L2)
+
+`harflow-ctl` serves the store-backed reads on Linux (`list`, `status`, `status-batch`,
+`task-list-page`, `task-events`, `task-prompt`, `recovery-activity`, `interaction-events`,
+`statistics-page`, `task-list-watch`, `task-pending-page`, `task-pending-status` and the
+workflow reads) behind the same classification, lease and caller rules as macOS. The reads
+are gated apart from `state-recover` (`CtlServices::recovery_supported`) and from the task
+control paths (`CtlServices::control_supported`). `run`, `resume`, `register-artifact` and
+`task-artifacts` and the capabilities `task-artifacts.v1`, `task-cancel-intent.v1` and
+`run-background-requirement.v1` stay macOS arm64 only until slices L3, L6 and L10; a Linux
+handshake lists 11 capabilities. `workflow-save` and `workflow-delete` parse and refuse as
+"unavailable on this platform" on Linux. `--observer-parent` uses the `/proc` parent identity,
+whose start time is the opaque boot-relative value of P-W02-1, not wall time. The `/proc`
+process view skips entries refused for permission (see process primitives), so a
+`hidepid=1` mount no longer refuses every managed read.

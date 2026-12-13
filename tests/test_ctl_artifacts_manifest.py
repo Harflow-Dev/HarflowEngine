@@ -8,6 +8,7 @@ import unittest
 
 import seed_support as seeds
 from history_support import ArtifactCase, HistoryCase, item
+from platform_scope import needs_task_control
 from seed_support import A, B
 
 PAGE_KEYS = {"task_id", "items", "next_cursor", "has_more", "state", "count"}
@@ -172,6 +173,7 @@ class CursorTests(ArtifactCase):
         self.stale(cursor_of([B, self.revision, 0]), task_id=B)
 
 
+@needs_task_control
 class AncestryTests(HistoryCase):
     def chain(self, length, tip_continues=None):
         tasks = []

@@ -1,42 +1,25 @@
-//! The five ctl operations over the catalog.
+//! The read-side ctl operations over the catalog: list, get and validate.
 use super::{
     backends::HostBackends,
     codec::HostCodec,
     documents, failure,
-    store::{ReadStore, Slot, WriteStore, resolve},
+    store::{ReadStore, Slot, resolve},
 };
-use crate::task_runtime::authorize_workflow_mutation;
 use hf_application::ctl::{
     state_inspect::RootClass,
     task_reads::{Admission, Reads, workflow_read_gate},
 };
 use hf_application::workflow::{
-    catalog::{CatalogFailure, DeleteResult, delete_definition, get_definition, list_definitions},
+    catalog::{CatalogFailure, get_definition, list_definitions},
     ctl::{CtlFailure, EmptyCatalog, Validation, validate as validate_ctl},
-    ports::{AuthorityRefusal, DefinitionStore, IdSource, SaveAuthority},
-    save::{DefinitionSaver, SaveExpectations, first_save_document},
+    ports::DefinitionStore,
+    save::first_save_document,
     validate::{Validator, WorkflowFailure},
 };
 use hf_domain::ctl::state_root::StateRoot;
-use hf_domain::workflow::{
-    json::{Json, JsonObject},
-    tree::DependencyTree,
-};
-use hf_platform::ctl::{
-    path_resolver::FsPathResolver, system_clock::SystemClock, workflow_ids::DrawnWorkflowId,
-};
-use hf_storage::{Change, Limits, ReadSession, RootHold, Store};
-use std::time::Instant;
-
-/// Authority was decided before the save began, so no tree is refused here; the port stays
-/// for the per-backend envelope comparison.
-struct AdmitEveryTree;
-
-impl SaveAuthority for AdmitEveryTree {
-    fn admit(&self, _tree: &DependencyTree) -> Result<(), AuthorityRefusal> {
-        Ok(())
-    }
-}
+use hf_domain::workflow::json::{Json, JsonObject};
+use hf_platform::ctl::path_resolver::FsPathResolver;
+use hf_storage::{Limits, ReadSession, RootHold};
 
 enum ReadOp<'a> {
     List,
@@ -138,74 +121,4 @@ pub fn validate(
         }
     }
     Ok(outcome)
-}
-
-/// Runs `action` in one immediate transaction; a failure rolls everything back.
-fn write<R>(
-    store: &Store,
-    deadline: Instant,
-    action: impl FnOnce(&WriteStore<'_, '_>) -> Result<R, CatalogFailure>,
-) -> Result<R, CtlFailure> {
-    let slot = Slot::default();
-    let outcome = store.workflow_definitions_write(deadline, |rows| {
-        action(&WriteStore::new(rows, &slot)).map(Change::Changed)
-    });
-    match outcome {
-        Err(error) => Err(failure::storage(&error)),
-        Ok(Ok(value)) => Ok(value),
-        Ok(Err(error)) => Err(resolve(&slot, error.into())),
-    }
-}
-
-fn draw_id() -> Option<DrawnWorkflowId> {
-    #[cfg(test)]
-    if let Some(hooked) = super::seam::hooked() {
-        return hooked;
-    }
-    DrawnWorkflowId::draw()
-}
-
-pub fn save(
-    root: &StateRoot,
-    name: &str,
-    raw: &JsonObject,
-    expected: &SaveExpectations,
-) -> Result<JsonObject, CtlFailure> {
-    let authorized = authorize_workflow_mutation(root).map_err(failure::control)?;
-    let id = draw_id().ok_or_else(|| {
-        CtlFailure::Refused(
-            "A workflow id cannot be generated: the random source is unavailable".into(),
-        )
-    })?;
-    let store = authorized.open_or_create().map_err(failure::control)?;
-    // The caller is confirmed again before the write. If it changed during the open, a root
-    // this call initialized stays as an empty store, which reads as an empty catalog (run has
-    // the same residual window); nothing is deleted on a failure path.
-    authorized.confirm().map_err(failure::control)?;
-    let validator = Validator::new(&HostBackends, &FsPathResolver);
-    let saver = DefinitionSaver {
-        validator: &validator,
-        codec: &HostCodec,
-        ids: &id as &dyn IdSource,
-        clock: &SystemClock,
-        authority: &AdmitEveryTree,
-    };
-    write(&store, authorized.deadline(), |sql| {
-        saver.save(sql, name, raw, expected)
-    })
-}
-
-pub fn delete(root: &StateRoot, name: &str) -> Result<DeleteResult, CtlFailure> {
-    let authorized = authorize_workflow_mutation(root).map_err(failure::control)?;
-    let Some(store) = authorized.open_existing().map_err(failure::control)? else {
-        // No store holds no definition: the refusal is Missing, or the name's own.
-        return match delete_definition(&EmptyCatalog, &HostCodec, name) {
-            Ok(result) => Ok(result),
-            Err(error) => Err(error.into()),
-        };
-    };
-    authorized.confirm().map_err(failure::control)?;
-    write(&store, authorized.deadline(), |sql| {
-        delete_definition(sql, &HostCodec, name)
-    })
 }

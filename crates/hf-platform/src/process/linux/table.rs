@@ -1,7 +1,10 @@
 //! The calling process's ancestry from a scan of `/proc`, and presence observation.
 //!
-//! Anything undecidable (hidepid, a vanished ancestor, a cycle, an oversized table, a
-//! malformed stat, an expired deadline) is a failure to look, never a partial chain.
+//! Anything undecidable (a vanished or hidden ancestor, a cycle, an oversized table, a
+//! malformed stat, an expired deadline) is a failure to look, never a partial chain. An
+//! entry refused for permission (`hidepid=1` hides other users' processes) is skipped by the
+//! scan: the view needs only the caller's own ancestors, and `chain` fails closed when one
+//! of them has no row.
 use super::{
     evidence::{gather, pid_observation},
     proc_root,
@@ -46,7 +49,8 @@ impl ProcProcessView {
     }
 }
 
-/// Rows `(pid, ppid)` of every numeric entry; vanished entries are skipped.
+/// Rows `(pid, ppid)` of every numeric entry; vanished and permission-denied entries are
+/// skipped, any other unreadable or malformed one fails the scan.
 pub(crate) fn scan(root: &Path, limit: Instant) -> Option<HashMap<u32, u32>> {
     let mut rows = HashMap::new();
     for entry in std::fs::read_dir(root).ok()? {
@@ -69,7 +73,7 @@ pub(crate) fn scan(root: &Path, limit: Instant) -> Option<HashMap<u32, u32>> {
                     return None;
                 }
             }
-            gone if gone.is_gone() => {}
+            skipped if skipped.is_gone() || skipped.is_denied() => {}
             StatRead::Unreadable(_) => return None,
         }
     }
