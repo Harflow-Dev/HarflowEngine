@@ -140,7 +140,7 @@ impl Store {
             let mut current=load(self,tx,binding)?.ok_or(Error::OwnershipConflict)?;
             if tx.query_row("SELECT EXISTS(SELECT 1 FROM lifecycle_intents i JOIN launch_attempts l ON l.name=i.task WHERE i.task=?1 AND l.state='not_started')",[binding.task.as_str()],|r|r.get::<_,bool>(0))? {return Err(Error::OwnershipConflict);}
 
-            if tx.query_row("SELECT EXISTS(SELECT 1 FROM lifecycle_intents i JOIN task_facts f ON f.id=i.task WHERE i.task=?1 AND f.status IN('completed','failed','cancelled'))",[binding.task.as_str()],|r|r.get::<_,bool>(0))? {return Err(Error::OwnershipConflict);}
+            if tx.query_row("SELECT EXISTS(SELECT 1 FROM lifecycle_intents i JOIN task_facts f ON f.id=i.task WHERE i.task=?1 AND f.status IN('completed','failed','timed_out','cancelled'))",[binding.task.as_str()],|r|r.get::<_,bool>(0))? {return Err(Error::OwnershipConflict);}
             if current.revision!=expected_revision{return Err(Error::StaleOwnership);}
             if !events.is_empty() {
                 let LifecycleDelta::ObservationCommitted(next)=delta else{return Err(Error::InvalidEventQuery);};

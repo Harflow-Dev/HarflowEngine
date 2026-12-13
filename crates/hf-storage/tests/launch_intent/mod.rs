@@ -9,3 +9,4 @@ mod t2;
 mod terminal;
 mod terminal_launch;
 mod terminal_natural;
+mod terminal_timed_out;

@@ -159,7 +159,7 @@ fn validate(
     }
     let o = p.observation;
     let f = &p.task.facts;
-    let (exit, status) = terminal_outcome(current, o, incidental)?;
+    let (exit, allowed) = terminal_outcome(current, o, incidental)?;
     if f.finished_at
         .as_deref()
         .and_then(hf_domain::timestamp::parse_micros)
@@ -168,7 +168,7 @@ fn validate(
         || !o.drained
         || !o.input_closed
         || f.id != current.binding.task
-        || f.status != status
+        || !allowed.contains(&f.status.as_str())
         || f.exit_code != Some(exit)
         || f.finished_at.is_none()
         || f.finished_at_us.is_none()
@@ -198,7 +198,7 @@ fn terminal_outcome(
     current: &LifecycleEvidence,
     o: &ExecutionObservation,
     incidental: bool,
-) -> Result<(i64, &'static str)> {
+) -> Result<(i64, Vec<&'static str>)> {
     let exit = match o.exit {
         ProcessExit::Code(code) => i64::from(code),
         ProcessExit::Signal(signal) => -i64::from(signal),
@@ -214,14 +214,21 @@ fn terminal_outcome(
     {
         return Err(Error::InvalidOwnership);
     }
-    let status = if current.cancel.is_some() {
-        "cancelled"
-    } else if exit == 0 && o.result.as_ref().is_some_and(|r| r.success) {
-        "completed"
+    // Outer guard only: a cancel allows cancelled alone; otherwise failed is always possible, completed needs
+    // exit 0 and a success result, and timed_out needs a recorded result that did not succeed.
+    let allowed = if current.cancel.is_some() {
+        vec!["cancelled"]
     } else {
-        "failed"
+        let mut set = vec!["failed"];
+        if exit == 0 && o.result.as_ref().is_some_and(|r| r.success) {
+            set.push("completed");
+        }
+        if o.result.as_ref().is_some_and(|r| !r.success) {
+            set.push("timed_out");
+        }
+        set
     };
-    Ok((exit, status))
+    Ok((exit, allowed))
 }
 fn validate_projection(
     current: &LifecycleEvidence,
