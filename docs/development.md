@@ -37,6 +37,10 @@ Yield during full strict Mac runs when a coordinator asks. Keep durable evidence
 
 CI runs static checks, build and tests on macOS and Linux. Windows runs only `cargo check` and clippy on library and binary targets (formatting is OS-independent and checked on the Unix runners; Windows tests and all-target clippy are unmeasured and deferred because the platform layer is Unix-only). Local checks do not establish hosted CI success. No publication or release workflow is installed.
 
+## Lifecycle conformance
+
+The suite runs the vendored HarflowMCP lifecycle conformance against the built `harflow-ctl` on macOS arm64; see [Lifecycle conformance](conformance.md).
+
 ## D16 test-only custody support
 
 The source under `tests/d16_runtime/` and the ignored `hf-platform`

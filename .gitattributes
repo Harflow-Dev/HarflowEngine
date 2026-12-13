@@ -1,1 +1,5 @@
 * text=auto eol=lf
+
+# Vendored byte-identical from HarflowMCP; never normalize (see docs/conformance.md).
+tests/conformance/** -text
+tests/conformance-contracts/** -text
