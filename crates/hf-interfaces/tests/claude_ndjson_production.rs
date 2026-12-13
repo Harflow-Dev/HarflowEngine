@@ -7,9 +7,7 @@ use hf_domain::{
 use hf_interfaces::claude_ndjson::{Boundary, Decoder, Limits, Outcome, line_boundary};
 
 const ATTEMPT: &str = "a1b2c3d4e5f60718a1b2c3d4e5f60718";
-const RECORDING: &str = include_str!(
-    "../../../../HarflowMCP/conformance/claude_fake/recordings/r02_live_single/stdout.jsonl"
-);
+const RECORDING: &str = include_str!("fixtures/claude_fake_r02_live_single/stdout.jsonl");
 
 fn line(value: &str) -> Vec<u8> {
     let mut bytes = value.as_bytes().to_vec();

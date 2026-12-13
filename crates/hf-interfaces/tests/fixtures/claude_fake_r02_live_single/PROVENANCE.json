@@ -1,0 +1,14 @@
+{
+  "commit": "e786f7c2885c204497de7b62268751486fc86d4c",
+  "consumer": "crates/hf-interfaces/tests/claude_ndjson_production.rs",
+  "files": [
+    {
+      "bytes": 6317,
+      "file": "stdout.jsonl",
+      "sha256": "8565f6bb642053a5da3f93dd0324e937bf9d49c7175f02e0ef3f5b165431a6a3"
+    }
+  ],
+  "note": "This is a byte-identical copy of the source file and must be updated only by re-copying it from a named HarflowMCP commit.",
+  "repository": "Harflow-Dev/HarflowMCP",
+  "source_path": "conformance/claude_fake/recordings/r02_live_single/stdout.jsonl"
+}
