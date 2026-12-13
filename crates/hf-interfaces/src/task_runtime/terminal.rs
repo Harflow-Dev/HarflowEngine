@@ -46,7 +46,8 @@ pub fn terminal_projection(
         return Err(InvalidIntent);
     }
     let value: Value = serde_json::from_slice(&bytes).map_err(|_| InvalidIntent)?;
-    super::projection::with_enforcement(value)
+    let launch = super::LaunchProjection::from_metadata(f.launch_metadata)?;
+    super::projection::with_enforcement(value, &launch)
 }
 pub fn task_finished(f: &TerminalProjectionFacts<'_>, seq: u64) -> Result<Vec<u8>, InvalidIntent> {
     if seq > i64::MAX as u64 {

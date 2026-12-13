@@ -340,4 +340,10 @@ impl CtlServices for HostServices {
             None
         }
     }
+    fn backend_capabilities(
+        &self,
+        backend: &str,
+    ) -> Option<&'static hf_domain::backend_capabilities::BackendCapabilities> {
+        (backend == "claude").then_some(&hf_backends::claude::CLAUDE_CAPABILITIES)
+    }
 }

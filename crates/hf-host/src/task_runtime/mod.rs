@@ -10,7 +10,9 @@ mod writer;
 mod writer_cause;
 mod writer_entry;
 mod writer_link;
-pub use binding::{configuration_digest, invocation_arguments, invocation_digest, timestamp};
+pub use binding::{
+    configuration_digest, invocation_arguments, invocation_digest, invocation_digest_for, timestamp,
+};
 mod environment;
 mod io;
 mod owner_stop;

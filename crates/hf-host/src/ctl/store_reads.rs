@@ -52,9 +52,10 @@ impl TaskSnapshotPort for Snapshot<'_, '_> {
             return Ok(None);
         };
         let request = bound.request;
-        let Ok(invitation) =
-            hf_interfaces::task_runtime::decode_production_invitation(&request.payload)
-        else {
+        let Ok(invitation) = hf_interfaces::task_runtime::decode_production_invitation_with(
+            &hf_storage::Sha256Digest,
+            &request.payload,
+        ) else {
             return Ok(None);
         };
         let invitation = invitation.invitation;

@@ -11,9 +11,16 @@ use hf_domain::{
     task_read::TaskId,
     task_runtime::ProductionInvitation,
 };
-const POLICY: &str = "first-public-task-v1/unrestricted/incidental";
+pub(super) const POLICY: &str = "first-public-task-v1/unrestricted/incidental";
 const BUDGET: &str = "first-public-task-budget-v1";
 pub fn encode_invitation(v: &ProductionInvitation) -> Result<Vec<u8>, InvalidIntent> {
+    encode_with_policy(v, POLICY)
+}
+/// The invitation with the policy a declared launch names (`DeclaredLaunch::policy`).
+pub(super) fn encode_with_policy(
+    v: &ProductionInvitation,
+    policy: &str,
+) -> Result<Vec<u8>, InvalidIntent> {
     if v.source.generation != v.binding.generation
         || !v.cwd.starts_with('/')
         || v.expected_version.is_empty()
@@ -29,7 +36,7 @@ pub fn encode_invitation(v: &ProductionInvitation) -> Result<Vec<u8>, InvalidInt
         v.reservation.as_str(),
         v.ownership_session.as_str(),
         v.session.as_str(),
-        POLICY,
+        policy,
         BUDGET,
     ] {
         text(&mut out, value)?;
@@ -185,6 +192,12 @@ impl Reader<'_> {
     }
 }
 pub fn decode_invitation(bytes: &[u8]) -> Result<ProductionInvitation, InvalidIntent> {
+    decode_with_policy(bytes, POLICY)
+}
+pub(super) fn decode_with_policy(
+    bytes: &[u8],
+    policy: &str,
+) -> Result<ProductionInvitation, InvalidIntent> {
     if bytes.len() > 16384 {
         return Err(InvalidIntent);
     }
@@ -201,7 +214,7 @@ pub fn decode_invitation(bytes: &[u8]) -> Result<ProductionInvitation, InvalidIn
     let reservation = r.id()?;
     let ownership_session = r.id()?;
     let session = CliSessionId::new(r.text()?).map_err(|_| InvalidIntent)?;
-    if r.text() != Ok(POLICY.into()) || r.text() != Ok(BUDGET.into()) {
+    if r.text() != Ok(policy.into()) || r.text() != Ok(BUDGET.into()) {
         return Err(InvalidIntent);
     }
     let source = SourceStamp {
@@ -230,7 +243,7 @@ pub fn decode_invitation(bytes: &[u8]) -> Result<ProductionInvitation, InvalidIn
         invocation_digest: r.digest()?,
         expected_version: r.text()?,
     };
-    if r.at != bytes.len() || encode_invitation(&value)? != bytes {
+    if r.at != bytes.len() || encode_with_policy(&value, policy)? != bytes {
         return Err(InvalidIntent);
     }
     Ok(value)

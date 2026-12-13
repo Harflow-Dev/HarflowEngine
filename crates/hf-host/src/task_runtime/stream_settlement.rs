@@ -93,11 +93,8 @@ impl Stream {
         admission: Admission,
         previous: &ExecutionObservation,
     ) -> Result<Option<ExecutionObservation>, Error> {
-        use hf_domain::task_runtime::BackgroundRequirement;
-        if !matches!(
-            admission,
-            Admission::Declared(BackgroundRequirement::Incidental)
-        ) || self.stop.is_some()
+        if !admission.incidental()
+            || self.stop.is_some()
             || previous.exit != hf_domain::process::ProcessExit::Code(0)
             || previous.capture_known_loss
             || previous.observation_gap

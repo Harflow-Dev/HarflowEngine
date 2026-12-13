@@ -104,8 +104,12 @@ impl TaskControlPort for Control<'_> {
         }
         let mut result = Err(super::control_authority::unconfirmed());
         read.snapshot(self.deadline, |snapshot| {
-            let denied = snapshot
-                .mutation_candidates(&hf_interfaces::task_runtime::CanonicalLaunchValidator, 64)?;
+            let denied = snapshot.mutation_candidates(
+                &hf_interfaces::task_runtime::LaunchValidator {
+                    digest: &hf_storage::Sha256Digest,
+                },
+                64,
+            )?;
             if caller
                 .chain
                 .iter()

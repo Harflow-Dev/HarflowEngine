@@ -106,8 +106,11 @@ pub fn prepare(
     deadline: Instant,
     cutoff: Instant,
 ) -> Result<LifecycleEvidence, Error> {
-    let invitation = hf_interfaces::task_runtime::decode_production_invitation(&request.payload)
-        .map_err(|_| Error::Refused)?;
+    let invitation = hf_interfaces::task_runtime::decode_production_invitation_with(
+        &hf_storage::Sha256Digest,
+        &request.payload,
+    )
+    .map_err(|_| Error::Refused)?;
     if &invitation.invitation.source != hold.source() {
         return Err(Error::Refused);
     }
@@ -115,7 +118,9 @@ pub fn prepare(
     let evidence = store.prepare_launch_intent(
         request,
         intent,
-        &hf_interfaces::task_runtime::CanonicalLaunchValidator,
+        &hf_interfaces::task_runtime::LaunchValidator {
+            digest: &hf_storage::Sha256Digest,
+        },
         deadline,
     )?;
     hold.revalidate()?;

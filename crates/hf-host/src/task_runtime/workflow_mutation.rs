@@ -123,8 +123,12 @@ impl Authorized {
         }
         let mut result = Ok(());
         read.snapshot(self.deadline, |snapshot| {
-            let denied = snapshot
-                .mutation_candidates(&hf_interfaces::task_runtime::CanonicalLaunchValidator, 64)?;
+            let denied = snapshot.mutation_candidates(
+                &hf_interfaces::task_runtime::LaunchValidator {
+                    digest: &hf_storage::Sha256Digest,
+                },
+                64,
+            )?;
             if self
                 .caller
                 .chain

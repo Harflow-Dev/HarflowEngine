@@ -120,12 +120,13 @@ impl Store {
                 admission.admit(&current,p.observation)?;
                 if crate::cancel_request::load(tx,binding)?.is_some() { return Ok(None); }
             }
-            validate(&current,p,correction.is_some(),matches!(correction,Some(TerminalCorrection::Natural(_))))?;
+            // The stored launch metadata decides the launch-dependent members of the projection.
+            let intent=crate::task_runtime::load(self,tx,binding)?.ok_or(Error::InvalidOwnership)?;
+            validate(&current,p,&intent.create.metadata,correction.is_some(),matches!(correction,Some(TerminalCorrection::Natural(_))))?;
             let progress=|o:&ExecutionObservation|CaptureProgress {stdout_end:o.stdout_end,stderr_end:o.stderr_end,known_loss:o.capture_known_loss};
             p.capture.admit(&DurableCaptureRequest {binding,child:current.ownership.child.as_ref().ok_or(Error::InvalidOwnership)?,previous:progress(&current.observation),next:progress(p.observation)}).map_err(|_|Error::InvalidOwnership)?;
             p.settlement.admit(&current,p.observation).map_err(|_|Error::InvalidOwnership)?;
             let f=&p.task.facts;
-            let intent=crate::task_runtime::load(self,tx,binding)?.ok_or(Error::InvalidOwnership)?;
             if p.task.prompt!=intent.create.prompt {return Err(Error::InvalidOwnership);}
             let immutable:(Option<String>,Option<String>,Option<String>,Option<String>)=tx.query_row("SELECT title,model,continuation_of,chain_root FROM task_facts WHERE id=?1 AND valid=1",[binding.task.as_str()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)))?;
             if immutable!=(f.title.clone(),f.model.clone(),f.continuation_of.as_ref().map(|v|v.as_str().to_owned()),f.chain_root.clone()) {return Err(Error::InvalidOwnership);}
@@ -147,6 +148,7 @@ impl Store {
 fn validate(
     current: &LifecycleEvidence,
     p: &TerminalPublication<'_>,
+    metadata: &[u8],
     incidental: bool,
     natural: bool,
 ) -> Result<()> {
@@ -187,9 +189,9 @@ fn validate(
     if natural {
         let mut projected = current.clone();
         projected.observation = p.observation.clone();
-        validate_projection(&projected, p, exit)
+        validate_projection(&projected, p, metadata, exit)
     } else {
-        validate_projection(current, p, exit)
+        validate_projection(current, p, metadata, exit)
     }
 }
 fn terminal_outcome(
@@ -224,6 +226,7 @@ fn terminal_outcome(
 fn validate_projection(
     current: &LifecycleEvidence,
     p: &TerminalPublication<'_>,
+    metadata: &[u8],
     exit: i64,
 ) -> Result<()> {
     let f = &p.task.facts;
@@ -246,6 +249,7 @@ fn validate_projection(
                 exit_code: exit,
                 finished_at: f.finished_at.as_deref().ok_or(Error::InvalidOwnership)?,
                 output_drained: true,
+                launch_metadata: Some(metadata),
             },
             &p.task.header,
             &p.task.status,

@@ -18,7 +18,46 @@ const ROOT: &str = "/tmp/harflow-state";
 struct Services {
     result: RefCell<Result<String, RunFailure>>,
 }
+/// The Claude capability values the ctl gate checks (the real record lives in hf-backends).
+static CAPS: hf_domain::backend_capabilities::BackendCapabilities =
+    hf_domain::backend_capabilities::BackendCapabilities {
+        name: "claude",
+        binary: "claude",
+        tracks_background_tasks: true,
+        supports_auto_continue: true,
+        chooses_session_id: true,
+        supports_turn_cap: true,
+        reports_cost_usd: true,
+        os_sandbox: false,
+        per_command_deny: true,
+        supports_model_selection: true,
+        reasoning_effort: hf_domain::backend_capabilities::EffortCapability {
+            accepts_parameter: true,
+            levels: &hf_domain::launch_options::ReasoningEffort::ALL,
+            native_flag: "--effort",
+            accepted_in_real_run: true,
+            levels_change_behaviour: false,
+            caveats: &[],
+        },
+        network_control: hf_domain::backend_capabilities::NetworkControl {
+            can_enable: &hf_domain::launch_options::Freedom::ALL,
+            can_block: &[],
+            caveats: &[],
+        },
+        supports_live_input: true,
+        system_guidance: None,
+        supports_caller_approvals: true,
+        live_input_message_is_turn: false,
+        resume_may_start_fresh: false,
+    };
+
 impl CtlServices for Services {
+    fn backend_capabilities(
+        &self,
+        backend: &str,
+    ) -> Option<&'static hf_domain::backend_capabilities::BackendCapabilities> {
+        (backend == "claude").then_some(&CAPS)
+    }
     fn resolve_state_root(&self) -> Result<StateRoot, InvalidStateRoot> {
         Ok(StateRoot::from_normalized(ROOT.into()))
     }

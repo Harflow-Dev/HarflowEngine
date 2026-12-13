@@ -217,6 +217,7 @@ fn successful_root_result_preserves_exact_unicode_summary() {
         exit_code: 0,
         finished_at: "2026-01-10T10:05:00+00:00",
         output_drained: true,
+        launch_metadata: None,
     };
     let (_, status) =
         hf_interfaces::task_runtime::terminal_projection_with_summary(&facts, Some(text)).unwrap();

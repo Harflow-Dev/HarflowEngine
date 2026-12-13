@@ -124,7 +124,8 @@ impl OwnerEntry {
         };
         let invitation = admission.decode(payload)?;
         let hold = HeldRoot::open(root, &invitation, deadline)?;
-        let request = admit_invitation_admitted(payload, &invitation, &hold, deadline, admission)?;
+        let request =
+            admit_invitation_admitted(payload, &invitation, &hold, deadline, admission.clone())?;
         Ok(Self {
             admission,
             invitation,

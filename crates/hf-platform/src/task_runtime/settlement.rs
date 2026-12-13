@@ -69,8 +69,9 @@ impl OwnerSettlement {
         if identity != origin.child
             || reader.origin() != origin
             || exit == ProcessExit::Unobserved
+            // Zero accepted input is legitimate for a positional prompt or a reader that was
+            // already gone; the writer checks the count against the declared stdin shape.
             || input_bytes != expected_input
-            || input_bytes == 0
             || final_value.stopped
             || final_value.limited
             || !discard_ok

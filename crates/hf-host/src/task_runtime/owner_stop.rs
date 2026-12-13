@@ -10,10 +10,7 @@ impl Runtime {
         if self.idle.stop_attempted {
             return Ok(false);
         }
-        let selection = if matches!(
-            self.entry.admission,
-            super::idle_admission::Admission::Declared(BackgroundRequirement::Incidental)
-        ) {
+        let selection = if self.entry.admission.incidental() {
             select_stop_target(candidate)?
         } else {
             None

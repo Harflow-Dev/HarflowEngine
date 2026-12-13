@@ -81,6 +81,7 @@ fn terminal_projection_requires_drain_and_only_builds_typed_task_finished() {
         exit_code: 0,
         finished_at: "2026-01-10T10:05:00+00:00",
         output_drained: true,
+        launch_metadata: None,
     };
     let (header, status) = terminal_projection(&facts).unwrap();
     assert_eq!(header, status);
@@ -105,6 +106,7 @@ fn terminal_summary_reports_only_the_durable_normalized_omission_count() {
         exit_code: 0,
         finished_at: "2026-01-10T10:05:00+00:00",
         output_drained: true,
+        launch_metadata: None,
     };
     let mut observation = ExecutionObservation::default();
     let no_omissions = task_finished_observed(&facts, 7, &observation).unwrap();
@@ -174,6 +176,7 @@ fn oversized_summary_falls_back_to_the_bounded_baseline_projection() {
         exit_code: 0,
         finished_at: "2026-01-10T10:05:00+00:00",
         output_drained: true,
+        launch_metadata: None,
     };
     let baseline = terminal_projection(&facts).unwrap();
     let (header, status) =
@@ -234,6 +237,7 @@ fn canonical_summary_projection_requires_the_committed_success_witness() {
         exit_code: 0,
         finished_at: "2026-01-10T10:05:00+00:00",
         output_drained: true,
+        launch_metadata: None,
     };
     let summary = "Exact result text: café 日本語";
     let (header, status) = terminal_projection_with_summary(&facts, Some(summary)).unwrap();
@@ -337,6 +341,7 @@ fn cancelled_terminal_with_committed_success_witness_keeps_summary_and_intent() 
         exit_code: -15,
         finished_at: "2026-01-10T10:05:00+00:00",
         output_drained: true,
+        launch_metadata: None,
     };
     let summary = "Result observed before cancellation: done";
     let (header, status) =
@@ -368,6 +373,7 @@ fn cancelled_terminal_without_successful_result_witness_has_no_summary() {
         exit_code: -15,
         finished_at: "2026-01-10T10:05:00+00:00",
         output_drained: true,
+        launch_metadata: None,
     };
     let (_, status) = terminal_projection_with_intent(&facts, Some(&cancel), None).unwrap();
     let status: serde_json::Value = serde_json::from_slice(&status).unwrap();

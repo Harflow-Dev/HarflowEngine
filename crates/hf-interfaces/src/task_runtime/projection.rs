@@ -1,12 +1,20 @@
 //! Production projection: exact current unrestricted Claude enforcement disclosure.
 //! The deprecated publication-intent alias is retained from the canonical Python wire owner.
+use super::{metadata_launch::LaunchMetadata, projection_launch::LaunchProjection};
 use hf_application::{task_lifecycle::InitialProjectionFacts, task_runtime::InvalidIntent};
 use serde_json::{Value, json};
-pub(super) fn enforcement() -> Value {
+pub(super) fn legacy_enforcement() -> Value {
     json!({"extra_writable_paths":[],"extra_path_certification":null,"freedom":"unrestricted","mechanism":"claude --permission-mode bypassPermissions, no deny patterns","os_enforced":false,"writes_confined":false,"writable_roots":[],"commit_push_blocked":false,"direct_commit_commands_denied":false,"local_commit":"allowed","publish_attempts_allowed":true,"publish_attempts_allowed_by_polybridge":true,"network_access":"not_controlled","caveats":["no OS sandbox: the agent can read and write outside repo_path, which is only its working directory","bypassPermissions removes that gate, but inherited ask and deny rules can still restrict actions; it is not an OS sandbox","compatibility break: the deny patterns used to apply at unrestricted too, so ordinary git commit/push were refused even there; they are now dropped, same as at publish. Measured (Gate D): bypassPermissions with no --disallowedTools, against a scratch repo with a local bare remote — git commit and git push both succeeded, permission_denials was empty, and the commit landed in both the working repo and the remote"]})
 }
 pub fn spawn_projection(
     f: &InitialProjectionFacts<'_>,
+) -> Result<(Vec<u8>, Vec<u8>), InvalidIntent> {
+    spawn_projection_for(f, None)
+}
+/// The running projection of a launch; `None` is the legacy unrestricted launch.
+pub fn spawn_projection_for(
+    f: &InitialProjectionFacts<'_>,
+    launch: Option<&LaunchMetadata>,
 ) -> Result<(Vec<u8>, Vec<u8>), InvalidIntent> {
     if f.status != "running" {
         return Err(InvalidIntent);
@@ -15,9 +23,12 @@ pub fn spawn_projection(
         "session_id":f.session_id,"status":f.status,"started_at":f.started_at,"title":f.title,
         "model":f.model,"continuation_of_task_id":f.continuation_of.map(|v|v.as_str()),
         "chain_root_task_id":f.chain_root,"exit_code":null,"finished_at":null,"output_drained":false});
-    with_enforcement(value)
+    with_enforcement(value, &LaunchProjection::from_launch(launch))
 }
-pub(super) fn with_enforcement(mut value: Value) -> Result<(Vec<u8>, Vec<u8>), InvalidIntent> {
+pub(super) fn with_enforcement(
+    mut value: Value,
+    launch: &LaunchProjection,
+) -> Result<(Vec<u8>, Vec<u8>), InvalidIntent> {
     let object = value.as_object_mut().ok_or(InvalidIntent)?;
     let terminal = object.get("output_drained").and_then(Value::as_bool) == Some(true);
     // Absence of a backend/runtime observation is represented as null/unknown, not zero.
@@ -35,13 +46,7 @@ pub(super) fn with_enforcement(mut value: Value) -> Result<(Vec<u8>, Vec<u8>), I
             "unknown"
         }),
     );
-    object.insert(
-        "input_channel".into(),
-        Value::from(if terminal { "closed" } else { "unknown" }),
-    );
-    object.insert("supervision".into(),json!({"capture_state":if terminal {"observed_terminal"}else{"unknown"},"last_captured_output_at":null,"last_captured_output_source":null,"live_input_state":if terminal {"closed"}else{"unknown"},"owner_state":"undecidable","process_state":"undecidable"}));
-    object.insert("freedom".into(), Value::from("unrestricted"));
-    object.insert("enforcement".into(), enforcement());
+    launch.apply(object, terminal);
     let bytes = serde_json::to_vec(&value).map_err(|_| InvalidIntent)?;
     if bytes.len() > 16384 {
         return Err(InvalidIntent);

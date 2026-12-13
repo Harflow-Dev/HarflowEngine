@@ -1,6 +1,10 @@
 //! Shared immutable launch bindings, independently checked in dispatcher and owner.
 use hf_application::owner_runtime::DigestPort;
-use hf_domain::{ownership::Digest, task_launch::CliSessionId};
+use hf_domain::{
+    launch_options::{LaunchOptions, StdinShape},
+    ownership::Digest,
+    task_launch::CliSessionId,
+};
 pub fn configuration_digest() -> Digest {
     hf_storage::Sha256Digest.digest_parts(&[b"first-public-task-v1", b"claude", b"unrestricted"])
 }
@@ -70,4 +74,34 @@ pub(super) fn source_binding(
         &err.device.to_be_bytes(),
         &err.inode.to_be_bytes(),
     ])
+}
+
+/// The bytes the dispatcher and the owner bind as the argument vector of a launch.
+/// The legacy shape keeps the first checkpoint's digest; every other shape binds its tag and
+/// stdin shape too. A positional template ends with `--` and omits the prompt, which
+/// `prompt_digest` binds.
+pub fn invocation_digest_for(
+    options: &LaunchOptions,
+    shape: StdinShape,
+    template: &[String],
+) -> Digest {
+    let mut parts: Vec<&[u8]> = Vec::new();
+    if !(options.is_legacy() && shape.is_live()) {
+        parts.push(b"hf-invocation-v2");
+        parts.push(shape.token().as_bytes());
+    }
+    parts.extend(template.iter().map(|s| s.as_bytes()));
+    hf_storage::Sha256Digest.digest_parts(&parts)
+}
+
+/// The canonical live-input codec shared by the dispatcher and the owner.
+pub(super) struct LiveCodec;
+impl hf_application::task_launch::LiveInputCodecPort for LiveCodec {
+    fn encode_user_line(
+        &self,
+        prompt: &str,
+    ) -> Result<Vec<u8>, hf_domain::task_launch::LaunchRefusal> {
+        hf_interfaces::task_runtime::encode_live_message(prompt)
+            .map_err(|_| hf_domain::task_launch::LaunchRefusal::Codec)
+    }
 }

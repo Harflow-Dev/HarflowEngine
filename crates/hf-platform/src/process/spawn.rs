@@ -16,9 +16,18 @@ use std::{
     },
     time::Instant,
 };
+/// What the child reads as standard input.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StdinSource {
+    /// A pipe whose write end the parent keeps.
+    Pipe,
+    /// `/dev/null`, opened read-only by the parent and dup2ed onto descriptor 0.
+    Null,
+}
 pub(super) struct Spawned {
     pub pid: Pid,
-    pub input: File,
+    /// `None` when the child reads `/dev/null`: there is no pipe to write or close.
+    pub input: Option<File>,
     pub output: File,
     pub error: File,
     pub qualified: bool,
@@ -68,33 +77,38 @@ fn normalize(fd: OwnedFd) -> io::Result<File> {
     Ok(File::from(fd.as_fd().try_clone_to_owned()?))
 }
 pub(super) fn spawn(spec: &SpawnSpec, deadline: Instant) -> io::Result<Spawned> {
-    spawn_group(spec, deadline, false)
+    spawn_group(spec, deadline, false, StdinSource::Pipe)
+}
+fn stdin_pair(source: StdinSource) -> io::Result<(File, Option<File>)> {
+    match source {
+        StdinSource::Pipe => {
+            let (child, parent) = pipe()?;
+            Ok((child, Some(parent)))
+        }
+        // std opens with O_CLOEXEC; the descriptor reaches the child only through dup2.
+        StdinSource::Null => Ok((normalize(File::open("/dev/null")?.into())?, None)),
+    }
 }
 pub(super) fn spawn_group(
     spec: &SpawnSpec,
     deadline: Instant,
     inherit: bool,
+    stdin: StdinSource,
 ) -> io::Result<Spawned> {
     let expected = executable(spec)?;
     if fs::canonicalize(&spec.cwd)? != fs::canonicalize(std::env::current_dir()?)? {
         return Err(invalid());
     }
     let (args, env) = strings(spec)?;
-    let (input_child, input) = pipe()?;
+    let (input_child, input) = stdin_pair(stdin)?;
     let (output, output_child) = pipe()?;
     let (error, error_child) = pipe()?;
     let mut actions = PosixSpawnFileActions::init()?;
     for (fd, target) in [(&input_child, 0), (&output_child, 1), (&error_child, 2)] {
         actions.add_dup2(fd.as_raw_fd(), target)?;
     }
-    for fd in [
-        &input_child,
-        &input,
-        &output,
-        &output_child,
-        &error,
-        &error_child,
-    ] {
+    let closing = [&input_child, &output, &output_child, &error, &error_child];
+    for fd in closing.into_iter().chain(input.as_ref()) {
         actions.add_close(fd.as_raw_fd())?;
     }
     let mut attr = PosixSpawnAttr::init()?;

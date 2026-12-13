@@ -209,6 +209,7 @@ pub fn base_env(scratch: &Scratch, steps: &str) -> Vec<(OsString, OsString)> {
         ("FAKE_VERSION".into(), "2.1.322".into()),
         ("FAKE_GATES".into(), scratch.gates.clone().into_os_string()),
         ("FAKE_LOG".into(), path(scratch.dir.join("starts.log"))),
+        ("FAKE_ARGV_LOG".into(), path(scratch.dir.join("argv.json"))),
         ("FAKE_PIDFILE".into(), path(scratch.dir.join("desc.pid"))),
         ("FAKE_OUTLOG".into(), path(scratch.dir.join("stdout.log"))),
         ("FAKE_ERRLOG".into(), path(scratch.dir.join("stderr.log"))),

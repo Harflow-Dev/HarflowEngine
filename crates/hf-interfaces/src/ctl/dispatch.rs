@@ -169,6 +169,13 @@ pub trait CtlServices {
     fn observer_parent(&self) -> Option<ProcessIdentity> {
         None
     }
+    /// The capability record of a backend this engine build can start; `None` when it cannot.
+    fn backend_capabilities(
+        &self,
+        _backend: &str,
+    ) -> Option<&'static hf_domain::backend_capabilities::BackendCapabilities> {
+        None
+    }
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Outcome {

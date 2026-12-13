@@ -1,10 +1,12 @@
 #!/usr/bin/python3 -IS
 # Scripted stand-in for the agent CLI, used only by crate unit tests.
 # Behaviour comes from FAKE_STEPS (comma-separated); gates are unix sockets owned by the test.
+import base64
 import errno
 import json
 import os
 import socket
+import stat
 import subprocess
 import sys
 import threading
@@ -43,6 +45,32 @@ def gate(name):
     link.connect(os.path.join(os.environ["FAKE_GATES"], name))
     link.recv(1)
     return link
+
+
+RECORD = {}
+
+
+def record(raw=None, **fields):
+    """FAKE_ARGV_LOG: one JSON object {argv, stdin_kind, stdin (base64), stdin_bytes}, rewritten on
+    each update; the raw stdin bytes also go to <FAKE_ARGV_LOG>.stdin."""
+    path = os.environ.get("FAKE_ARGV_LOG")
+    if not path:
+        return
+    if raw is not None:
+        with open(path + ".stdin", "wb") as handle:
+            handle.write(raw)
+    RECORD.update(fields)
+    with open(path, "w") as handle:
+        json.dump(RECORD, handle)
+
+
+def stdin_kind():
+    mode = os.fstat(0).st_mode
+    if stat.S_ISFIFO(mode) or stat.S_ISSOCK(mode):
+        return "pipe"
+    if stat.S_ISCHR(mode):
+        return "devnull" if os.fstat(0).st_rdev == os.stat("/dev/null").st_rdev else "tty"
+    return "file"
 
 
 def put(data, fd=1):
@@ -186,6 +214,29 @@ def run(steps, sid):
             data = padded(sid, total, 4000)
             for offset in range(0, len(data), 65536):
                 put(data[offset : offset + 65536])
+        elif name == "capped":
+            # One-shot shapes: no stdin is awaited; the run ends as soon as it has answered.
+            emit({"type": "system", "subtype": "init", "session_id": sid, "tools": [{"name": "Read"}]})
+            put(text_line(sid, 0))
+            emit(result(sid, False))
+            sys.stdout.flush()
+            os._exit(0)
+        elif name == "readall":
+            data = sys.stdin.buffer.read()
+            record(data, stdin=base64.b64encode(data).decode(), stdin_bytes=len(data))
+        elif name == "prefix":
+            # Reads only the first N bytes, then carries on without draining the rest.
+            data = b""
+            while len(data) < int(arg):
+                chunk = os.read(0, int(arg) - len(data))
+                if not chunk:
+                    break
+                data += chunk
+            record(data, stdin=base64.b64encode(data).decode(), stdin_bytes=len(data))
+        elif name == "earlyclose":
+            os.close(0)
+        elif name == "neverread":
+            gate(arg)
         elif name == "noread":
             import time
 
@@ -372,6 +423,7 @@ if "--descendant" in sys.argv:
     descendant()
 if "--probe" in sys.argv:
     probe(*sys.argv[sys.argv.index("--probe") + 1 :][:3])
+record(argv=sys.argv[1:], stdin_kind=stdin_kind())
 with open(os.environ["FAKE_LOG"], "a") as log:
     log.write("start\n")
 run(os.environ.get("FAKE_STEPS", "read,init,text,result,eofwait,exit:0").split(","), session())

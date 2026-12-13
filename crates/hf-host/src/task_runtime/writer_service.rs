@@ -106,9 +106,9 @@ impl Runtime {
         entry: &mut WriterEntry,
     ) -> Result<(LaunchIntentCreate, PreparedRawCapture, Stream), Error> {
         let v = entry.bootstrap().invitation.clone();
-        let admission = entry.writer().admission;
+        let admission = entry.writer().admission.clone();
         let request = entry.writer().evidence().ownership.request.clone();
-        let mut transfer = IntentReceiver::new_admitted(&request, admission)?;
+        let mut transfer = IntentReceiver::new_admitted(&request, admission.clone())?;
         loop {
             let frame = io::receive(entry.channel(), io::deadline())?;
             if io::payload(&frame)? == b"HFTI-END\x01" {

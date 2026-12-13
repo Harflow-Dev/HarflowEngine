@@ -55,6 +55,7 @@ fn metadata(invitation: &ProductionInvitation) -> InitialLaunchMetadata {
             invitation.caller.boot_uuid()
         ),
         configuration_reference: invitation.configuration_digest.as_str().into(),
+        launch: None,
     }
 }
 

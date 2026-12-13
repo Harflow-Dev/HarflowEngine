@@ -2,6 +2,7 @@
 use super::{Error, io, task_projection, writer_service::Runtime};
 use hf_application::task_runtime::{InvalidIntent, TerminalAdmission, TerminalProjectionFacts};
 use hf_domain::{
+    launch_options::StdinShape,
     process::ProcessExit,
     task_lifecycle::{ExecutionObservation, LifecycleEvidence},
     task_runtime::*,
@@ -22,12 +23,18 @@ impl Runtime {
             Some(_) => 0,
             None => 0,
         };
+        // Bytes the pipe accepted: the live line and stop frames, at most the one-shot prompt
+        // (the child may close its input early), or none for a positional prompt.
+        let expected = match self.entry.writer().admission.launch().1 {
+            StdinShape::Live => {
+                let line = encode_live_message(&self.intent.prompt).map_err(|_| Error::Refused)?;
+                proof.input_bytes == line.len() as u64 + extra_input
+            }
+            StdinShape::PipeOnce => proof.input_bytes <= self.intent.prompt.len() as u64,
+            StdinShape::Positional => proof.input_bytes == 0,
+        };
         if self.entry.writer().evidence().ownership.child.as_ref() != Some(&proof.child)
-            || proof.input_bytes
-                != encode_live_message(&self.intent.prompt)
-                    .map_err(|_| Error::Refused)?
-                    .len() as u64
-                    + extra_input
+            || !expected
         {
             return Err(Error::Refused);
         }
@@ -88,10 +95,10 @@ impl Runtime {
         let evidence = self.entry.writer().evidence().clone();
         let observation = self.final_observation(&proof, &evidence.observation);
         let (qualified, mode) = if evidence.cancel.is_none() {
-            let admission = self.entry.writer().admission;
+            let admission = self.entry.writer().admission.clone();
             match self
                 .stream
-                .incidental_observation(admission, &observation)?
+                .incidental_observation(admission.clone(), &observation)?
             {
                 Some(value) => (Some(value), TerminalMode::IncidentalStop),
                 None => (
@@ -136,7 +143,8 @@ impl Runtime {
     ) -> Result<bool, Error> {
         let code = exit_code(proof.exit)?;
         let status = terminal_status(code, observation, evidence.cancel.is_some());
-        let declaration = (mode != TerminalMode::Ordinary).then_some(self.entry.writer().admission);
+        let declaration =
+            (mode != TerminalMode::Ordinary).then_some(self.entry.writer().admission.clone());
         let mut task = self.task.as_ref().ok_or(Error::Refused)?.clone();
         let summary = final_summary(&self.stream, observation, evidence, status, mode);
         task_projection::finish(
@@ -146,8 +154,9 @@ impl Runtime {
             at,
             summary.map(|(text, _)| text),
             evidence.cancel.as_ref(),
+            &self.intent.metadata,
         )?;
-        let facts = task_projection::terminal_facts(&task, code, at);
+        let facts = task_projection::terminal_facts(&task, code, at, &self.intent.metadata);
         let seq = self.stream.next_seq();
         let event = terminal_event(&facts, seq, observation)?;
         let admission = OwnerAttestation {
@@ -278,7 +287,7 @@ impl TerminalAdmission for OwnerAttestation {
 
 impl hf_application::task_runtime::IncidentalStopAdmission for OwnerAttestation {
     fn admit(&self, e: &LifecycleEvidence, o: &ExecutionObservation) -> Result<(), InvalidIntent> {
-        let declaration = self.declaration.ok_or(InvalidIntent)?;
+        let declaration = self.declaration.as_ref().ok_or(InvalidIntent)?;
         if declaration
             .idle_policy()
             .is_none_or(|p| p.requirement != hf_domain::owner_policy::Requirement::Incidental)
@@ -297,11 +306,8 @@ impl hf_application::task_runtime::IncidentalStopAdmission for OwnerAttestation 
 
 impl hf_application::task_runtime::NaturalResultAdmission for OwnerAttestation {
     fn admit(&self, e: &LifecycleEvidence, o: &ExecutionObservation) -> Result<(), InvalidIntent> {
-        let declaration = self.declaration.ok_or(InvalidIntent)?;
-        if !matches!(
-            declaration,
-            super::idle_admission::Admission::Declared(BackgroundRequirement::Incidental)
-        ) {
+        let declaration = self.declaration.as_ref().ok_or(InvalidIntent)?;
+        if !declaration.incidental() {
             return Err(InvalidIntent);
         }
         let invitation = declaration

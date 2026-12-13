@@ -1,7 +1,8 @@
 //! Pre-effect request validation, environment capture and caller inventory.
 use super::Error;
-use hf_application::ctl::task_run::RunRequest;
-use hf_domain::environment::environment_fits;
+use hf_application::{backend_launch::check_launch_options, ctl::task_run::RunRequest};
+use hf_backends::claude::CLAUDE_CAPABILITIES;
+use hf_domain::{environment::environment_fits, launch_options::LaunchOptions, text::py_is_blank};
 use hf_platform::task_runtime::caller::CallerObservation;
 use std::{
     ffi::OsString,
@@ -23,7 +24,9 @@ pub(super) fn inventory(
     deadline: Instant,
 ) -> Result<(), Error> {
     let denied = store.runtime_mutation_candidates(
-        &hf_interfaces::task_runtime::CanonicalLaunchValidator,
+        &hf_interfaces::task_runtime::LaunchValidator {
+            digest: &hf_storage::Sha256Digest,
+        },
         64,
         deadline,
     )?;
@@ -57,15 +60,25 @@ pub(super) fn worker_marked() -> bool {
         std::env::var_os(key).map(|value| value.as_encoded_bytes().to_vec())
     })
 }
-pub(super) fn validate_request(request: &RunRequest) -> Result<PathBuf, Error> {
+/// A request that passed every pre-effect check; the options are re-derived, never trusted.
+pub(super) struct Validated {
+    pub repo: PathBuf,
+    pub options: LaunchOptions,
+}
+pub(super) fn validate_request(request: &RunRequest) -> Result<Validated, Error> {
     if worker_marked() {
         return Err(Error::Refused);
     }
+    // Fail closed: the ctl gate already ran this; an inconsistent request never reaches T0.
+    let options = check_launch_options(&CLAUDE_CAPABILITIES, &request.raw_options())
+        .map_err(|_| Error::Refused)?;
     if request.backend != "claude"
-        || request.freedom != "unrestricted"
-        || request.prompt.trim().is_empty()
+        || py_is_blank(&request.prompt)
         || request.prompt.len() > 1_048_576
         || request.prompt.contains('\0')
+        || request.model.as_deref().is_some_and(|m| {
+            m.len() > 2048 || m.starts_with('-') || m.chars().any(char::is_control)
+        })
     {
         return Err(Error::Refused);
     }
@@ -78,7 +91,7 @@ pub(super) fn validate_request(request: &RunRequest) -> Result<PathBuf, Error> {
     {
         return Err(Error::Refused);
     }
-    Ok(repo)
+    Ok(Validated { repo, options })
 }
 
 type EncodedEnvironment = (Vec<(String, String)>, Vec<u8>);

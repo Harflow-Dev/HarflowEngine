@@ -196,6 +196,7 @@ impl Ctx {
                 self.chain.caller.boot_uuid()
             ),
             configuration_reference: crate::task_runtime::configuration_digest().as_str().into(),
+            launch: None,
         })
         .unwrap();
         let binding = LifecycleBinding {

@@ -12,11 +12,10 @@ pub use protocol::{
     encode_writer_command,
 };
 pub use protocol_refusal::{decode_not_started, encode_not_started};
+mod launch_validator;
 mod metadata;
-pub use metadata::{
-    CanonicalLaunchValidator, InitialLaunchMetadata, decode_metadata, encode_metadata,
-    intent_payload,
-};
+pub use launch_validator::{CanonicalLaunchValidator, LaunchValidator};
+pub use metadata::{InitialLaunchMetadata, decode_metadata, encode_metadata, intent_payload};
 /// Exactly the canonical Python encode_live_message JSONL representation.
 pub fn encode_live_message(
     prompt: &str,
@@ -43,7 +42,13 @@ pub use terminal::{
 };
 
 mod projection;
-pub use projection::spawn_projection;
+pub use projection::{spawn_projection, spawn_projection_for};
+mod metadata_launch;
+pub use metadata_launch::LaunchMetadata;
+mod projection_launch;
+pub use projection_launch::{
+    LaunchProjection, UNCONTROLLED_NETWORK_NOTICE, enforcement_projection,
+};
 
 mod idle_wire;
 mod invitation;
@@ -67,11 +72,17 @@ pub use writer::{
 mod selective_stop;
 pub use selective_stop::encode_stop_task;
 
+mod launch_config;
+pub use launch_config::{DeclaredLaunch, declared_configuration, decode_declared_configuration};
 mod declaration;
 pub use declaration::{
-    DecodedInvitation, INCIDENTAL_IDLE_MILLIS, declaration_configuration,
-    declaration_configuration_digest, decode_production_invitation, encode_declared_invitation,
+    DecodedInvitation, INCIDENTAL_IDLE_MILLIS, configuration_digest, declaration_configuration,
+    declaration_configuration_digest, decode_production_invitation,
+    decode_production_invitation_with, encode_declared_invitation, encode_declared_launch,
 };
 
 mod writer_prepared;
-pub use writer_prepared::{decode_writer_bootstrap_prepared, encode_writer_bootstrap_prepared};
+pub use writer_prepared::{
+    decode_writer_bootstrap_prepared, decode_writer_bootstrap_prepared_with,
+    encode_writer_bootstrap_prepared, encode_writer_bootstrap_prepared_with,
+};

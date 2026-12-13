@@ -1,13 +1,17 @@
 //! Immutable pre-effect request, process and binary observations.
 use super::{
     Error,
-    dispatch_policy::{environment, validate_request},
+    dispatch_policy::{Validated, environment, validate_request},
 };
 use hf_application::{
+    backend_launch::{BackendLaunchPlanner, LaunchRequest},
     ctl::{state_inspect::OperationIdPort, task_run::RunRequest},
     owner_runtime::DigestPort,
 };
+use hf_backends::claude::ClaudeLaunch;
 use hf_domain::{
+    backend_capabilities::Enforcement,
+    launch_options::{LaunchOptions, StdinShape},
     ownership::{Digest, Id},
     prepared_launch::BinaryPin,
     recovery::SourceStamp,
@@ -16,6 +20,7 @@ use hf_domain::{
     task_read::TaskId,
     task_runtime::ProductionInvitation,
 };
+use hf_interfaces::task_runtime::{DeclaredLaunch, LaunchMetadata};
 use hf_platform::task_runtime::caller::CallerObservation;
 use std::{ffi::OsString, path::PathBuf, time::Instant};
 pub(super) struct Admitted {
@@ -24,6 +29,7 @@ pub(super) struct Admitted {
     pub environment: Vec<(String, String)>,
     pub metadata: Vec<u8>,
     pub admission: super::idle_admission::Admission,
+    invocation_digest: Digest,
     task: TaskId,
     session: CliSessionId,
     operation: Id,
@@ -56,7 +62,7 @@ fn fresh_session() -> Result<CliSessionId, Error> {
     CliSessionId::new(uuid).map_err(|_| Error::Refused)
 }
 pub(super) fn admit(request: &RunRequest, deadline: Instant) -> Result<Admitted, Error> {
-    let repo = validate_request(request)?;
+    let Validated { repo, options } = validate_request(request)?;
     let caller = super::caller_evidence::current(deadline)?;
     if caller.chain.len() < 2 {
         return Err(Error::Refused);
@@ -83,14 +89,27 @@ pub(super) fn admit(request: &RunRequest, deadline: Instant) -> Result<Admitted,
     .map_err(|_| Error::Refused)?;
     let session = fresh_session()?;
     let task = TaskId::new(fresh()?).map_err(|_| Error::Refused)?;
-    let admission = super::idle_admission::Admission::Declared(request.background_requirement);
-    let metadata = metadata(request, &caller, &task, &session, admission)?;
+    let planned = plan_launch(request, &repo, &session, &options)?;
+    let invocation_digest =
+        super::invocation_digest_for(&options, planned.shape, &planned.template);
+    let admission = super::idle_admission::Admission::Declared(DeclaredLaunch {
+        requirement: request.background_requirement,
+        launch: options.clone(),
+        shape: planned.shape,
+    });
+    let launch = (!(options.is_legacy() && planned.shape.is_live())).then_some(LaunchMetadata {
+        options,
+        shape: planned.shape,
+        enforcement: planned.enforcement,
+    });
+    let metadata = metadata(request, &caller, &task, &session, &admission, launch)?;
     Ok(Admitted {
         repo,
         caller,
         environment,
         metadata,
         admission,
+        invocation_digest,
         task,
         session,
         operation: id()?,
@@ -124,7 +143,7 @@ pub(super) fn invitation(a: &Admitted, source: SourceStamp) -> Result<Production
         prompt_digest: a.prompt_digest.clone(),
         metadata_digest: hf_storage::Sha256Digest.digest_parts(&[&a.metadata]),
         configuration_digest: a.admission.configuration()?,
-        invocation_digest: super::invocation_digest(&a.session),
+        invocation_digest: a.invocation_digest.clone(),
         expected_version: hf_backends::backend_launch::CLAUDE_VERSION.into(),
     })
 }
@@ -133,7 +152,8 @@ fn metadata(
     caller: &CallerObservation,
     task: &TaskId,
     session: &CliSessionId,
-    admission: super::idle_admission::Admission,
+    admission: &super::idle_admission::Admission,
+    launch: Option<LaunchMetadata>,
 ) -> Result<Vec<u8>, Error> {
     let parent = &caller.chain[1].identity;
     let metadata = hf_interfaces::task_runtime::encode_metadata(
@@ -142,7 +162,7 @@ fn metadata(
             session: session.clone(),
             repo: request.repo.clone(),
             title: None,
-            model: None,
+            model: launch.as_ref().and_then(|l| l.options.model.clone()),
             created_at: super::timestamp()?,
             caller_reference: format!(
                 "{}:{}:{}:{}",
@@ -152,8 +172,55 @@ fn metadata(
                 parent.boot_uuid()
             ),
             configuration_reference: admission.configuration()?.as_str().into(),
+            launch,
         },
     )
     .map_err(|_| Error::Refused)?;
     Ok(metadata)
+}
+
+/// The argument budget of hf-platform `SpawnSpec::validate`.
+const MAX_SPAWN_ARGS: usize = 128;
+const MAX_SPAWN_ARG_BYTES: usize = 65_536;
+/// A launch plan as the dispatcher derives it: the owner re-derives the same values.
+struct Planned {
+    shape: StdinShape,
+    template: Vec<String>,
+    enforcement: Enforcement,
+}
+/// Plans and verifies the launch the request asks for, before any state exists.
+fn plan_launch(
+    request: &RunRequest,
+    repo: &std::path::Path,
+    session: &CliSessionId,
+    options: &LaunchOptions,
+) -> Result<Planned, Error> {
+    let codec = super::binding::LiveCodec;
+    let planner = ClaudeLaunch::new(&codec);
+    let cwd = repo.to_str().ok_or(Error::Refused)?;
+    let launch = LaunchRequest {
+        session: Some(session),
+        prompt: &request.prompt,
+        cwd,
+        options,
+    };
+    let plan = planner.plan(&launch).map_err(|_| Error::Refused)?;
+    planner.verify(&launch, &plan).map_err(|_| Error::Refused)?;
+    // Refused before T0 what the owner's spawn would refuse after it: the argument budget of
+    // `SpawnSpec::validate`, counted the same way. The environment is bounded separately.
+    let argument_bytes = plan
+        .args
+        .iter()
+        .try_fold(0_usize, |sum, arg| sum.checked_add(arg.len()));
+    if plan.args.len() > MAX_SPAWN_ARGS || argument_bytes.is_none_or(|n| n > MAX_SPAWN_ARG_BYTES) {
+        return Err(Error::Refused);
+    }
+    let enforcement = planner
+        .enforcement(cwd, options)
+        .map_err(|_| Error::Refused)?;
+    Ok(Planned {
+        shape: plan.shape(),
+        template: plan.template().ok_or(Error::Refused)?.to_vec(),
+        enforcement,
+    })
 }

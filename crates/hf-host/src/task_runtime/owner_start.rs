@@ -2,22 +2,21 @@
 use super::{
     Error, IntentReceiver, IntentSender, io, owner_runtime::Runtime, writer_slot::WriterSlot,
 };
-use hf_application::task_launch::LiveInputCodecPort;
-use hf_domain::{ownership::OwnerClaim, task_launch::*, task_runtime::*};
+use hf_application::backend_launch::{BackendLaunchPlanner, LaunchRequest};
+use hf_domain::{
+    launch_options::{LaunchOptions, LaunchPlan, StdinPlan, StdinShape},
+    ownership::OwnerClaim,
+    task_launch::*,
+    task_runtime::*,
+};
 use hf_interfaces::task_runtime::*;
 use hf_platform::backend_launch::PathClaudeDiscovery;
 use std::{ffi::OsString, time::Duration};
-struct Codec;
-impl LiveInputCodecPort for Codec {
-    fn encode_user_line(&self, prompt: &str) -> Result<Vec<u8>, LaunchRefusal> {
-        encode_live_message(prompt).map_err(|_| LaunchRefusal::Codec)
-    }
-}
 impl Runtime {
     pub(super) fn initialize(&mut self) -> Result<(), Error> {
         let intent = self.receive_intent()?;
-        let environment = self.admit_environment()?;
         self.intent = Some(intent.clone());
+        let environment = self.admit_environment(&intent)?;
         self.start_writer(&intent)?;
         // T1 and raw readiness are positively acknowledged before any effectful probe.
         #[cfg(test)]
@@ -28,13 +27,43 @@ impl Runtime {
             .collect();
         self.launch_agent(intent, environment)
     }
-    /// Probes the backend, validates the prepared invocation and spawns the agent.
+    /// The plan the declared launch and the received prompt determine, derived without any
+    /// effect: argument vector, stdin shape and bytes, enforcement and the bound invocation
+    /// digest must all agree with the invitation and the stored metadata, or the launch is
+    /// refused before the writer starts and before any probe.
+    fn derive_plan(&self, intent: &LaunchIntentCreate) -> Result<LaunchPlan, Error> {
+        let v = self.entry.invitation();
+        let (options, shape) = self.entry.admission.launch();
+        let codec = super::binding::LiveCodec;
+        let planner = hf_backends::claude::ClaudeLaunch::new(&codec);
+        let request = LaunchRequest {
+            session: Some(&v.session),
+            prompt: &intent.prompt,
+            cwd: &v.cwd,
+            options: &options,
+        };
+        let plan = planner.plan(&request).map_err(|_| Error::Refused)?;
+        planner
+            .verify(&request, &plan)
+            .map_err(|_| Error::Refused)?;
+        let template = plan.template().ok_or(Error::Refused)?;
+        if plan.shape() != shape
+            || super::invocation_digest_for(&options, shape, template) != v.invocation_digest
+            || !metadata_agrees(&intent.metadata, &v.cwd, &options, shape, &planner)
+        {
+            return Err(Error::Refused);
+        }
+        Ok(plan)
+    }
+    /// Probes the backend and spawns the agent with exactly the derived plan, binding the
+    /// executable identity.
     fn launch_agent(
         &mut self,
         intent: LaunchIntentCreate,
         environment: Vec<(OsString, OsString)>,
     ) -> Result<(), Error> {
         let v = self.entry.invitation().clone();
+        let plan = self.derive_plan(&intent)?;
         self.discovery = Some(PathClaudeDiscovery::new_pinned(
             hf_storage::Sha256Digest,
             environment.clone(),
@@ -44,12 +73,12 @@ impl Runtime {
             session_id: v.session.clone(),
             prompt: intent.prompt,
             cwd: v.cwd.clone(),
-            launch: hf_domain::launch_options::LaunchOptions::legacy(),
+            launch: self.entry.admission.launch().0,
         };
         let preparation = hf_backends::backend_launch::prepare_claude(
             &spec,
             self.discovery.as_mut().ok_or(Error::Refused)?,
-            &Codec,
+            &super::binding::LiveCodec,
             io::deadline(),
         );
         let prepared = match preparation {
@@ -57,17 +86,23 @@ impl Runtime {
             Err(LaunchRefusal::UnsupportedVersion) => return super::not_started::owner(self),
             Err(_) => return Err(Error::Refused),
         };
+        let input = match &plan.stdin {
+            StdinPlan::Live(bytes) | StdinPlan::PipeOnce(bytes) => bytes.as_slice(),
+            StdinPlan::Null => &[],
+        };
         if prepared.executable.binary != v.backend
             || prepared.executable.version != v.expected_version
-            || prepared.args != super::invocation_arguments(&v.session)
+            || prepared.args != plan.args
+            || stdin_shape(prepared.stdin) != plan.shape()
+            || prepared.initial_input != input
         {
             return Err(Error::Refused);
         }
         self.spawn_agent(prepared, environment)
     }
     fn receive_intent(&mut self) -> Result<LaunchIntentCreate, Error> {
-        let mut receiver =
-            IntentReceiver::new_admitted(self.entry.request(), self.entry.admission)?;
+        let admission = self.entry.admission.clone();
+        let mut receiver = IntentReceiver::new_admitted(self.entry.request(), admission)?;
         loop {
             let frame = io::receive(self.entry.channel(), io::deadline())?;
             if io::payload(&frame)? == b"HFTI-END\x01" {
@@ -77,16 +112,19 @@ impl Runtime {
         }
         receiver.finish()
     }
-    fn admit_environment(&mut self) -> Result<Vec<(String, String)>, Error> {
+    fn admit_environment(
+        &mut self,
+        intent: &LaunchIntentCreate,
+    ) -> Result<Vec<(String, String)>, Error> {
         let v = self.entry.invitation().clone();
         let environment =
             super::environment::receive_environment(self.entry.channel(), &v.environment_digest)?;
         if v.configuration_digest != self.entry.admission.configuration()?
-            || v.invocation_digest != super::invocation_digest(&v.session)
             || v.expected_version != hf_backends::backend_launch::CLAUDE_VERSION
         {
             return Err(Error::Refused);
         }
+        self.derive_plan(intent)?;
         Ok(environment)
     }
     fn start_writer(&mut self, intent: &LaunchIntentCreate) -> Result<(), Error> {
@@ -133,4 +171,32 @@ impl Runtime {
         }
         Ok(())
     }
+}
+fn stdin_shape(stdin: PreparedStdin) -> StdinShape {
+    match stdin {
+        PreparedStdin::LivePipe => StdinShape::Live,
+        PreparedStdin::PipeOnce => StdinShape::PipeOnce,
+        PreparedStdin::Null => StdinShape::Positional,
+    }
+}
+/// The stored launch metadata states exactly the declared launch and the enforcement the
+/// backend discloses for it. Legacy launches carry none.
+fn metadata_agrees(
+    metadata: &[u8],
+    cwd: &str,
+    options: &LaunchOptions,
+    shape: StdinShape,
+    planner: &impl BackendLaunchPlanner,
+) -> bool {
+    let Ok(metadata) = decode_metadata(metadata) else {
+        return false;
+    };
+    let Some(launch) = metadata.launch else {
+        return options.is_legacy() && shape.is_live();
+    };
+    planner
+        .enforcement(cwd, options)
+        .is_ok_and(|e| launch.enforcement == e)
+        && launch.options == *options
+        && launch.shape == shape
 }

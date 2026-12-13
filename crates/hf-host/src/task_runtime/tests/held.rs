@@ -34,7 +34,7 @@ pub(super) fn held(runtime: &Runtime, probe: &Probe) -> Held {
 pub(super) fn request(ctx: &Ctx) -> hf_application::ctl::task_run::RunRequest {
     hf_application::ctl::task_run::RunRequest {
         backend: "claude".into(),
-        freedom: "unrestricted".into(),
+        freedom: Some("unrestricted".into()),
         repo: std::fs::canonicalize(std::env::current_dir().unwrap())
             .unwrap()
             .to_str()
@@ -42,6 +42,10 @@ pub(super) fn request(ctx: &Ctx) -> hf_application::ctl::task_run::RunRequest {
             .into(),
         prompt: format!("Run the scripted task in {}.", ctx.dir.display()),
         background_requirement: hf_domain::task_runtime::BackgroundRequirement::Required,
+        max_turns: None,
+        model: None,
+        reasoning_effort: None,
+        network: None,
     }
 }
 /// The dispatcher-side hooks: the scripted caller and the fake as the selected backend.

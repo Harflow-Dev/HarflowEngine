@@ -1,3 +1,4 @@
+use super::metadata_launch::LaunchMetadata;
 use hf_application::task_runtime::*;
 use hf_domain::{
     ownership::PreparedRequest, task_launch::CliSessionId, task_read::TaskId, task_runtime::*,
@@ -13,8 +14,9 @@ pub struct InitialLaunchMetadata {
     pub created_at: String,
     pub caller_reference: String,
     pub configuration_reference: String,
+    /// `None` is the legacy unrestricted launch; `model` equals the launch's model when present.
+    pub launch: Option<LaunchMetadata>,
 }
-pub struct CanonicalLaunchValidator;
 pub(super) struct LegacyLaunchValidator;
 pub fn encode_metadata(m: &InitialLaunchMetadata) -> Result<Vec<u8>, InvalidIntent> {
     if hf_domain::timestamp::parse_micros(&m.created_at).is_none()
@@ -33,7 +35,14 @@ pub fn encode_metadata(m: &InitialLaunchMetadata) -> Result<Vec<u8>, InvalidInte
     {
         return Err(InvalidIntent);
     }
-    let bytes=serde_json::to_vec(&json!({"version":1,"task":m.task.as_str(),"session":m.session.as_str(),"backend":"claude","repo":m.repo,"title":m.title,"model":m.model,"created_at":m.created_at,"caller":m.caller_reference,"configuration":m.configuration_reference,"permission":"unrestricted","policy":"first-public-task-v1"})).map_err(|_|InvalidIntent)?;
+    let mut value = json!({"version":1,"task":m.task.as_str(),"session":m.session.as_str(),"backend":"claude","repo":m.repo,"title":m.title,"model":m.model,"created_at":m.created_at,"caller":m.caller_reference,"configuration":m.configuration_reference,"permission":"unrestricted","policy":"first-public-task-v1"});
+    if let (Some(launch), Some(object)) = (&m.launch, value.as_object_mut()) {
+        if !super::metadata_launch::valid(launch, m.model.as_deref()) {
+            return Err(InvalidIntent);
+        }
+        super::metadata_launch::insert(object, launch);
+    }
+    let bytes = serde_json::to_vec(&value).map_err(|_| InvalidIntent)?;
     if bytes.len() > 16384 {
         return Err(InvalidIntent);
     }
@@ -64,6 +73,11 @@ pub fn decode_metadata(bytes: &[u8]) -> Result<InitialLaunchMetadata, InvalidInt
         created_at: text("created_at")?,
         caller_reference: text("caller")?,
         configuration_reference: text("configuration")?,
+        launch: None,
+    };
+    let m = InitialLaunchMetadata {
+        launch: super::metadata_launch::decode(&v, m.model.as_deref())?,
+        ..m
     };
     if encode_metadata(&m)? != bytes {
         return Err(InvalidIntent);
@@ -120,7 +134,7 @@ impl InitialIntentValidator for LegacyLaunchValidator {
         {
             return Err(InvalidIntent);
         }
-        preflight_projections(&m)?;
+        preflight_projections(&m, &intent.metadata)?;
         Ok(())
     }
 }
@@ -149,7 +163,8 @@ impl SpawnProjectionValidator for LegacyLaunchValidator {
         {
             return Err(InvalidIntent);
         }
-        let (expected_header, expected_status) = super::projection::spawn_projection(f)?;
+        let (expected_header, expected_status) =
+            super::projection::spawn_projection_for(f, m.launch.as_ref())?;
         if header != expected_header || status != expected_status {
             return Err(InvalidIntent);
         }
@@ -174,7 +189,7 @@ impl RuntimeParticipantDecoder for LegacyLaunchValidator {
     }
 }
 
-fn preflight_projections(m: &InitialLaunchMetadata) -> Result<(), InvalidIntent> {
+fn preflight_projections(m: &InitialLaunchMetadata, metadata: &[u8]) -> Result<(), InvalidIntent> {
     // Refuse an unpublishable canonical projection before any child can exist.
     let initial = hf_application::task_lifecycle::InitialProjectionFacts {
         task: &m.task,
@@ -188,7 +203,7 @@ fn preflight_projections(m: &InitialLaunchMetadata) -> Result<(), InvalidIntent>
         continuation_of: None,
         chain_root: None,
     };
-    super::projection::spawn_projection(&initial)?;
+    super::projection::spawn_projection_for(&initial, m.launch.as_ref())?;
     super::terminal::terminal_projection_with_intent(
         &hf_application::task_runtime::TerminalProjectionFacts {
             initial: hf_application::task_lifecycle::InitialProjectionFacts {
@@ -198,6 +213,7 @@ fn preflight_projections(m: &InitialLaunchMetadata) -> Result<(), InvalidIntent>
             exit_code: i64::MIN,
             finished_at: "9999-12-31T23:59:59.999999+00:00",
             output_drained: true,
+            launch_metadata: Some(metadata),
         },
         Some(&hf_domain::task_lifecycle::CancelIntent {
             sequence: 1,
@@ -208,53 +224,4 @@ fn preflight_projections(m: &InitialLaunchMetadata) -> Result<(), InvalidIntent>
         None,
     )?;
     Ok(())
-}
-
-impl InitialIntentValidator for CanonicalLaunchValidator {
-    fn validate(
-        &self,
-        request: &PreparedRequest,
-        intent: &LaunchIntentCreate,
-    ) -> Result<(), InvalidIntent> {
-        let decoded = super::decode_production_invitation(&request.payload)?;
-        let mut normalized = request.clone();
-        normalized.payload = super::encode_invitation(&decoded.invitation)?;
-        InitialIntentValidator::validate(&LegacyLaunchValidator, &normalized, intent)
-    }
-}
-impl SpawnProjectionValidator for CanonicalLaunchValidator {
-    fn validate(
-        &self,
-        intent: &LaunchIntent,
-        facts: &SpawnProjectionFacts<'_>,
-        header: &[u8],
-        status: &[u8],
-        prompt: &str,
-    ) -> Result<(), InvalidIntent> {
-        InitialIntentValidator::validate(self, &intent.preparation, &intent.create)?;
-        let mut normalized = intent.clone();
-        normalized.preparation.payload = super::encode_invitation(
-            &super::decode_production_invitation(&intent.preparation.payload)?.invitation,
-        )?;
-        SpawnProjectionValidator::validate(
-            &LegacyLaunchValidator,
-            &normalized,
-            facts,
-            header,
-            status,
-            prompt,
-        )
-    }
-}
-impl RuntimeParticipantDecoder for CanonicalLaunchValidator {
-    fn participants(
-        &self,
-        request: &PreparedRequest,
-    ) -> Result<Vec<hf_domain::process::ProcessIdentity>, InvalidIntent> {
-        let mut normalized = request.clone();
-        normalized.payload = super::encode_invitation(
-            &super::decode_production_invitation(&request.payload)?.invitation,
-        )?;
-        LegacyLaunchValidator.participants(&normalized)
-    }
 }

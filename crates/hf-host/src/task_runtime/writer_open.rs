@@ -62,7 +62,7 @@ impl Writer {
             request,
             &invitation,
             deadline,
-            admission,
+            admission.clone(),
         )?;
         let intent = store
             .read_launch_intent(&invitation.binding, deadline)?

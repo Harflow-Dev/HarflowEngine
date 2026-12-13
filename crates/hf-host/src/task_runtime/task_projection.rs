@@ -5,7 +5,7 @@ use hf_application::{
 };
 use hf_domain::process::ProcessIdentity;
 use hf_interfaces::task_runtime::{
-    InitialLaunchMetadata, spawn_projection, terminal_projection_with_intent,
+    InitialLaunchMetadata, spawn_projection_for, terminal_projection_with_intent,
 };
 use hf_storage::{TaskCreate, TaskFacts, TaskProcess};
 pub fn create(
@@ -26,7 +26,8 @@ pub fn create(
         continuation_of: None,
         chain_root: None,
     };
-    let (header, status) = spawn_projection(&initial).map_err(|_| Error::Refused)?;
+    let (header, status) =
+        spawn_projection_for(&initial, m.launch.as_ref()).map_err(|_| Error::Refused)?;
     let facts = TaskFacts {
         id: m.task.clone(),
         backend: "claude".into(),
@@ -62,15 +63,19 @@ pub fn finish(
     at: &str,
     summary: Option<&str>,
     cancel: Option<&hf_domain::task_lifecycle::CancelIntent>,
+    launch_metadata: &[u8],
 ) -> Result<(), Error> {
     task.facts.status = status.into();
     task.facts.exit_code = Some(exit);
     task.facts.finished_at = Some(at.into());
     task.facts.finished_at_us = hf_domain::timestamp::parse_micros(at);
     task.facts.output_drained = true;
-    let (header, status) =
-        terminal_projection_with_intent(&terminal_facts(task, exit, at), cancel, summary)
-            .map_err(|_| Error::Refused)?;
+    let (header, status) = terminal_projection_with_intent(
+        &terminal_facts(task, exit, at, launch_metadata),
+        cancel,
+        summary,
+    )
+    .map_err(|_| Error::Refused)?;
     task.header = header;
     task.status = status;
     Ok(())
@@ -79,6 +84,7 @@ pub fn terminal_facts<'a>(
     task: &'a TaskCreate,
     exit: i64,
     at: &'a str,
+    launch_metadata: &'a [u8],
 ) -> TerminalProjectionFacts<'a> {
     let f = &task.facts;
     TerminalProjectionFacts {
@@ -97,5 +103,6 @@ pub fn terminal_facts<'a>(
         exit_code: exit,
         finished_at: at,
         output_drained: true,
+        launch_metadata: Some(launch_metadata),
     }
 }

@@ -64,7 +64,15 @@ fn parse_command(command: &str, args: &[String]) -> Result<Parsed, UsageError> {
         if command != "run"
             || !matches!(
                 name,
-                "--backend" | "--freedom" | "--repo" | "--prompt" | "--background-requirement"
+                "--backend"
+                    | "--freedom"
+                    | "--repo"
+                    | "--prompt"
+                    | "--background-requirement"
+                    | "--model"
+                    | "--max-turns"
+                    | "--reasoning-effort"
+                    | "--network"
             )
         {
             return Err(error("unrecognized or unsupported argument"));
@@ -118,19 +126,46 @@ fn finish(
             ));
         }
     };
+    let max_turns = values
+        .remove("--max-turns")
+        .map(|text| super::cli_scan::int_option_exact("harflow-ctl run", "--max-turns", &text))
+        .transpose()?;
+    let network = match values.remove("--network").as_deref() {
+        None => None,
+        Some("true") => Some(true),
+        Some("false") => Some(false),
+        Some(other) => {
+            return Err(UsageError {
+                program: "harflow-ctl run".into(),
+                message: format!(
+                    "argument --network: invalid choice: {} (choose from 'true', 'false')",
+                    super::cli_scan::py_repr(other)
+                ),
+            });
+        }
+    };
+    let (freedom, model, reasoning_effort) = (
+        values.remove("--freedom"),
+        values.remove("--model"),
+        values.remove("--reasoning-effort"),
+    );
     let mut required = |name| {
         values
             .remove(name)
-            .ok_or_else(|| error("--backend, --freedom, --repo and --prompt are required"))
+            .ok_or_else(|| error("--backend, --repo and --prompt are required"))
     };
     Ok(Parsed::Run {
         json,
         request: RunRequest {
             backend: required("--backend")?,
-            freedom: required("--freedom")?,
+            freedom,
             repo: required("--repo")?,
             prompt: required("--prompt")?,
             background_requirement,
+            max_turns,
+            model,
+            reasoning_effort,
+            network,
         },
     })
 }

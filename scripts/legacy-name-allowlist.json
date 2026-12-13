@@ -1,4 +1,7 @@
 [
   "crates/hf-platform/src/ctl/artifact_authority.rs",
-  "crates/hf-interfaces/src/task_runtime/projection.rs"
+  "crates/hf-interfaces/src/task_runtime/projection.rs",
+  "crates/hf-interfaces/src/task_runtime/projection_launch.rs",
+  "crates/hf-host/tests/fixtures/claude_launch_p05a/enforcement.txt",
+  "crates/hf-interfaces/tests/launch_projection.rs"
 ]

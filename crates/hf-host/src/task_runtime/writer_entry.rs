@@ -5,7 +5,7 @@ use hf_domain::{
     ownership::PreparedRequest,
     task_runtime::{WriterBootstrap, WriterReady},
 };
-use hf_interfaces::task_runtime::{decode_writer_bootstrap_prepared, encode_writer_ready};
+use hf_interfaces::task_runtime::{decode_writer_bootstrap_prepared_with, encode_writer_ready};
 use hf_platform::task_runtime::{bootstrap::InheritedStdio, channel::Channel};
 use std::{fs::File, path::Path, time::Instant};
 
@@ -21,9 +21,11 @@ impl WriterEntry {
     pub fn enter(deadline: Instant) -> Result<Self, Error> {
         let stdio = InheritedStdio::acquire(deadline)?;
         let packet = stdio.read_frame(deadline, 16384)?;
-        let (bootstrap, payload) =
-            decode_writer_bootstrap_prepared(packet.get(4..).ok_or(Error::Refused)?)
-                .map_err(|_| Error::Refused)?;
+        let (bootstrap, payload) = decode_writer_bootstrap_prepared_with(
+            &hf_storage::Sha256Digest,
+            packet.get(4..).ok_or(Error::Refused)?,
+        )
+        .map_err(|_| Error::Refused)?;
         if stdio.observation().process != bootstrap.writer {
             return Err(Error::Refused);
         }

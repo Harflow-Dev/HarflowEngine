@@ -1,5 +1,5 @@
-use super::SpawnSpec;
 use super::capture::{self, Capture};
+use super::{SpawnSpec, StdinSource};
 use hf_application::process::IdentityPort;
 use hf_domain::process::{Containment, IdentityObservation, ProcessExit, ProcessIdentity};
 use nix::sys::signal::{Signal, kill};
@@ -58,7 +58,7 @@ impl RetainedOwnedChild {
         source: &impl IdentityPort,
         deadline: Instant,
     ) -> io::Result<Self> {
-        Self::spawn_with_group(spec, source, deadline, false)
+        Self::spawn_with_group(spec, source, deadline, None)
     }
     /// Explicit owner-bootstrap handoff: inherit the already detached owner's group.
     /// The caller must enter its fresh session before starting any threads.
@@ -67,31 +67,39 @@ impl RetainedOwnedChild {
         source: &impl IdentityPort,
         deadline: Instant,
     ) -> io::Result<Self> {
-        Self::spawn_with_group(spec, source, deadline, true)
+        Self::spawn_in_owner_group_with_stdin(spec, StdinSource::Pipe, source, deadline)
+    }
+    /// As `spawn_in_owner_group`; a `Null` source leaves the child `/dev/null` and no stdin pipe.
+    pub fn spawn_in_owner_group_with_stdin(
+        spec: SpawnSpec,
+        stdin: StdinSource,
+        source: &impl IdentityPort,
+        deadline: Instant,
+    ) -> io::Result<Self> {
+        Self::spawn_with_group(spec, source, deadline, Some(stdin))
     }
     fn spawn_with_group(
         spec: SpawnSpec,
         source: &impl IdentityPort,
         deadline: Instant,
-        inherit: bool,
+        inherit: Option<StdinSource>,
     ) -> io::Result<Self> {
         let deadline = deadline.min(Instant::now() + std::time::Duration::from_secs(2));
         check_spawn_deadline(deadline)?;
         spec.validate()?;
         check_spawn_deadline(deadline)?;
-        let spawned = if inherit {
-            super::spawn::spawn_group(&spec, deadline, true)?
-        } else {
-            super::spawn::spawn(&spec, deadline)?
+        let spawned = match inherit {
+            Some(stdin) => super::spawn::spawn_group(&spec, deadline, true, stdin)?,
+            None => super::spawn::spawn(&spec, deadline)?,
         };
         let child = spawned.pid;
-        let stdin = Some(spawned.input);
+        let stdin = spawned.input;
         let stdout = Some(spawned.output);
         let stderr = Some(spawned.error);
-        let setup = match (&stdout, &stderr, &stdin) {
-            (Some(out), Some(err), Some(input)) => capture::nonblocking(out)
+        let setup = match (&stdout, &stderr) {
+            (Some(out), Some(err)) => capture::nonblocking(out)
                 .and_then(|()| capture::nonblocking(err))
-                .and_then(|()| capture::nonblocking(input)),
+                .and_then(|()| stdin.as_ref().map_or(Ok(()), capture::nonblocking)),
             _ => Err(io::Error::other("piped stdio absent")),
         };
         let registered = source

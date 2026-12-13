@@ -42,6 +42,8 @@ pub struct TerminalProjectionFacts<'a> {
     pub exit_code: i64,
     pub finished_at: &'a str,
     pub output_drained: bool,
+    /// The task's stored launch-intent metadata; `None` is the legacy unrestricted launch.
+    pub launch_metadata: Option<&'a [u8]>,
 }
 pub trait TerminalProjectionValidator {
     fn validate(
