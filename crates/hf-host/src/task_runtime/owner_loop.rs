@@ -128,6 +128,13 @@ impl Runtime {
         }
     }
     pub(super) fn settle_writer(&mut self) -> Result<(), Error> {
+        self.settle_writer_until(None)
+    }
+    /// The settlement wait of the NotStarted branch, bounded by the shared startup deadline.
+    pub(super) fn settle_writer_by(&mut self, deadline: std::time::Instant) -> Result<(), Error> {
+        self.settle_writer_until(Some(deadline))
+    }
+    fn settle_writer_until(&mut self, deadline: Option<std::time::Instant>) -> Result<(), Error> {
         let writer = self.writer.as_mut().ok_or(Error::Refused)?;
         loop {
             let exit = writer.try_wait()?;
@@ -142,6 +149,9 @@ impl Runtime {
             }
             if exit != ProcessExit::Unobserved && exit != ProcessExit::Code(0) {
                 return Err(Error::Refused);
+            }
+            if deadline.is_some_and(|d| std::time::Instant::now() >= d) {
+                return Err(Error::Poisoned);
             }
             std::thread::sleep(Duration::from_millis(1));
         }

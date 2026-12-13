@@ -1,5 +1,5 @@
 //! The owner's writer custody: the writer child process.
-use super::{Error, OwnerEntry, WriterDrain, WriterLink, io};
+use super::{Error, OwnerEntry, WriterDrain, WriterLink};
 use hf_domain::{ownership::OwnerClaim, process::ProcessExit, task_runtime::WriterReady};
 use hf_platform::{
     process::{MacIdentity, RetainedOwnedChild, SpawnSpec},
@@ -13,7 +13,11 @@ pub(super) enum WriterSlot {
 }
 impl WriterSlot {
     /// Spawns the writer child of the owner's group and attaches it.
-    pub(super) fn start(entry: &OwnerEntry, claim: OwnerClaim) -> Result<Self, Error> {
+    pub(super) fn start(
+        entry: &OwnerEntry,
+        claim: OwnerClaim,
+        startup: Instant,
+    ) -> Result<Self, Error> {
         #[cfg(test)]
         if let Some(slot) = super::seams::writer_slot(entry, &claim) {
             return slot;
@@ -25,12 +29,9 @@ impl WriterSlot {
             environment: Vec::new(),
             capture_limit: 16384,
         };
-        let child = RetainedOwnedChild::spawn_in_owner_group(spec, &MacIdentity, io::deadline())?;
+        let child = RetainedOwnedChild::spawn_in_owner_group(spec, &MacIdentity, startup)?;
         Ok(Self::Link(Box::new(WriterLink::attach(
-            entry,
-            claim,
-            child,
-            io::deadline(),
+            entry, claim, child, startup,
         ))))
     }
     pub(super) fn step(&mut self, deadline: Instant) -> Result<Option<WriterReady>, Error> {

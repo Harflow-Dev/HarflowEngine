@@ -16,8 +16,15 @@ pub(super) struct Runtime {
     pub(super) failure_tag: Option<&'static str>,
     pub(super) idle_permit: Option<(WriterEnvelope, IdleCandidate)>,
     pub(super) input_close_cause: Option<InputCloseCause>,
+    /// The shared startup deadline, until the Spawn acknowledgement or the NotStarted
+    /// reply is sent. After that every operation keeps its own steady-state deadline.
+    startup: Option<std::time::Instant>,
 }
 impl Runtime {
+    /// The deadline of the current operation: the shared startup one while it is open.
+    pub(super) fn deadline(&self) -> std::time::Instant {
+        self.startup.unwrap_or_else(io::deadline)
+    }
     pub(super) fn local_poisoned(&mut self) -> bool {
         !self.entry.writer().can_close_on_owner_loss()
             || self.raw.as_ref().is_some_and(RawCapture::is_poisoned)
@@ -58,6 +65,7 @@ impl Runtime {
             failure_tag: _,
             idle_permit: _,
             input_close_cause: _,
+            startup: _,
         } = self;
         drop(raw);
         drop(prepared);
@@ -73,8 +81,11 @@ impl Runtime {
         super::writer_cause::emit("owner_lost");
         drop(error);
     }
-    pub(super) fn new(mut entry: WriterEntry) -> Result<Self, Box<(Error, WriterEntry)>> {
-        let initialized = Self::initialize(&mut entry);
+    pub(super) fn new(
+        mut entry: WriterEntry,
+        startup: std::time::Instant,
+    ) -> Result<Self, Box<(Error, WriterEntry)>> {
+        let initialized = Self::initialize(&mut entry, startup);
         // The first tag line wins: a prepare refusal has already named itself.
         let (intent, prepared, stream) = match initialized {
             Ok(value) => value,
@@ -95,6 +106,7 @@ impl Runtime {
             failure_tag: None,
             idle_permit: None,
             input_close_cause: None,
+            startup: Some(startup),
         };
         if let Err(error) = runtime.ack(WriterOutcome::Plain) {
             super::writer_cause::emit(runtime.failure_tag.unwrap_or("service"));
@@ -104,24 +116,29 @@ impl Runtime {
     }
     fn initialize(
         entry: &mut WriterEntry,
+        startup: std::time::Instant,
     ) -> Result<(LaunchIntentCreate, PreparedRawCapture, Stream), Error> {
         let v = entry.bootstrap().invitation.clone();
         let admission = entry.writer().admission.clone();
         let request = entry.writer().evidence().ownership.request.clone();
         let mut transfer = IntentReceiver::new_admitted(&request, admission.clone())?;
         loop {
-            let frame = io::receive(entry.channel(), io::deadline())?;
+            let frame = io::receive(entry.channel(), startup)?;
             if io::payload(&frame)? == b"HFTI-END\x01" {
                 break;
             }
             transfer.push(&frame)?;
         }
         let intent = transfer.finish()?;
+        #[cfg(test)]
+        if let Some(delay) = super::seams::raw_prepare_delay() {
+            std::thread::sleep(delay);
+        }
         let prepared = RawCapture::prepare(
             entry.hold().root(),
             Box::new(entry.hold().clone()),
             v.binding.clone(),
-            io::deadline(),
+            startup,
         )
         .inspect_err(|_| super::writer_cause::emit("raw_capture_prepare"))?;
         let stream = if admission.idle_policy().is_some() {
@@ -167,7 +184,8 @@ impl Runtime {
                 self.failure_tag = Some("ack_send");
             },
         )?;
-        io::send(self.entry.channel(), io::frame(bytes), io::deadline()).inspect_err(|_| {
+        let deadline = self.deadline();
+        io::send(self.entry.channel(), io::frame(bytes), deadline).inspect_err(|_| {
             self.failure_tag = Some("ack_send");
         })
     }
@@ -218,13 +236,22 @@ impl Runtime {
                 if self.task.is_some() || self.raw.is_some() {
                     return Err(Error::Refused);
                 }
-                let response = super::not_started::writer(&mut self.entry, proof, reason)?;
+                let deadline = self.deadline();
+                let response =
+                    super::not_started::writer(&mut self.entry, proof, reason, deadline)?;
                 let bytes = encode_not_started(&response).map_err(|_| Error::Refused)?;
                 self.send_ack(bytes)?;
+                self.startup = None;
                 self.not_started = true;
                 return Ok(());
             }
-            WriterOperation::Spawn { child, started_at } => self.spawn(child, &started_at)?,
+            WriterOperation::Spawn { child, started_at } => {
+                // Returns early, so the startup window is cleared here, after the Spawn ack.
+                self.spawn(child, &started_at)?;
+                self.ack(WriterOutcome::Plain)?;
+                self.startup = None;
+                return Ok(());
+            }
             WriterOperation::Capture {
                 stderr,
                 offset,
@@ -240,14 +267,10 @@ impl Runtime {
         }
         let metadata = decode_metadata(&self.intent.metadata).map_err(|_| Error::Refused)?;
         let task = task_projection::create(&metadata, self.intent.prompt.clone(), &child, at)?;
-        self.entry
-            .writer()
-            .publish_spawn(&task, &child, io::deadline())?;
+        let deadline = self.deadline();
+        self.entry.writer().publish_spawn(&task, &child, deadline)?;
         self.raw = Some(self.prepared.take().ok_or(Error::Refused)?.bind(child));
-        self.raw
-            .as_mut()
-            .ok_or(Error::Refused)?
-            .view(io::deadline())?;
+        self.raw.as_mut().ok_or(Error::Refused)?.view(deadline)?;
         self.task = Some(task);
         Ok(())
     }

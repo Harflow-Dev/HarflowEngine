@@ -29,10 +29,17 @@ pub(super) struct Runtime {
     pub(super) cause_attempted: bool,
     pub(super) survivors: super::owner_survivors::Survivors,
     pub(super) cancel: super::owner_cancel::CancelState,
+    /// The shared startup deadline: every step up to the Started send is bounded by it.
+    pub(super) startup: std::time::Instant,
 }
 impl Runtime {
+    #[cfg(test)]
     pub(super) fn new(entry: OwnerEntry) -> Self {
+        Self::with_startup(entry, io::startup_deadline())
+    }
+    pub(super) fn with_startup(entry: OwnerEntry, startup: std::time::Instant) -> Self {
         Self {
+            startup,
             entry,
             writer: None,
             agent: None,
@@ -56,11 +63,12 @@ impl Runtime {
 }
 
 pub fn run_owner(root: PathBuf) -> i32 {
-    let entry = match OwnerEntry::enter(&root, io::deadline()) {
+    let startup = io::startup_deadline();
+    let entry = match OwnerEntry::enter(&root, startup) {
         Ok(entry) => entry,
         Err(_) => return 1,
     };
-    let mut runtime = Runtime::new(entry);
+    let mut runtime = Runtime::with_startup(entry, startup);
     drive(&mut runtime)
 }
 

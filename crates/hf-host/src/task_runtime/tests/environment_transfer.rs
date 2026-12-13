@@ -126,7 +126,12 @@ fn transfer(
     let (sender, mut receiver) = channel_pair();
     let stop = Arc::new(AtomicBool::new(false));
     let handle = send(sender, frames, pace, stop.clone());
-    let result = receive_environment_within(&mut receiver, expected, within);
+    let result = receive_environment_within(
+        &mut receiver,
+        expected,
+        within,
+        Instant::now() + Duration::from_secs(5),
+    );
     stop.store(true, Ordering::Release);
     // A sender blocked on a full socket fails once the receiving end is gone.
     drop(receiver);
@@ -274,7 +279,11 @@ fn a_stalled_sender_hits_the_frame_deadline() {
         Arc::new(AtomicBool::new(false)),
     );
     let start = Instant::now();
-    let result = receive_environment(&mut receiver, &digest_for(&values));
+    let result = receive_environment(
+        &mut receiver,
+        &digest_for(&values),
+        Instant::now() + Duration::from_secs(5),
+    );
     assert!(matches!(result, Err(Error::Poisoned)), "{result:?}");
     // Only a generous bound against a hang; the outcome is the timeout itself.
     assert!(start.elapsed() < Duration::from_secs(30));

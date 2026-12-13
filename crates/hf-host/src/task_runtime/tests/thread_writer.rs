@@ -283,8 +283,10 @@ fn body(
     }));
     let _guards = install();
     let run = catch_unwind(AssertUnwindSafe(|| {
-        let entry = open_entry(root, bootstrap, channel, policy, prepared_payload);
-        entry.map_or(1, run_entry)
+        // As `run_writer`: one startup window counted from the start, entry included.
+        let startup = io::startup_deadline();
+        let entry = open_entry(root, bootstrap, channel, policy, prepared_payload, startup);
+        entry.map_or(1, |entry| run_entry(entry, startup))
     }));
     match run {
         Ok(code) => Some(code),
@@ -299,8 +301,8 @@ fn open_entry(
     channel: Channel,
     policy: Option<hf_domain::task_runtime::FixtureIdlePolicy>,
     prepared_payload: Option<Vec<u8>>,
+    deadline: std::time::Instant,
 ) -> Option<WriterEntry> {
-    let deadline = io::deadline();
     let hold = HeldRoot::open(root, &bootstrap.invitation, deadline).ok()?;
     let v = &bootstrap.invitation;
     let payload = match (policy, prepared_payload) {

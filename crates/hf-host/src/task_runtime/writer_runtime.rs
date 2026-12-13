@@ -11,15 +11,16 @@ pub(super) enum Served {
     Failed(&'static str),
 }
 pub fn run_writer() -> i32 {
-    let entry = match WriterEntry::enter(io::deadline()) {
+    let startup = io::startup_deadline();
+    let entry = match WriterEntry::enter(startup) {
         Ok(entry) => entry,
         Err(_) => return 1,
     };
-    run_entry(entry)
+    run_entry(entry, startup)
 }
 /// Runs an entered writer: claim, service and, on any failure, permanent retention.
-pub(super) fn run_entry(entry: WriterEntry) -> i32 {
-    match start(entry) {
+pub(super) fn run_entry(entry: WriterEntry, startup: Instant) -> i32 {
+    match start(entry, startup) {
         Ok(mut runtime) => match serve(&mut runtime) {
             Served::Finished => 0,
             Served::OwnerLost => {
@@ -35,8 +36,8 @@ pub(super) fn run_entry(entry: WriterEntry) -> i32 {
     }
 }
 /// Claims and flushes the entry, then builds the runtime. A failure returns the entry.
-pub(super) fn start(mut entry: WriterEntry) -> Result<Runtime, Box<WriterEntry>> {
-    if entry.claim_and_queue_ready(io::deadline()).is_err() {
+pub(super) fn start(mut entry: WriterEntry, startup: Instant) -> Result<Runtime, Box<WriterEntry>> {
+    if entry.claim_and_queue_ready(startup).is_err() {
         writer_cause::emit("claim");
         return Err(Box::new(entry));
     }
@@ -51,7 +52,7 @@ pub(super) fn start(mut entry: WriterEntry) -> Result<Runtime, Box<WriterEntry>>
         }
     }
     // Entry ownership must survive all construction failures: initialize in-place below.
-    Runtime::new(entry).map_err(|failure| Box::new(failure.1))
+    Runtime::new(entry, startup).map_err(|failure| Box::new(failure.1))
 }
 pub(super) fn serve(runtime: &mut Runtime) -> Served {
     loop {

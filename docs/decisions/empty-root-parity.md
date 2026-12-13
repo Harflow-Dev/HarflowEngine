@@ -67,6 +67,8 @@ Further known gaps:
   of either engine; the legacy layout, Python lock and pending names, and Rust store files keep
   `unreadable`. `Basis::NoStore` is Rust-private (journal field value `no_store`), not contract surface.
 - Busy handling: every lease acquisition on the run path is retried until the command deadline
-  less a 5-second launch reserve, then `state_busy`. A marked store without its `task_dataset` row
+  less a 5-second launch reserve, then `state_busy`. After T0 the ctl waits up to 35 s for the
+  owner's reply (the owner's 30-second startup budget plus 5 s), instead of the rest of the 15-second
+  deadline. A marked store without its `task_dataset` row
   gets the row from `run`; reads report an empty store. A busy `io.lock` is retried the same way, until
   the cutoff; `Busy` from the T0 preparation is `state_busy`.

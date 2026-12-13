@@ -43,7 +43,7 @@ impl Runtime {
             spec,
             source,
             &MacIdentity,
-            io::deadline(),
+            self.startup,
         )?);
         let child = self
             .agent
@@ -77,10 +77,13 @@ impl Runtime {
         Ok(child)
     }
     fn publish_spawn(&mut self, child: &ProcessIdentity) -> Result<WriterEnvelope, Error> {
-        self.exchange(WriterOperation::Spawn {
-            child: child.clone(),
-            started_at: super::timestamp()?,
-        })?;
+        self.exchange_by(
+            WriterOperation::Spawn {
+                child: child.clone(),
+                started_at: super::timestamp()?,
+            },
+            self.startup,
+        )?;
         let envelope = self.envelope.as_ref().ok_or(Error::Refused)?.clone();
         if self
             .origin
@@ -102,7 +105,7 @@ impl Runtime {
             source_binding: self.source_binding.clone().ok_or(Error::Refused)?,
         })
         .map_err(|_| Error::Refused)?;
-        io::send(self.entry.channel(), io::frame(bytes), io::deadline())?;
+        io::send(self.entry.channel(), io::frame(bytes), self.startup)?;
         Ok(())
     }
     /// Delivers the initial input of the shape. Live keeps its pipe for owner-controlled EOF;
@@ -133,7 +136,7 @@ impl Runtime {
         Ok(())
     }
     fn write_live(&mut self, input: &[u8]) -> Result<(), Error> {
-        let deadline = io::deadline();
+        let deadline = self.startup;
         while self.input_bytes < input.len() as u64 {
             let count = self
                 .agent
@@ -154,7 +157,7 @@ impl Runtime {
     /// not a launch failure; the input is closed after every attempt. `input_bytes` counts what
     /// the pipe accepted, not what the child consumed. The deadline poisons (bounded time).
     fn write_once(&mut self, input: &[u8]) -> Result<(), Error> {
-        let deadline = io::deadline();
+        let deadline = self.startup;
         let result = self.drain_once(input, deadline);
         self.agent.as_mut().ok_or(Error::Refused)?.close_stdin();
         self.input_closed = true;

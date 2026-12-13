@@ -19,7 +19,7 @@ from binary_support import executable_path, pinned_binary, qualification_lane
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "contracts-v1"
-TIMEOUT = 30
+TIMEOUT = 75
 INVALID_ROOT = (
     "Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path "
     "without NUL characters"

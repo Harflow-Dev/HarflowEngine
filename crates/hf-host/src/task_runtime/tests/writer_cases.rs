@@ -260,6 +260,7 @@ fn append_uncertainty_never_becomes_terminal_fact() {
             })),
             stream: None,
             exchange_delay: None,
+            raw_prepare_delay: None,
             writer_poll: None,
             writer: None,
             teardown: None,

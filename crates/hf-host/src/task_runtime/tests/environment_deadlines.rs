@@ -65,6 +65,7 @@ fn mid_frame_timeout(cut: usize) {
         &mut channel,
         &digest_for(&values),
         Duration::from_millis(400),
+        std::time::Instant::now() + Duration::from_secs(5),
     );
     assert!(matches!(result, Err(Error::Poisoned)), "{result:?}");
     drop(channel);

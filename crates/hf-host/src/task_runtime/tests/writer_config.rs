@@ -55,6 +55,8 @@ pub(super) struct WriterConfig {
     pub(super) stream: Option<StreamFn>,
     /// A pause before each command the writer answers.
     pub(super) exchange_delay: Option<std::time::Duration>,
+    /// A pause before the writer prepares its raw capture, after the intent is received.
+    pub(super) raw_prepare_delay: Option<std::time::Duration>,
     pub(super) writer_poll: Option<Arc<dyn Fn(WriterPollStage, bool) -> bool + Send + Sync>>,
     pub(super) writer: Option<WriterFn>,
     pub(super) teardown: Option<TeardownFn>,
@@ -80,6 +82,11 @@ impl WriterConfig {
             }
             if let Some(delay) = config.exchange_delay {
                 guards.push(Box::new(seams::install_delay(Rc::new(move || Some(delay)))));
+            }
+            if let Some(delay) = config.raw_prepare_delay {
+                guards.push(Box::new(seams::install_raw_delay(Rc::new(move || {
+                    Some(delay)
+                }))));
             }
             if let Some(hook) = config.writer_poll {
                 guards.push(Box::new(seams::install_writer_poll(Rc::new(

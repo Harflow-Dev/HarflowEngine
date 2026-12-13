@@ -31,10 +31,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Time kept for T0, the owner spawn and the handshake after the last acquisition. It is
-/// the owner exchange's own deadline (`io::deadline`, five seconds), the longest single
-/// stage after the root is open, so a launch that starts at the cutoff still has one full
-/// exchange left of the 15-second command deadline.
+/// Time kept for T0 after the last acquisition, so busy retries stop before the command
+/// deadline. It does not bound the launch: after T0 the owner spawn, send and reply wait
+/// have their own window (`dispatch::LAUNCH_WAIT`, 35 seconds from T0).
 pub(super) const LAUNCH_RESERVE: Duration = Duration::from_secs(5);
 
 /// Where in the run path a storage error arose.

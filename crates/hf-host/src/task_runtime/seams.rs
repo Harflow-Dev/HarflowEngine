@@ -122,6 +122,7 @@ thread_local! {
     static OPEN: Cell<OpenHook> = const { RefCell::new(None) };
     static QUIET_ELAPSED: Cell<QuietElapsedHook> = const { RefCell::new(None) };
     static BUDGET: Cell<BudgetHook> = const { RefCell::new(None) };
+    static LAUNCH_BUDGET: Cell<BudgetHook> = const { RefCell::new(None) };
     static OWNER: Cell<OwnerHook> = const { RefCell::new(None) };
     static CALLER: Cell<CallerHook> = const { RefCell::new(None) };
     static OWNER_RETAINED: Cell<OwnerRetainedHook> = const { RefCell::new(None) };
@@ -131,6 +132,7 @@ thread_local! {
     static CAUSE: Cell<CauseHook> = const { RefCell::new(None) };
     static STALL: Cell<StallHook> = const { RefCell::new(None) };
     static DELAY: Cell<DelayHook> = const { RefCell::new(None) };
+    static RAW_DELAY: Cell<DelayHook> = const { RefCell::new(None) };
     static DIAG: Cell<DiagHook> = const { RefCell::new(None) };
     static OPTIONS: Cell<OptionsHook> = const { RefCell::new(None) };
     static IDLE: Cell<IdleHook> = const { RefCell::new(None) };
@@ -174,6 +176,7 @@ macro_rules! installer {
 installer!(install_dispatch, DISPATCH, DispatchHook);
 installer!(install_open, OPEN, OpenHook);
 installer!(install_budget, BUDGET, BudgetHook);
+installer!(install_launch_budget, LAUNCH_BUDGET, BudgetHook);
 installer!(install_quiet_elapsed, QUIET_ELAPSED, QuietElapsedHook);
 installer!(install_owner, OWNER, OwnerHook);
 installer!(install_caller, CALLER, CallerHook);
@@ -184,6 +187,7 @@ installer!(install_stream, STREAM, StreamHook);
 installer!(install_cause, CAUSE, CauseHook);
 installer!(install_stall, STALL, StallHook);
 installer!(install_delay, DELAY, DelayHook);
+installer!(install_raw_delay, RAW_DELAY, DelayHook);
 installer!(install_diag, DIAG, DiagHook);
 installer!(install_options, OPTIONS, OptionsHook);
 installer!(install_idle, IDLE, IdleHook);
@@ -275,6 +279,13 @@ pub(super) fn open_hit(point: OpenPoint) {
 pub(super) fn run_budget(default: Duration) -> Duration {
     current(&BUDGET).and_then(|hook| hook()).unwrap_or(default)
 }
+/// The post-T0 launch wait of one run: an installed budget, otherwise `default`.
+#[inline(never)]
+pub(super) fn launch_budget(default: Duration) -> Duration {
+    current(&LAUNCH_BUDGET)
+        .and_then(|hook| hook())
+        .unwrap_or(default)
+}
 #[inline(never)]
 pub(super) fn owner_hit(point: OwnerPoint, runtime: &mut OwnerRuntime) -> Result<(), Error> {
     current(&OWNER).map_or(Ok(()), |hook| hook(point, runtime))
@@ -355,6 +366,11 @@ pub(super) fn reader_policy(base: ReaderPolicy) -> ReaderPolicy {
 #[inline(never)]
 pub(super) fn exchange_delay() -> Option<Duration> {
     current(&DELAY).and_then(|hook| hook())
+}
+/// A pause before the writer's raw capture preparation, when one is installed.
+#[inline(never)]
+pub(super) fn raw_prepare_delay() -> Option<Duration> {
+    current(&RAW_DELAY).and_then(|hook| hook())
 }
 /// Takes a diagnostic line when a sink is installed; true when it was taken.
 #[inline(never)]

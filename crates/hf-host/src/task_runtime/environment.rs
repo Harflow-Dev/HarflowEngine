@@ -45,22 +45,23 @@ pub(super) const OVERALL_DEADLINE: Duration = Duration::from_secs(15);
 pub fn receive_environment(
     channel: &mut Channel,
     expected: &Digest,
+    startup: Instant,
 ) -> Result<Vec<(String, String)>, Error> {
-    receive_environment_within(channel, expected, OVERALL_DEADLINE)
+    receive_environment_within(channel, expected, OVERALL_DEADLINE, startup)
 }
-/// Each receive waits until the earlier of the per-frame deadline and `overall` after the
-/// first frame, so a slow sender cannot hold the owner for every frame's full deadline.
+/// Each receive waits until the earlier of the shared `startup` deadline and `overall`
+/// after the first frame, so a slow sender cannot hold the owner past either bound.
 pub(super) fn receive_environment_within(
     channel: &mut Channel,
     expected: &Digest,
     overall: Duration,
+    startup: Instant,
 ) -> Result<Vec<(String, String)>, Error> {
     let mut transfer = None;
     let mut received = 0;
     let mut overall_deadline: Option<Instant> = None;
     loop {
-        let frame_deadline = io::deadline();
-        let deadline = overall_deadline.map_or(frame_deadline, |o| o.min(frame_deadline));
+        let deadline = overall_deadline.map_or(startup, |o| o.min(startup));
         let frame = io::receive(channel, deadline)?;
         // A frame completed after the overall deadline is late, however it arrived.
         within(overall_deadline)?;

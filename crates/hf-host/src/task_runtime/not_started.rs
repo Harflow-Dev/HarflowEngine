@@ -7,6 +7,7 @@ pub(super) fn writer(
     entry: &mut WriterEntry,
     proof: ProbeAttestation,
     reason: String,
+    deadline: std::time::Instant,
 ) -> Result<NotStarted, Error> {
     let v = &entry.bootstrap().invitation;
     if reason != "unsupported_version"
@@ -27,9 +28,7 @@ pub(super) fn writer(
         previous,
         reason: reason.clone(),
     };
-    entry
-        .writer()
-        .not_started(&reason, &admission, io::deadline())?;
+    entry.writer().not_started(&reason, &admission, deadline)?;
     let writer = entry.bootstrap().writer.clone();
     let evidence = entry.writer().evidence();
     let envelope = WriterEnvelope {
@@ -82,8 +81,9 @@ pub(super) fn owner(runtime: &mut Runtime) -> Result<(), Error> {
         operation,
     })
     .map_err(|_| Error::Refused)?;
-    io::send(runtime.writer_channel()?, io::frame(bytes), io::deadline())?;
-    let frame = io::receive(runtime.writer_channel()?, io::deadline())?;
+    let startup = runtime.startup;
+    io::send(runtime.writer_channel()?, io::frame(bytes), startup)?;
+    let frame = io::receive(runtime.writer_channel()?, startup)?;
     let response = decode_not_started(io::payload(&frame)?).map_err(|_| Error::Refused)?;
     expected.revision += 1;
     if response.envelope != expected || response.proof != proof || response.reason != reason {
@@ -91,7 +91,7 @@ pub(super) fn owner(runtime: &mut Runtime) -> Result<(), Error> {
     }
     runtime.envelope = Some(expected);
     runtime.entry.hold().revalidate()?;
-    runtime.settle_writer()?;
-    io::send(runtime.entry.channel(), frame, io::deadline())?;
+    runtime.settle_writer_by(startup)?;
+    io::send(runtime.entry.channel(), frame, startup)?;
     Err(Error::NotStarted(reason))
 }

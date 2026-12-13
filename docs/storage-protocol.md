@@ -494,9 +494,9 @@ the owner's transient validation open, readers, watchers, fixtures and the B8 qu
   (read-write, no create, identity and sequence validation, both suppressions,
   `synchronous=FULL`, binding re-check after the operation), opened before `io.lock` is taken.
   The copy budget (`WriterOptions::passive_budget`, default and cap `PASSIVE_COPY_BUDGET`,
-  1.5 s, a third of the owner's 5 s acknowledgement deadline) starts when `io.lock` is held and
-  runs under the scan watchdog (`scan::bounded_late`), which is joined before the transient
-  connection is dropped. SQLite polls the interrupt once per frame of the copy loop and
+  1.5 s, a third of the owner's 5 s steady-state acknowledgement deadline; startup exchanges share a
+  30 s window) starts when `io.lock` is held and runs under the scan watchdog
+  (`scan::bounded_late`), which is joined before the transient connection is dropped. SQLite polls the interrupt once per frame of the copy loop and
   publishes `nBackfill` only after the whole copy and the database sync succeed, so an
   interrupted PASSIVE makes no durable progress (it may still have written main-file pages). A
   completion that lands just after the deadline is reported as complete.

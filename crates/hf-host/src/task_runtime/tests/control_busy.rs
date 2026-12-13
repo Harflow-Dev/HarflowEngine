@@ -17,7 +17,7 @@ use std::{cell::RefCell, os::unix::fs::MetadataExt, rc::Rc, time::Instant};
 const VERSION: &str = hf_backends::backend_launch::CLAUDE_VERSION;
 const BOOT: &str = "abcdef01-2345-6789-abcd-ef0123456789";
 
-fn synthetic_caller(uid: u32) -> CallerObservation {
+pub(super) fn synthetic_caller(uid: u32) -> CallerObservation {
     let identity = |pid, seconds| ProcessIdentity::new(pid, seconds, 1, BOOT.into()).unwrap();
     CallerObservation {
         chain: vec![

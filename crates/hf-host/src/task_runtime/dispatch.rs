@@ -51,6 +51,9 @@ fn prepare_failure(error: super::Error) -> RunFailure {
         _ => unknown(),
     }
 }
+/// The post-T0 wait for the owner's reply: the owner's startup budget plus 5 s for its
+/// spawn and exec latency.
+const LAUNCH_WAIT: Duration = Duration::from_secs(35);
 /// Process-bound entry: the caller must exit ctl immediately after rendering its reply.
 /// Retained original owner wait custody is intentionally kept until that process exit.
 pub fn run_for_ctl_exit(root: &StateRoot, request: &RunRequest) -> Result<String, RunFailure> {
@@ -123,13 +126,18 @@ fn commit_and_launch(
     #[cfg(test)]
     super::seams::dispatch_hit(super::seams::DispatchPoint::AfterT0, &invitation.binding)
         .map_err(|_| unknown())?;
+    // After T0 the whole launch (owner spawn, send and reply wait) has its own window,
+    // longer than the owner's 30-second startup budget, instead of the rest of `deadline`.
+    let launch_wait = LAUNCH_WAIT;
+    #[cfg(test)]
+    let launch_wait = super::seams::launch_budget(launch_wait);
     super::dispatch_child::launch(
         path,
         hold,
         invitation,
         intent,
         admitted.environment,
-        deadline,
+        Instant::now() + launch_wait,
         &preparation.payload,
     )
     .map_err(classify)

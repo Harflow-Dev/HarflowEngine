@@ -79,7 +79,7 @@ impl Runtime {
             &spec,
             self.discovery.as_mut().ok_or(Error::Refused)?,
             &super::binding::LiveCodec,
-            io::deadline(),
+            self.startup,
         );
         let prepared = match preparation {
             Ok(value) => value,
@@ -104,7 +104,7 @@ impl Runtime {
         let admission = self.entry.admission.clone();
         let mut receiver = IntentReceiver::new_admitted(self.entry.request(), admission)?;
         loop {
-            let frame = io::receive(self.entry.channel(), io::deadline())?;
+            let frame = io::receive(self.entry.channel(), self.startup)?;
             if io::payload(&frame)? == b"HFTI-END\x01" {
                 break;
             }
@@ -117,8 +117,11 @@ impl Runtime {
         intent: &LaunchIntentCreate,
     ) -> Result<Vec<(String, String)>, Error> {
         let v = self.entry.invitation().clone();
-        let environment =
-            super::environment::receive_environment(self.entry.channel(), &v.environment_digest)?;
+        let environment = super::environment::receive_environment(
+            self.entry.channel(),
+            &v.environment_digest,
+            self.startup,
+        )?;
         if v.configuration_digest != self.entry.admission.configuration()?
             || v.expected_version != hf_backends::backend_launch::CLAUDE_VERSION
         {
@@ -134,8 +137,8 @@ impl Runtime {
             nonce: v.reservation.clone(),
             process: self.entry.identity().clone(),
         };
-        self.writer = Some(WriterSlot::start(&self.entry, claim)?);
-        let deadline = io::deadline();
+        self.writer = Some(WriterSlot::start(&self.entry, claim, self.startup)?);
+        let deadline = self.startup;
         let ready = loop {
             if let Some(ready) = self.writer.as_mut().ok_or(Error::Refused)?.step(deadline)? {
                 break ready;
@@ -149,16 +152,17 @@ impl Runtime {
             revision: ready.revision,
             ownership_revision: ready.ownership_revision,
         });
+        let startup = self.startup;
         let mut sender = IntentSender::new(intent.clone())?;
         while let Some(frame) = sender.next_frame()? {
-            io::send(self.writer_channel()?, frame, io::deadline())?;
+            io::send(self.writer_channel()?, frame, startup)?;
         }
         io::send(
             self.writer_channel()?,
             io::frame(b"HFTI-END\x01".to_vec()),
-            io::deadline(),
+            startup,
         )?;
-        let ack = self.receive_ack()?;
+        let ack = self.receive_ack(startup)?;
         if ack.envelope != *self.envelope.as_ref().ok_or(Error::Refused)?
             || ack.outcome != WriterOutcome::Plain
             || ack.source_binding.is_some()

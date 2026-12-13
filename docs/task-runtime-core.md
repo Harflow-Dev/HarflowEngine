@@ -269,8 +269,8 @@ that still have room; a stream at its cap leaves the poll set, so its pipe fills
 blocks: that is the backpressure, and a fast child loses nothing, whether it writes unbuffered
 lines or a 1 MiB burst. The reader loses bytes only on a stall, when the queue stays full with a
 pending batch and nothing is dequeued for the stall bound (2 s, a policy bound that is above the
-measured healthy commit gaps and below the 5 s exchange and input deadlines, not proof that the
-writer is unhealthy), or on a disconnect. The discard is then sticky and the pending and later
+measured healthy commit gaps and below the 5 s steady-state exchange and input deadlines (the startup
+ones share 30 s), not proof that the writer is unhealthy), or on a disconnect. The discard is then sticky and the pending and later
 bytes count as discarded. A requested discard or a stop also counts the pending bytes as
 discarded but never carries a loss cause and never qualifies. The loop ends only when both
 streams are finished and nothing is pending, so a descendant that holds a pipe keeps the
@@ -344,13 +344,22 @@ classify-acquire loop:
   reads give. `missing_root` cannot occur: a missing root is created.
 
 Every lease or write that is `Busy` is retried every 5 ms until the cutoff, the 15-second command
-deadline less `LAUNCH_RESERVE` (5 s, the owner exchange deadline). A busy `io.lock` is part of that:
+deadline less `LAUNCH_RESERVE` (5 s). The reserve only keeps the pre-T0 retries from running up to the
+deadline. After T0 the ctl waits for the whole launch (owner spawn, send and reply) until `T0 + 35 s`,
+the owner's 30-second startup budget plus 5 s for its spawn and exec latency, so the worst case before
+exit 3 is about 15 s + 35 s. A launch the owner completes after that is reported as unknown (exit 3);
+the owner may still publish a running task and then retains, as for any lost acknowledgement. A busy `io.lock` is part of that:
 the run's store open and its T0 commit retry the acquisition every 5 ms, before any effect, until
 the same cutoff (`WriterOptions::with_io_cutoff`), so a sibling run's commit never turns this run
 into an unknown outcome, and no poll outlives the cutoff. While it polls, the open holds a shared
 `store.lock`, which lengthens an exclusive acquirer's wait; every exclusive acquirer already
-retries. The owner's validation open and the task writer's open poll to their own 5-second
-deadline less a 1-second reserve. After a lease `Busy`, and on a first look too, a lease-free
+retries. The owner's validation open and the task writer's open poll to the process's shared 30-second
+startup deadline less a 1-second reserve. The owner counts that deadline from its own start and passes
+it to every startup step through the Started send (entry, environment receive, writer spawn and attach,
+ready wait, intent send and acknowledgement, backend preparation, agent spawn, the Spawn exchange,
+initial input and Started; on the NotStarted branch also the writer settlement wait). The writer counts
+its own 30 seconds from its start through the Spawn acknowledgement or the NotStarted reply. Everything
+after those points keeps the 5-second steady-state deadline. After a lease `Busy`, and on a first look too, a lease-free
 refusal whose reason a write in progress can explain (`unmarked_nonempty`, `invalid_marker`,
 `infrastructure_unavailable`) is not final while an initializer may be active, because a root
 mid-initialization looks like a stray one without the `store.lock` holder. The run probes the root:

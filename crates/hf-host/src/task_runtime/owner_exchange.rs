@@ -2,6 +2,7 @@
 use super::{Error, io, owner_runtime::Runtime};
 use hf_domain::task_runtime::*;
 use hf_interfaces::task_runtime::*;
+use std::time::Instant;
 impl Runtime {
     pub(super) fn writer_channel(
         &mut self,
@@ -11,8 +12,11 @@ impl Runtime {
             .ok_or(Error::Refused)?
             .protocol_channel()
     }
-    pub(super) fn receive_ack(&mut self) -> Result<WriterAcknowledgement, Error> {
-        let frame = io::receive(self.writer_channel()?, io::deadline())?;
+    pub(super) fn receive_ack(
+        &mut self,
+        deadline: Instant,
+    ) -> Result<WriterAcknowledgement, Error> {
+        let frame = io::receive(self.writer_channel()?, deadline)?;
         let ack = decode_writer_ack(io::payload(&frame)?).map_err(|_| Error::Refused)?;
         #[cfg(test)]
         let ack = super::seams::owner_ack(ack)?;
@@ -53,6 +57,23 @@ impl Runtime {
         &mut self,
         operation: WriterOperation,
     ) -> Result<WriterAcknowledgement, Error> {
+        self.exchange_within(operation, None)
+    }
+    /// The startup exchange: the send and the acknowledgement share the one `startup` window.
+    pub(super) fn exchange_by(
+        &mut self,
+        operation: WriterOperation,
+        startup: Instant,
+    ) -> Result<WriterAcknowledgement, Error> {
+        self.exchange_within(operation, Some(startup))
+    }
+    /// With no startup window the steady-state rule holds: the send and the acknowledgement
+    /// receive each get their own fresh `io::deadline()`.
+    fn exchange_within(
+        &mut self,
+        operation: WriterOperation,
+        startup: Option<Instant>,
+    ) -> Result<WriterAcknowledgement, Error> {
         let current = self.envelope.as_ref().ok_or(Error::Refused)?.clone();
         let (expected_out, expected_err) = self.expected_ends(&operation)?;
         let terminal = matches!(operation, WriterOperation::Finish { .. });
@@ -61,8 +82,12 @@ impl Runtime {
             operation,
         };
         let bytes = encode_writer_command(&command).map_err(|_| Error::Refused)?;
-        io::send(self.writer_channel()?, io::frame(bytes), io::deadline())?;
-        let ack = self.receive_ack()?;
+        io::send(
+            self.writer_channel()?,
+            io::frame(bytes),
+            startup.unwrap_or_else(io::deadline),
+        )?;
+        let ack = self.receive_ack(startup.unwrap_or_else(io::deadline))?;
         let (revision, ownership) = command
             .operation
             .revision_delta(ack.outcome)

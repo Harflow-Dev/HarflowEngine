@@ -12,7 +12,8 @@ pub fn suppressed() -> WriterOptions {
 /// `suppressed()` whose `io.lock` acquisitions (the open and every commit) are retried while
 /// `Busy`, before any effect, until `cutoff`. The run's dispatcher uses the cutoff of its
 /// busy retries, so nothing it starts after that instant can eat the launch reserve; the
-/// owner's validation open uses its own startup deadline less the commit reserve.
+/// owner's validation open uses the owner's shared startup deadline (30 seconds from its
+/// start) less the commit reserve.
 pub fn validation(cutoff: std::time::Instant) -> WriterOptions {
     suppressed().with_io_cutoff(cutoff)
 }

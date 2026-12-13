@@ -35,3 +35,10 @@ pub fn payload(frame: &[u8]) -> Result<&[u8], Error> {
 pub fn deadline() -> Instant {
     Instant::now() + Duration::from_secs(5)
 }
+/// One shared budget for a process's whole startup (owner: through the Started send;
+/// writer: through the Spawn acknowledgement or the NotStarted reply). It matches the
+/// handshake window of the Python supervisor. Every later operation keeps `deadline()`.
+pub const STARTUP: Duration = Duration::from_secs(30);
+pub fn startup_deadline() -> Instant {
+    Instant::now() + STARTUP
+}
