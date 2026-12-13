@@ -161,6 +161,7 @@ pub(super) const CASES: &[&str] = &[
     "task_runtime::tests::retained_cause_cases::cause_partial_write_lacks_terminator",
     "task_runtime::tests::retained_cause_cases::cause_write_failure_still_retains",
     "task_runtime::tests::retained_cause_cases::cause_written_once_per_owner",
+    #[cfg(debug_assertions)]
     "task_runtime::tests::retained_cause_cases::a_second_attempt_trips_the_debug_assertion",
     "task_runtime::tests::retained_cause_cases::pre_writer_retention_creates_no_payload_tree_and_no_cause_file",
     "task_runtime::tests::root_checks::run_refuses_group_accessible_existing_root_before_any_change",
@@ -203,6 +204,15 @@ fn ignored_functions() -> (BTreeSet<String>, BTreeSet<String>) {
                 );
                 continue;
             };
+            let attributes = lines[at + 1..]
+                .iter()
+                .take_while(|next| next.starts_with("#["));
+            // A case compiled only with debug assertions is registered only in such builds.
+            if !cfg!(debug_assertions)
+                && attributes.clone().any(|a| *a == "#[cfg(debug_assertions)]")
+            {
+                continue;
+            }
             let declaration = lines[at + 1..]
                 .iter()
                 .find(|next| !next.starts_with("#["))

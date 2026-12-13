@@ -10,7 +10,9 @@ static FIXTURE_TEST_LOCK: Mutex<()> = Mutex::new(());
 /// queued case waits for whole cases rather than for a unit step. The lock is not fair, so
 /// the bound covers the whole serial suite, not one case. The fresh-process runner in
 /// `task_runtime::tests::cancel_subprocess` holds the lock for its whole serial loop of about
-/// 160 cases, roughly 640 s under load, so the bound is twice that with margin.
+/// 160 cases, roughly 640 s under load, so the bound is about twice that.
+/// The bound is coupled to the number of runner cases (`fresh_cases::CASES`) and must be
+/// revisited as that list grows.
 const ADMISSION: Duration = Duration::from_secs(1200);
 
 /// Blocks, tolerating a poisoned lock, until the shared lock is free.
