@@ -22,6 +22,7 @@ use std::{
 #[path = "run_real_process/dispatch_observation.rs"]
 mod dispatch_observation;
 
+use support::retry::retry_busy;
 use support::{
     Guard, Next, Report, Scratch, after_wait, alive, cleanup, ctl, run_args, signal_confirmed,
     unsettled,
@@ -42,15 +43,16 @@ fn wait_for<T>(what: &str, within: Duration, mut probe: impl FnMut() -> Option<T
 }
 /// The owner and the agent, from the root's retained-process inventory while they are live.
 fn recorded_processes(root: &Path) -> Vec<ProcessIdentity> {
-    let store = Store::open_with(
-        root,
-        Limits::default(),
-        deadline(),
-        hf_platform::lease::shared(),
-        hf_host::task_runtime::store_options::suppressed(),
-    )
-    .unwrap();
-    store.retained_runtime_processes(8, deadline()).unwrap()
+    retry_busy(|cutoff| {
+        Store::open_with(
+            root,
+            Limits::default(),
+            cutoff,
+            hf_platform::lease::shared(),
+            hf_host::task_runtime::store_options::suppressed(),
+        )?
+        .retained_runtime_processes(8, cutoff)
+    })
 }
 /// The writer: a live child of the owner whose executable is the ctl binary and that is not
 /// the agent. Parent identity includes the owner's start time.

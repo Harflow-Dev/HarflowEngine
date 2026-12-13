@@ -22,6 +22,7 @@ use std::{
     path::Path,
     time::{Duration, Instant},
 };
+use support::retry::retry_busy;
 use support::{Guard, Scratch, alive, cleanup, ctl, run_args};
 
 fn deadline() -> Instant {
@@ -94,16 +95,16 @@ fn task_id(stdout: &str) -> String {
 }
 
 fn retained(root: &Path) -> Vec<ProcessIdentity> {
-    Store::open_with(
-        root,
-        Limits::default(),
-        deadline(),
-        hf_platform::lease::shared(),
-        hf_host::task_runtime::store_options::suppressed(),
-    )
-    .unwrap()
-    .retained_runtime_processes(8, deadline())
-    .unwrap()
+    retry_busy(|cutoff| {
+        Store::open_with(
+            root,
+            Limits::default(),
+            cutoff,
+            hf_platform::lease::shared(),
+            hf_host::task_runtime::store_options::suppressed(),
+        )?
+        .retained_runtime_processes(8, cutoff)
+    })
 }
 
 fn identify(

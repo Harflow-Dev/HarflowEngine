@@ -1,3 +1,4 @@
+use super::support::retry::retry_busy;
 use super::support::{Guard, Scratch, alive, ctl, run_args};
 use hf_domain::process::ProcessIdentity;
 use hf_platform::{process::observed_executable_path, task_runtime::caller::observe_caller};
@@ -24,16 +25,16 @@ pub fn wait_for<T>(what: &str, within: Duration, mut probe: impl FnMut() -> Opti
 }
 
 fn recorded(root: &Path) -> Vec<ProcessIdentity> {
-    Store::open_with(
-        root,
-        Limits::default(),
-        deadline(),
-        hf_platform::lease::shared(),
-        hf_host::task_runtime::store_options::suppressed(),
-    )
-    .unwrap()
-    .retained_runtime_processes(8, deadline())
-    .unwrap()
+    retry_busy(|cutoff| {
+        Store::open_with(
+            root,
+            Limits::default(),
+            cutoff,
+            hf_platform::lease::shared(),
+            hf_host::task_runtime::store_options::suppressed(),
+        )?
+        .retained_runtime_processes(8, cutoff)
+    })
 }
 
 fn command(pid: u32) -> String {

@@ -1,5 +1,6 @@
 //! Scratch area, fake agent, bounded ctl runs and identity-checked cleanup.
 #![allow(dead_code)]
+pub mod retry;
 use hf_application::process::IdentityPort;
 use hf_domain::process::{IdentityObservation, ProcessIdentity};
 use hf_platform::process::MacIdentity;
