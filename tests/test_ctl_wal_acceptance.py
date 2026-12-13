@@ -7,6 +7,7 @@ import unittest
 from ctl_rows import JOURNAL
 from ctl_support import CtlCase, journal, rust_root, snapshot, storage_constants
 from proposal_support import assert_proposal
+from platform_scope import macos_recovery_proposal
 
 RECORD = "store.wal-acceptance"
 WAL = "store.sqlite3-wal"
@@ -45,6 +46,7 @@ class AcceptanceStateTests(AcceptanceCase):
         self.inspect()
         self.assertFalse(os.path.lexists(self.path()))
 
+    @macos_recovery_proposal
     def test_pending_and_failed_are_unreadable(self):
         for state in ("pending", "failed"):
             with self.subTest(state=state):

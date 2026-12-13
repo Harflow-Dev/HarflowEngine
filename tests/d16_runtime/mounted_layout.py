@@ -6,6 +6,7 @@ import sqlite3
 import stat
 from .mounted_packet import identity, private_directory
 from .output_capture import file_identity, snapshot, _metadata
+from . import policy
 from .policy import CustodyError
 
 OS_METADATA = {'.fseventsd', '.Spotlight-V100', '.Trashes'}
@@ -98,7 +99,7 @@ def initialized_state(base):
     for name in names:
         item = root / name
         value = item.lstat()
-        if (stat.S_ISLNK(value.st_mode) or value.st_uid != 503 or value.st_dev != host
+        if (stat.S_ISLNK(value.st_mode) or value.st_uid != policy.OWNER_UID or value.st_dev != host
                 or not stat.S_ISREG(value.st_mode)):
             raise CustodyError('foreign state artifact')
     marker = snapshot(base, root / 'store.identity')['data']

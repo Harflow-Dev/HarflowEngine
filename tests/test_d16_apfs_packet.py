@@ -14,6 +14,12 @@ from unittest import mock
 from d16_runtime import apfs_packet, apfs_restore, apfs_volume, mounted_host
 from d16_runtime.policy import CustodyError
 
+import d16_owner
+
+
+def setUpModule():
+    d16_owner.use_current_owner()
+
 
 class ApfsPacketTests(unittest.TestCase):
     def _candidate(self):

@@ -6,6 +6,7 @@ import unittest
 from ctl_rows import JOURNAL, make_dirs
 from ctl_support import CtlCase, journal, rust_root, snapshot, storage_constants
 from proposal_support import assert_proposal
+from platform_scope import macos_recovery_proposal
 
 WAL = "store.sqlite3-wal"
 UNREADABLE = "State root cannot be read"
@@ -31,17 +32,20 @@ class WalRowTests(CtlCase):
         result = self.inspect()
         self.assertEqual((result["status"], result["reason"]), ("ready", "compatible"))
 
+    @macos_recovery_proposal
     def test_missing_wal_makes_a_current_root_unreadable(self):
         rust_root(self.state)
         os.remove(self.wal())
         self.assert_unreadable()
 
+    @macos_recovery_proposal
     def test_wal_that_is_a_directory_is_unreadable(self):
         rust_root(self.state)
         os.remove(self.wal())
         os.mkdir(self.wal())
         self.assert_unreadable()
 
+    @macos_recovery_proposal
     def test_wal_that_is_a_symlink_is_unreadable(self):
         rust_root(self.state)
         os.remove(self.wal())
@@ -89,6 +93,7 @@ class WalRowTests(CtlCase):
         result = self.inspect()
         self.assertEqual((result["status"], result["reason"]), ("incompatible", "unmarked_nonempty"))
 
+    @macos_recovery_proposal
     def test_truncated_listing_cannot_hide_a_missing_wal(self):
         rust_root(self.state)
         for number in range(300):

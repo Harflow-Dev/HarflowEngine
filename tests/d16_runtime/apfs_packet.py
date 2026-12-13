@@ -10,6 +10,7 @@ import stat
 from . import apfs_volume as volume
 from .case import pin
 from .mounted_packet import private_directory
+from . import policy
 from .policy import CustodyError
 from .protocol import finite_json
 from .recovery_packet import PYTHON_PINS, STUB, source_manifest
@@ -72,7 +73,7 @@ def read_bound(path, cap):
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         before = os.fstat(fd)
-        if (not stat.S_ISREG(before.st_mode) or before.st_uid != 503
+        if (not stat.S_ISREG(before.st_mode) or before.st_uid != policy.OWNER_UID
                 or before.st_nlink != 1 or not 0 < before.st_size <= cap):
             raise CustodyError('bounded input type/owner/links/size')
         chunks, size = [], 0

@@ -31,6 +31,9 @@ HarflowMCP-owned until O04. Preserve accepted engine scope and unresolved decisi
   explicit contract transfer/Python retirement. HarflowMac is retained.
 - [ ] W02 Later Linux engine/server qualification; WIN02 Windows job/process/
   filesystem/authority/backend qualification only after Web stable owner gate.
+  W02 (the Linux engine port) started early on 2026-12-13 by owner decision, in a separate
+  Linux port stream. The Python tests gated off Linux are listed in
+  [linux-w02-tests.md](linux-w02-tests.md) and are re-enabled as that port lands.
 
 Use existing Cargo architecture/dependency/check guidance. Never claim stock backend,
 managed runtime or platform qualification from synthetic S07–S09 profiles.

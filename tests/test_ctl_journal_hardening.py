@@ -10,6 +10,7 @@ import unittest
 from ctl_extra import EXTRA_ROWS
 from ctl_support import ROOT, SCRIPTED_ENV, CtlCase, binary, snapshot
 from proposal_support import assert_no_proposal, assert_proposal
+from platform_scope import macos_recovery_proposal
 
 DESCRIPTOR = ROOT / "crates" / "hf-platform" / "src" / "ctl" / "state_observer" / "descriptor.rs"
 MEMORY_LIMIT = 256 * 1024 * 1024
@@ -29,6 +30,7 @@ MEASURE = (
 class ExtraRowTests(CtlCase):
     # For invalid UTF-8 the reference refuses the journal but reports the decoder's own
     # reason text; this engine reports infrastructure_unavailable. Both refuse it.
+    @macos_recovery_proposal
     def test_each_row_has_the_reference_classification(self):
         for name, build, status, reason, _ in EXTRA_ROWS:
             with self.subTest(row=name):

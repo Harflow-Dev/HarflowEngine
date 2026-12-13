@@ -5,6 +5,12 @@ from unittest import mock
 from d16_runtime import mounted_host
 from d16_runtime.policy import CustodyError
 
+import d16_owner
+
+
+def setUpModule():
+    d16_owner.use_current_owner()
+
 
 class MountedHostTests(unittest.TestCase):
     def test_acl_check_requires_one_clean_permission_line(self):

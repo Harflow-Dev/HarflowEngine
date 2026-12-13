@@ -9,6 +9,7 @@ import re
 import stat
 import sys
 from .case import pin
+from . import policy
 from .policy import CustodyError
 
 FIELDS = {'version', 'uid', 'platform', 'machine', 'python', 'parent', 'case',
@@ -25,7 +26,7 @@ def identity(path):
 
 def private_directory(path):
     value = Path(path).lstat()
-    if (not stat.S_ISDIR(value.st_mode) or value.st_uid != 503
+    if (not stat.S_ISDIR(value.st_mode) or value.st_uid != policy.OWNER_UID
             or stat.S_IMODE(value.st_mode) != 0o700):
         raise CustodyError('private UID 503 directory required')
     return identity(path)

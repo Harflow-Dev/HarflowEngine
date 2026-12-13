@@ -10,6 +10,12 @@ from d16_runtime import apfs_pressure, apfs_volume
 from d16_runtime.apfs_budget import Budget
 from d16_runtime.policy import CustodyError
 
+import d16_owner
+
+
+def setUpModule():
+    d16_owner.use_current_owner()
+
 
 class ApfsPressureScheduleTests(unittest.TestCase):
     def test_filler_switches_at_the_prewrite_sample_and_keeps_fine_size_after_rebound(self):

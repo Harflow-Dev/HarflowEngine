@@ -7,6 +7,7 @@ from .apfs_volume import capacity_fd, capacity_host, directory, HOST_ADMISSION, 
 from .mounted_host import acl_clean, backing_identity, info, unused
 from .mounted_layout import validate_mapping, validate_volume
 from .mounted_packet import private_directory, identity
+from . import policy
 from .policy import CustodyError
 
 
@@ -40,7 +41,7 @@ def secure_mount(host, base, backing, mount, original):
     validate_volume(disk, device, mount)
     value = mount.lstat()
     if (mount.resolve(strict=True) != mount or not stat.S_ISDIR(value.st_mode)
-            or value.st_uid != 503 or value.st_dev == base.stat().st_dev
+            or value.st_uid != policy.OWNER_UID or value.st_dev == base.stat().st_dev
             or backing_identity(backing, base) != original):
         raise CustodyError('untrusted restoration mount')
     descriptor = os.open(mount, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)

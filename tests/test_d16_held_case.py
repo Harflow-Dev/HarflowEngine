@@ -23,8 +23,8 @@ EXTRA_BYTES = b"# imported fixture\n"
 
 class CaseFixture:
     def __init__(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="d16-held-case-", dir="/private/tmp")
-        self.parent = Path(self.temporary.name)
+        self.temporary = tempfile.TemporaryDirectory(prefix="d16-held-case-")
+        self.parent = Path(self.temporary.name).resolve()
         os.chmod(self.parent, 0o700)
         self.base = self.parent / "case"
         self.base.mkdir(mode=0o700)

@@ -11,6 +11,12 @@ from unittest import mock
 from d16_runtime import mounted_packet
 from d16_runtime.policy import CustodyError
 
+import d16_owner
+
+
+def setUpModule():
+    d16_owner.use_current_owner()
+
 
 class MountedPacketTests(unittest.TestCase):
     def setUp(self):
@@ -97,11 +103,12 @@ class MountedPacketTests(unittest.TestCase):
         self.valid_packet()
         barrier = threading.Barrier(2)
         results = []
+        acl_check = mock.Mock()
 
         def reserve():
             barrier.wait(timeout=2)
             try:
-                results.append(("ok", mounted_packet.reserve_case(self.packet)))
+                results.append(("ok", mounted_packet.reserve_case(self.packet, acl_check=acl_check)))
             except (CustodyError, FileExistsError) as error:
                 results.append(("refused", error))
 

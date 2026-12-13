@@ -7,6 +7,7 @@ import re
 import stat
 from .mounted_layout import capacity, inventory, validate_mapping, validate_volume
 from .mounted_packet import identity, private_directory
+from . import policy
 from .policy import CustodyError
 
 
@@ -62,7 +63,7 @@ def attest(host, base, expected=None):
 
 def backing_identity(backing, base):
     value = Path(backing).lstat()
-    if (not stat.S_ISREG(value.st_mode) or value.st_uid != 503 or value.st_nlink != 1
+    if (not stat.S_ISREG(value.st_mode) or value.st_uid != policy.OWNER_UID or value.st_nlink != 1
             or value.st_dev != Path(base).stat().st_dev or not 0 < value.st_size <= 1024 ** 3 + 16 * 1024 ** 2):
         raise CustodyError('backing file type/owner/device/size')
     return identity(backing)
@@ -74,7 +75,7 @@ def _private_mounted(host, base, backing, mount, original):
     validate_volume(disk, device, mount)
     value = mount.lstat()
     if (mount.resolve(strict=True) != mount or not stat.S_ISDIR(value.st_mode)
-            or value.st_uid != 503 or value.st_dev == base.stat().st_dev
+            or value.st_uid != policy.OWNER_UID or value.st_dev == base.stat().st_dev
             or backing_identity(backing, base) != original):
         raise CustodyError('untrusted mounted directory; preserve')
     descriptor = os.open(mount, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)

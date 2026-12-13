@@ -13,6 +13,7 @@ from ctl_support import (CtlCase, journal, rust_root, snapshot, storage_constant
 from proposal_support import assert_proposal
 from reads_support import ReadsCase
 from seed_support import A
+from platform_scope import macos_recovery_proposal
 
 WATERMARK = "store.watermark"
 FENCE = "store.fence"
@@ -83,6 +84,7 @@ class WatermarkStateTests(WatermarkCase):
             ("far ahead of any database", watermark_bytes(GENERATION, a=0, b=2**63)),
         ), check)
 
+    @macos_recovery_proposal
     def test_a_missing_or_slotless_watermark_is_unavailable(self):
         def check(content):
             rust_root(self.state, watermark=False)

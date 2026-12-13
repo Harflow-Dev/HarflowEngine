@@ -7,6 +7,7 @@ import unittest
 from ctl_rows import JOURNAL
 from ctl_support import CtlCase, journal, rust_root, snapshot, storage_constants
 from proposal_support import assert_proposal
+from platform_scope import macos_recovery_proposal
 
 FENCE = "store.fence"
 ACCEPTANCE = "store.wal-acceptance"
@@ -53,6 +54,7 @@ class FenceStateTests(FenceCase):
         self.assertEqual(self.verdict(), ("ready", "compatible"))
         self.assertFalse(os.path.lexists(self.path()))
 
+    @macos_recovery_proposal
     def test_a_failed_fence_for_the_current_generation_is_unavailable(self):
         rust_root(self.state)
         self.write(FENCE, fence())

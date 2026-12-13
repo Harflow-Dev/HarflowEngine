@@ -4,6 +4,7 @@ import unittest
 
 from proposal_case import *  # noqa: F401,F403
 from proposal_case import ProposalCase
+from platform_scope import macos_platform_layer
 
 
 class MissingAndReadyTests(ProposalCase):
@@ -37,6 +38,7 @@ class MissingAndReadyTests(ProposalCase):
 
 
 class EligibilityTableTests(ProposalCase):
+    @macos_platform_layer
     def test_every_row_of_the_classification_table_has_the_planned_proposal(self):
         for name, build, status, reason in ROWS:
             if name in SUSPECT_ROWS:
@@ -58,6 +60,7 @@ class EligibilityTableTests(ProposalCase):
         names = {row[0] for row in ROWS}
         self.assertLessEqual(PROPOSED_ROWS | SUSPECT_ROWS, names)
 
+    @macos_platform_layer
     def test_store_state_facts_report_infrastructure_unavailable_with_a_proposal(self):
         # Plan 3.3: -wal missing, acceptance pending/failed, a fence, a watermark absent or
         # invalid. The verdict is the E1 verdict; the proposal is the new part.
@@ -102,6 +105,7 @@ class EligibilityTableTests(ProposalCase):
 
 
 class FactRootSafeTests(ProposalCase):
+    @macos_platform_layer
     def test_unsafe_roots_have_no_proposal_and_the_same_layout_elsewhere_has_one(self):
         self.stray(self.home)
         result = self.inspect(self.home)
@@ -171,6 +175,7 @@ class FactPythonStateTests(ProposalCase):
 
         self.each(rows, check)
 
+    @macos_platform_layer
     def test_state_that_is_not_python_state_is_proposed(self):
         def empty_directories(case):
             for name in ("tasks", "workflow-runs", "workflow-leases"):

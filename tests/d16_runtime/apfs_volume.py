@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import stat
 from .mounted_layout import OS_METADATA
+from . import policy
 from .policy import CustodyError
 
 MIB = 1024 ** 2
@@ -57,7 +58,7 @@ def capacity_host(fd, expected, *, floor=HOST_FLOOR, journal=None):
 
 
 def inode(value, device):
-    if (not stat.S_ISREG(value.st_mode) or value.st_uid != 503 or value.st_dev != device
+    if (not stat.S_ISREG(value.st_mode) or value.st_uid != policy.OWNER_UID or value.st_dev != device
             or value.st_nlink != 1):
         raise CustodyError('untrusted single-link volume entry')
     return dict(device=value.st_dev, inode=value.st_ino, uid=value.st_uid,
@@ -112,7 +113,7 @@ def absent(fd, name):
 
 def directory(fd, expected):
     value = os.fstat(fd)
-    if (not stat.S_ISDIR(value.st_mode) or value.st_uid != 503
+    if (not stat.S_ISDIR(value.st_mode) or value.st_uid != policy.OWNER_UID
             or stat.S_IMODE(value.st_mode) != 0o700
             or (value.st_dev, value.st_ino) != (expected['device'], expected['inode'])):
         raise CustodyError('volume directory identity differs')

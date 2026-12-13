@@ -8,6 +8,12 @@ from unittest import mock
 from d16_runtime import mounted_layout
 from d16_runtime.policy import CustodyError
 
+import d16_owner
+
+
+def setUpModule():
+    d16_owner.use_current_owner()
+
 
 class MountedLayoutTests(unittest.TestCase):
     def setUp(self):

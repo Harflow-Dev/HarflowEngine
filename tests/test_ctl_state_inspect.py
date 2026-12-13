@@ -9,6 +9,7 @@ import unittest
 import ctl_rows
 from ctl_table import ROWS
 from ctl_support import CtlCase, fixture, one_document, python_marker, snapshot
+from platform_scope import macos_recovery_proposal
 
 RESULT_KEYS = {
     "cooperative_ownership_only", "engine_version", "message", "reason",
@@ -75,6 +76,7 @@ class StateInspectDocumentTests(CtlCase):
         for key in ("message", "reason", "status", "recovery_supported", "cooperative_ownership_only"):
             self.assertEqual(result[key], specimen[key], key)
 
+    @macos_recovery_proposal
     def test_incompatible_result_has_the_specimen_shape(self):
         specimen = fixture("ctl-state-inspect.json")["result"]
         self.write("stray", b"x")

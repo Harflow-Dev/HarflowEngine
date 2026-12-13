@@ -8,6 +8,11 @@ class CustodyError(RuntimeError):
     pass
 
 
+# Account that owns every private custody directory and file. The packet validators
+# require os.getuid() to equal it; tests that use real files substitute their own uid.
+OWNER_UID = 503
+
+
 @dataclass(frozen=True)
 class Identity:
     pid: int

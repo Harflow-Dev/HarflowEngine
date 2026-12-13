@@ -8,6 +8,12 @@ from unittest import mock
 from d16_runtime import mounted_host, mounted_commands
 from d16_runtime.mounted_packet import private_directory
 
+import d16_owner
+
+
+def setUpModule():
+    d16_owner.use_current_owner()
+
 
 class _Host:
     def __init__(self, mount):

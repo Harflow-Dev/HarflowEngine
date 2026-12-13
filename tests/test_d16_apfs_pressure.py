@@ -12,6 +12,12 @@ from d16_runtime import apfs_pressure, apfs_volume
 from d16_runtime.apfs_budget import Budget
 from d16_runtime.policy import CustodyError
 
+import d16_owner
+
+
+def setUpModule():
+    d16_owner.use_current_owner()
+
 
 class ApfsPressureTests(unittest.TestCase):
 

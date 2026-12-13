@@ -20,6 +20,7 @@ from pathlib import Path
 import ctl_rows
 from ctl_support import ROOT, CtlCase, binary, one_document, run
 from seed_support import A
+from platform_scope import macos_platform_layer
 
 SUPPORTED = platform.system() == "Darwin" and platform.machine() == "arm64"
 FAKE = ROOT / "crates" / "hf-host" / "src" / "task_runtime" / "tests" / "fake_claude.py"
@@ -95,6 +96,7 @@ class EmptyRootReadTests(CtlCase):
         make_private(empty)
         return {"missing": os.path.join(self.base, "missing"), "empty": empty, "own locks": locks}
 
+    @macos_platform_layer
     def test_every_operation_answers_alike_on_a_missing_empty_and_own_lock_root_and_creates_nothing(self):
         for label, root in self.roots().items():
             before = tree(self.base)
@@ -113,6 +115,7 @@ class EmptyRootReadTests(CtlCase):
         self.assertIs(result["recovery_supported"], False)
         self.assertNotIn("recovery", result)
 
+    @macos_platform_layer
     def test_the_other_engines_lock_names_and_layout_are_not_empty(self):
         cases = {
             "python lock": lambda: self.write(".harflow-store.lock", b""),
@@ -137,6 +140,7 @@ class EmptyRootReadTests(CtlCase):
                 finally:
                     self.cleanup()
 
+    @macos_platform_layer
     def test_an_own_lock_that_is_not_a_regular_file_is_an_invalid_marker(self):
         for name in OWN_LOCKS:
             with self.subTest(lock=name):

@@ -10,6 +10,12 @@ from unittest import mock
 from d16_runtime import recovery_packet
 from d16_runtime.policy import CustodyError
 
+import d16_owner
+
+
+def setUpModule():
+    d16_owner.use_current_owner()
+
 
 _DEFAULT_REVIEWED_SHA = object()
 
@@ -109,11 +115,11 @@ class RecoveryPacketTests(unittest.TestCase):
                 recovery_packet.load_packet(path, "0" * 64)
             validate.assert_called_once()
         with mock.patch.object(recovery_packet, "validate_packet", return_value=self.packet):
-            reserved = recovery_packet.reserve_case(self.packet)
+            reserved = recovery_packet.reserve_case(self.packet, acl_check=mock.Mock())
             self.assertEqual(reserved, Path(self.packet["case"]))
             self.assertEqual(reserved.stat().st_mode & 0o777, 0o700)
             with self.assertRaises(FileExistsError):
-                recovery_packet.reserve_case(self.packet)
+                recovery_packet.reserve_case(self.packet, acl_check=mock.Mock())
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest)
 
 

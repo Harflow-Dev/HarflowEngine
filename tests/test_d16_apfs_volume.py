@@ -8,6 +8,12 @@ from unittest import mock
 from d16_runtime import apfs_volume as volume
 from d16_runtime.policy import CustodyError
 
+import d16_owner
+
+
+def setUpModule():
+    d16_owner.use_current_owner()
+
 
 def _capacity(*, size=4096, blocks=100, available=50):
     return SimpleNamespace(f_frsize=size, f_blocks=blocks, f_bavail=available)
