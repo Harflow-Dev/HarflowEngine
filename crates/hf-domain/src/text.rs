@@ -97,6 +97,26 @@ fn hex(mut code: u32) -> String {
 
 /// Python's `str.strip()` set: `char::is_whitespace` plus the separators U+001C to U+001F.
 pub fn py_is_blank(text: &str) -> bool {
-    text.chars()
-        .all(|c| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
+    text.chars().all(py_is_whitespace)
+}
+/// Python `str.isspace` for one character (also the `re` `\s` set).
+pub fn py_is_whitespace(c: char) -> bool {
+    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
+}
+
+/// Python `re` `\w` for `str`: alphanumeric (Unicode categories L and N) or `_`. Rust's
+/// `char::is_alphanumeric` differs (it includes Other_Alphabetic marks), so this uses a generated table.
+pub fn py_is_word(c: char) -> bool {
+    let cp = c as u32;
+    crate::text_word::WORD_RANGES
+        .binary_search_by(|&(lo, hi)| {
+            if cp < lo {
+                std::cmp::Ordering::Greater
+            } else if cp > hi {
+                std::cmp::Ordering::Less
+            } else {
+                std::cmp::Ordering::Equal
+            }
+        })
+        .is_ok()
 }

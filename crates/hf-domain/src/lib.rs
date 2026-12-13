@@ -56,6 +56,7 @@ pub mod mcp_allowlist;
 pub mod py_int;
 
 pub mod text;
+mod text_word;
 
 pub mod launch_options;
 

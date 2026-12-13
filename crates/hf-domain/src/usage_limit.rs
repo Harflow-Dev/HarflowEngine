@@ -1,7 +1,10 @@
 //! Usage-limit stderr matching and reset-time validation, as hand-written matchers.
 //! Evidence: HarflowMCP 3ce4b9d backends/workflow_diagnostics.py:114-178 (`stderr_usage_limit`,
-//! `valid_reset_value`). Python `\b` and `\w` use the Unicode word set: alphanumeric or `_`.
-use crate::stream_observation::{DiagnosticSource, FailureDiagnostic};
+//! `valid_reset_value`). Python `\b` and `\w` use `text::py_is_word` (a table generated from Python's `re`).
+use crate::{
+    stream_observation::{DiagnosticSource, FailureDiagnostic},
+    text::py_is_word as is_word,
+};
 
 pub const USAGE_LIMIT_REASON: &str =
     "Provider rejected this turn because its usage limit was reached.";
@@ -14,9 +17,6 @@ pub const USAGE_CODES: [&str; 4] = [
 /// Statuses that mean a provider outage, never a quota.
 pub const OUTAGE_STATUSES: [i64; 5] = [500, 502, 503, 504, 529];
 
-fn is_word(c: char) -> bool {
-    c.is_alphanumeric() || c == '_'
-}
 /// `re.search(r"\bword\b", text)` for a word made of word characters.
 pub fn contains_word(text: &str, word: &str) -> bool {
     text.match_indices(word).any(|(start, _)| {
@@ -143,6 +143,8 @@ mod tests {
             "RateLimitError: rate_limit_exceeded",
             "Error: You've hit your limit",
             "Error: Credit balance is too low",
+            "Error: \u{24b6}usage_limit_reached",
+            "Error: usage_limit_reached\u{903}",
             "HTTP error: usage_limit_reached",
             "provider_error: insufficient_quota",
         ] {
@@ -166,6 +168,7 @@ mod tests {
             "Error: usage_limit_reached_x",
             "Error: xusage_limit_reached",
             "Error: usage_limit_reachedé",
+            "Error: 503\u{903} usage_limit_reached",
             "Error: something else failed",
             "the user asked about usage limits",
             "",
@@ -188,6 +191,10 @@ mod tests {
         assert!(contains_word("é 503 é", "503"));
         assert!(contains_word("5031 503", "503"));
         assert!(!contains_word("", "503"));
+        // Rust is_alphanumeric differs from Python \w on these.
+        assert!(!contains_word("x_503", "503"));
+        assert!(contains_word("503\u{903}", "503"));
+        assert!(contains_word("\u{24b6}503", "503"));
     }
 
     #[test]
