@@ -1,0 +1,3767 @@
+[
+ {
+  "id": "empty-human",
+  "argv": [
+   "--status"
+  ]
+ },
+ {
+  "id": "empty-json",
+  "argv": [
+   "--status",
+   "--json"
+  ]
+ },
+ {
+  "id": "empty-json-single-client",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "all-current-human",
+  "argv": [
+   "--status"
+  ],
+  "bins": {
+   "harflow-server": "exit 0",
+   "claude": "exit 0",
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"type\":\"stdio\",\"command\":\"{root}/bin/harflow-server\",\"args\":[],\"env\":{\"PATH\":\"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "agy": "exit 0",
+   "git": "exit 0",
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n",
+   "home/.gemini/config/mcp_config.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.cursor/mcp.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "all-current-json",
+  "argv": [
+   "--status",
+   "--json"
+  ],
+  "bins": {
+   "harflow-server": "exit 0",
+   "claude": "exit 0",
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"type\":\"stdio\",\"command\":\"{root}/bin/harflow-server\",\"args\":[],\"env\":{\"PATH\":\"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "agy": "exit 0",
+   "git": "exit 0",
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n",
+   "home/.gemini/config/mcp_config.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.cursor/mcp.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "all-stale-path-json",
+  "argv": [
+   "--status",
+   "--json"
+  ],
+  "bins": {
+   "harflow-server": "exit 0",
+   "claude": "exit 0",
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"type\":\"stdio\",\"command\":\"{root}/bin/harflow-server\",\"args\":[],\"env\":{\"PATH\":\"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "agy": "exit 0",
+   "git": "exit 0",
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"/usr/bin\"\n      }\n    }\n  }\n}",
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"/usr/bin\"\n      }\n    }\n  }\n}",
+   "home/.gemini/config/mcp_config.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"/old/harflow-server\"\n    }\n  }\n}",
+   "home/.cursor/mcp.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"args\": [\n        \"--debug\"\n      ],\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "server-only-human",
+  "argv": [
+   "--status"
+  ],
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "no-server-entries-present-json",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop,claude-code"
+  ],
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "path-order-dependencies",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "path": [
+   "{root}/b",
+   "{root}/a"
+  ],
+  "files": {
+   "b/harflow-server": {
+    "exec": "exit 0"
+   },
+   "a/claude": {
+    "exec": "exit 0"
+   },
+   "a/git": {
+    "exec": "exit 0"
+   },
+   "b/codex": {
+    "exec": "exit 0"
+   },
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/b/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/b:{root}/a:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "path-unset",
+  "argv": [
+   "--status",
+   "--client",
+   "claude-code"
+  ],
+  "path": null
+ },
+ {
+  "id": "path-empty-entry-cwd",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "path": [
+   "",
+   ""
+  ],
+  "files": {
+   "cwd/harflow-server": {
+    "exec": "exit 0"
+   }
+  }
+ },
+ {
+  "id": "path-empty-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "path": [
+   ""
+  ],
+  "files": {
+   "cwd/harflow-server": {
+    "exec": "exit 0"
+   }
+  }
+ },
+ {
+  "id": "path-duplicate-and-relative-entries",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "path": [
+   "{root}/bin",
+   "{root}/bin",
+   "rel"
+  ],
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "cwd/rel/claude": {
+    "exec": "exit 0"
+   },
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:{root}/cwd/rel:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "server-symlink-kept",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "files": {
+   "real/harflow-server": {
+    "exec": "exit 0"
+   }
+  },
+  "bins": {
+   "harflow-server": {
+    "symlink": "../real/harflow-server"
+   }
+  }
+ },
+ {
+  "id": "server-not-executable",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "harflow-server": {
+    "mode": 420,
+    "body": "exit 0"
+   }
+  }
+ },
+ {
+  "id": "server-is-directory",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "files": {
+   "bin/harflow-server": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "client-order-user",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe,codex",
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "client-all-after",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor",
+   "--client",
+   "all"
+  ]
+ },
+ {
+  "id": "client-spaces-and-empty",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   " codex , ,claude-code "
+  ]
+ },
+ {
+  "id": "client-unknown-first-wins",
+  "argv": [
+   "--status",
+   "--client",
+   "codex,nope,other"
+  ]
+ },
+ {
+  "id": "client-unknown-json",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "nope"
+  ]
+ },
+ {
+  "id": "client-unknown-quote",
+  "argv": [
+   "--status",
+   "--client",
+   "it's"
+  ]
+ },
+ {
+  "id": "client-none-selected",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   " , "
+  ]
+ },
+ {
+  "id": "client-empty-equals",
+  "argv": [
+   "--status",
+   "--client="
+  ]
+ },
+ {
+  "id": "client-negative-number",
+  "argv": [
+   "--status",
+   "--client",
+   "-1"
+  ]
+ },
+ {
+  "id": "client-dash-value-with-space",
+  "argv": [
+   "--status",
+   "--client",
+   "-a b"
+  ]
+ },
+ {
+  "id": "client-missing-value",
+  "argv": [
+   "--status",
+   "--json",
+   "--client"
+  ]
+ },
+ {
+  "id": "client-value-is-option",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "--status"
+  ]
+ },
+ {
+  "id": "client-value-double-dash",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "--"
+  ]
+ },
+ {
+  "id": "desktop-config-missing-value",
+  "argv": [
+   "--status",
+   "--desktop-config"
+  ]
+ },
+ {
+  "id": "desktop-config-without-desktop",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex",
+   "--desktop-config",
+   "{root}/x.json"
+  ]
+ },
+ {
+  "id": "exclusive-uninstall-after-status",
+  "argv": [
+   "--status",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "exclusive-status-after-uninstall",
+  "argv": [
+   "--uninstall",
+   "--status"
+  ]
+ },
+ {
+  "id": "repeated-status",
+  "argv": [
+   "--status",
+   "--status",
+   "--json"
+  ]
+ },
+ {
+  "id": "unrecognized-positional",
+  "argv": [
+   "--status",
+   "foo",
+   "--json"
+  ]
+ },
+ {
+  "id": "unrecognized-option-equals",
+  "argv": [
+   "--status",
+   "--json",
+   "--bogus=1"
+  ]
+ },
+ {
+  "id": "unrecognized-after-double-dash",
+  "argv": [
+   "--status",
+   "--",
+   "--json"
+  ]
+ },
+ {
+  "id": "unrecognized-single-dash",
+  "argv": [
+   "--status",
+   "-"
+  ]
+ },
+ {
+  "id": "abbrev-stat",
+  "argv": [
+   "--stat"
+  ]
+ },
+ {
+  "id": "abbrev-js-with-status",
+  "argv": [
+   "--status",
+   "--js"
+  ]
+ },
+ {
+  "id": "abbrev-ambiguous-d",
+  "argv": [
+   "--status",
+   "--d"
+  ]
+ },
+ {
+  "id": "abbrev-client-equals",
+  "argv": [
+   "--status",
+   "--cl=codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "explicit-argument-flag",
+  "argv": [
+   "--status",
+   "--json=1"
+  ]
+ },
+ {
+  "id": "explicit-argument-empty",
+  "argv": [
+   "--status",
+   "--json="
+  ]
+ },
+ {
+  "id": "explicit-argument-help",
+  "argv": [
+   "--help=1"
+  ]
+ },
+ {
+  "id": "dry-run-with-status",
+  "argv": [
+   "--status",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-with-uninstall-json",
+  "argv": [
+   "--dry-run",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "help-short",
+  "argv": [
+   "-h"
+  ]
+ },
+ {
+  "id": "help-long-with-json",
+  "argv": [
+   "--json",
+   "--help"
+  ]
+ },
+ {
+  "id": "help-before-error",
+  "argv": [
+   "--bogus",
+   "-h"
+  ]
+ },
+ {
+  "id": "help-after-conflict",
+  "argv": [
+   "--status",
+   "--uninstall",
+   "-h"
+  ]
+ },
+ {
+  "id": "help-short-cluster",
+  "argv": [
+   "-hx"
+  ]
+ },
+ {
+  "id": "help-short-equals",
+  "argv": [
+   "-h=1"
+  ]
+ },
+ {
+  "id": "state-root-empty",
+  "argv": [
+   "--status"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": ""
+  }
+ },
+ {
+  "id": "state-root-relative-json",
+  "argv": [
+   "--status",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": "rel/root"
+  }
+ },
+ {
+  "id": "state-root-absolute-ok",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": "{root}/state"
+  }
+ },
+ {
+  "id": "state-root-with-help",
+  "argv": [
+   "-h"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": "rel"
+  }
+ },
+ {
+  "id": "state-root-before-dry-run",
+  "argv": [
+   "--status",
+   "--dry-run"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": "rel"
+  }
+ },
+ {
+  "id": "state-root-before-selection",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "nope"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": ""
+  }
+ },
+ {
+  "id": "install-no-server",
+  "argv": []
+ },
+ {
+  "id": "install-no-server-json",
+  "argv": [
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-no-server",
+  "argv": [
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "uninstall-empty-home",
+  "argv": [
+   "--uninstall",
+   "--client",
+   "claude-code",
+   "--json"
+  ]
+ },
+ {
+  "id": "desktop-missing",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {}
+ },
+ {
+  "id": "cursor-config-missing",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {}
+ },
+ {
+  "id": "desktop-blank",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "  \n\t"
+  }
+ },
+ {
+  "id": "cursor-config-blank",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "  \n\t"
+  }
+ },
+ {
+  "id": "desktop-invalid-json",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{not json"
+  }
+ },
+ {
+  "id": "cursor-config-invalid-json",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{not json"
+  }
+ },
+ {
+  "id": "desktop-array-root",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "[1]"
+  }
+ },
+ {
+  "id": "cursor-config-array-root",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "[1]"
+  }
+ },
+ {
+  "id": "desktop-servers-array",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": []}"
+  }
+ },
+ {
+  "id": "cursor-config-servers-array",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": []}"
+  }
+ },
+ {
+  "id": "desktop-servers-null",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": null}"
+  }
+ },
+ {
+  "id": "cursor-config-servers-null",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": null}"
+  }
+ },
+ {
+  "id": "desktop-servers-empty",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {}}"
+  }
+ },
+ {
+  "id": "cursor-config-servers-empty",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {}}"
+  }
+ },
+ {
+  "id": "desktop-other-server-only",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"other\": {\"command\": \"x\"}}}"
+  }
+ },
+ {
+  "id": "cursor-config-other-server-only",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"other\": {\"command\": \"x\"}}}"
+  }
+ },
+ {
+  "id": "desktop-entry-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": \"x\"}}"
+  }
+ },
+ {
+  "id": "cursor-config-entry-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": \"x\"}}"
+  }
+ },
+ {
+  "id": "desktop-entry-null",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": null}}"
+  }
+ },
+ {
+  "id": "cursor-config-entry-null",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": null}}"
+  }
+ },
+ {
+  "id": "desktop-entry-no-command",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"env\": {\"PATH\": \"/p\"}}}}"
+  }
+ },
+ {
+  "id": "cursor-config-entry-no-command",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"env\": {\"PATH\": \"/p\"}}}}"
+  }
+ },
+ {
+  "id": "desktop-entry-command-number",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": 5}}}"
+  }
+ },
+ {
+  "id": "cursor-config-entry-command-number",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": 5}}}"
+  }
+ },
+ {
+  "id": "desktop-entry-empty-command",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"\"}}}"
+  }
+ },
+ {
+  "id": "cursor-config-entry-empty-command",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"\"}}}"
+  }
+ },
+ {
+  "id": "desktop-args-list",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/a b/s\", \"args\": [\"x y\", 1, true, null, \"it's\"]}}}"
+  }
+ },
+ {
+  "id": "cursor-config-args-list",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/a b/s\", \"args\": [\"x y\", 1, true, null, \"it's\"]}}}"
+  }
+ },
+ {
+  "id": "desktop-args-falsy-zero",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": 0}}}"
+  }
+ },
+ {
+  "id": "cursor-config-args-falsy-zero",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": 0}}}"
+  }
+ },
+ {
+  "id": "desktop-args-falsy-empty-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": \"\"}}}"
+  }
+ },
+ {
+  "id": "cursor-config-args-falsy-empty-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": \"\"}}}"
+  }
+ },
+ {
+  "id": "desktop-args-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": \"x\"}}}"
+  }
+ },
+ {
+  "id": "cursor-config-args-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": \"x\"}}}"
+  }
+ },
+ {
+  "id": "desktop-args-float",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": [1.5]}}}"
+  }
+ },
+ {
+  "id": "cursor-config-args-float",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": [1.5]}}}"
+  }
+ },
+ {
+  "id": "desktop-env-path-not-text",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"env\": {\"PATH\": 3}}}}"
+  }
+ },
+ {
+  "id": "cursor-config-env-path-not-text",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"env\": {\"PATH\": 3}}}}"
+  }
+ },
+ {
+  "id": "desktop-env-not-object",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"env\": \"x\"}}}"
+  }
+ },
+ {
+  "id": "cursor-config-env-not-object",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"env\": \"x\"}}}"
+  }
+ },
+ {
+  "id": "desktop-duplicate-keys-last-wins",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/one\", \"command\": \"/two\"}}}"
+  }
+ },
+ {
+  "id": "cursor-config-duplicate-keys-last-wins",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/one\", \"command\": \"/two\"}}}"
+  }
+ },
+ {
+  "id": "desktop-unicode-command",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/é/😀/s\"}}}"
+  }
+ },
+ {
+  "id": "cursor-config-unicode-command",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/é/😀/s\"}}}"
+  }
+ },
+ {
+  "id": "desktop-unicode-escapes",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/\\u00e9/\\ud83d\\ude00/\\u0001/s\"}}}"
+  }
+ },
+ {
+  "id": "cursor-config-unicode-escapes",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/\\u00e9/\\ud83d\\ude00/\\u0001/s\"}}}"
+  }
+ },
+ {
+  "id": "desktop-lone-surrogate-escape",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"\\ud800\"}}}"
+  }
+ },
+ {
+  "id": "cursor-config-lone-surrogate-escape",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"\\ud800\"}}}"
+  }
+ },
+ {
+  "id": "desktop-nan-literal",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": [NaN]}}}"
+  }
+ },
+ {
+  "id": "cursor-config-nan-literal",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": [NaN]}}}"
+  }
+ },
+ {
+  "id": "desktop-big-integer-arg",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": [123456789012345678901234567890]}}}"
+  }
+ },
+ {
+  "id": "cursor-config-big-integer-arg",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\"mcpServers\": {\"harflow\": {\"command\": \"/s\", \"args\": [123456789012345678901234567890]}}}"
+  }
+ },
+ {
+  "id": "desktop-bom-prefix",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "﻿{\"mcpServers\": {}}"
+  }
+ },
+ {
+  "id": "cursor-config-bom-prefix",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "﻿{\"mcpServers\": {}}"
+  }
+ },
+ {
+  "id": "desktop-deep-nesting",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+  }
+ },
+ {
+  "id": "cursor-config-deep-nesting",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+  }
+ },
+ {
+  "id": "desktop-crlf-newlines",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\r\n\"mcpServers\": {\"harflow\": {\"command\": \"/s\"}}\r\n}\r\n"
+  }
+ },
+ {
+  "id": "cursor-config-crlf-newlines",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\r\n\"mcpServers\": {\"harflow\": {\"command\": \"/s\"}}\r\n}\r\n"
+  }
+ },
+ {
+  "id": "desktop-human-error",
+  "argv": [
+   "--status",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{bad"
+  }
+ },
+ {
+  "id": "desktop-default-missing",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "desktop-default-invalid",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop"
+  ],
+  "files": {
+   "@desktop": "{bad"
+  }
+ },
+ {
+  "id": "desktop-config-explicit",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/d.json"
+  ],
+  "files": {
+   "cfg/d.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "bins": {
+   "harflow-server": "exit 0"
+  }
+ },
+ {
+  "id": "desktop-config-relative-normalized",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "./cfg//sub/../d.json"
+  ],
+  "files": {
+   "cwd/cfg/d.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "cwd/cfg/sub": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "desktop-config-double-slash",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "/{root}//x.json"
+  ],
+  "files": {}
+ },
+ {
+  "id": "desktop-config-empty",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config="
+  ]
+ },
+ {
+  "id": "desktop-config-directory",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg"
+  ],
+  "files": {
+   "cfg": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "desktop-config-parent-is-file",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/f/x.json"
+  ],
+  "files": {
+   "f": "text"
+  }
+ },
+ {
+  "id": "desktop-config-not-utf8",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/b.json"
+  ],
+  "files": {
+   "b.json": {
+    "hex": "7b22ff7d"
+   }
+  }
+ },
+ {
+  "id": "desktop-config-symlink",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/link.json"
+  ],
+  "files": {
+   "real/d.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "link.json": {
+    "symlink": "real/d.json"
+   }
+  }
+ },
+ {
+  "id": "desktop-config-symlink-dangling",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/link.json"
+  ],
+  "files": {
+   "link.json": {
+    "symlink": "nowhere/d.json"
+   }
+  }
+ },
+ {
+  "id": "desktop-config-symlink-loop",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/one"
+  ],
+  "files": {
+   "one": {
+    "symlink": "two"
+   },
+   "two": {
+    "symlink": "one"
+   }
+  }
+ },
+ {
+  "id": "desktop-config-unicode-path",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/é😀.json"
+  ],
+  "files": {
+   "é😀.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "desktop-default-path-symlink",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop"
+  ],
+  "files": {
+   "real/d.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "@desktop": {
+    "symlink": "{root}/real/d.json"
+   }
+  }
+ },
+ {
+  "id": "cursor-config-symlink",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "real/m.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.cursor/mcp.json": {
+    "symlink": "{root}/real/m.json"
+   }
+  }
+ },
+ {
+  "id": "cursor-agent-version",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  }
+ },
+ {
+  "id": "cursor-agent-fallback-agent",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "agent": "echo 2026.10.22-27dcf5f"
+  }
+ },
+ {
+  "id": "cursor-agent-wrong-then-agent",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo v1.2.3",
+   "agent": "echo 2026.10.22-27dcf5f"
+  }
+ },
+ {
+  "id": "cursor-version-wrong-shape",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-XYZ"
+  }
+ },
+ {
+  "id": "cursor-version-second-line",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "printf '\\n  \\n2026.10.22-ab\\nmore\\n'"
+  }
+ },
+ {
+  "id": "cursor-version-exit-nonzero",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-ab; exit 3"
+  }
+ },
+ {
+  "id": "cursor-version-on-stderr",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-ab 1>&2"
+  }
+ },
+ {
+  "id": "cursor-version-not-utf8",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "printf '2026.10.22-ab\\377\\n'"
+  }
+ },
+ {
+  "id": "cursor-version-with-suffix",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo '2026.10.22-ab extra'"
+  }
+ },
+ {
+  "id": "cursor-cwd-is-inherited",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "if [ -f marker ]; then echo 2026.10.22-ab; fi"
+  },
+  "files": {
+   "cwd/marker": "x"
+  }
+ },
+ {
+  "id": "claude-code-missing",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "claude-code-empty-file",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": ""
+  }
+ },
+ {
+  "id": "claude-code-invalid-json",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": "{"
+  }
+ },
+ {
+  "id": "claude-code-array-root",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": "[]"
+  }
+ },
+ {
+  "id": "claude-code-servers-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": "{\"mcpServers\": \"x\"}"
+  }
+ },
+ {
+  "id": "claude-code-servers-null",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": "{\"mcpServers\": null}"
+  }
+ },
+ {
+  "id": "claude-code-absent",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": "{\"projects\": {}}"
+  }
+ },
+ {
+  "id": "claude-code-other-only",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": "{\"mcpServers\": {\"other\": {}}}"
+  }
+ },
+ {
+  "id": "claude-code-current",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-code-project-scope-ignored",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": "{\"projects\": {\"/x\": {\"mcpServers\": {\"harflow\": {\"command\": \"/s\"}}}}}"
+  }
+ },
+ {
+  "id": "claude-code-entry-array",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": "{\"mcpServers\": {\"harflow\": []}}"
+  }
+ },
+ {
+  "id": "claude-code-not-on-path",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "files": {
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-code-config-dir-abs",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0"
+  },
+  "env": {
+   "CLAUDE_CONFIG_DIR": "{root}/cc"
+  },
+  "files": {
+   "cc/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"/s\"\n    }\n  }\n}",
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"/wrong\"\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-code-config-dir-relative",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0"
+  },
+  "env": {
+   "CLAUDE_CONFIG_DIR": "rel/dir"
+  },
+  "files": {
+   "home/rel/dir/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"/s\"\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-code-config-dir-tilde",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0"
+  },
+  "env": {
+   "CLAUDE_CONFIG_DIR": "~/t"
+  },
+  "files": {
+   "home/t/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"/s\"\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-code-config-dir-empty",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0"
+  },
+  "env": {
+   "CLAUDE_CONFIG_DIR": ""
+  },
+  "files": {
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"/s\"\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-code-config-dir-messy",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0"
+  },
+  "env": {
+   "CLAUDE_CONFIG_DIR": "{root}//cc/./x/../"
+  },
+  "files": {
+   "cc/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"/s\"\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-code-directory",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "claude-code-not-utf8",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": {
+    "hex": "7b22e2"
+   }
+  }
+ },
+ {
+  "id": "claude-code-home-missing",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0"
+  },
+  "env": {
+   "HOME": "{root}/gone"
+  }
+ },
+ {
+  "id": "claude-code-human-error",
+  "argv": [
+   "--status",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0"
+  },
+  "files": {
+   "home/.claude.json": "[]"
+  }
+ },
+ {
+  "id": "codex-empty-list",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-current",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"type\":\"stdio\",\"command\":\"{root}/bin/harflow-server\",\"args\":[],\"env\":{\"PATH\":\"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-first-match-wins",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"type\":\"stdio\",\"command\":\"/first\"}},{\"name\":\"harflow\",\"transport\":{\"type\":\"stdio\",\"command\":\"/second\"}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-other-name",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"other\",\"transport\":{\"type\":\"stdio\",\"command\":\"{root}/bin/harflow-server\",\"args\":[],\"env\":{\"PATH\":\"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-name-case",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"Harflow\",\"transport\":{\"type\":\"stdio\",\"command\":\"{root}/bin/harflow-server\",\"args\":[],\"env\":{\"PATH\":\"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-http-transport",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"type\":\"streamable_http\",\"url\":\"http://x\"}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-type-number",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"type\":5}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-type-null",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"type\":null,\"command\":\"/s\"}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-type-missing",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"command\":\"/s\",\"args\":[\"a\"]}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-no-transport",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"harflow\"}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-transport-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":\"x\"}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-entry-without-name",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":1},{\"name\":\"harflow\",\"transport\":{\"type\":\"stdio\",\"command\":\"{root}/bin/harflow-server\",\"args\":[],\"env\":{\"PATH\":\"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-entry-not-object",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[\"x\"]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-not-array",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '{\"a\":1}'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-not-json",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "echo not json",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-empty-output",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-stderr-noise-ignored",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "echo warning 1>&2; printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"type\":\"stdio\",\"command\":\"{root}/bin/harflow-server\",\"args\":[],\"env\":{\"PATH\":\"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-exit-1-stderr",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "echo broken 1>&2; exit 1",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-exit-1-both",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "echo out; echo err 1>&2; exit 2",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-exit-1-silent",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "exit 1",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-signal-exit",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "kill -9 $$",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-long-failure-tail",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "i=0; while [ $i -lt 700 ]; do printf x; i=$((i+1)); done; exit 1",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-not-utf8-stdout",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '[\\377]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-not-utf8-stderr-exit-0",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "echo '[]'; printf '\\377' 1>&2",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-cwd-is-home",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "if [ -f marker ]; then printf '[]'; else exit 4; fi",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/marker": "x"
+  }
+ },
+ {
+  "id": "codex-stdin-is-closed",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "if read line; then exit 5; fi; printf '[]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-non-stdio-then-stdio",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"type\":\"sse\"}},{\"name\":\"harflow\",\"transport\":{\"type\":\"stdio\",\"command\":\"{root}/bin/harflow-server\",\"args\":[],\"env\":{\"PATH\":\"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-args-in-transport",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '%s' '[{\"name\":\"harflow\",\"transport\":{\"type\":\"stdio\",\"command\":\"{root}/bin/harflow-server\",\"args\":[\"--x\",\"y z\"],\"env\":{\"PATH\":\"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"}}}]'",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "codex-human-failure",
+  "argv": [
+   "--status",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "echo boom 1>&2; exit 9"
+  }
+ },
+ {
+  "id": "codex-not-on-path",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ]
+ },
+ {
+  "id": "codex-home-missing",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "codex"
+  ],
+  "bins": {
+   "codex": "printf '[]'"
+  },
+  "env": {
+   "HOME": "{root}/gone"
+  }
+ },
+ {
+  "id": "opencode-no-config-dir",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "opencode-empty-dir",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/marker": ""
+  }
+ },
+ {
+  "id": "opencode-only-config-json-current",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/config.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-opencode-json-comments",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "// c\n{ /* b */ \"mcp\": { \"harflow\": {\"type\": \"local\", \"command\": [\"/s\"],}, }, }\n"
+  }
+ },
+ {
+  "id": "opencode-opencode-jsonc-url-in-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.jsonc": "{\"x\": \"https://a//b /* not */\", \"mcp\": {\"harflow\": {\"command\": [\"/s\", \"--a\"]}}}"
+  }
+ },
+ {
+  "id": "opencode-bom",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "﻿{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-blank-file-skipped",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/config.json": "  \n",
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-two-files-same",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/config.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-two-files-differ",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/config.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"/a\"\n      ],\n      \"environment\": {\n        \"PATH\": \"/p\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"/b\"\n      ],\n      \"environment\": {\n        \"PATH\": \"/p\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-two-files-one-has-entry",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/config.json": "{\"mcp\": {}}",
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-remote-type",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"remote\",\n      \"url\": \"http://x\"\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-type-null",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": null,\n      \"command\": [\n        \"/s\"\n      ]\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-command-not-list",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"command\": \"/s\"\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-command-empty-list",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"command\": []\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-command-has-number",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"command\": [\n        \"/s\",\n        1\n      ]\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-entry-not-object",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": \"x\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-environment-not-object",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"command\": [\n        \"/s\"\n      ],\n      \"environment\": []\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-mcp-null",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": null}"
+  }
+ },
+ {
+  "id": "opencode-mcp-array",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": []}"
+  }
+ },
+ {
+  "id": "opencode-array-root",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "[]"
+  }
+ },
+ {
+  "id": "opencode-invalid-json",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{"
+  }
+ },
+ {
+  "id": "opencode-trailing-comma-after-open",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{,}"
+  }
+ },
+ {
+  "id": "opencode-double-comma",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "[1,,]"
+  }
+ },
+ {
+  "id": "opencode-unterminated-block-comment",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.jsonc": "{ /* x"
+  }
+ },
+ {
+  "id": "opencode-unterminated-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.jsonc": "{\"a"
+  }
+ },
+ {
+  "id": "opencode-unterminated-string-multibyte",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.jsonc": "éé \"abc"
+  }
+ },
+ {
+  "id": "opencode-directory-as-file",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "opencode-not-utf8",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": {
+    "hex": "7b22ff"
+   }
+  }
+ },
+ {
+  "id": "opencode-after-error-first-file",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/config.json": "{",
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-xdg-absolute",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0"
+  },
+  "env": {
+   "XDG_CONFIG_HOME": "{root}/xdg"
+  },
+  "files": {
+   "xdg/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.json": "{\"mcp\": {}}"
+  }
+ },
+ {
+  "id": "opencode-xdg-relative-ignored",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0"
+  },
+  "env": {
+   "XDG_CONFIG_HOME": "rel"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-xdg-empty",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0"
+  },
+  "env": {
+   "XDG_CONFIG_HOME": ""
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-human-notes",
+  "argv": [
+   "--status",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/config.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "vibe-missing",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "vibe-current",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n"
+  }
+ },
+ {
+  "id": "vibe-empty-file",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": ""
+  }
+ },
+ {
+  "id": "vibe-no-servers",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "model = \"x\"\n"
+  }
+ },
+ {
+  "id": "vibe-other-only",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"other\"\ncommand = \"/o\"\n"
+  }
+ },
+ {
+  "id": "vibe-two-identical",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n"
+  }
+ },
+ {
+  "id": "vibe-two-differing",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n[[mcp_servers]]\nname = \"harflow\"\ncommand = \"/other\"\n"
+  }
+ },
+ {
+  "id": "vibe-mcp-servers-table",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[mcp_servers]\nharflow = 1\n"
+  }
+ },
+ {
+  "id": "vibe-mcp-servers-string",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "mcp_servers = \"x\"\n"
+  }
+ },
+ {
+  "id": "vibe-entry-without-name",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\ncommand = \"/s\"\n"
+  }
+ },
+ {
+  "id": "vibe-name-not-text",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = 3\n"
+  }
+ },
+ {
+  "id": "vibe-entry-with-args",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ncommand = \"/s\"\nargs = [\"a b\", 2]\n"
+  }
+ },
+ {
+  "id": "vibe-args-float",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ncommand = \"/s\"\nargs = [1.5]\n"
+  }
+ },
+ {
+  "id": "vibe-comments-kept",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "# top\n[[mcp_servers]] # x\nname = \"harflow\" # y\ncommand = \"/s\"\n"
+  }
+ },
+ {
+  "id": "vibe-invalid-toml",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "name = \n"
+  }
+ },
+ {
+  "id": "vibe-invalid-toml-late-line",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "a = 1\nb = 2\nc\n"
+  }
+ },
+ {
+  "id": "vibe-duplicate-key",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "a = 1\na = 2\n"
+  }
+ },
+ {
+  "id": "vibe-datetime-value",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ncommand = \"/s\"\nwhen = 1979-05-27T07:32:00Z\n"
+  }
+ },
+ {
+  "id": "vibe-not-utf8",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": {
+    "hex": "6e616d65203d2022ff22"
+   }
+  }
+ },
+ {
+  "id": "vibe-crlf",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\r\nname = \"harflow\"\r\ncommand = \"/s\"\r\n"
+  }
+ },
+ {
+  "id": "vibe-directory-as-file",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "vibe-home-absolute",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0"
+  },
+  "env": {
+   "VIBE_HOME": "{root}/vh"
+  },
+  "files": {
+   "vh/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n",
+   "home/.vibe/config.toml": ""
+  }
+ },
+ {
+  "id": "vibe-home-relative",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0"
+  },
+  "env": {
+   "VIBE_HOME": "vh"
+  },
+  "files": {
+   "home/vh/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n"
+  }
+ },
+ {
+  "id": "vibe-home-empty",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0"
+  },
+  "env": {
+   "VIBE_HOME": ""
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n"
+  }
+ },
+ {
+  "id": "antigravity-missing",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {}
+ },
+ {
+  "id": "antigravity-current",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  }
+ },
+ {
+  "id": "antigravity-empty-file",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": ""
+  }
+ },
+ {
+  "id": "antigravity-invalid-json",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": "["
+  }
+ },
+ {
+  "id": "antigravity-array-root",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": "[]"
+  }
+ },
+ {
+  "id": "antigravity-no-servers-key",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": "{}"
+  }
+ },
+ {
+  "id": "antigravity-servers-null",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": "{\"mcpServers\": null}"
+  }
+ },
+ {
+  "id": "antigravity-servers-array",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": "{\"mcpServers\": []}"
+  }
+ },
+ {
+  "id": "antigravity-other-only",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": "{\"mcpServers\": {\"other\": {}}}"
+  }
+ },
+ {
+  "id": "antigravity-entry-number",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": "{\"mcpServers\": {\"harflow\": 1}}"
+  }
+ },
+ {
+  "id": "antigravity-directory-as-file",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "antigravity-not-utf8",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": {
+    "hex": "7bff"
+   }
+  }
+ },
+ {
+  "id": "antigravity-human-error",
+  "argv": [
+   "--status",
+   "--client",
+   "antigravity"
+  ],
+  "bins": {
+   "agy": "exit 0"
+  },
+  "files": {
+   "home/.gemini/config/mcp_config.json": "["
+  }
+ },
+ {
+  "id": "home-with-trailing-slash",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-code"
+  ],
+  "bins": {
+   "claude": "exit 0"
+  },
+  "env": {
+   "HOME": "{root}/home//"
+  },
+  "files": {
+   "home/.claude.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"/s\"\n    }\n  }\n}"
+  }
+ }
+]

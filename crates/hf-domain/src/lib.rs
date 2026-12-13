@@ -48,4 +48,5 @@ pub mod task_launch;
 
 pub mod task_runtime;
 
+pub mod setup;
 pub mod survivor;

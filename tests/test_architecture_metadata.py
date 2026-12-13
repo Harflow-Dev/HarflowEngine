@@ -209,6 +209,38 @@ class ArchitectureMetadataTests(unittest.TestCase):
             with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "Forbidden dependency"):
                 validate(self.metadata, self.root)
 
+    def test_interfaces_allows_only_exact_parse_only_toml_dependency(self):
+        interfaces = next(package for package in self.packages if package["name"] == "hf-interfaces")
+        reviewed = {
+            "name": "toml", "kind": None, "req": "=1.2.3",
+            "uses_default_features": False, "features": ["parse"],
+            "optional": False, "target": None, "rename": None,
+        }
+        interfaces["dependencies"] = [reviewed]
+        validate(self.metadata, self.root)
+
+        for owner in ("hf-domain", "hf-application", "hf-storage", "hf-backends", "hf-platform", "hf-host"):
+            package = next(item for item in self.packages if item["name"] == owner)
+            package["dependencies"] = [reviewed]
+            with self.subTest(owner=owner), self.assertRaisesRegex(ValueError, "Forbidden dependency"):
+                validate(self.metadata, self.root)
+            package["dependencies"] = []
+
+        for change in (
+            {"req": "1.2.3"}, {"req": "=1.2.2"},
+            {"uses_default_features": True}, {"features": ["parse", "display"]},
+            {"features": []}, {"optional": True}, {"target": "cfg(unix)"},
+            {"rename": "toml_edit"},
+        ):
+            interfaces["dependencies"] = [{**reviewed, **change}]
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "toml"):
+                validate(self.metadata, self.root)
+
+        for kind in ("dev", "build"):
+            interfaces["dependencies"] = [{**reviewed, "kind": kind}]
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "Forbidden dependency"):
+                validate(self.metadata, self.root)
+
     def test_rejects_missing_lint_inheritance_and_domain_build_script(self):
         manifest = Path(self.packages[0]["manifest_path"])
         manifest.write_text("[package]\nname = 'hf-domain'\n", encoding="utf-8")
@@ -219,7 +251,7 @@ class ArchitectureMetadataTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "build scripts are forbidden"):
             validate(self.metadata, self.root)
 
-    def test_platform_os_wrappers_require_exact_macos_only_policy(self):
+    def test_platform_os_wrappers_require_exact_target_policy(self):
         platform = next(package for package in self.packages if package["name"] == "hf-platform")
         reviewed = {
             "libproc": ("=0.14.11", []),
@@ -227,11 +259,14 @@ class ArchitectureMetadataTests(unittest.TestCase):
             "nix": ("=0.31.3", ["dir", "fs", "poll", "process", "signal", "socket", "user"]),
             "rustix": ("=1.1.5", ["fs", "std"]),
         }
+        macos = 'cfg(target_os = "macos")'
+        # nix is the one wrapper the portable setup runner uses on every Unix.
+        targets = {"nix": "cfg(unix)"}
         def dependency(name, version, features):
             return {
                 "name": name, "kind": None, "req": version,
                 "uses_default_features": False, "features": features,
-                "optional": False, "target": 'cfg(target_os = "macos")', "rename": None,
+                "optional": False, "target": targets.get(name, macos), "rename": None,
             }
         platform["dependencies"] = [dependency(name, *spec) for name, spec in reviewed.items()]
         validate(self.metadata, self.root)
@@ -246,7 +281,7 @@ class ArchitectureMetadataTests(unittest.TestCase):
                 {"kind": "dev"},
                 {"kind": "build"},
                 {"optional": True},
-                {"target": 'cfg(unix)'},
+                {"target": macos if name == "nix" else "cfg(unix)"},
                 {"target": None},
                 {"rename": "renamed"},
             ]

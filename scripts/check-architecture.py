@@ -13,14 +13,14 @@ EDGES = {
     "hf-storage": ["hf-application", "hf-domain", "rusqlite", "sha2"],
     "hf-backends": ["hf-application", "hf-domain"],
     "hf-platform": ["hf-application", "hf-domain", "libproc", "sysctl", "nix", "rustix", "hf-sys"],
-    "hf-interfaces": ["hf-application", "hf-domain", "serde_json", "base64"],
+    "hf-interfaces": ["hf-application", "hf-domain", "serde_json", "base64", "toml"],
     "hf-host": ["hf-application", "hf-domain", "hf-storage", "hf-backends", "hf-platform", "hf-interfaces"],
     "hf-architecture": ["syn"],
     "hf-fixture-seed": ["hf-domain", "hf-application", "hf-storage", "hf-platform", "hf-interfaces"],
     "hf-sys": ["libc"],
 }
 BINS = {
-    "hf-host": {"harflow-engine-scaffold": "src/main.rs", "harflow-ctl": "src/ctl/main.rs"},
+    "hf-host": {"harflow-engine-scaffold": "src/main.rs", "harflow-ctl": "src/ctl/main.rs", "harflow-setup": "src/setup/main.rs"},
     "hf-architecture": {"hf-architecture": "src/main.rs"},
     "hf-fixture-seed": {"hf-fixture-seed": "src/main.rs"},
 }
@@ -299,25 +299,37 @@ def validate(metadata, root):
             ):
                 raise ValueError("sha2 requires storage-only exact reviewed version and no features")
             os_wrappers = {
-                "rustix": ("=1.1.5", ["fs", "std"]),
-                "libproc": ("=0.14.11", []),
-                "sysctl": ("=0.7.1", []),
+                "rustix": ("=1.1.5", ["fs", "std"], MACOS),
+                "libproc": ("=0.14.11", [], MACOS),
+                "sysctl": ("=0.7.1", [], MACOS),
                 # "dir" lets the state observer list directories from a pinned descriptor
-                # (nix's dir module is feature-gated; the feature adds no crate).
-                "nix": ("=0.31.3", ["dir", "fs", "poll", "process", "signal", "socket", "user"]),
+                # (nix's dir module is feature-gated; the feature adds no crate). nix is the one
+                # wrapper that is not macOS-only: the portable setup runner kills a process group and
+                # checks execute permission on every Unix.
+                "nix": ("=0.31.3", ["dir", "fs", "poll", "process", "signal", "socket", "user"], "cfg(unix)"),
             }
             if dependency["name"] in os_wrappers:
-                version, features = os_wrappers[dependency["name"]]
+                version, features, target = os_wrappers[dependency["name"]]
                 if (
                     package["name"] != "hf-platform"
                     or dependency.get("req") != version
                     or dependency.get("uses_default_features") is not False
                     or dependency.get("features") != features
                     or dependency.get("optional") is not False
-                    or dependency.get("target") != 'cfg(target_os = "macos")'
+                    or dependency.get("target") != target
                     or dependency.get("rename") is not None
                 ):
-                    raise ValueError(f"{dependency['name']} requires platform-only exact macOS wrapper policy")
+                    raise ValueError(f"{dependency['name']} requires platform-only exact {target} wrapper policy")
+            if dependency["name"] == "toml" and (
+                package["name"] != "hf-interfaces"
+                or dependency.get("req") != "=1.2.3"
+                or dependency.get("uses_default_features") is not False
+                or dependency.get("features") != ["parse"]
+                or dependency.get("optional") is not False
+                or dependency.get("target") is not None
+                or dependency.get("rename") is not None
+            ):
+                raise ValueError("toml requires interfaces-only exact parse-only feature policy")
             if dependency["name"] == "rusqlite" and (
                 dependency.get("req") != "=0.41.1"
                 or dependency.get("uses_default_features") is not False

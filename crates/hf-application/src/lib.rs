@@ -58,4 +58,5 @@ pub mod task_lifecycle;
 
 pub mod task_launch;
 
+pub mod setup;
 pub mod task_runtime;

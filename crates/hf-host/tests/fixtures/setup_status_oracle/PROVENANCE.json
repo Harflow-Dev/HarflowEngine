@@ -1,0 +1,39 @@
+{
+  "description": "P28a harflow-setup --status oracle: Python reference outcomes of the status path, usage and setup_error envelopes, and help.",
+  "reference": {
+    "checkout": "/Users/Shared/Code/Harflow/HarflowMCP",
+    "head": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+    "src_tree": "2b46628a21df48410801a9b0c53474401fbd724f",
+    "python": "3.11.15",
+    "command": "env HOME=<root>/home PATH=<root>/bin LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 <venv python> -I -B -c <program> <argv> (cwd <root>/cwd, stdin /dev/null)"
+  },
+  "generator": {
+    "directory": "/Users/Shared/Code/Harflow/.claude-work/engine/streams/c/p28a-corpus",
+    "scripts": [
+      {
+        "file": "gen_corpus.py",
+        "bytes": 6217,
+        "sha256": "f528d6ac298e67d89fadfad7e4fe690606cb6ac19a42e2c4f4131de8066d881c"
+      },
+      {
+        "file": "scenarios.py",
+        "bytes": 26795,
+        "sha256": "6bc4c593c0a3f4e0fd272de06c5c9d3a01e3a7db1377101686ba9b50e6c61730"
+      }
+    ]
+  },
+  "normalization": "Only the scenario's temporary root (to <ROOT>) and the value of product_version (to <VERSION>) are rewritten.",
+  "platform": "Captured on macOS (darwin). Linux expectations are derived by the replay test by rewriting the default desktop config location only; no Linux Python capture exists.",
+  "files": [
+    {
+      "file": "scenarios.json",
+      "bytes": 76293,
+      "sha256": "706497beb9fcf6c4de6a76727893d3ce5778cb56ce77a50dbb5b76e5e7befa83"
+    },
+    {
+      "file": "expected.json",
+      "bytes": 160449,
+      "sha256": "89503d44284eb10028a916aa8657ef10f4c39ee2cba8cfe568f30489e5b2c811"
+    }
+  ]
+}

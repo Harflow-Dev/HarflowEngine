@@ -1,0 +1,1622 @@
+[
+ {
+  "id": "empty-human",
+  "exit": 0,
+  "stdout": "server:  `harflow-server` not on PATH\n\n  Claude desktop app      not installed\n                                         read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\n  Claude Code             unavailable\n                                         `claude` is not on PATH\n  Codex                   unavailable\n                                         `codex` is not on PATH\n  Opencode                unavailable\n                                         `opencode` is not on PATH\n  Mistral Vibe            unavailable\n                                         `vibe` is not on PATH\n  Google Antigravity CLI  unavailable\n                                         `agy` is not on PATH\n  Cursor                  unavailable\n                                         Cursor Agent CLI was not found (`cursor-agent` or `agent` with a Cursor version line)\n",
+  "stderr": ""
+ },
+ {
+  "id": "empty-json",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\"\n      ]\n    },\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"codex\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`codex` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"opencode\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`opencode` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"vibe\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`vibe` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"antigravity\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`agy` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"cursor\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"Cursor Agent CLI was not found (`cursor-agent` or `agent` with a Cursor version line)\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "empty-json-single-client",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`codex` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "all-current-human",
+  "exit": 0,
+  "stdout": "server:  <ROOT>/bin/harflow-server\n\n  Claude desktop app      installed      <ROOT>/bin/harflow-server  (current)\n                                         read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\n  Claude Code             installed      <ROOT>/bin/harflow-server  (current)\n                                         read <ROOT>/home/.claude.json\n  Codex                   installed      <ROOT>/bin/harflow-server  (current)\n                                         read codex mcp list --json\n  Opencode                installed      <ROOT>/bin/harflow-server  (current)\n                                         entry in <ROOT>/home/.config/opencode/opencode.json\n  Mistral Vibe            installed      <ROOT>/bin/harflow-server  (current)\n                                         read <ROOT>/home/.vibe/config.toml\n  Google Antigravity CLI  installed      <ROOT>/bin/harflow-server  (current)\n                                         read <ROOT>/home/.gemini/config/mcp_config.json\n  Cursor                  installed      <ROOT>/bin/harflow-server  (current)\n                                         read <ROOT>/home/.cursor/mcp.json\n",
+  "stderr": ""
+ },
+ {
+  "id": "all-current-json",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\"\n      ]\n    },\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    },\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    },\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    },\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    },\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.gemini/config/mcp_config.json\"\n      ]\n    },\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "all-stale-path-json",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\"\n      ]\n    },\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    },\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    },\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read no config in <ROOT>/home/.config/opencode\"\n      ]\n    },\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"no config at <ROOT>/home/.vibe/config.toml\"\n      ]\n    },\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/old/harflow-server\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.gemini/config/mcp_config.json\"\n      ]\n    },\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server --debug\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "server-only-human",
+  "exit": 0,
+  "stdout": "server:  <ROOT>/bin/harflow-server\n\n  Claude desktop app      installed      <ROOT>/bin/harflow-server  (current)\n                                         read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\n  Claude Code             unavailable\n                                         `claude` is not on PATH\n  Codex                   unavailable\n                                         `codex` is not on PATH\n  Opencode                unavailable\n                                         `opencode` is not on PATH\n  Mistral Vibe            unavailable\n                                         `vibe` is not on PATH\n  Google Antigravity CLI  unavailable\n                                         `agy` is not on PATH\n  Cursor                  unavailable\n                                         Cursor Agent CLI was not found (`cursor-agent` or `agent` with a Cursor version line)\n",
+  "stderr": ""
+ },
+ {
+  "id": "no-server-entries-present-json",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\"\n      ]\n    },\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "path-order-dependencies",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/b/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/b/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "path-unset",
+  "exit": 0,
+  "stdout": "server:  `harflow-server` not on PATH\n\n  Claude Code  unavailable\n                              `claude` is not on PATH\n",
+  "stderr": ""
+ },
+ {
+  "id": "path-empty-entry-cwd",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/cwd/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "path-empty-string",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "path-duplicate-and-relative-entries",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "server-symlink-kept",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "server-not-executable",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "server-is-directory",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "client-order-user",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`vibe` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"codex\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`codex` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "client-all-after",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"Cursor Agent CLI was not found (`cursor-agent` or `agent` with a Cursor version line)\"\n      ]\n    },\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\"\n      ]\n    },\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"codex\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`codex` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"opencode\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`opencode` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"vibe\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`vibe` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"antigravity\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`agy` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "client-spaces-and-empty",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`codex` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "client-unknown-first-wins",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "error: unknown client 'nope'; expected one of ['antigravity', 'claude-code', 'claude-desktop', 'codex', 'cursor', 'opencode', 'vibe'] or 'all'\n"
+ },
+ {
+  "id": "client-unknown-json",
+  "exit": 1,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"setup_error\",\n    \"message\": \"unknown client 'nope'; expected one of ['antigravity', 'claude-code', 'claude-desktop', 'codex', 'cursor', 'opencode', 'vibe'] or 'all'\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "error: unknown client 'nope'; expected one of ['antigravity', 'claude-code', 'claude-desktop', 'codex', 'cursor', 'opencode', 'vibe'] or 'all'\n"
+ },
+ {
+  "id": "client-unknown-quote",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "error: unknown client \"it's\"; expected one of ['antigravity', 'claude-code', 'claude-desktop', 'codex', 'cursor', 'opencode', 'vibe'] or 'all'\n"
+ },
+ {
+  "id": "client-none-selected",
+  "exit": 1,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"setup_error\",\n    \"message\": \"no clients selected; expected one of ['antigravity', 'claude-code', 'claude-desktop', 'codex', 'cursor', 'opencode', 'vibe'] or 'all'\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "error: no clients selected; expected one of ['antigravity', 'claude-code', 'claude-desktop', 'codex', 'cursor', 'opencode', 'vibe'] or 'all'\n"
+ },
+ {
+  "id": "client-empty-equals",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "error: no clients selected; expected one of ['antigravity', 'claude-code', 'claude-desktop', 'codex', 'cursor', 'opencode', 'vibe'] or 'all'\n"
+ },
+ {
+  "id": "client-negative-number",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "error: unknown client '-1'; expected one of ['antigravity', 'claude-code', 'claude-desktop', 'codex', 'cursor', 'opencode', 'vibe'] or 'all'\n"
+ },
+ {
+  "id": "client-dash-value-with-space",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "error: unknown client '-a b'; expected one of ['antigravity', 'claude-code', 'claude-desktop', 'codex', 'cursor', 'opencode', 'vibe'] or 'all'\n"
+ },
+ {
+  "id": "client-missing-value",
+  "exit": 2,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"argument --client: expected one argument\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "harflow-setup: error: argument --client: expected one argument\n"
+ },
+ {
+  "id": "client-value-is-option",
+  "exit": 2,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"argument --client: expected one argument\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "harflow-setup: error: argument --client: expected one argument\n"
+ },
+ {
+  "id": "client-value-double-dash",
+  "exit": 2,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"argument --client: expected one argument\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "harflow-setup: error: argument --client: expected one argument\n"
+ },
+ {
+  "id": "desktop-config-missing-value",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: argument --desktop-config: expected one argument\n"
+ },
+ {
+  "id": "desktop-config-without-desktop",
+  "exit": 1,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"setup_error\",\n    \"message\": \"a config path only applies to Claude desktop app, which is not selected.\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "error: a config path only applies to Claude desktop app, which is not selected.\n"
+ },
+ {
+  "id": "exclusive-uninstall-after-status",
+  "exit": 2,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"argument --uninstall: not allowed with argument --status\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "harflow-setup: error: argument --uninstall: not allowed with argument --status\n"
+ },
+ {
+  "id": "exclusive-status-after-uninstall",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: argument --status: not allowed with argument --uninstall\n"
+ },
+ {
+  "id": "repeated-status",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\"\n      ]\n    },\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"codex\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`codex` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"opencode\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`opencode` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"vibe\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`vibe` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"antigravity\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`agy` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"cursor\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"Cursor Agent CLI was not found (`cursor-agent` or `agent` with a Cursor version line)\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "unrecognized-positional",
+  "exit": 2,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"unrecognized arguments: foo\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "harflow-setup: error: unrecognized arguments: foo\n"
+ },
+ {
+  "id": "unrecognized-option-equals",
+  "exit": 2,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"unrecognized arguments: --bogus=1\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "harflow-setup: error: unrecognized arguments: --bogus=1\n"
+ },
+ {
+  "id": "unrecognized-after-double-dash",
+  "exit": 2,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"unrecognized arguments: -- --json\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "harflow-setup: error: unrecognized arguments: -- --json\n"
+ },
+ {
+  "id": "unrecognized-single-dash",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: unrecognized arguments: -\n"
+ },
+ {
+  "id": "abbrev-stat",
+  "exit": 0,
+  "stdout": "server:  `harflow-server` not on PATH\n\n  Claude desktop app      not installed\n                                         read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\n  Claude Code             unavailable\n                                         `claude` is not on PATH\n  Codex                   unavailable\n                                         `codex` is not on PATH\n  Opencode                unavailable\n                                         `opencode` is not on PATH\n  Mistral Vibe            unavailable\n                                         `vibe` is not on PATH\n  Google Antigravity CLI  unavailable\n                                         `agy` is not on PATH\n  Cursor                  unavailable\n                                         Cursor Agent CLI was not found (`cursor-agent` or `agent` with a Cursor version line)\n",
+  "stderr": ""
+ },
+ {
+  "id": "abbrev-js-with-status",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\"\n      ]\n    },\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"codex\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`codex` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"opencode\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`opencode` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"vibe\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`vibe` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"antigravity\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`agy` is not on PATH\"\n      ]\n    },\n    {\n      \"key\": \"cursor\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"Cursor Agent CLI was not found (`cursor-agent` or `agent` with a Cursor version line)\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "abbrev-ambiguous-d",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: ambiguous option: --d could match --desktop-config, --dry-run\n"
+ },
+ {
+  "id": "abbrev-client-equals",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`codex` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "explicit-argument-flag",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: argument --json: ignored explicit argument '1'\n"
+ },
+ {
+  "id": "explicit-argument-empty",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: argument --json: ignored explicit argument ''\n"
+ },
+ {
+  "id": "explicit-argument-help",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: argument -h/--help: ignored explicit argument '1'\n"
+ },
+ {
+  "id": "dry-run-with-status",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: --dry-run only applies to install, not to --status or --uninstall\n"
+ },
+ {
+  "id": "dry-run-with-uninstall-json",
+  "exit": 2,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"--dry-run only applies to install, not to --status or --uninstall\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "harflow-setup: error: --dry-run only applies to install, not to --status or --uninstall\n"
+ },
+ {
+  "id": "help-short",
+  "exit": 0,
+  "stdout": "usage: harflow-setup [-h] [--client NAME] [--desktop-config DESKTOP_CONFIG]\n                     [--dry-run] [--status | --uninstall] [--json]\n\nRegister HarflowMCP with the Claude desktop app and each agent CLI found.\n\noptions:\n  -h, --help            show this help message and exit\n  --client NAME         which client to register with; repeatable or comma-\n                        separated. One of claude-desktop, claude-code, codex,\n                        opencode, vibe, antigravity, cursor, or 'all'.\n                        Defaults to the desktop app plus each agent CLI found.\n  --desktop-config DESKTOP_CONFIG\n                        config file for the Claude desktop app (defaults to\n                        its usual location)\n  --dry-run             install only: print what would be written or run,\n                        without changing anything\n  --status              report whether each client has HarflowMCP registered;\n                        changes nothing\n  --uninstall           remove HarflowMCP from each client (opencode has to be\n                        edited by hand)\n  --json                print one Harflow setup v1 document, including\n                        usage/setup_error envelopes\n\nState root: HARFLOW_STATE_ROOT, otherwise Path.home()/.harflow. Invalid\noverrides refuse before setup actions.\n",
+  "stderr": ""
+ },
+ {
+  "id": "help-long-with-json",
+  "exit": 0,
+  "stdout": "usage: harflow-setup [-h] [--client NAME] [--desktop-config DESKTOP_CONFIG]\n                     [--dry-run] [--status | --uninstall] [--json]\n\nRegister HarflowMCP with the Claude desktop app and each agent CLI found.\n\noptions:\n  -h, --help            show this help message and exit\n  --client NAME         which client to register with; repeatable or comma-\n                        separated. One of claude-desktop, claude-code, codex,\n                        opencode, vibe, antigravity, cursor, or 'all'.\n                        Defaults to the desktop app plus each agent CLI found.\n  --desktop-config DESKTOP_CONFIG\n                        config file for the Claude desktop app (defaults to\n                        its usual location)\n  --dry-run             install only: print what would be written or run,\n                        without changing anything\n  --status              report whether each client has HarflowMCP registered;\n                        changes nothing\n  --uninstall           remove HarflowMCP from each client (opencode has to be\n                        edited by hand)\n  --json                print one Harflow setup v1 document, including\n                        usage/setup_error envelopes\n\nState root: HARFLOW_STATE_ROOT, otherwise Path.home()/.harflow. Invalid\noverrides refuse before setup actions.\n",
+  "stderr": ""
+ },
+ {
+  "id": "help-before-error",
+  "exit": 0,
+  "stdout": "usage: harflow-setup [-h] [--client NAME] [--desktop-config DESKTOP_CONFIG]\n                     [--dry-run] [--status | --uninstall] [--json]\n\nRegister HarflowMCP with the Claude desktop app and each agent CLI found.\n\noptions:\n  -h, --help            show this help message and exit\n  --client NAME         which client to register with; repeatable or comma-\n                        separated. One of claude-desktop, claude-code, codex,\n                        opencode, vibe, antigravity, cursor, or 'all'.\n                        Defaults to the desktop app plus each agent CLI found.\n  --desktop-config DESKTOP_CONFIG\n                        config file for the Claude desktop app (defaults to\n                        its usual location)\n  --dry-run             install only: print what would be written or run,\n                        without changing anything\n  --status              report whether each client has HarflowMCP registered;\n                        changes nothing\n  --uninstall           remove HarflowMCP from each client (opencode has to be\n                        edited by hand)\n  --json                print one Harflow setup v1 document, including\n                        usage/setup_error envelopes\n\nState root: HARFLOW_STATE_ROOT, otherwise Path.home()/.harflow. Invalid\noverrides refuse before setup actions.\n",
+  "stderr": ""
+ },
+ {
+  "id": "help-after-conflict",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: argument --uninstall: not allowed with argument --status\n"
+ },
+ {
+  "id": "help-short-cluster",
+  "exit": 0,
+  "stdout": "usage: harflow-setup [-h] [--client NAME] [--desktop-config DESKTOP_CONFIG]\n                     [--dry-run] [--status | --uninstall] [--json]\n\nRegister HarflowMCP with the Claude desktop app and each agent CLI found.\n\noptions:\n  -h, --help            show this help message and exit\n  --client NAME         which client to register with; repeatable or comma-\n                        separated. One of claude-desktop, claude-code, codex,\n                        opencode, vibe, antigravity, cursor, or 'all'.\n                        Defaults to the desktop app plus each agent CLI found.\n  --desktop-config DESKTOP_CONFIG\n                        config file for the Claude desktop app (defaults to\n                        its usual location)\n  --dry-run             install only: print what would be written or run,\n                        without changing anything\n  --status              report whether each client has HarflowMCP registered;\n                        changes nothing\n  --uninstall           remove HarflowMCP from each client (opencode has to be\n                        edited by hand)\n  --json                print one Harflow setup v1 document, including\n                        usage/setup_error envelopes\n\nState root: HARFLOW_STATE_ROOT, otherwise Path.home()/.harflow. Invalid\noverrides refuse before setup actions.\n",
+  "stderr": ""
+ },
+ {
+  "id": "help-short-equals",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: argument -h/--help: ignored explicit argument '1'\n"
+ },
+ {
+  "id": "state-root-empty",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\n"
+ },
+ {
+  "id": "state-root-relative-json",
+  "exit": 2,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "harflow-setup: error: Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\n"
+ },
+ {
+  "id": "state-root-absolute-ok",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`codex` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "state-root-with-help",
+  "exit": 0,
+  "stdout": "usage: harflow-setup [-h] [--client NAME] [--desktop-config DESKTOP_CONFIG]\n                     [--dry-run] [--status | --uninstall] [--json]\n\nRegister HarflowMCP with the Claude desktop app and each agent CLI found.\n\noptions:\n  -h, --help            show this help message and exit\n  --client NAME         which client to register with; repeatable or comma-\n                        separated. One of claude-desktop, claude-code, codex,\n                        opencode, vibe, antigravity, cursor, or 'all'.\n                        Defaults to the desktop app plus each agent CLI found.\n  --desktop-config DESKTOP_CONFIG\n                        config file for the Claude desktop app (defaults to\n                        its usual location)\n  --dry-run             install only: print what would be written or run,\n                        without changing anything\n  --status              report whether each client has HarflowMCP registered;\n                        changes nothing\n  --uninstall           remove HarflowMCP from each client (opencode has to be\n                        edited by hand)\n  --json                print one Harflow setup v1 document, including\n                        usage/setup_error envelopes\n\nState root: HARFLOW_STATE_ROOT, otherwise Path.home()/.harflow. Invalid\noverrides refuse before setup actions.\n",
+  "stderr": ""
+ },
+ {
+  "id": "state-root-before-dry-run",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-setup: error: Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\n"
+ },
+ {
+  "id": "state-root-before-selection",
+  "exit": 2,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "harflow-setup: error: Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\n"
+ },
+ {
+  "id": "install-no-server",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "error: `harflow-server` is not on PATH. Install it first:\n  uv tool install . --force --no-cache\nthen re-run this command.\n"
+ },
+ {
+  "id": "install-no-server-json",
+  "exit": 1,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"setup_error\",\n    \"message\": \"`harflow-server` is not on PATH. Install it first:\\n  uv tool install . --force --no-cache\\nthen re-run this command.\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "error: `harflow-server` is not on PATH. Install it first:\n  uv tool install . --force --no-cache\nthen re-run this command.\n"
+ },
+ {
+  "id": "dry-run-no-server",
+  "exit": 1,
+  "stdout": "{\n  \"error\": {\n    \"code\": \"setup_error\",\n    \"message\": \"`harflow-server` is not on PATH. Install it first:\\n  uv tool install . --force --no-cache\\nthen re-run this command.\"\n  },\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": "error: `harflow-server` is not on PATH. Install it first:\n  uv tool install . --force --no-cache\nthen re-run this command.\n"
+ },
+ {
+  "id": "uninstall-empty-home",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": \"failed\",\n      \"error\": \"`claude` is not on PATH\",\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-missing",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-missing",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-blank",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-blank",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-invalid-json",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/cfg/desktop.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Refusing to overwrite it \\u2014 fix or move it first.\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-invalid-json",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.cursor/mcp.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Refusing to overwrite it \\u2014 fix or move it first.\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-array-root",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/cfg/desktop.json does not contain a JSON object. Refusing to overwrite it.\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-array-root",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.cursor/mcp.json does not contain a JSON object. Refusing to overwrite it.\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-servers-array",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"existing 'mcpServers' is not a JSON object. Refusing to touch it.\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-servers-array",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"existing 'mcpServers' is not a JSON object. Refusing to touch it.\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-servers-null",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-servers-null",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-servers-empty",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-servers-empty",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-other-server-only",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-other-server-only",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-entry-string",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"the entry in <ROOT>/cfg/desktop.json is not an object\",\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-entry-string",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"the entry in <ROOT>/home/.cursor/mcp.json is not an object\",\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-entry-null",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"the entry in <ROOT>/cfg/desktop.json is not an object\",\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-entry-null",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"the entry in <ROOT>/home/.cursor/mcp.json is not an object\",\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-entry-no-command",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-entry-no-command",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-entry-command-number",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-entry-command-number",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-entry-empty-command",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-entry-empty-command",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-args-list",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"'/a b/s' 'x y' 1 True None 'it'\\\"'\\\"'s'\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-args-list",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"'/a b/s' 'x y' 1 True None 'it'\\\"'\\\"'s'\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-args-falsy-zero",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-args-falsy-zero",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-args-falsy-empty-string",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-args-falsy-empty-string",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-args-string",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-args-string",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-args-float",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s 1.5\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-args-float",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s 1.5\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-env-path-not-text",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-env-path-not-text",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-env-not-object",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-env-not-object",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-duplicate-keys-last-wins",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/two\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-duplicate-keys-last-wins",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/two\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-unicode-command",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/\\u00e9/\\ud83d\\ude00/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-unicode-command",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/\\u00e9/\\ud83d\\ude00/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-unicode-escapes",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/\\u00e9/\\ud83d\\ude00/\\u0001/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-unicode-escapes",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/\\u00e9/\\ud83d\\ude00/\\u0001/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-lone-surrogate-escape",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"\\ud800\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-lone-surrogate-escape",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"\\ud800\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-nan-literal",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s nan\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-nan-literal",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s nan\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-big-integer-arg",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s 123456789012345678901234567890\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-big-integer-arg",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s 123456789012345678901234567890\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-bom-prefix",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/cfg/desktop.json is not valid JSON (Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0)). Refusing to overwrite it \\u2014 fix or move it first.\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-bom-prefix",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.cursor/mcp.json is not valid JSON (Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0)). Refusing to overwrite it \\u2014 fix or move it first.\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-deep-nesting",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/cfg/desktop.json does not contain a JSON object. Refusing to overwrite it.\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-deep-nesting",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.cursor/mcp.json does not contain a JSON object. Refusing to overwrite it.\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-crlf-newlines",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-crlf-newlines",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-human-error",
+  "exit": 1,
+  "stdout": "server:  `harflow-server` not on PATH\n\n  Claude desktop app  error          <ROOT>/cfg/desktop.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Refusing to overwrite it — fix or move it first.\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-default-missing",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-default-invalid",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/Library/Application Support/Claude/claude_desktop_config.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Refusing to overwrite it \\u2014 fix or move it first.\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-config-explicit",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/d.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-config-relative-normalized",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read cfg/sub/../d.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-config-double-slash",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read /<ROOT>/x.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-config-empty",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"[Errno 21] Is a directory: '.'\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-config-directory",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"[Errno 21] Is a directory: '<ROOT>/cfg'\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-config-parent-is-file",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"[Errno 20] Not a directory: '<ROOT>/f/x.json'\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-config-not-utf8",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'utf-8' codec can't decode byte 0xff in position 2: invalid start byte\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-config-symlink",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/real/d.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-config-symlink-dangling",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/nowhere/d.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-config-symlink-loop",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"[Errno 62] Too many levels of symbolic links: '<ROOT>/one'\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-config-unicode-path",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/\\u00e9\\ud83d\\ude00.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "desktop-default-path-symlink",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/real/d.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-symlink",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/real/m.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-agent-version",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-agent-fallback-agent",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-agent-wrong-then-agent",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-version-wrong-shape",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"Cursor Agent CLI was not found (`cursor-agent` or `agent` with a Cursor version line)\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-version-second-line",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-version-exit-nonzero",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-version-on-stderr",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"Cursor Agent CLI was not found (`cursor-agent` or `agent` with a Cursor version line)\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-version-not-utf8",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'utf-8' codec can't decode byte 0xff in position 13: invalid start byte\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-version-with-suffix",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"Cursor Agent CLI was not found (`cursor-agent` or `agent` with a Cursor version line)\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-cwd-is-inherited",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-missing",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"no config at <ROOT>/home/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-empty-file",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.claude.json is not valid JSON (Expecting value: line 1 column 1 (char 0))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-invalid-json",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.claude.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-array-root",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.claude.json does not contain a JSON object\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-servers-string",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'mcpServers' in <ROOT>/home/.claude.json is not a JSON object\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-servers-null",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-absent",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-other-only",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-current",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-project-scope-ignored",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-entry-array",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"the entry in <ROOT>/home/.claude.json is not an object\",\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-not-on-path",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`claude` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-config-dir-abs",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cc/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-config-dir-relative",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/rel/dir/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-config-dir-tilde",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/t/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-config-dir-empty",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-config-dir-messy",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"no config at <ROOT>/cc/x/../.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-directory",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"[Errno 21] Is a directory: '<ROOT>/home/.claude.json'\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-not-utf8",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'utf-8' codec can't decode byte 0xe2 in position 2: unexpected end of data\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-home-missing",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"no config at <ROOT>/gone/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-code-human-error",
+  "exit": 1,
+  "stdout": "server:  `harflow-server` not on PATH\n\n  Claude Code  error          <ROOT>/home/.claude.json does not contain a JSON object\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-empty-list",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-current",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-first-match-wins",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/first\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-other-name",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-name-case",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-http-transport",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\",\n        \"registered with a streamable_http transport\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-type-number",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\",\n        \"registered with a 5 transport\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-type-null",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-type-missing",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s a\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-no-transport",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"the entry in codex mcp list --json is not an object\",\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-transport-string",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"the entry in codex mcp list --json is not an object\",\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-entry-without-name",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"`codex mcp list --json` listed an entry with no name\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-entry-not-object",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"`codex mcp list --json` listed an entry with no name\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-not-array",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"`codex mcp list --json` did not print a JSON array\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-not-json",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"`codex mcp list --json` did not print JSON (Expecting value: line 1 column 1 (char 0))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-empty-output",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"`codex mcp list --json` did not print JSON (Expecting value: line 1 column 1 (char 0))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-stderr-noise-ignored",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-exit-1-stderr",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"`codex mcp list --json` failed (exit 1): broken\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-exit-1-both",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"`codex mcp list --json` failed (exit 2): out\\nerr\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-exit-1-silent",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"`codex mcp list --json` failed (exit 1): \",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-signal-exit",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"`codex mcp list --json` failed (exit -9): \",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-long-failure-tail",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"`codex mcp list --json` failed (exit 1): \\u2026xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-not-utf8-stdout",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'utf-8' codec can't decode byte 0xff in position 1: invalid start byte\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-not-utf8-stderr-exit-0",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-cwd-is-home",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-stdin-is-closed",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-non-stdio-then-stdio",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\",\n        \"registered with a sse transport\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-args-in-transport",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server --x 'y z'\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read codex mcp list --json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-human-failure",
+  "exit": 1,
+  "stdout": "server:  `harflow-server` not on PATH\n\n  Codex  error          `codex mcp list --json` failed (exit 9): boom\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-not-on-path",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": false,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"`codex` is not on PATH\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-home-missing",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"codex\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"`codex mcp list --json` failed (exit None): could not run codex: [Errno 2] No such file or directory: PosixPath('<ROOT>/gone')\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-no-config-dir",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read no config in <ROOT>/home/.config/opencode\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-empty-dir",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read no config in <ROOT>/home/.config/opencode\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-only-config-json-current",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/config.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-opencode-json-comments",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-opencode-jsonc-url-in-string",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s --a\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.jsonc\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-bom",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-blank-file-skipped",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-two-files-same",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/config.json\",\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-two-files-differ",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/config.json\",\n        \"entry in <ROOT>/home/.config/opencode/opencode.jsonc\",\n        \"the entries differ between files\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-two-files-one-has-entry",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-remote-type",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-type-null",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-command-not-list",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-command-empty-list",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-command-has-number",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-entry-not-object",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-environment-not-object",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-mcp-null",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-mcp-array",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'mcp' in <ROOT>/home/.config/opencode/opencode.json is not a JSON object\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-array-root",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.config/opencode/opencode.json does not contain a JSON object\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-invalid-json",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.config/opencode/opencode.json could not be parsed (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-trailing-comma-after-open",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.config/opencode/opencode.json could not be parsed (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-double-comma",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.config/opencode/opencode.json could not be parsed (Expecting value: line 1 column 4 (char 3))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-unterminated-block-comment",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.config/opencode/opencode.jsonc could not be parsed (unterminated block comment at offset 2)\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-unterminated-string",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.config/opencode/opencode.jsonc could not be parsed (unterminated string at offset 1)\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-unterminated-string-multibyte",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.config/opencode/opencode.jsonc could not be parsed (unterminated string at offset 3)\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-directory-as-file",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"[Errno 21] Is a directory: '<ROOT>/home/.config/opencode/opencode.json'\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-not-utf8",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'utf-8' codec can't decode byte 0xff in position 2: invalid start byte\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-after-error-first-file",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.config/opencode/config.json could not be parsed (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-xdg-absolute",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/xdg/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-xdg-relative-ignored",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-xdg-empty",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-human-notes",
+  "exit": 0,
+  "stdout": "server:  <ROOT>/bin/harflow-server\n\n  Opencode  installed      <ROOT>/bin/harflow-server  (current)\n                           entry in <ROOT>/home/.config/opencode/config.json\n                           entry in <ROOT>/home/.config/opencode/opencode.json\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-missing",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"no config at <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-current",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-empty-file",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-no-servers",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-other-only",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-two-identical",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-two-differing",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\",\n        \"2 differing entries named `harflow`\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-mcp-servers-table",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'mcp_servers' in <ROOT>/home/.vibe/config.toml is not an array\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-mcp-servers-string",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'mcp_servers' in <ROOT>/home/.vibe/config.toml is not an array\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-entry-without-name",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'mcp_servers' in <ROOT>/home/.vibe/config.toml has an entry with no name\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-name-not-text",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'mcp_servers' in <ROOT>/home/.vibe/config.toml has an entry with no name\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-entry-with-args",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s 'a b' 2\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-args-float",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s 1.5\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-comments-kept",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-invalid-toml",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.vibe/config.toml could not be parsed (Invalid value (at line 1, column 8))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-invalid-toml-late-line",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.vibe/config.toml could not be parsed (Expected '=' after a key in a key/value pair (at line 3, column 2))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-duplicate-key",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.vibe/config.toml could not be parsed (Cannot overwrite a value (at line 2, column 6))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-datetime-value",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-not-utf8",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.vibe/config.toml could not be parsed ('utf-8' codec can't decode byte 0xff in position 8: invalid start byte)\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-crlf",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-directory-as-file",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"[Errno 21] Is a directory: '<ROOT>/home/.vibe/config.toml'\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-home-absolute",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/vh/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-home-relative",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/vh/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-home-empty",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-missing",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"no config at <ROOT>/home/.gemini/config/mcp_config.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-current",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.gemini/config/mcp_config.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-empty-file",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.gemini/config/mcp_config.json is not valid JSON (Expecting value: line 1 column 1 (char 0))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-invalid-json",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.gemini/config/mcp_config.json is not valid JSON (Expecting value: line 1 column 2 (char 1))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-array-root",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.gemini/config/mcp_config.json does not contain a JSON object\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-no-servers-key",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.gemini/config/mcp_config.json (no 'mcpServers' object)\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-servers-null",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.gemini/config/mcp_config.json (no 'mcpServers' object)\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-servers-array",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'mcpServers' in <ROOT>/home/.gemini/config/mcp_config.json is not a JSON object\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-other-only",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": false,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.gemini/config/mcp_config.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-entry-number",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"the entry in <ROOT>/home/.gemini/config/mcp_config.json is not an object\",\n      \"notes\": [\n        \"read <ROOT>/home/.gemini/config/mcp_config.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-directory-as-file",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.gemini/config/mcp_config.json could not be read ([Errno 21] Is a directory: '<ROOT>/home/.gemini/config/mcp_config.json')\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-not-utf8",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"antigravity\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"'utf-8' codec can't decode byte 0xff in position 1: invalid start byte\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-human-error",
+  "exit": 1,
+  "stdout": "server:  `harflow-server` not on PATH\n\n  Google Antigravity CLI  error          <ROOT>/home/.gemini/config/mcp_config.json is not valid JSON (Expecting value: line 1 column 2 (char 1))\n",
+  "stderr": ""
+ },
+ {
+  "id": "home-with-trailing-slash",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-code\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.claude.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ }
+]
