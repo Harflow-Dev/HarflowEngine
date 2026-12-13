@@ -198,7 +198,7 @@ fn terminal_outcome(
     current: &LifecycleEvidence,
     o: &ExecutionObservation,
     incidental: bool,
-) -> Result<(i64, Vec<&'static str>)> {
+) -> Result<(i64, &'static [&'static str])> {
     let exit = match o.exit {
         ProcessExit::Code(code) => i64::from(code),
         ProcessExit::Signal(signal) => -i64::from(signal),
@@ -216,17 +216,12 @@ fn terminal_outcome(
     }
     // Outer guard only: a cancel allows cancelled alone; otherwise failed is always possible, completed needs
     // exit 0 and a success result, and timed_out needs a recorded result that did not succeed.
-    let allowed = if current.cancel.is_some() {
-        vec!["cancelled"]
-    } else {
-        let mut set = vec!["failed"];
-        if exit == 0 && o.result.as_ref().is_some_and(|r| r.success) {
-            set.push("completed");
-        }
-        if o.result.as_ref().is_some_and(|r| !r.success) {
-            set.push("timed_out");
-        }
-        set
+    let success = o.result.as_ref().map(|r| r.success);
+    let allowed: &'static [&'static str] = match (current.cancel.is_some(), success) {
+        (true, _) => &["cancelled"],
+        (false, Some(true)) if exit == 0 => &["failed", "completed"],
+        (false, Some(false)) => &["failed", "timed_out"],
+        (false, _) => &["failed"],
     };
     Ok((exit, allowed))
 }

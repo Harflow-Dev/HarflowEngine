@@ -24,7 +24,7 @@ to the macOS Unix path budget and rejects control characters and dot components.
 `publish_task_terminal` admits only original-child observed exit, actual drain and
 input closure with a trusted retained-owner join/FIFO proof and trusted raw
 capture admission. Sticky cancellation wins; completed requires zero exit and a
-successful matched result witness. It atomically publishes final facts, served
+successful matched result witness; timed_out is allowed only with a recorded non-success result witness. It atomically publishes final facts, served
 header/status, task_finished and EOF log facts, lifecycle evidence and watch
 revision. It does not release ownership, infer descendant containment or prove
 backend/workflow settlement. Ordinary lifecycle event publication still rejects

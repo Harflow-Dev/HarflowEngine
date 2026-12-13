@@ -633,7 +633,7 @@ independent; no public terminal projection, EOF, settlement or release follows.
 A known capture loss (`capture_known_loss`, bytes read from the agent but never delivered) can be
 part of a terminal publication: `publish_task_terminal` admits it when the capture view
 carries the same flag, the observation gap is set, and the status still follows the storage
-rule (`completed` only for exit 0 with a successful result witness). The loss and the gap are
+rule (`completed` only for exit 0 with a successful result witness; `timed_out` only with a recorded non-success result witness). The loss and the gap are
 monotonic; no public incomplete marker exists.
 Schema10 adds `workflow_definitions(name TEXT PRIMARY KEY COLLATE NOCASE, document BLOB)`, a WITHOUT ROWID table of opaque documents bounded at 10,000 definitions and 256 MiB per catalog read or write. Schema9 added independent `cancel_requests` bound to task, operation, attempt and root
 generation. First requests use the full durability path without publishing a watch
