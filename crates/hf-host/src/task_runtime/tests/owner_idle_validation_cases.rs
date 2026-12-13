@@ -1,5 +1,4 @@
 //! Exact fence, frontier and permit validation for fixture idle controls.
-use super::serial_case;
 use crate::task_runtime::{Error, owner_idle::validate_idle_reply, writer_idle::record_idle_close};
 use hf_domain::{
     ownership::{Digest, Id, OwnerClaim},
@@ -99,7 +98,6 @@ fn assert_refused(command: &WriterCommand, valid: &IdleReply, mutate: impl FnOnc
 
 #[test]
 fn owner_idle_reply_refuses_changed_envelope_source_and_ack_frontier() {
-    let _serial = serial_case();
     let original = envelope(7, 6, 7101);
     let candidate = candidate(100, 12);
     let command = WriterCommand {
@@ -140,7 +138,6 @@ fn owner_idle_reply_refuses_changed_envelope_source_and_ack_frontier() {
 
 #[test]
 fn owner_idle_reply_refuses_candidate_offset_and_operation_disagreement() {
-    let _serial = serial_case();
     let original = envelope(7, 6, 7101);
     let candidate = candidate(100, 12);
     let command = WriterCommand {
@@ -172,7 +169,6 @@ fn owner_idle_reply_refuses_candidate_offset_and_operation_disagreement() {
 
 #[test]
 fn writer_idle_permit_is_consumed_only_by_its_exact_envelope_and_candidate() {
-    let _serial = serial_case();
     let initial = envelope(7, 6, 7101);
     let candidate = candidate(100, 12);
     let permit = (initial.clone(), candidate.clone());
