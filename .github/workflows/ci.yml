@@ -24,4 +24,8 @@ jobs:
       - run: cargo test --workspace --locked --no-fail-fast
       - run: python scripts/check-architecture.py
       - run: python scripts/check-legacy-names.py
+      # The D16 custody tests need a short temp parent with no symlink in it; the macOS
+      # default TMPDIR (/var/folders/...) resolves through /private.
       - run: python -m unittest discover -s tests
+        env:
+          TMPDIR: ${{ runner.temp }}

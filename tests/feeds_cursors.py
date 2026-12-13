@@ -58,6 +58,7 @@ def feed_cases():
     """(label, cursor text) for the interaction-events cursor."""
     base = feed_state()
     ok = compact(base)
+    assert len(ok) % 3 != 0, "the unpadded case needs a padded encoding"
     lines = [
         ("padded", encode(ok)),
         ("unpadded", encode(ok, padded=False)),
@@ -161,9 +162,19 @@ def stats_cases(root, since, before):
         values.update(given)
         return raw_json([(key, values[key]) for key in order])
 
+    def unpadded_text():
+        # The state embeds the root path, so pick an offset whose JSON length is not a multiple
+        # of 3; otherwise base64 has no padding and the text would be a valid padded cursor.
+        for offset in (7, 17, 117):
+            raw = compact(state(offset=offset))
+            if len(raw) % 3 != 0:
+                assert encode(raw).endswith("=")
+                return encode(raw, padded=False)
+        raise AssertionError("no offset yields a padded encoding")
+
     lines = [
         ("plain", dump(state())),
-        ("unpadded", encode(compact(state(offset=7)), padded=False)),
+        ("unpadded", unpadded_text()),
         ("empty text", ""),
         ("junk character", dump(state())[:6] + "!" + dump(state())[7:]),
         ("trailing data", encode(compact(state()) + b"x")),
