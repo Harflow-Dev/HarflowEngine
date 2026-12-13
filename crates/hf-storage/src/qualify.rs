@@ -23,6 +23,19 @@ pub(crate) enum Scan {
 pub(crate) struct WalStamp {
     device: u64,
     inode: u64,
+    /// Birth time when the file system reports one; see `binding::FileIdentity`.
+    created: Option<std::time::SystemTime>,
+}
+
+#[cfg(all(test, unix))]
+impl WalStamp {
+    pub(crate) fn new(device: u64, inode: u64, created: Option<std::time::SystemTime>) -> Self {
+        Self {
+            device,
+            inode,
+            created,
+        }
+    }
 }
 
 /// Marker, header, rollback journal, `-wal`, acceptance record, fence, watermark, in that
@@ -84,6 +97,7 @@ pub(crate) fn wal_stamp(binding: &Binding) -> Result<WalStamp> {
     Ok(WalStamp {
         device: metadata.dev(),
         inode: metadata.ino(),
+        created: metadata.created().ok(),
     })
 }
 

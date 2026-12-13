@@ -20,6 +20,16 @@ use verify_support::{
 /// Rows enough for a scan of a few hundred milliseconds, at a few tens of MiB.
 const ROWS: i64 = 600_000;
 
+/// Scans are CPU-heavy and the timing checks compare runs against one measurement: run the
+/// tests of this binary one at a time so every measurement sees the same load.
+static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn serial() -> std::sync::MutexGuard<'static, ()> {
+    SERIAL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 fn put(store: &Store, key: &str) -> hf_storage::Result<()> {
     store.apply_batch(
         &[Mutation::Put {
@@ -42,6 +52,7 @@ fn full_scan(store: &Store) -> Duration {
 
 #[test]
 fn a_deadline_inside_the_scan_is_inconclusive_and_writes_nothing() {
+    let _serial = serial();
     let seeded = row_heavy(ROWS);
     let root = &seeded.root;
     let store = open_store(root).unwrap();
@@ -60,7 +71,11 @@ fn a_deadline_inside_the_scan_is_inconclusive_and_writes_nothing() {
             Err(Error::DeadlineExceeded) => {}
             other => panic!("1/{divisor}: {other:?}"),
         }
-        assert!(started.elapsed() < full, "1/{divisor}: not interrupted");
+        let elapsed = started.elapsed();
+        assert!(
+            elapsed < full,
+            "1/{divisor}: not prompt: {elapsed:?} of {full:?}"
+        );
         assert_eq!(fs::read(root.join(VERIFY)).unwrap(), record, "1/{divisor}");
         assert_eq!(verification_files(root), vec![VERIFY.to_string()]);
     }
@@ -77,6 +92,7 @@ fn a_deadline_inside_the_scan_is_inconclusive_and_writes_nothing() {
 
 #[test]
 fn a_past_deadline_is_refused_before_any_scan() {
+    let _serial = serial();
     let seeded = read_session_support::seeded(3);
     let store = open_store(&seeded.root).unwrap();
     let past = Instant::now().checked_sub(Duration::from_secs(1)).unwrap();
@@ -93,6 +109,7 @@ fn a_past_deadline_is_refused_before_any_scan() {
 
 #[test]
 fn a_commit_on_the_same_handle_is_not_blocked_by_a_running_scan() {
+    let _serial = serial();
     let seeded = row_heavy(ROWS);
     let store = open_store(&seeded.root).unwrap();
     let full = full_scan(&store);

@@ -156,6 +156,9 @@ fn precheck_mode_never_opens_later_files_after_a_refusal() {
         (
             "replaced marker",
             |root| {
+                // ext4 stamps birth time from a coarse clock (about 4 ms): wait several
+                // ticks so the recreated marker cannot share the original's birth time.
+                std::thread::sleep(std::time::Duration::from_millis(20));
                 let bytes = fs::read(root.join("store.identity")).unwrap();
                 fs::remove_file(root.join("store.identity")).unwrap();
                 fs::write(root.join("store.identity"), bytes).unwrap();

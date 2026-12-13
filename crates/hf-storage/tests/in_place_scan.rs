@@ -13,6 +13,16 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// Scans are CPU-heavy and the timing checks compare runs against one measurement: run the
+/// tests of this binary one at a time so every measurement sees the same load.
+static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn serial() -> std::sync::MutexGuard<'static, ()> {
+    SERIAL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 fn put(store: &Store, key: &str) -> hf_storage::Result<()> {
     store.apply_batch(
         &[Mutation::Put {
@@ -25,6 +35,7 @@ fn put(store: &Store, key: &str) -> hf_storage::Result<()> {
 
 #[test]
 fn a_deadline_at_the_scan_start_still_interrupts_promptly() {
+    let _serial = serial();
     let seeded = row_heavy_store();
     let root = &seeded.root;
     let started = Instant::now();
@@ -48,12 +59,17 @@ fn a_deadline_at_the_scan_start_still_interrupts_promptly() {
             matches!(outcome, Err(Error::DeadlineExceeded)),
             "{micros}us: {outcome:?}"
         );
-        assert!(started.elapsed() < full / 2, "{micros}us: not prompt");
+        let elapsed = started.elapsed();
+        assert!(
+            elapsed < full / 2,
+            "{micros}us: not prompt: {elapsed:?} of {full:?}"
+        );
     }
 }
 
 #[test]
 fn a_deadline_that_expires_mid_scan_is_deadline_exceeded_for_probe_and_recover() {
+    let _serial = serial();
     let seeded = row_heavy_store();
     let root = &seeded.root;
     let before = durable_tree(root);
@@ -77,7 +93,11 @@ fn a_deadline_that_expires_mid_scan_is_deadline_exceeded_for_probe_and_recover()
         matches!(outcome, Err(Error::DeadlineExceeded)),
         "{outcome:?}"
     );
-    assert!(started.elapsed() < full, "the scan was not interrupted");
+    let elapsed = started.elapsed();
+    assert!(
+        elapsed < full,
+        "the scan was not prompt: {elapsed:?} of {full:?}"
+    );
     let started = Instant::now();
     let outcome = Store::recover(
         root,
@@ -88,7 +108,11 @@ fn a_deadline_that_expires_mid_scan_is_deadline_exceeded_for_probe_and_recover()
         matches!(outcome, Err(Error::DeadlineExceeded)),
         "{outcome:?}"
     );
-    assert!(started.elapsed() < full, "the scan was not interrupted");
+    let elapsed = started.elapsed();
+    assert!(
+        elapsed < full,
+        "the scan was not prompt: {elapsed:?} of {full:?}"
+    );
     assert!(durable_tree(root) == before);
     assert!(!has_snapshot_dir(root));
     // The same store still qualifies with room to finish.
@@ -101,6 +125,7 @@ fn a_deadline_that_expires_mid_scan_is_deadline_exceeded_for_probe_and_recover()
 
 #[test]
 fn a_deadline_already_past_is_refused_before_any_scan() {
+    let _serial = serial();
     let seeded = small_store();
     let past = Instant::now().checked_sub(Duration::from_secs(1)).unwrap();
     assert!(matches!(
@@ -115,6 +140,7 @@ fn a_deadline_already_past_is_refused_before_any_scan() {
 
 #[test]
 fn a_commit_is_not_blocked_while_a_probe_scans() {
+    let _serial = serial();
     let seeded = row_heavy_store();
     let root = seeded.root.clone();
     let store = Store::open(
@@ -157,6 +183,7 @@ fn a_commit_is_not_blocked_while_a_probe_scans() {
 
 #[test]
 fn an_io_gate_held_by_a_commit_does_not_stop_a_probe() {
+    let _serial = serial();
     let seeded = small_store();
     let store = Store::open(
         &seeded.root,
@@ -176,6 +203,7 @@ fn an_io_gate_held_by_a_commit_does_not_stop_a_probe() {
 
 #[test]
 fn a_quick_scan_ends_its_watchdog_and_leaves_the_next_operation_alone() {
+    let _serial = serial();
     let seeded = small_store();
     let root = &seeded.root;
     // The deadline is far away: a watchdog that is not cancelled would hold the
@@ -204,6 +232,7 @@ fn a_quick_scan_ends_its_watchdog_and_leaves_the_next_operation_alone() {
 
 #[test]
 fn a_scan_finishing_just_before_its_deadline_is_not_interrupted_afterwards() {
+    let _serial = serial();
     let seeded = small_store();
     let root = &seeded.root;
     let deadline = Instant::now() + Duration::from_millis(400);
@@ -225,6 +254,7 @@ fn a_scan_finishing_just_before_its_deadline_is_not_interrupted_afterwards() {
 
 #[test]
 fn a_wal_swapped_during_the_scan_is_replaced() {
+    let _serial = serial();
     let seeded = row_heavy_store();
     let root = seeded.root.clone();
     let wal = root.join(WAL);

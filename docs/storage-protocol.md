@@ -15,6 +15,16 @@ regular-file sidecars. Marker identity must match the SQLite logical identity.
 The marker is bootstrap ownership/compatibility evidence, not another mutable
 record authority or permission to replay an external effect.
 
+The in-memory binding identities and the `-wal` stamp used by in-place qualification
+are (device, inode, birth time). Birth time is the file system's creation time when it
+reports one; with none on both sides the comparison falls back to (device, inode), and
+one side only is unequal. Known limits: ext4 birth time comes from a coarse clock, so
+a replacement within one clock tick of the original creation can still look unchanged;
+file systems without birth time keep the inode-reuse gap; the reliable Linux option is
+the inode generation (`FS_IOC_GETVERSION`), a follow-up. The other identity sites are
+unchanged and are a follow-up audit: the persisted capture identity and `source_stamp`,
+participant, small_file, maintenance and recovery_initialize.
+
 Roots are local same-host cooperative Unix store directories. All participating
 writers must use this protocol. Raw SQLite schema writers that bypass gates and
 hostile same-user path replacement are outside the guarantee. Observed replacement

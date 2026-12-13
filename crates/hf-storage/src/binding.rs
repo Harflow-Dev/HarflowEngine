@@ -6,11 +6,29 @@ use std::{
     fs::{self, Metadata},
     path::{Path, PathBuf},
 };
-use std::{sync::Arc, time::Instant};
-#[derive(Clone, PartialEq, Eq)]
-struct FileIdentity {
+use std::{
+    sync::Arc,
+    time::{Instant, SystemTime},
+};
+/// Not persisted. `created` is the birth time when the file system reports one: ext4 can
+/// hand a freed inode number to the next file, so (device, inode) alone misses a
+/// remove-and-recreate there. Without a birth time on both sides, only (device, inode)
+/// is compared; with one side only, the identities are unequal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FileIdentity {
     device: u64,
     inode: u64,
+    created: Option<SystemTime>,
+}
+#[cfg(all(test, unix))]
+impl FileIdentity {
+    pub(crate) fn new(device: u64, inode: u64, created: Option<SystemTime>) -> Self {
+        Self {
+            device,
+            inode,
+            created,
+        }
+    }
 }
 fn identify(path: &Path, directory: bool) -> Result<FileIdentity> {
     let metadata = fs::symlink_metadata(path)?;
@@ -33,6 +51,7 @@ fn identity(metadata: &Metadata) -> Result<FileIdentity> {
     Ok(FileIdentity {
         device: metadata.dev(),
         inode: metadata.ino(),
+        created: metadata.created().ok(),
     })
 }
 #[cfg(not(unix))]

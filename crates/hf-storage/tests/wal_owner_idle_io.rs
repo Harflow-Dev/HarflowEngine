@@ -18,7 +18,7 @@ use std::{
     path::Path,
     process::{Command, Stdio},
     sync::{
-        Arc,
+        Arc, RwLock,
         atomic::{AtomicBool, Ordering},
         mpsc,
     },
@@ -27,6 +27,15 @@ use std::{
 use wal_owner_support::{MAIN, bytes, initialized, sequence, suppressed_fill, value};
 
 const WAIT: Duration = Duration::from_secs(20);
+
+/// Write side: the one test that spawns a child. Read side: every other test in this binary.
+static SPAWN_GATE: RwLock<()> = RwLock::new(());
+
+fn no_spawn() -> std::sync::RwLockReadGuard<'static, ()> {
+    SPAWN_GATE
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 fn open_counted(root: &Path, options: WriterOptions) -> (Store, Arc<CountingLease>) {
     let lease = CountingLease::new();
@@ -81,7 +90,13 @@ fn idle_writer_commit_waits_out_a_cross_process_io_lock_hold() {
     let scratch = Fixture::new();
     let root = initialized(&scratch);
     let (store, lease) = open_counted(&root, WriterOptions::owner_idle());
-    let mut child = Command::new(std::env::current_exe().unwrap())
+    // A child holds a duplicate of every descriptor open at `spawn` until its `exec`, which
+    // keeps a released `flock` alive and makes a concurrent first `try_lock` see WouldBlock.
+    // `spawn` returns after the exec: no other test runs in between.
+    let spawning = SPAWN_GATE
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let child = Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
             "io_lock_holder_child",
@@ -91,8 +106,9 @@ fn idle_writer_commit_waits_out_a_cross_process_io_lock_hold() {
         .env("HF_IO_HOLDER_ROOT", &root)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
+        .spawn();
+    drop(spawning);
+    let mut child = child.unwrap();
     let stdout = child.stdout.take().unwrap();
     let (line_tx, lines) = mpsc::channel();
     std::thread::spawn(move || {
@@ -129,6 +145,7 @@ fn idle_writer_commit_waits_out_a_cross_process_io_lock_hold() {
 
 #[test]
 fn idle_writer_commit_waits_out_an_in_process_io_lock_hold() {
+    let _no_spawn = no_spawn();
     let scratch = Fixture::new();
     let root = initialized(&scratch);
     let (store, lease) = open_counted(&root, WriterOptions::owner_idle());
@@ -156,6 +173,7 @@ fn effects(root: &Path) -> (i64, Vec<u8>, bool) {
 
 #[test]
 fn idle_writer_commit_exhausts_poll_budget_without_effect() {
+    let _no_spawn = no_spawn();
     let scratch = Fixture::new();
     let root = initialized(&scratch);
     let (store, lease) = open_counted(&root, WriterOptions::owner_idle());
@@ -184,6 +202,7 @@ fn idle_writer_commit_exhausts_poll_budget_without_effect() {
 
 #[test]
 fn lock_released_inside_the_reserve_returns_before_any_transaction() {
+    let _no_spawn = no_spawn();
     let scratch = Fixture::new();
     let root = initialized(&scratch);
     let (store, lease) = open_counted(&root, WriterOptions::owner_idle());
@@ -210,6 +229,7 @@ fn lock_released_inside_the_reserve_returns_before_any_transaction() {
 
 #[test]
 fn short_deadline_commit_makes_one_attempt() {
+    let _no_spawn = no_spawn();
     let scratch = Fixture::new();
     let root = initialized(&scratch);
     let (store, lease) = open_counted(&root, WriterOptions::owner_idle());
@@ -231,6 +251,7 @@ fn short_deadline_commit_makes_one_attempt() {
 
 #[test]
 fn waited_commit_skips_the_commit_path_fallback() {
+    let _no_spawn = no_spawn();
     let control = Fixture::new();
     let root = initialized(&control);
     suppressed_fill(&root, 34);
@@ -268,6 +289,7 @@ fn waited_commit_skips_the_commit_path_fallback() {
 
 #[test]
 fn suppressed_and_owner_commits_keep_immediate_busy() {
+    let _no_spawn = no_spawn();
     for options in [WriterOptions::suppressed(), WriterOptions::owner()] {
         let scratch = Fixture::new();
         let root = initialized(&scratch);
@@ -297,6 +319,7 @@ impl FlushPort for Failing {
 
 #[test]
 fn poisoned_store_never_enters_the_io_wait() {
+    let _no_spawn = no_spawn();
     let scratch = Fixture::new();
     let root = initialized(&scratch);
     let flush = Arc::new(Failing::default());
@@ -326,6 +349,7 @@ fn poisoned_store_never_enters_the_io_wait() {
 
 #[test]
 fn io_wait_does_not_retry_errors_after_acquisition() {
+    let _no_spawn = no_spawn();
     let scratch = Fixture::new();
     let root = initialized(&scratch);
     let (store, lease) = open_counted(&root, WriterOptions::owner_idle());
