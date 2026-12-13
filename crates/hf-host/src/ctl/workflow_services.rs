@@ -64,7 +64,12 @@ fn utf8_message(bytes: &[u8], error: &std::str::Utf8Error) -> String {
     }
 }
 
+// Reads serve where the store reads do; saving and deleting need the task runtime (macOS arm64).
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-pub(super) use super::workflow_store_host::{delete, get, list, save, validate};
+pub(super) use super::workflow_store_host::{delete, save};
+#[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
+pub(super) use super::workflow_store_host::{get, list, validate};
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-pub(super) use super::workflow_store_other::{delete, get, list, save, validate};
+pub(super) use super::workflow_store_other::{delete, save};
+#[cfg(not(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux")))]
+pub(super) use super::workflow_store_other::{get, list, validate};

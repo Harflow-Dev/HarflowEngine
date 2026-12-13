@@ -1,4 +1,4 @@
-#![cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#![cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 //! The life of a `task-pending-page` cursor on real roots: content changes keep it, a changed

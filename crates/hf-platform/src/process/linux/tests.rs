@@ -119,6 +119,11 @@ fn reading_a_stat_classifies_missing_malformed_and_oversized_files() {
     }
     assert!(!StatRead::Unreadable(None).is_gone());
     assert!(!StatRead::Unreadable(Some(Errno::EACCES as i32)).is_gone());
+    assert!(StatRead::Unreadable(Some(Errno::EACCES as i32)).is_denied());
+    assert!(StatRead::Unreadable(Some(Errno::EPERM as i32)).is_denied());
+    for other in [Some(Errno::EISDIR as i32), Some(Errno::ENOENT as i32), None] {
+        assert!(!StatRead::Unreadable(other).is_denied(), "{other:?}");
+    }
     assert!(StatRead::Unreadable(Some(Errno::ESRCH as i32)).is_gone());
 }
 

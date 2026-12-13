@@ -156,7 +156,9 @@ pub fn parent_definition(name: &str, id: &str) -> String {
     )
 }
 
-/// Saves `text` as `name` through a definition file and returns the run.
+/// Saves `text` as `name` through a definition file and returns the run. `workflow-save`
+/// needs the task runtime (macOS arm64 until slice L6).
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub fn save(scratch: &Scratch, name: &str, text: &str, extra: &[&str]) -> Ran {
     let path = scratch.write(&format!("{name}.json"), text);
     let mut args = vec![
@@ -180,6 +182,7 @@ pub fn string_field(text: &str, key: &str) -> String {
     text[start..].split('"').next().unwrap().to_string()
 }
 
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub fn workflow_id(saved: &Ran) -> String {
     assert_eq!(saved.code, 0, "{saved:?}");
     string_field(&saved.stdout, "workflow_id")
@@ -202,6 +205,13 @@ pub fn names(scratch: &Scratch) -> Vec<String> {
     found
 }
 
+/// The writer options of the host's fixtures: no checkpoints, the default durability flush.
+fn suppressed() -> hf_storage::WriterOptions {
+    hf_storage::WriterOptions::suppressed().with_flush(hf_platform::durability::port(
+        hf_platform::durability::DEFAULT_DURABILITY,
+    ))
+}
+
 fn deadline() -> Instant {
     Instant::now() + Duration::from_secs(120)
 }
@@ -216,13 +226,39 @@ pub fn with_rows<R>(
         Limits::default(),
         deadline(),
         hf_platform::lease::shared(),
-        hf_host::task_runtime::store_options::suppressed(),
+        suppressed(),
     )
     .unwrap();
     store
         .workflow_definitions_write(deadline(), |rows| action(rows).map(Change::Changed))
         .unwrap()
         .unwrap()
+}
+
+/// The workflow id and stored document of `definition("flow", None)` as `workflow-save` stores
+/// them (read from a store the macOS engine saved it into). Reads are served wherever the store
+/// reads are, saves only on macOS arm64, so tests of the read paths seed this directly.
+pub const FLOW_ID: &str = "9468802f82864e168007c00145f0edc7";
+pub const FLOW_STORED: &str = r#"{"product": "harflow", "format": "harflow.workflow.definition", "v": 1, "product_version": "0.0.13+rust", "definition": {"name": "flow", "routing_mode": "explicit", "orchestrator": {"backend": "claude", "fallbacks": [], "caller_approvals": false, "max_turns": 100, "instructions": ""}, "nodes": [{"id": "start", "type": "start", "title": "start", "position": {"x": 80, "y": 80}, "branch_mode": "choose_one"}, {"id": "work", "type": "agent", "role": "task", "purpose": "p", "instructions": "do it", "agent": {"backend": "claude", "fallbacks": [], "caller_approvals": false, "max_turns": 100}, "freedom": "read_only", "execution_mode": "headless", "title": "work", "position": {"x": 340, "y": 80}, "branch_mode": "choose_one", "optional": false, "session_mode": "agent_decides", "max_attempts": 3, "max_context_questions": 10}, {"id": "end", "type": "end", "title": "end", "position": {"x": 600, "y": 80}, "branch_mode": "choose_one"}], "connections": [{"id": "c0", "source": "start", "target": "work", "condition": "", "default": false, "backward": false}, {"id": "c1", "source": "work", "target": "end", "condition": "", "default": false, "backward": false}], "on_demand_nodes": [], "max_on_demand_calls": 5, "schema_version": 1, "description": "", "max_parallel": 4, "max_transitions": 100, "max_decision_attempts": 3, "max_inspections": 20, "execution_contract": "delegation", "context_delivery": "optimized_v1", "revision": 1, "workflow_id": "9468802f82864e168007c00145f0edc7", "updated_at": 1797200071.12334}}"#;
+
+/// A catalog holding `flow`: its stored text and workflow id. Saved through `workflow-save` on
+/// macOS arm64, where that command exists; seeded from the stored form it produces elsewhere.
+pub fn catalog_with_flow(scratch: &Scratch) -> (String, String) {
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    {
+        let saved = save(scratch, "flow", &definition("flow", None), &[]);
+        let id = workflow_id(&saved);
+        let text = String::from_utf8(stored(&scratch.root(), "flow").unwrap()).unwrap();
+        (text, id)
+    }
+    #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+    {
+        with_rows(&scratch.root(), |rows| {
+            let _ = rows.put("flow", FLOW_STORED.as_bytes())?;
+            Ok(())
+        });
+        (FLOW_STORED.to_string(), FLOW_ID.to_string())
+    }
 }
 
 /// The stored document bytes of `name`, if any.

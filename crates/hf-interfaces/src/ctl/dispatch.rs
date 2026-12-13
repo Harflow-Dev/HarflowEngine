@@ -130,6 +130,11 @@ pub trait CtlServices {
     fn recovery_supported(&self) -> bool {
         self.store_reads_supported()
     }
+    /// Whether the task-control paths (`run`, `resume`, `register-artifact`, `task-artifacts`)
+    /// exist on this platform. Without an override it follows the store-backed reads.
+    fn control_supported(&self) -> bool {
+        self.store_reads_supported()
+    }
     /// The root-bound session opener for the task-list wait.
     fn task_watch(
         &self,
@@ -268,8 +273,12 @@ pub fn dispatch(argv: &[String], services: &dyn CtlServices) -> Outcome {
         };
         return usage(CTL_FORMAT, json_requested, &error);
     }
-    let reads = services.store_reads_supported();
-    match cli::parse_ctl_with(argv, reads, services.recovery_supported()) {
+    let flags = cli::CtlFlags {
+        reads: services.store_reads_supported(),
+        recovery: services.recovery_supported(),
+        control: services.control_supported(),
+    };
+    match cli::parse_ctl_flags(argv, flags) {
         Ok(parsed) => run(parsed, services, CTL_FORMAT, json_requested),
         Err(error) => usage(CTL_FORMAT, json_requested, &error),
     }
@@ -332,6 +341,7 @@ fn version_info(services: &dyn CtlServices, json: bool, format: &str, requested:
             &services.host_identity(),
             services.store_reads_supported(),
             services.recovery_supported(),
+            services.control_supported(),
         );
         Outcome::ok(render::line(&document))
     } else {

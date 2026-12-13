@@ -8,12 +8,12 @@ import os
 import seed_support as seeds
 from ctl_support import one_document
 from history_support import HistoryCase
+from platform_scope import needs_task_control
 from reads_support import AGENT_TEXT, MARKER_KEYS, MISSING, UNDECIDABLE_TEXT
 from seed_support import A, B, C
 
 LIVE = "0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f"
 DIRECT = ("task-events", "task-prompt")
-ALL = DIRECT + ("task-artifacts",)
 UNAUTHORIZED = {"HARFLOW_TASK_ID": "x"}
 
 
@@ -64,6 +64,7 @@ class UsageTests(HistoryCase):
         for value in ("1", "131072"):
             self.good("task-prompt", A, "--max-bytes", value)
 
+    @needs_task_control
     def test_artifact_limits_are_artifact_errors_not_usage_errors(self):
         for value in ("0", "51", "-1"):
             with self.subTest(limit=value):
@@ -72,6 +73,7 @@ class UsageTests(HistoryCase):
         done = self.read("task-artifacts", A, "--limit", "x")
         self.assertEqual(done.returncode, 2)
 
+    @needs_task_control
     def test_artifacts_do_not_require_json(self):
         done = self.read("task-artifacts", A)
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -185,6 +187,7 @@ class DirectGateTests(HistoryCase):
             self.assertEqual(len(error["data"]["candidates"]), 2)
 
 
+@needs_task_control
 class ArtifactGateTests(HistoryCase):
     """Decision D18: an agent is refused its own artifacts and every authority refusal is an artifact error."""
 

@@ -4,6 +4,7 @@ import datetime
 import json
 import os
 import subprocess
+import sys
 import time
 import unittest
 
@@ -232,10 +233,12 @@ class StatusTests(ReadsCase):
         self.assertNotEqual(task["observation_note"], OBSERVER_NOTE)
         started = datetime.datetime.fromisoformat(task["observing_process"]["start_time"])
         self.assertEqual(started.utcoffset(), datetime.timedelta(0))
-        text = subprocess.run(["ps", "-o", "lstart=", "-p", str(os.getpid())], capture_output=True,
-                              text=True, env={"LC_ALL": "C", "PATH": "/bin"}).stdout.strip()
-        local = datetime.datetime.strptime(" ".join(text.split()), "%a %b %d %H:%M:%S %Y")
-        self.assertAlmostEqual(started.timestamp(), time.mktime(local.timetuple()), delta=1.0)
+        if sys.platform == "darwin":
+            # The Linux start time is an opaque boot-relative value (P-W02-1), not wall time.
+            text = subprocess.run(["ps", "-o", "lstart=", "-p", str(os.getpid())], capture_output=True,
+                                  text=True, env={"LC_ALL": "C", "PATH": "/bin"}).stdout.strip()
+            local = datetime.datetime.strptime(" ".join(text.split()), "%a %b %d %H:%M:%S %Y")
+            self.assertAlmostEqual(started.timestamp(), time.mktime(local.timetuple()), delta=1.0)
         self.assertNotIn("observer_kind", self.good("status", A)["task"])
 
     def test_observer_parent_is_undecidable_when_the_parent_is_gone(self):

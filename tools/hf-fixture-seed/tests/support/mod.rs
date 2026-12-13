@@ -382,9 +382,16 @@ pub fn ids(result: &TaskReadResult) -> Vec<&str> {
     result.rows.iter().map(|r| r.id.as_str()).collect()
 }
 
+/// The system `sqlite3`: the fixed system path on macOS, the one on `PATH` elsewhere.
+const SQLITE: &str = if cfg!(target_os = "macos") {
+    "/usr/bin/sqlite3"
+} else {
+    "sqlite3"
+};
+
 /// A stored column read with the system `sqlite3`, read-only.
 pub fn query(root: &Path, sql: &str) -> String {
-    let out = Command::new("/usr/bin/sqlite3")
+    let out = Command::new(SQLITE)
         .arg("-readonly")
         .arg(root.join("store.sqlite3"))
         .arg(sql)

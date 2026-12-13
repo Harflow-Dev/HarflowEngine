@@ -224,6 +224,53 @@ fn view_fails_closed_on_undecidable_tables() {
     assert_eq!(view(&TempRoot::with_boot()), Err(ViewFailure));
 }
 
+/// Makes `<pid>/stat` unreadable for this user. Returns false where permissions do not apply
+/// (a superuser reads it anyway), so the caller skips the case.
+fn deny(root: &TempRoot, pid: u32) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    let stat = root.path().join(pid.to_string()).join("stat");
+    std::fs::set_permissions(&stat, std::fs::Permissions::from_mode(0o000)).unwrap();
+    std::fs::File::open(&stat).is_err()
+}
+
+#[test]
+fn scan_skips_a_permission_denied_entry_and_keeps_every_other_row() {
+    let root = TempRoot::new();
+    root.add(1, 0, 'S', 1);
+    root.add(42, 1, 'S', 5);
+    root.add(77, 1, 'S', 5);
+    if !deny(&root, 77) {
+        return;
+    }
+    let rows = scan(root.path(), later()).unwrap();
+    assert_eq!(rows, table(&[(1, 0), (42, 1)]));
+}
+
+#[test]
+fn an_unrelated_hidden_process_does_not_fail_the_view() {
+    let root = root_with_chain(&[fp(500)]);
+    root.add(fp(4_000), 1, 'S', 1);
+    if !deny(&root, fp(4_000)) {
+        return;
+    }
+    let view = ProcProcessView::with_proc_root(root.path())
+        .view(later())
+        .unwrap();
+    assert_eq!(view.ancestors, vec![fp(500)]);
+}
+
+#[test]
+fn a_permission_denied_ancestor_fails_closed() {
+    let root = root_with_chain(&[fp(500), fp(300)]);
+    if !deny(&root, fp(500)) {
+        return;
+    }
+    assert_eq!(
+        ProcProcessView::with_proc_root(root.path()).view(later()),
+        Err(ViewFailure)
+    );
+}
+
 #[test]
 fn view_with_an_expired_deadline_fails() {
     let root = root_with_chain(&[fp(500)]);

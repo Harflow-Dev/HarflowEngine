@@ -1,20 +1,28 @@
 //! Composition of the workflow definition catalog for the public ctl paths: the definition
 //! ports over the store's rows, the production codec, backend table and clock, and the
 //! read and write transactions the paths run in. Authority for mutations and the writable
-//! root open live with the task runtime, whose private checks they reuse.
+//! root open live with the task runtime, whose private checks they reuse. The read side
+//! (list, get, validate) builds on macOS arm64 and Linux; the write side (save, delete)
+//! needs the task runtime and builds on macOS arm64 only.
 mod backends;
 mod codec;
 mod documents;
 mod failure;
 mod ops;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod ops_write;
 mod store;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod store_write;
 
 pub use backends::HostBackends;
 pub use codec::HostCodec;
-pub use ops::{delete, get, list, save, validate};
+pub use ops::{get, list, validate};
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+pub use ops_write::{delete, save};
 
 /// Test seam: replaces the random source of workflow ids for the installing thread.
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
 pub(crate) mod seam {
     use hf_platform::ctl::workflow_ids::DrawnWorkflowId;
     use std::{cell::RefCell, rc::Rc};

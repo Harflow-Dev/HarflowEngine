@@ -38,6 +38,19 @@ impl StatRead {
     }
 }
 
+impl StatRead {
+    /// True when the read was refused for permission (`hidepid=1` hides other users'
+    /// processes this way). Malformed stat, a directory, and every other error are not.
+    pub(crate) fn is_denied(&self) -> bool {
+        matches!(
+            self,
+            Self::Unreadable(Some(code))
+                if *code == nix::errno::Errno::EACCES as i32
+                    || *code == nix::errno::Errno::EPERM as i32
+        )
+    }
+}
+
 /// Parses one stat line for `expected`. `comm` may contain spaces and parentheses, so it
 /// ends at the last `)`. No UTF-8 is required.
 pub(crate) fn parse_stat(bytes: &[u8], expected: u32) -> Option<Stat> {

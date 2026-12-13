@@ -14,7 +14,7 @@ from pathlib import Path
 
 import ctl_support
 from ctl_support import CtlCase, fixture, journal, one_document, python_marker, snapshot
-from platform_scope import RECOVERY_SUPPORTED as SUPPORTED, macos_store_reads
+from platform_scope import RECOVERY_SUPPORTED as SUPPORTED
 from proposal_support import local_decode, local_encode
 from seed_support import binary as seed_binary
 
@@ -80,7 +80,6 @@ class StateRecoverTests(RecoveryCase):
         self.assertEqual(json.loads(repeat.stdout), value)
         self.assertEqual(snapshot(self.state), before)
 
-    @macos_store_reads
     def test_fresh_store_has_no_task_catalog_coverage_authority(self):
         # A healthy bare Store has no seeded task-catalog coverage authority.
         # docs/task-reads.md specifies fail-closed unavailability for that dataset.

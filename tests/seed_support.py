@@ -1,6 +1,6 @@
 """Shared helpers for the hf-fixture-seed black-box tests.
 
-The oracle is Python's own json, os, hashlib and sqlite3 plus `ps` and `sysctl`: nothing is
+The oracle is Python's own json, os, hashlib and sqlite3 plus `ps` and `sysctl` on macOS and `/proc` on Linux: nothing is
 shared with the Rust codecs. Release pins are validated on every selection; only the
 ordinary debug build is cached. Every call runs with the environment exactly `PATH=/usr/bin:/bin`, as the
 conformance runner invokes an adapter. The tool's production lease works on macOS arm64 and Linux.
@@ -9,7 +9,6 @@ conformance runner invokes an adapter. The tool's production lease works on macO
 import hashlib
 import json
 import os
-import platform
 import shutil
 import sqlite3
 import subprocess
@@ -18,12 +17,14 @@ import unittest
 from pathlib import Path
 
 from binary_support import pinned_binary
+from platform_scope import STORE_READS
 
 ROOT = Path(__file__).resolve().parents[1]
 ENVIRONMENT = {"PATH": "/usr/bin:/bin"}
 TIMEOUT = 60
 WAL = "store.sqlite3-wal"
-SUPPORTED = platform.system() == "Darwin" and platform.machine() == "arm64"
+# The seed tool and the store reads built on it run on macOS arm64 and Linux.
+SUPPORTED = STORE_READS
 _binary = None
 
 A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
@@ -129,7 +130,7 @@ def sha256(text):
     return hashlib.sha256(text.encode("utf-8") if isinstance(text, str) else text).hexdigest()
 
 
-@unittest.skipUnless(SUPPORTED, "the fixture seed tool runs on macOS arm64 only")
+@unittest.skipUnless(SUPPORTED, "the fixture seed tool runs on macOS arm64 and Linux only")
 class SeedCase(unittest.TestCase):
     """Per-test scratch area: base/state is the (not yet created) state root."""
 

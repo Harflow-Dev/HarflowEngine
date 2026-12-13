@@ -1,4 +1,4 @@
-#![cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#![cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 //! Event logs and launches the fixture port cannot seed, read through `harflow-ctl`: the
@@ -267,13 +267,17 @@ fn a_pending_launch_is_task_pending_launch_for_events_and_prompts_and_unknown_fo
             "{body}"
         );
     }
-    let out = ctl(&root, &["task-artifacts", pending.as_str()]);
-    assert_eq!(out.status.code(), Some(1));
-    let body = text(&out);
-    assert!(
-        body.contains("\"code\":\"artifact_error\"") && body.contains("Unknown task"),
-        "{body}"
-    );
+    // `task-artifacts` is served with the task-control paths (macOS arm64 until slice L3).
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    {
+        let out = ctl(&root, &["task-artifacts", pending.as_str()]);
+        assert_eq!(out.status.code(), Some(1));
+        let body = text(&out);
+        assert!(
+            body.contains("\"code\":\"artifact_error\"") && body.contains("Unknown task"),
+            "{body}"
+        );
+    }
 }
 
 #[test]

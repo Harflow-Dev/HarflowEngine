@@ -20,7 +20,7 @@ from pathlib import Path
 import ctl_rows
 from ctl_support import ROOT, CtlCase, binary, one_document, run
 from seed_support import A
-from platform_scope import macos_store_reads
+from platform_scope import CONTROL
 
 SUPPORTED = platform.system() == "Darwin" and platform.machine() == "arm64"
 FAKE = ROOT / "crates" / "hf-host" / "src" / "task_runtime" / "tests" / "fake_claude.py"
@@ -46,6 +46,10 @@ OPERATIONS = [
     (("cancel", A), 1, "unknown_task"),
     (("resume", A), 1, "invalid_params"),
 ]
+
+
+# The operations the task-control slices serve; elsewhere they are not commands or are refused.
+CONTROL_OPERATIONS = ("task-artifacts", "cancel", "resume")
 
 
 def make_private(path):
@@ -96,11 +100,12 @@ class EmptyRootReadTests(CtlCase):
         make_private(empty)
         return {"missing": os.path.join(self.base, "missing"), "empty": empty, "own locks": locks}
 
-    @macos_store_reads
     def test_every_operation_answers_alike_on_a_missing_empty_and_own_lock_root_and_creates_nothing(self):
         for label, root in self.roots().items():
             before = tree(self.base)
             for args, code, kind in OPERATIONS:
+                if args[0] in CONTROL_OPERATIONS and not CONTROL:
+                    continue
                 with self.subTest(root=label, args=args):
                     done = self.ctl(*args, "--json", root=root)
                     got = outcome(done, root)
@@ -115,7 +120,6 @@ class EmptyRootReadTests(CtlCase):
         self.assertIs(result["recovery_supported"], False)
         self.assertNotIn("recovery", result)
 
-    @macos_store_reads
     def test_the_other_engines_lock_names_and_layout_are_not_empty(self):
         cases = {
             "python lock": lambda: self.write(".harflow-store.lock", b""),
@@ -140,7 +144,6 @@ class EmptyRootReadTests(CtlCase):
                 finally:
                     self.cleanup()
 
-    @macos_store_reads
     def test_an_own_lock_that_is_not_a_regular_file_is_an_invalid_marker(self):
         for name in OWN_LOCKS:
             with self.subTest(lock=name):

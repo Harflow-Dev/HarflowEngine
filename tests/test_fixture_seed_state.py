@@ -5,6 +5,7 @@ import datetime
 import json
 import os
 import subprocess
+import sys
 import time
 import unittest
 
@@ -149,6 +150,30 @@ class TaskRowTests(SeedCase):
 FIRST_A = {"task_id": A, "seq": 0, "kind": "task_started", "observed_at": "2026-01-10T10:00:00+00:00", "fields": {"backend": "claude"}}
 
 
+def real_identity(pid):
+    """The expected (start seconds, start fraction or None, boot id) of a live pid, from the oracle of the platform.
+
+    macOS: `ps` start time to the second and `kern.bootsessionuuid`; the fraction is only bounded.
+    Linux: the encoding of `LinuxIdentity` (P-W02-1): field 22 of `/proc/<pid>/stat`, read after the last `)`
+    because the process name may contain spaces and parentheses, as `1 + ticks // 1_000_000` seconds and
+    `ticks % 1_000_000` micros, and the lower-case `boot_id`.
+    """
+    if sys.platform.startswith("linux"):
+        with open(f"/proc/{pid}/stat", "rb") as stat:
+            line = stat.read().decode("utf-8", "replace")
+        fields = line[line.rindex(")") + 1:].split()
+        # After the name: state is field 3, so field 22 is index 19 here.
+        ticks = int(fields[19])
+        with open("/proc/sys/kernel/random/boot_id") as stream:
+            boot = stream.read().strip().lower()
+        return 1 + ticks // 1_000_000, ticks % 1_000_000, boot
+    started = subprocess.run(["/bin/ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True,
+                             env={"LC_ALL": "C", "PATH": "/usr/bin:/bin"}).stdout.strip()
+    seconds = int(time.mktime(time.strptime(" ".join(started.split()), "%a %b %d %H:%M:%S %Y")))
+    boot = subprocess.check_output(["/usr/sbin/sysctl", "-n", "kern.bootsessionuuid"], text=True).strip().lower()
+    return seconds, None, boot
+
+
 class LiveCallerTests(SeedCase):
     def caller(self, task_id, identity, status="running"):
         return {"task_id": task_id, "pid": os.getpid(), "identity": identity, "status": status, "marker": None}
@@ -160,11 +185,10 @@ class LiveCallerTests(SeedCase):
         self.initialized()
         self.ok("add_live_caller", self.caller(A, "alive"), expect='{"supported":true}\n')
         pid, seconds, fraction, boot, group = self.process(A)
-        started = subprocess.run(["/bin/ps", "-o", "lstart=", "-p", str(os.getpid())], capture_output=True, text=True,
-                                 env={"LC_ALL": "C", "PATH": "/usr/bin:/bin"}).stdout.strip()
-        expected = int(time.mktime(time.strptime(" ".join(started.split()), "%a %b %d %H:%M:%S %Y")))
-        boot_session = subprocess.check_output(["/usr/sbin/sysctl", "-n", "kern.bootsessionuuid"], text=True).strip().lower()
-        self.assertEqual((pid, seconds, boot, group), (os.getpid(), expected, boot_session, None))
+        expected_seconds, expected_fraction, boot_session = real_identity(os.getpid())
+        self.assertEqual((pid, seconds, boot, group), (os.getpid(), expected_seconds, boot_session, None))
+        if expected_fraction is not None:
+            self.assertEqual(fraction, expected_fraction)
         self.assertTrue(0 <= fraction < 1_000_000, fraction)
 
     def test_reused_differs_from_alive_and_unknown_has_no_start(self):

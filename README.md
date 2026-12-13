@@ -4,6 +4,11 @@ Experimental Rust engine foundation. HarflowMCP remains the authoritative engine
 
 See [architecture](docs/architecture.md) and [development](docs/development.md) for boundaries and checks. Licensed under Apache-2.0.
 
+On Linux, `harflow-ctl` serves `version-info`, `state-inspect`, `state-recover` and the store-backed
+reads (`list`, `status`, `task-events` and the other read paths); `run`, `resume`, `cancel`,
+`register-artifact`, `task-artifacts` and `workflow-save`/`workflow-delete` are macOS arm64 only
+for now. See [Linux recovery](docs/linux-recovery.md).
+
 On macOS arm64, `harflow-ctl cancel TASK [--json]` records a durable cancellation
 request; it does not acknowledge process termination. The original owner adopts
 the request before signalling its direct child. `harflow-ctl resume TASK [TEXT]
