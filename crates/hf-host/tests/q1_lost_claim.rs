@@ -183,7 +183,8 @@ fn recover_live_orphan(
     );
     assert_eq!(file_identity(&archived), payload_identity);
     assert!(!f.0.join("payload").exists());
-    // Exact byte/inode inventory comparison of the fresh root after the orphan write.
+    // Exact comparison of the fresh root after the orphan write: bytes and inode for every entry, inode only
+    // for lock files.
     assert_eq!(inventory(&f.0), new_root);
 }
 
@@ -246,8 +247,12 @@ fn inventory(root: &Path) -> String {
         .iter()
         .filter_map(|name| {
             let path = root.join(name);
-            path.exists()
-                .then(|| (*name, file_identity(&path), fs::read(path).unwrap()))
+            path.exists().then(|| {
+                // Lock files are compared by identity only: reading one would open and close it, dropping a
+                // held macOS lease. Every other excluded entry keeps its byte comparison.
+                let bytes = (!name.ends_with(".lock")).then(|| fs::read(&path).unwrap());
+                (*name, file_identity(&path), bytes)
+            })
         })
         .collect();
     format!("{entries:?}|{infrastructure:?}")

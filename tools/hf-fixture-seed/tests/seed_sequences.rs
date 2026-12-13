@@ -291,3 +291,18 @@ fn a_truncate_that_removes_nothing_still_expires_a_cursor_inside_the_log() {
     let error = events_with(&scratch.root, A, 50, false, Some(cursor)).unwrap_err();
     assert!(matches!(error, Error::ExpiredEventCursor), "{error:?}");
 }
+
+#[test]
+fn the_digest_ignores_store_lock_files_at_the_top_level_and_nested() {
+    let _serial = serial();
+    let scratch = seeded();
+    let nested = scratch.root.join("nested");
+    std::fs::create_dir(&nested).unwrap();
+    let before = digest(&scratch.root);
+    for dir in [&scratch.root, &nested] {
+        std::fs::write(dir.join(".harflow-store.lock"), b"").unwrap();
+        assert_eq!(digest(&scratch.root), before, "empty lock in {dir:?}");
+        std::fs::write(dir.join(".harflow-store.lock"), b"held").unwrap();
+        assert_eq!(digest(&scratch.root), before, "non-empty lock in {dir:?}");
+    }
+}

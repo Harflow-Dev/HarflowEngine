@@ -204,6 +204,18 @@ impl Drop for Owned {
     }
 }
 
+/// A lock file's kind, length and identity without opening it: opening and closing a lock file drops this
+/// process's fcntl lease on macOS.
+#[allow(dead_code)]
+pub fn lock_state(path: &Path) -> std::io::Result<Vec<u8>> {
+    let meta = fs::symlink_metadata(path)?;
+    let mut state = vec![u8::from(meta.file_type().is_file())];
+    for part in [meta.len(), meta.dev(), meta.ino()] {
+        state.extend(part.to_be_bytes());
+    }
+    Ok(state)
+}
+
 pub fn binary() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_harflow-engine-scaffold"))
 }

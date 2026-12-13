@@ -1,8 +1,8 @@
 //! The authoritative digest: raw bytes of the root, never a database open.
 //!
 //! SHA-256 over, in sorted relative-path order, each entry's path, type and length followed
-//! by the file bytes or the symlink target. `store.lock`, `io.lock` and the shared-memory
-//! index are excluded by name; `-wal` is included, since with checkpoints suppressed it
+//! by the file bytes or the symlink target. `store.lock`, `io.lock`, `.harflow-store.lock` and
+//! the shared-memory index are excluded by name; `-wal` is included, since with checkpoints suppressed it
 //! holds the seeded history.
 use crate::{
     fail::{Fail, Result},
@@ -15,7 +15,12 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
 };
-const EXCLUDED: [&str; 3] = ["store.lock", "io.lock", "store.sqlite3-shm"];
+const EXCLUDED: [&str; 4] = [
+    "store.lock",
+    "io.lock",
+    ".harflow-store.lock",
+    "store.sqlite3-shm",
+];
 const LIMIT: usize = 256 * 1024 * 1024;
 pub fn authoritative_digest(context: &Context) -> Result<Response> {
     let metadata = std::fs::symlink_metadata(&context.root)?;

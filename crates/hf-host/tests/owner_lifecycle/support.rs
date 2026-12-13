@@ -92,7 +92,12 @@ pub fn file_state(fixture: &base::Fixture) -> Vec<(PathBuf, Option<Vec<u8>>)> {
     paths
         .into_iter()
         .map(|path| {
-            let bytes = match fs::read(&path) {
+            let read = if path.extension().is_some_and(|ext| ext == "lock") {
+                base::lock_state(&path)
+            } else {
+                fs::read(&path)
+            };
+            let bytes = match read {
                 Ok(bytes) => Some(bytes),
                 Err(error) if error.kind() == io::ErrorKind::NotFound => None,
                 Err(error) => panic!("cannot independently read {}: {error}", path.display()),
