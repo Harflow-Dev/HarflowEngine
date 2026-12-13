@@ -53,16 +53,9 @@ pub(super) fn reobserve(caller: &CallerObservation, deadline: Instant) -> Result
 }
 
 pub(super) fn worker_marked() -> bool {
-    [
-        "HARFLOW_TASK_ID",
-        "HARFLOW_ROOT_TASK_ID",
-        "HARFLOW_DEPTH",
-        "PB_TASK_ID",
-        "PB_ROOT_TASK_ID",
-        "PB_DEPTH",
-    ]
-    .iter()
-    .any(|key| std::env::var_os(key).is_some())
+    hf_application::worker_marker::worker_marked(&|key| {
+        std::env::var_os(key).map(|value| value.as_encoded_bytes().to_vec())
+    })
 }
 pub(super) fn validate_request(request: &RunRequest) -> Result<PathBuf, Error> {
     if worker_marked() {

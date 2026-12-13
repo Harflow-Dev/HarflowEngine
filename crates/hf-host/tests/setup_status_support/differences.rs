@@ -227,6 +227,11 @@ fn toml_decoders() -> Vec<Difference> {
             "string values must be quoted, expected literal string (at line 1, column 8)",
         ),
         toml(
+            "vibe-cr-only",
+            "Expected newline or end of document after a statement (at line 1, column 16)",
+            "carriage return must be followed by newline, expected newline (at line 1, column 17)",
+        ),
+        toml(
             "vibe-invalid-toml-late-line",
             "Expected '=' after a key in a key/value pair (at line 3, column 2)",
             "key with no value, expected `=` (at line 3, column 2)",

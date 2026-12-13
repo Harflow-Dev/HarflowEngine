@@ -50,3 +50,5 @@ pub mod task_runtime;
 
 pub mod setup;
 pub mod survivor;
+
+pub mod mcp_allowlist;

@@ -171,6 +171,11 @@ impl CtlServices for HostServices {
         super::workflow_services::delete(self, root, name)
     }
 
+    #[cfg(unix)]
+    fn allowlist_port(&self) -> Option<&dyn hf_application::mcp_allowlist::port::AllowlistPort> {
+        Some(&super::allowlist_host::HostAllowlist)
+    }
+
     fn resolve_state_root(&self) -> Result<StateRoot, InvalidStateRoot> {
         resolve_state_root(std::env::var_os("HARFLOW_STATE_ROOT"))
     }

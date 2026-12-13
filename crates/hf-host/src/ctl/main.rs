@@ -1,5 +1,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 //! `harflow-ctl`: public observation, reads and explicitly confirmed recovery.
+#[cfg(unix)]
+mod allowlist_host;
 mod services;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod state_recover;

@@ -1,0 +1,5627 @@
+[
+ {
+  "id": "no-arguments",
+  "argv": [
+   "mcp-allowlist"
+  ]
+ },
+ {
+  "id": "no-arguments-json",
+  "argv": [
+   "mcp-allowlist",
+   "--json"
+  ]
+ },
+ {
+  "id": "extra-positional-only",
+  "argv": [
+   "mcp-allowlist",
+   "extra"
+  ]
+ },
+ {
+  "id": "help",
+  "argv": [
+   "mcp-allowlist",
+   "-h"
+  ]
+ },
+ {
+  "id": "help-long",
+  "argv": [
+   "mcp-allowlist",
+   "--help"
+  ]
+ },
+ {
+  "id": "help-after-invalid-backend",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "nope",
+   "-h"
+  ]
+ },
+ {
+  "id": "help-bad-state-root",
+  "argv": [
+   "mcp-allowlist",
+   "-h"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": "relative"
+  }
+ },
+ {
+  "id": "invalid-backend",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "nope"
+  ]
+ },
+ {
+  "id": "invalid-backend-json",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "nope",
+   "--json"
+  ]
+ },
+ {
+  "id": "invalid-backend-quote",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "it's"
+  ]
+ },
+ {
+  "id": "invalid-backend-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   ""
+  ]
+ },
+ {
+  "id": "backend-missing-value",
+  "argv": [
+   "mcp-allowlist",
+   "--backend"
+  ]
+ },
+ {
+  "id": "backend-option-as-value",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "--json"
+  ]
+ },
+ {
+  "id": "allow-missing-value",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow"
+  ]
+ },
+ {
+  "id": "remove-missing-value",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove"
+  ]
+ },
+ {
+  "id": "allow-option-like-value",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "-x"
+  ]
+ },
+ {
+  "id": "allow-negative-number-value",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "-1"
+  ]
+ },
+ {
+  "id": "both-allow-remove",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "a/b",
+   "--remove",
+   "a/b"
+  ]
+ },
+ {
+  "id": "both-remove-allow",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "b",
+   "--allow",
+   "a"
+  ]
+ },
+ {
+  "id": "both-before-backend",
+  "argv": [
+   "mcp-allowlist",
+   "--allow",
+   "a/b",
+   "--remove",
+   "c/d",
+   "--backend",
+   "nope"
+  ]
+ },
+ {
+  "id": "invalid-backend-before-conflict",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "nope",
+   "--allow",
+   "a/b",
+   "--remove",
+   "c/d"
+  ]
+ },
+ {
+  "id": "unrecognized-extra",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "extra"
+  ]
+ },
+ {
+  "id": "unrecognized-flag",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--bogus"
+  ]
+ },
+ {
+  "id": "unrecognized-flag-json",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--bogus",
+   "--json"
+  ]
+ },
+ {
+  "id": "double-dash-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--"
+  ]
+ },
+ {
+  "id": "json-before-command",
+  "argv": [
+   "--json",
+   "mcp-allowlist",
+   "--backend",
+   "codex"
+  ]
+ },
+ {
+  "id": "equals-forms",
+  "argv": [
+   "mcp-allowlist",
+   "--backend=codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "repeated-backend-last-wins",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--backend",
+   "cursor",
+   "--json"
+  ],
+  "env": {}
+ },
+ {
+  "id": "prefix-backend-and-json",
+  "argv": [
+   "mcp-allowlist",
+   "--back=cursor",
+   "--js"
+  ]
+ },
+ {
+  "id": "prefix-json-usage-error",
+  "argv": [
+   "mcp-allowlist",
+   "--js"
+  ]
+ },
+ {
+  "id": "explicit-argument-to-json",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json=1"
+  ]
+ },
+ {
+  "id": "state-root-relative",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": "relative"
+  }
+ },
+ {
+  "id": "state-root-empty-json",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": ""
+  }
+ },
+ {
+  "id": "state-root-before-parse",
+  "argv": [
+   "mcp-allowlist"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": "relative"
+  }
+ },
+ {
+  "id": "state-root-nul-free-absolute",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": "{root}/elsewhere"
+  }
+ },
+ {
+  "id": "claude-no-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ]
+ },
+ {
+  "id": "claude-no-file-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude"
+  ]
+ },
+ {
+  "id": "claude-read-with-task-id-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "claude-read-with-depth-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "env": {
+   "PB_DEPTH": "x"
+  }
+ },
+ {
+  "id": "claude-json-prefix-token",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--js"
+  ]
+ },
+ {
+  "id": "codex-no-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ]
+ },
+ {
+  "id": "codex-no-file-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex"
+  ]
+ },
+ {
+  "id": "codex-read-with-task-id-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "codex-read-with-depth-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "PB_DEPTH": "x"
+  }
+ },
+ {
+  "id": "codex-json-prefix-token",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--js"
+  ]
+ },
+ {
+  "id": "opencode-no-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "opencode-no-file-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode"
+  ]
+ },
+ {
+  "id": "opencode-read-with-task-id-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "opencode-read-with-depth-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "env": {
+   "PB_DEPTH": "x"
+  }
+ },
+ {
+  "id": "opencode-json-prefix-token",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--js"
+  ]
+ },
+ {
+  "id": "vibe-no-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "vibe-no-file-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-read-with-task-id-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "vibe-read-with-depth-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "env": {
+   "PB_DEPTH": "x"
+  }
+ },
+ {
+  "id": "vibe-json-prefix-token",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--js"
+  ]
+ },
+ {
+  "id": "antigravity-no-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ]
+ },
+ {
+  "id": "antigravity-no-file-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity"
+  ]
+ },
+ {
+  "id": "antigravity-read-with-task-id-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "antigravity-read-with-depth-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "env": {
+   "PB_DEPTH": "x"
+  }
+ },
+ {
+  "id": "antigravity-json-prefix-token",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--js"
+  ]
+ },
+ {
+  "id": "cursor-no-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--json"
+  ]
+ },
+ {
+  "id": "cursor-no-file-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor"
+  ]
+ },
+ {
+  "id": "cursor-read-with-task-id-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "cursor-read-with-depth-set",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--json"
+  ],
+  "env": {
+   "PB_DEPTH": "x"
+  }
+ },
+ {
+  "id": "cursor-json-prefix-token",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--js"
+  ]
+ },
+ {
+  "id": "claude-override-absolute",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "env": {
+   "CLAUDE_CONFIG_DIR": "{root}/o"
+  }
+ },
+ {
+  "id": "claude-override-messy",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "env": {
+   "CLAUDE_CONFIG_DIR": "{root}//o/./p/"
+  }
+ },
+ {
+  "id": "claude-override-dotdot",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "env": {
+   "CLAUDE_CONFIG_DIR": "{root}/o/../q"
+  }
+ },
+ {
+  "id": "claude-override-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "env": {
+   "CLAUDE_CONFIG_DIR": ""
+  }
+ },
+ {
+  "id": "claude-override-relative",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "env": {
+   "CLAUDE_CONFIG_DIR": "rel"
+  }
+ },
+ {
+  "id": "claude-override-root",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "env": {
+   "CLAUDE_CONFIG_DIR": "/"
+  }
+ },
+ {
+  "id": "claude-override-double-slash",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "env": {
+   "CLAUDE_CONFIG_DIR": "//x/y"
+  }
+ },
+ {
+  "id": "claude-override-triple-slash",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "env": {
+   "CLAUDE_CONFIG_DIR": "///x/y"
+  }
+ },
+ {
+  "id": "codex-override-absolute",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "CODEX_HOME": "{root}/o"
+  }
+ },
+ {
+  "id": "codex-override-messy",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "CODEX_HOME": "{root}//o/./p/"
+  }
+ },
+ {
+  "id": "codex-override-dotdot",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "CODEX_HOME": "{root}/o/../q"
+  }
+ },
+ {
+  "id": "codex-override-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "CODEX_HOME": ""
+  }
+ },
+ {
+  "id": "codex-override-relative",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "CODEX_HOME": "rel"
+  }
+ },
+ {
+  "id": "codex-override-root",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "CODEX_HOME": "/"
+  }
+ },
+ {
+  "id": "codex-override-double-slash",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "CODEX_HOME": "//x/y"
+  }
+ },
+ {
+  "id": "codex-override-triple-slash",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "CODEX_HOME": "///x/y"
+  }
+ },
+ {
+  "id": "vibe-override-absolute",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "env": {
+   "VIBE_HOME": "{root}/o"
+  }
+ },
+ {
+  "id": "vibe-override-messy",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "env": {
+   "VIBE_HOME": "{root}//o/./p/"
+  }
+ },
+ {
+  "id": "vibe-override-dotdot",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "env": {
+   "VIBE_HOME": "{root}/o/../q"
+  }
+ },
+ {
+  "id": "vibe-override-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "env": {
+   "VIBE_HOME": ""
+  }
+ },
+ {
+  "id": "vibe-override-relative",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "env": {
+   "VIBE_HOME": "rel"
+  }
+ },
+ {
+  "id": "vibe-override-root",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "env": {
+   "VIBE_HOME": "/"
+  }
+ },
+ {
+  "id": "vibe-override-double-slash",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "env": {
+   "VIBE_HOME": "//x/y"
+  }
+ },
+ {
+  "id": "vibe-override-triple-slash",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "env": {
+   "VIBE_HOME": "///x/y"
+  }
+ },
+ {
+  "id": "opencode-override-absolute",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "env": {
+   "XDG_CONFIG_HOME": "{root}/o"
+  }
+ },
+ {
+  "id": "opencode-override-messy",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "env": {
+   "XDG_CONFIG_HOME": "{root}//o/./p/"
+  }
+ },
+ {
+  "id": "opencode-override-dotdot",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "env": {
+   "XDG_CONFIG_HOME": "{root}/o/../q"
+  }
+ },
+ {
+  "id": "opencode-override-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "env": {
+   "XDG_CONFIG_HOME": ""
+  }
+ },
+ {
+  "id": "opencode-override-relative",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "env": {
+   "XDG_CONFIG_HOME": "rel"
+  }
+ },
+ {
+  "id": "opencode-override-root",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "env": {
+   "XDG_CONFIG_HOME": "/"
+  }
+ },
+ {
+  "id": "opencode-override-double-slash",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "env": {
+   "XDG_CONFIG_HOME": "//x/y"
+  }
+ },
+ {
+  "id": "opencode-override-triple-slash",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "env": {
+   "XDG_CONFIG_HOME": "///x/y"
+  }
+ },
+ {
+  "id": "home-messy",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "HOME": "{root}//home/./x/"
+  }
+ },
+ {
+  "id": "home-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "env": {
+   "HOME": ""
+  }
+ },
+ {
+  "id": "home-root",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--json"
+  ],
+  "env": {
+   "HOME": "/"
+  }
+ },
+ {
+  "id": "codex-override-wins-over-home-config",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "env": {
+   "CODEX_HOME": "{root}/o"
+  },
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.a]\ndefault_tools_approval_mode = \"approve\"\n",
+   "o/config.toml": "[mcp_servers.b]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "claude-directory-as-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "claude-empty-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": ""
+  }
+ },
+ {
+  "id": "claude-whitespace-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "  \n"
+  }
+ },
+ {
+  "id": "claude-not-utf8",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": {
+    "hex": "ff00"
+   }
+  }
+ },
+ {
+  "id": "claude-not-utf8-mid",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": {
+    "hex": "7b7dc328"
+   }
+  }
+ },
+ {
+  "id": "claude-symlinked-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": {
+    "symlink": "{root}/target"
+   },
+   "target": ""
+  }
+ },
+ {
+  "id": "claude-dangling-symlink",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": {
+    "symlink": "{root}/missing"
+   }
+  }
+ },
+ {
+  "id": "claude-symlink-loop",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": {
+    "symlink": "{root}/home/.claude/settings.json"
+   }
+  }
+ },
+ {
+  "id": "claude-parent-is-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude": "x"
+  }
+ },
+ {
+  "id": "codex-directory-as-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "codex-empty-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": ""
+  }
+ },
+ {
+  "id": "codex-whitespace-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "  \n"
+  }
+ },
+ {
+  "id": "codex-not-utf8",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": {
+    "hex": "ff00"
+   }
+  }
+ },
+ {
+  "id": "codex-not-utf8-mid",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": {
+    "hex": "7b7dc328"
+   }
+  }
+ },
+ {
+  "id": "codex-symlinked-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": {
+    "symlink": "{root}/target"
+   },
+   "target": ""
+  }
+ },
+ {
+  "id": "codex-dangling-symlink",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": {
+    "symlink": "{root}/missing"
+   }
+  }
+ },
+ {
+  "id": "codex-symlink-loop",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": {
+    "symlink": "{root}/home/.codex/config.toml"
+   }
+  }
+ },
+ {
+  "id": "codex-parent-is-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex": "x"
+  }
+ },
+ {
+  "id": "vibe-directory-as-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "vibe-empty-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": ""
+  }
+ },
+ {
+  "id": "vibe-whitespace-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "  \n"
+  }
+ },
+ {
+  "id": "vibe-not-utf8",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": {
+    "hex": "ff00"
+   }
+  }
+ },
+ {
+  "id": "vibe-not-utf8-mid",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": {
+    "hex": "7b7dc328"
+   }
+  }
+ },
+ {
+  "id": "vibe-symlinked-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": {
+    "symlink": "{root}/target"
+   },
+   "target": ""
+  }
+ },
+ {
+  "id": "vibe-dangling-symlink",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": {
+    "symlink": "{root}/missing"
+   }
+  }
+ },
+ {
+  "id": "vibe-symlink-loop",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": {
+    "symlink": "{root}/home/.vibe/config.toml"
+   }
+  }
+ },
+ {
+  "id": "vibe-parent-is-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe": "x"
+  }
+ },
+ {
+  "id": "antigravity-directory-as-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "antigravity-empty-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": ""
+  }
+ },
+ {
+  "id": "antigravity-whitespace-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "  \n"
+  }
+ },
+ {
+  "id": "antigravity-not-utf8",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": {
+    "hex": "ff00"
+   }
+  }
+ },
+ {
+  "id": "antigravity-not-utf8-mid",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": {
+    "hex": "7b7dc328"
+   }
+  }
+ },
+ {
+  "id": "antigravity-symlinked-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": {
+    "symlink": "{root}/target"
+   },
+   "target": ""
+  }
+ },
+ {
+  "id": "antigravity-dangling-symlink",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": {
+    "symlink": "{root}/missing"
+   }
+  }
+ },
+ {
+  "id": "antigravity-symlink-loop",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": {
+    "symlink": "{root}/home/.gemini/antigravity-cli/settings.json"
+   }
+  }
+ },
+ {
+  "id": "antigravity-parent-is-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli": "x"
+  }
+ },
+ {
+  "id": "codex-sample",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "codex-crlf",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\r\ncommand = \"z\"\r\ndefault_tools_approval_mode = \"approve\"\r\n[mcp_servers.zeta.tools.alpha]\r\napproval_mode = \"approve\"\r\n[mcp_servers.alpha]\r\nurl = \"http://x\"\r\n[mcp_servers.alpha.tools.\"b.c\"]\r\napproval_mode = \"approve\"\r\n[mcp_servers.alpha.tools.d]\r\napproval_mode = \"prompt\"\r\n[mcp_servers.noserver]\r\ndefault_tools_approval_mode = \"approve\"\r\n"
+  }
+ },
+ {
+  "id": "codex-cr-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\rcommand = \"z\"\rdefault_tools_approval_mode = \"approve\"\r[mcp_servers.zeta.tools.alpha]\rapproval_mode = \"approve\"\r[mcp_servers.alpha]\rurl = \"http://x\"\r[mcp_servers.alpha.tools.\"b.c\"]\rapproval_mode = \"approve\"\r[mcp_servers.alpha.tools.d]\rapproval_mode = \"prompt\"\r[mcp_servers.noserver]\rdefault_tools_approval_mode = \"approve\"\r"
+  }
+ },
+ {
+  "id": "codex-comments",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "# c\n[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n# end"
+  }
+ },
+ {
+  "id": "codex-non-string-mode",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.a]\ndefault_tools_approval_mode = 1\n[mcp_servers.a.tools.t]\napproval_mode = true\n"
+  }
+ },
+ {
+  "id": "codex-non-ascii-names",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.\"é x\"]\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.\"é x\".tools.\"日本\"]\napproval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "codex-quoted-with-space",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.\"a b\"]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "codex-emoji-name",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.\"😀\"]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "codex-duplicate-entries-sorted",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.b]\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.a]\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.a.tools.B]\napproval_mode = \"approve\"\n[mcp_servers.a.tools.a]\napproval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "codex-mcp-servers-integer",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "mcp_servers = 1\n"
+  }
+ },
+ {
+  "id": "codex-mcp-servers-inline-bad",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "mcp_servers = {a = 1}\n"
+  }
+ },
+ {
+  "id": "codex-mcp-servers-array",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "mcp_servers = [1]\n"
+  }
+ },
+ {
+  "id": "codex-mcp-servers-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "mcp_servers = \"s\"\n"
+  }
+ },
+ {
+  "id": "codex-mcp-servers-bool",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "mcp_servers = true\n"
+  }
+ },
+ {
+  "id": "codex-mcp-servers-float",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "mcp_servers = 1.5\n"
+  }
+ },
+ {
+  "id": "codex-mcp-servers-empty-table",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers]\n"
+  }
+ },
+ {
+  "id": "codex-tools-integer",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.a]\ntools = 3\n"
+  }
+ },
+ {
+  "id": "codex-tools-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.a]\ntools = \"s\"\n"
+  }
+ },
+ {
+  "id": "codex-tools-rule-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.a.tools]\nt = \"s\"\n"
+  }
+ },
+ {
+  "id": "codex-tools-rule-array",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.a.tools]\nt = [1]\n"
+  }
+ },
+ {
+  "id": "codex-tools-rule-empty-array",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.a.tools]\nt = []\n"
+  }
+ },
+ {
+  "id": "codex-invalid-toml-bracket",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "x = ["
+  }
+ },
+ {
+  "id": "codex-invalid-toml-word",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "secret\n"
+  }
+ },
+ {
+  "id": "codex-invalid-toml-duplicate",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "a = 1\na = 2\n"
+  }
+ },
+ {
+  "id": "codex-root-keys-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "model = \"x\"\n"
+  }
+ },
+ {
+  "id": "codex-bom",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "﻿[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "codex-sample-text-mode",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "claude-sample",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\n  \"permissions\": {\n    \"allow\": [\n      \"mcp__zeta__tool\",\n      \"mcp__zeta\",\n      \"mcp__a__*\",\n      \"mcp__a__b.c\",\n      \"Bash(ls)\",\n      \"mcp__bad name__x\",\n      \"mcp__zeta__tool\",\n      \"mcp__x__y__z\",\n      \"mcp__\",\n      \"mcp__a__\"\n    ]\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-comments",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "// c\n{ /* b */ \"permissions\": { \"allow\": [\"mcp__a__b\", /* x */ \"mcp__c\"], }, }\n"
+  }
+ },
+ {
+  "id": "claude-crlf",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\r\n\"permissions\": {\"allow\": [\"mcp__a__b\"]}\r\n}\r\n"
+  }
+ },
+ {
+  "id": "claude-cr-only-comment",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{ // c\r\"permissions\": {\"allow\": [\"mcp__a__b\"]}}"
+  }
+ },
+ {
+  "id": "claude-bom",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "﻿{\n  \"permissions\": {\n    \"allow\": [\n      \"mcp__a__b\"\n    ]\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-underscore-names",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\n  \"permissions\": {\n    \"allow\": [\n      \"mcp__a_b\",\n      \"mcp__a_b__c\",\n      \"mcp__a___b\",\n      \"mcp__a__b__c__d\",\n      \"mcp__x-y__z.w\",\n      \"mcp__X__*\"\n    ]\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-bare-with-dashes",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\n  \"permissions\": {\n    \"allow\": [\n      \"mcp__a-b\",\n      \"mcp__a b\",\n      \"mcp__a.b\",\n      \"mcp__\\u00e9\"\n    ]\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-non-ascii-rules",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\n  \"permissions\": {\n    \"allow\": [\n      \"mcp__\\u00e9__x\",\n      \"mcp__a__\\u00e9\"\n    ]\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-no-permissions",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\n  \"model\": \"x\"\n}"
+  }
+ },
+ {
+  "id": "claude-permissions-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\n  \"permissions\": {}\n}"
+  }
+ },
+ {
+  "id": "claude-allow-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\n  \"permissions\": {\n    \"allow\": []\n  }\n}"
+  }
+ },
+ {
+  "id": "claude-root-array",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "[1]"
+  }
+ },
+ {
+  "id": "claude-root-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "\"s\""
+  }
+ },
+ {
+  "id": "claude-root-number",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "1"
+  }
+ },
+ {
+  "id": "claude-root-null",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "null"
+  }
+ },
+ {
+  "id": "claude-root-bool",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "true"
+  }
+ },
+ {
+  "id": "claude-root-float",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "1.5"
+  }
+ },
+ {
+  "id": "claude-permissions-array",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": []}"
+  }
+ },
+ {
+  "id": "claude-permissions-null",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": null}"
+  }
+ },
+ {
+  "id": "claude-permissions-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": \"s\"}"
+  }
+ },
+ {
+  "id": "claude-allow-null",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": null}}"
+  }
+ },
+ {
+  "id": "claude-allow-number",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": 1}}"
+  }
+ },
+ {
+  "id": "claude-allow-float",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": 1.5}}"
+  }
+ },
+ {
+  "id": "claude-allow-bool",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": true}}"
+  }
+ },
+ {
+  "id": "claude-allow-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": \"mcp__a__b\"}}"
+  }
+ },
+ {
+  "id": "claude-allow-object",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": {\"mcp__a__b\": 1, \"mcp__c\": 2}}}"
+  }
+ },
+ {
+  "id": "claude-allow-element-int",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": [1]}}"
+  }
+ },
+ {
+  "id": "claude-allow-element-float",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": [1.5]}}"
+  }
+ },
+ {
+  "id": "claude-allow-element-null",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": [null]}}"
+  }
+ },
+ {
+  "id": "claude-allow-element-bool",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": [false]}}"
+  }
+ },
+ {
+  "id": "claude-allow-element-list",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": [[\"mcp__a__b\"]]}}"
+  }
+ },
+ {
+  "id": "claude-allow-element-dict",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": [{}]}}"
+  }
+ },
+ {
+  "id": "claude-allow-valid-then-bad",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": [\"mcp__a__b\", 1]}}"
+  }
+ },
+ {
+  "id": "claude-invalid-json",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{bad"
+  }
+ },
+ {
+  "id": "claude-invalid-json-unterminated-comment",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{ /* x"
+  }
+ },
+ {
+  "id": "claude-invalid-json-unterminated-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"a"
+  }
+ },
+ {
+  "id": "claude-invalid-json-trailing",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{} x"
+  }
+ },
+ {
+  "id": "claude-nan-literal",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": []}, \"x\": NaN}"
+  }
+ },
+ {
+  "id": "claude-infinity-literal",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"x\": Infinity}"
+  }
+ },
+ {
+  "id": "claude-duplicate-keys-last-wins",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"permissions\": {\"allow\": [\"mcp__a__b\"]}, \"permissions\": {\"allow\": [\"mcp__c__d\"]}}"
+  }
+ },
+ {
+  "id": "claude-huge-integer",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"x\": 123456789012345678901234567890, \"permissions\": {\"allow\": [\"mcp__a__b\"]}}"
+  }
+ },
+ {
+  "id": "claude-float-exponent",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"x\": 1e400, \"permissions\": {\"allow\": [\"mcp__a__b\"]}}"
+  }
+ },
+ {
+  "id": "claude-lone-surrogate",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"x\": \"\\ud800\", \"permissions\": {\"allow\": [\"mcp__a__b\"]}}"
+  }
+ },
+ {
+  "id": "claude-empty-key",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{\"\": 1, \"permissions\": {\"allow\": [\"mcp__a__b\"]}}"
+  }
+ },
+ {
+  "id": "antigravity-sample",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{\n  \"permissions\": {\n    \"allow\": [\n      \"mcp(z/t)\",\n      \"mcp(a/*)\",\n      \"mcp(a/b.c)\",\n      \"mcp__a__b\",\n      \"mcp(bad name/x)\",\n      \"mcp(a/b/c)\",\n      \"mcp()\",\n      \"mcp(a/)\",\n      \"mcp(/b)\",\n      \"mcp(a b/c)\",\n      \"xmcp(a/b)\",\n      \"mcp(a/b)x\",\n      \"mcp(\\u00e9/b)\"\n    ]\n  }\n}"
+  }
+ },
+ {
+  "id": "antigravity-comments",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{ // c\n \"permissions\": {\"allow\": [\"mcp(a/b)\",],},}"
+  }
+ },
+ {
+  "id": "antigravity-no-permissions",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{}"
+  }
+ },
+ {
+  "id": "antigravity-allow-element-int",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{\"permissions\": {\"allow\": [1]}}"
+  }
+ },
+ {
+  "id": "antigravity-allow-element-null",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{\"permissions\": {\"allow\": [null]}}"
+  }
+ },
+ {
+  "id": "antigravity-allow-element-list",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{\"permissions\": {\"allow\": [[]]}}"
+  }
+ },
+ {
+  "id": "antigravity-allow-element-dict",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{\"permissions\": {\"allow\": [{}]}}"
+  }
+ },
+ {
+  "id": "antigravity-allow-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{\"permissions\": {\"allow\": \"mcp(a/b)\"}}"
+  }
+ },
+ {
+  "id": "antigravity-allow-number",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{\"permissions\": {\"allow\": 7}}"
+  }
+ },
+ {
+  "id": "antigravity-permissions-null",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{\"permissions\": null}"
+  }
+ },
+ {
+  "id": "antigravity-root-array",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "[]"
+  }
+ },
+ {
+  "id": "antigravity-invalid-json",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{"
+  }
+ },
+ {
+  "id": "vibe-sample",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\n[[mcp_servers]]\nname = \"harflow_mcp\"\n[[mcp_servers]]\ntransport = \"stdio\"\n[tools.harflow_mcp_apply]\npermission = \"always\"\n[tools.harflow_x]\npermission = \"always\"\n[tools.harflow_bad]\npermission = \"ask\"\n[tools.other_tool]\npermission = \"always\"\n[tools.\"harflow_a b\"]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-crlf",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\r\nname = \"harflow\"\r\n[[mcp_servers]]\r\nname = \"harflow_mcp\"\r\n[[mcp_servers]]\r\ntransport = \"stdio\"\r\n[tools.harflow_mcp_apply]\r\npermission = \"always\"\r\n[tools.harflow_x]\r\npermission = \"always\"\r\n[tools.harflow_bad]\r\npermission = \"ask\"\r\n[tools.other_tool]\r\npermission = \"always\"\r\n[tools.\"harflow_a b\"]\r\npermission = \"always\"\r\n"
+  }
+ },
+ {
+  "id": "vibe-comments",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "# c\n[[mcp_servers]]\nname = \"harflow\"\n[[mcp_servers]]\nname = \"harflow_mcp\"\n[[mcp_servers]]\ntransport = \"stdio\"\n[tools.harflow_mcp_apply]\npermission = \"always\"\n[tools.harflow_x]\npermission = \"always\"\n[tools.harflow_bad]\npermission = \"ask\"\n[tools.other_tool]\npermission = \"always\"\n[tools.\"harflow_a b\"]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-longest-server-wins",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"a\"\n[[mcp_servers]]\nname = \"a_b\"\n[tools.a_b_c]\npermission = \"always\"\n[tools.a_d]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-break-on-invalid-longest",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"a\"\n[[mcp_servers]]\nname = \"a_b\"\n[tools.\"a_b_c d\"]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-empty-name-skipped",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"\"\n[tools._x]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-star-tool",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"s\"\n[tools.s_x]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-tool-no-rest",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"s\"\n[tools.s_]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-bare-key-with-space",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[tools.harflow_a b]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-non-ascii-server",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"é\"\n[tools.é_x]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-no-mcp-servers",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[tools.a_b]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-no-tools",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"a\"\n"
+  }
+ },
+ {
+  "id": "vibe-mcp-servers-table",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[mcp_servers]\nx = 1\n[tools.a_b]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-mcp-servers-table-no-always",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[mcp_servers]\nx = 1\n[tools.a_b]\npermission = \"ask\"\n"
+  }
+ },
+ {
+  "id": "vibe-mcp-servers-empty-table",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[mcp_servers]\n[tools.a_b]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-mcp-servers-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "mcp_servers = \"ab\"\n[tools.a_b]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-mcp-servers-int",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "mcp_servers = 1\n[tools.a_b]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-mcp-servers-array-of-int",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "mcp_servers = [1]\n[tools.a_b]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-mcp-servers-array-of-str",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "mcp_servers = [\"a\"]\n[tools.a_b]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-name-integer",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = 5\n[tools.a_b]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-name-bool",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = true\n[tools.a_b]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-name-float",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = 1.5\n[tools.a_b]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-tools-integer",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "tools = 1\n"
+  }
+ },
+ {
+  "id": "vibe-tools-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "tools = \"s\"\n"
+  }
+ },
+ {
+  "id": "vibe-tool-policy-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[tools]\na_b = \"x\"\n"
+  }
+ },
+ {
+  "id": "vibe-tool-policy-int",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[tools]\na_b = 1\n"
+  }
+ },
+ {
+  "id": "vibe-invalid-toml",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "x = ["
+  }
+ },
+ {
+  "id": "vibe-root-keys-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "model = \"x\"\n"
+  }
+ },
+ {
+  "id": "vibe-name-empty-array",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = []\n[tools.a_t]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-name-empty-inline-table",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = {}\n[tools.a_t]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-name-nonempty-array-reached",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = [1]\n[tools.a_t]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-name-nonempty-array-shorter-match",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = [1]\n[[mcp_servers]]\nname = \"abc\"\n[tools.abc_t]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-name-array-after-match",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"abc\"\n[[mcp_servers]]\nname = [\"a\"]\n[tools.abc_t]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-name-table-reached",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = {a = 1}\n[tools.a_t]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "vibe-name-integer-unused",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = 5\n[tools.a_t]\npermission = \"ask\"\n"
+  }
+ },
+ {
+  "id": "opencode-probe-v1-18-34",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.18.34'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-v-1-2",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo 'v1.2'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-prefixed",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo 'opencode v0.9.1'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-v2",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '2.0.1'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-v10",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '10.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-later-line",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo 'foo\nv3.1'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-no-dot",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-unknown",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo 'unknown'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-x-prefixed",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo 'x1.2'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-nonzero",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 1"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-zero-leading",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '00.1'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-huge-major",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '99999999999999999999999.1'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-leading-space-lines",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '  \n  1.5.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-v-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo 'v.1'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-tab-separated",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo 'oc\tv1.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-two-digit-v",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo 'v02.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo ''; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-signal-exit",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 3"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-stderr-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo 1.2.0 >&2"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-crlf-output",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "printf '1.2.0\\r\\n'"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-timeout",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "sleep 7"
+  },
+  "path": [
+   "{root}/bin",
+   "/usr/bin",
+   "/bin"
+  ],
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-probe-not-executable",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": {
+    "mode": 420,
+    "body": "echo 1.2.0"
+   }
+  }
+ },
+ {
+  "id": "opencode-probe-directory",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "files": {
+   "bin/opencode": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "opencode-probe-symlink",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "files": {
+   "bin/opencode": {
+    "symlink": "{root}/real"
+   },
+   "real": {
+    "exec": "echo 1.2.0"
+   }
+  }
+ },
+ {
+  "id": "opencode-probe-first-on-path-wins",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "path": [
+   "{root}/b1",
+   "{root}/b2"
+  ],
+  "files": {
+   "b1/opencode": {
+    "exec": "echo 2.0.0"
+   },
+   "b2/opencode": {
+    "exec": "echo 1.0.0"
+   }
+  }
+ },
+ {
+  "id": "opencode-probe-relative-path-entry",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "path": [
+   "../bin"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  }
+ },
+ {
+  "id": "opencode-probe-empty-path-entry",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "path": [
+   ""
+  ],
+  "files": {
+   "cwd/opencode": {
+    "exec": "echo 1.2.0"
+   }
+  }
+ },
+ {
+  "id": "opencode-probe-path-unset",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "path": null
+ },
+ {
+  "id": "opencode-probe-non-utf8-stdout",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "printf '\\377\\n'"
+  }
+ },
+ {
+  "id": "opencode-probe-non-utf8-stderr",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo 1.2.0; printf '\\377' >&2"
+  }
+ },
+ {
+  "id": "opencode-probe-stdin-closed-ok",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "cat >/dev/null; echo 1.2.0"
+  }
+ },
+ {
+  "id": "opencode-probe-runs-before-config-error",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '2.0.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{bad"
+  }
+ },
+ {
+  "id": "opencode-probe-not-run-for-other-backends",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo x > {root}/ran; echo 1.0.0"
+  }
+ },
+ {
+  "id": "opencode-sample",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-comments",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "// c\n{ /* b */ \"mcp\": {\"s\": {},}, \"permission\": {\"s_t\": \"allow\",},}\n"
+  }
+ },
+ {
+  "id": "opencode-cr-comment-ends",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{ // c\r\"mcp\": {\"s\": {}}, \"permission\": {\"s_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-crlf",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\r\n\"mcp\": {\"s\": {}},\r\n\"permission\": {\"s_t\": \"allow\"}\r\n}\r\n"
+  }
+ },
+ {
+  "id": "opencode-bom",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "﻿{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  }
+ },
+ {
+  "id": "opencode-permission-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"permission\": \"ask\"}"
+  }
+ },
+ {
+  "id": "opencode-permission-null",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"permission\": null}"
+  }
+ },
+ {
+  "id": "opencode-permission-array",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"permission\": []}"
+  }
+ },
+ {
+  "id": "opencode-permission-number",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"permission\": 1}"
+  }
+ },
+ {
+  "id": "opencode-permission-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"permission\": {}}"
+  }
+ },
+ {
+  "id": "opencode-no-permission",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": {}}"
+  }
+ },
+ {
+  "id": "opencode-mode-not-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": {\"s\": {}}, \"permission\": {\"s_t\": true, \"s_u\": 1, \"s_v\": null, \"s_w\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-missing",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"permission\": {\"s_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-null",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": null, \"permission\": {\"s_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-null-no-allow",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": null, \"permission\": {\"s_t\": \"ask\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-array-of-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": [\"s\"], \"permission\": {\"s_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-array-of-int",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": [1], \"permission\": {\"s_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-string",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": \"s\", \"permission\": {\"s_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-number",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": 1, \"permission\": {\"s_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-bool",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": true, \"permission\": {\"s_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-empty-object",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": {}, \"permission\": {\"s_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-longest-server-wins",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": {\"a\": {}, \"a_b\": {}}, \"permission\": {\"a_b_c\": \"allow\", \"a_d\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-break-on-invalid-longest",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": {\"a\": {}, \"a_b\": {}}, \"permission\": {\"a_b_c d\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-non-ascii-server",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": {\"é\": {}}, \"permission\": {\"é_x\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-root-array",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "[]"
+  }
+ },
+ {
+  "id": "opencode-root-null",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "null"
+  }
+ },
+ {
+  "id": "opencode-invalid",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{"
+  }
+ },
+ {
+  "id": "opencode-unterminated-block-comment",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{ /* x"
+  }
+ },
+ {
+  "id": "opencode-unterminated-string-multibyte",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "éé \"abc"
+  }
+ },
+ {
+  "id": "opencode-trailing-comma-after-open",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{,}"
+  }
+ },
+ {
+  "id": "opencode-double-comma",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "[1,,]"
+  }
+ },
+ {
+  "id": "opencode-jsonc-preferred",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.jsonc": "{\"mcp\": {\"j\": {}}, \"permission\": {\"j_t\": \"allow\"}}",
+   "home/.config/opencode/opencode.json": "{\"mcp\": {\"k\": {}}, \"permission\": {\"k_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-jsonc-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.jsonc": "{\"mcp\": {\"j\": {}}, \"permission\": {\"j_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-jsonc-dangling-symlink",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.jsonc": {
+    "symlink": "{root}/missing"
+   },
+   "home/.config/opencode/opencode.json": "{\"mcp\": {\"k\": {}}, \"permission\": {\"k_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-jsonc-symlink-to-file",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.jsonc": {
+    "symlink": "{root}/real.json"
+   },
+   "real.json": "{\"mcp\": {\"j\": {}}, \"permission\": {\"j_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-jsonc-is-directory",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.jsonc": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "opencode-json-directory",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "opencode-json-not-utf8",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": {
+    "hex": "ff"
+   }
+  }
+ },
+ {
+  "id": "opencode-mcp-empty-array-element-after-match",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": [\"a\", []], \"permission\": {\"a_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-empty-array-element-reached",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": [\"a\", []], \"permission\": {\"b_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-empty-object-element-reached",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": [\"a\", {}], \"permission\": {\"b_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-nonempty-array-element-reached",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": [[1]], \"permission\": {\"b_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-object-element-reached",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": [{\"x\": 1}], \"permission\": {\"b_t\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-array-element-unused",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": [[1]], \"permission\": {\"b_t\": \"ask\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-scalar-element-unused",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": [1], \"permission\": {\"b_t\": \"ask\"}}"
+  }
+ },
+ {
+  "id": "opencode-mcp-longer-first-then-container",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.json": "{\"mcp\": [\"abc\", []], \"permission\": {\"abc_t\": \"allow\", \"x_y\": \"allow\"}}"
+  }
+ },
+ {
+  "id": "opencode-text-mode-unsupported",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode"
+  ]
+ },
+ {
+  "id": "opencode-text-mode-supported",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  }
+ },
+ {
+  "id": "cursor-file-present-never-read",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--json"
+  ],
+  "files": {
+   "home/.cursor/mcp.json": "{bad"
+  }
+ },
+ {
+  "id": "cursor-file-is-directory",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--json"
+  ],
+  "files": {
+   "home/.cursor/mcp.json": {
+    "dir": true
+   }
+  }
+ },
+ {
+  "id": "cursor-text-mode",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor"
+  ],
+  "files": {
+   "home/.cursor/mcp.json": "x"
+  }
+ },
+ {
+  "id": "edit-allow-claude",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--allow",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-remove-claude",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--remove",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-allow-claude-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--allow",
+   "zeta/alpha"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-allow-star-claude",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--allow",
+   "zeta/*",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-invalid-entry-claude",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--allow",
+   "bad name",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-empty-entry-claude",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--allow=",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-allow-equals-claude",
+  "argv": [
+   "mcp-allowlist",
+   "--backend=claude",
+   "--allow=zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-remove-last-wins-claude",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "claude",
+   "--remove",
+   "x/y",
+   "--remove",
+   "z/w",
+   "--json"
+  ],
+  "files": {
+   "home/.claude/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-allow-codex",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "edit-remove-codex",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "edit-allow-codex-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "zeta/alpha"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "edit-allow-star-codex",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "zeta/*",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "edit-invalid-entry-codex",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "bad name",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "edit-empty-entry-codex",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow=",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "edit-allow-equals-codex",
+  "argv": [
+   "mcp-allowlist",
+   "--backend=codex",
+   "--allow=zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "edit-remove-last-wins-codex",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y",
+   "--remove",
+   "z/w",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ },
+ {
+  "id": "edit-allow-vibe",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--allow",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\n[[mcp_servers]]\nname = \"harflow_mcp\"\n[[mcp_servers]]\ntransport = \"stdio\"\n[tools.harflow_mcp_apply]\npermission = \"always\"\n[tools.harflow_x]\npermission = \"always\"\n[tools.harflow_bad]\npermission = \"ask\"\n[tools.other_tool]\npermission = \"always\"\n[tools.\"harflow_a b\"]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "edit-remove-vibe",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--remove",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\n[[mcp_servers]]\nname = \"harflow_mcp\"\n[[mcp_servers]]\ntransport = \"stdio\"\n[tools.harflow_mcp_apply]\npermission = \"always\"\n[tools.harflow_x]\npermission = \"always\"\n[tools.harflow_bad]\npermission = \"ask\"\n[tools.other_tool]\npermission = \"always\"\n[tools.\"harflow_a b\"]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "edit-allow-vibe-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--allow",
+   "zeta/alpha"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\n[[mcp_servers]]\nname = \"harflow_mcp\"\n[[mcp_servers]]\ntransport = \"stdio\"\n[tools.harflow_mcp_apply]\npermission = \"always\"\n[tools.harflow_x]\npermission = \"always\"\n[tools.harflow_bad]\npermission = \"ask\"\n[tools.other_tool]\npermission = \"always\"\n[tools.\"harflow_a b\"]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "edit-allow-star-vibe",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--allow",
+   "zeta/*",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\n[[mcp_servers]]\nname = \"harflow_mcp\"\n[[mcp_servers]]\ntransport = \"stdio\"\n[tools.harflow_mcp_apply]\npermission = \"always\"\n[tools.harflow_x]\npermission = \"always\"\n[tools.harflow_bad]\npermission = \"ask\"\n[tools.other_tool]\npermission = \"always\"\n[tools.\"harflow_a b\"]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "edit-invalid-entry-vibe",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--allow",
+   "bad name",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\n[[mcp_servers]]\nname = \"harflow_mcp\"\n[[mcp_servers]]\ntransport = \"stdio\"\n[tools.harflow_mcp_apply]\npermission = \"always\"\n[tools.harflow_x]\npermission = \"always\"\n[tools.harflow_bad]\npermission = \"ask\"\n[tools.other_tool]\npermission = \"always\"\n[tools.\"harflow_a b\"]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "edit-empty-entry-vibe",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--allow=",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\n[[mcp_servers]]\nname = \"harflow_mcp\"\n[[mcp_servers]]\ntransport = \"stdio\"\n[tools.harflow_mcp_apply]\npermission = \"always\"\n[tools.harflow_x]\npermission = \"always\"\n[tools.harflow_bad]\npermission = \"ask\"\n[tools.other_tool]\npermission = \"always\"\n[tools.\"harflow_a b\"]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "edit-allow-equals-vibe",
+  "argv": [
+   "mcp-allowlist",
+   "--backend=vibe",
+   "--allow=zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\n[[mcp_servers]]\nname = \"harflow_mcp\"\n[[mcp_servers]]\ntransport = \"stdio\"\n[tools.harflow_mcp_apply]\npermission = \"always\"\n[tools.harflow_x]\npermission = \"always\"\n[tools.harflow_bad]\npermission = \"ask\"\n[tools.other_tool]\npermission = \"always\"\n[tools.\"harflow_a b\"]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "edit-remove-last-wins-vibe",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "vibe",
+   "--remove",
+   "x/y",
+   "--remove",
+   "z/w",
+   "--json"
+  ],
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\n[[mcp_servers]]\nname = \"harflow_mcp\"\n[[mcp_servers]]\ntransport = \"stdio\"\n[tools.harflow_mcp_apply]\npermission = \"always\"\n[tools.harflow_x]\npermission = \"always\"\n[tools.harflow_bad]\npermission = \"ask\"\n[tools.other_tool]\npermission = \"always\"\n[tools.\"harflow_a b\"]\npermission = \"always\"\n"
+  }
+ },
+ {
+  "id": "edit-allow-antigravity",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--allow",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-remove-antigravity",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--remove",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-allow-antigravity-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--allow",
+   "zeta/alpha"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-allow-star-antigravity",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--allow",
+   "zeta/*",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-invalid-entry-antigravity",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--allow",
+   "bad name",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-empty-entry-antigravity",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--allow=",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-allow-equals-antigravity",
+  "argv": [
+   "mcp-allowlist",
+   "--backend=antigravity",
+   "--allow=zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-remove-last-wins-antigravity",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "antigravity",
+   "--remove",
+   "x/y",
+   "--remove",
+   "z/w",
+   "--json"
+  ],
+  "files": {
+   "home/.gemini/antigravity-cli/settings.json": "{}"
+  }
+ },
+ {
+  "id": "edit-allow-opencode",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--allow",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  },
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  }
+ },
+ {
+  "id": "edit-remove-opencode",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--remove",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  },
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  }
+ },
+ {
+  "id": "edit-allow-opencode-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--allow",
+   "zeta/alpha"
+  ],
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  },
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  }
+ },
+ {
+  "id": "edit-allow-star-opencode",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--allow",
+   "zeta/*",
+   "--json"
+  ],
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  },
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  }
+ },
+ {
+  "id": "edit-invalid-entry-opencode",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--allow",
+   "bad name",
+   "--json"
+  ],
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  },
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  }
+ },
+ {
+  "id": "edit-empty-entry-opencode",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--allow=",
+   "--json"
+  ],
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  },
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  }
+ },
+ {
+  "id": "edit-allow-equals-opencode",
+  "argv": [
+   "mcp-allowlist",
+   "--backend=opencode",
+   "--allow=zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  },
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  }
+ },
+ {
+  "id": "edit-remove-last-wins-opencode",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--remove",
+   "x/y",
+   "--remove",
+   "z/w",
+   "--json"
+  ],
+  "files": {
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {},\n    \"harflow_mcp\": {}\n  },\n  \"permission\": {\n    \"harflow_mcp_apply\": \"allow\",\n    \"harflow_x\": \"allow\",\n    \"harflow_y\": \"ask\",\n    \"other_t\": \"allow\",\n    \"harflow_a b\": \"allow\",\n    \"edit\": \"allow\"\n  }\n}"
+  },
+  "bins": {
+   "opencode": "echo '1.2.0'; exit 0"
+  }
+ },
+ {
+  "id": "edit-allow-cursor",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--allow",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.cursor/mcp.json": "{}"
+  }
+ },
+ {
+  "id": "edit-remove-cursor",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--remove",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.cursor/mcp.json": "{}"
+  }
+ },
+ {
+  "id": "edit-allow-cursor-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--allow",
+   "zeta/alpha"
+  ],
+  "files": {
+   "home/.cursor/mcp.json": "{}"
+  }
+ },
+ {
+  "id": "edit-allow-star-cursor",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--allow",
+   "zeta/*",
+   "--json"
+  ],
+  "files": {
+   "home/.cursor/mcp.json": "{}"
+  }
+ },
+ {
+  "id": "edit-invalid-entry-cursor",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--allow",
+   "bad name",
+   "--json"
+  ],
+  "files": {
+   "home/.cursor/mcp.json": "{}"
+  }
+ },
+ {
+  "id": "edit-empty-entry-cursor",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--allow=",
+   "--json"
+  ],
+  "files": {
+   "home/.cursor/mcp.json": "{}"
+  }
+ },
+ {
+  "id": "edit-allow-equals-cursor",
+  "argv": [
+   "mcp-allowlist",
+   "--backend=cursor",
+   "--allow=zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.cursor/mcp.json": "{}"
+  }
+ },
+ {
+  "id": "edit-remove-last-wins-cursor",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "cursor",
+   "--remove",
+   "x/y",
+   "--remove",
+   "z/w",
+   "--json"
+  ],
+  "files": {
+   "home/.cursor/mcp.json": "{}"
+  }
+ },
+ {
+  "id": "edit-prefix-allow",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--a",
+   "x/y",
+   "--json"
+  ]
+ },
+ {
+  "id": "edit-prefix-remove",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--re=x/y",
+   "--json"
+  ]
+ },
+ {
+  "id": "edit-opencode-v2",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "bins": {
+   "opencode": "echo '2.0.0'; exit 0"
+  }
+ },
+ {
+  "id": "edit-opencode-missing",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "opencode",
+   "--allow",
+   "x/y",
+   "--json"
+  ]
+ },
+ {
+  "id": "edit-bad-state-root",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_STATE_ROOT": "relative"
+  }
+ },
+ {
+  "id": "edit-both-before-gate",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--remove",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "edit-gate-task-id-foreign",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "edit-gate-task-id-foreign-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "edit-gate-task-id-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": ""
+  }
+ },
+ {
+  "id": "edit-gate-task-id-empty-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": ""
+  }
+ },
+ {
+  "id": "edit-gate-task-id-valid",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "0123456789ab"
+  }
+ },
+ {
+  "id": "edit-gate-task-id-valid-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "0123456789ab"
+  }
+ },
+ {
+  "id": "edit-gate-task-id-with-space",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "bad id"
+  }
+ },
+ {
+  "id": "edit-gate-task-id-with-space-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "bad id"
+  }
+ },
+ {
+  "id": "edit-gate-task-id-non-ascii",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "é"
+  }
+ },
+ {
+  "id": "edit-gate-task-id-non-ascii-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "é"
+  }
+ },
+ {
+  "id": "edit-gate-task-id-quote",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "it's"
+  }
+ },
+ {
+  "id": "edit-gate-task-id-quote-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "it's"
+  }
+ },
+ {
+  "id": "edit-gate-legacy-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "PB_TASK_ID": "0123"
+  }
+ },
+ {
+  "id": "edit-gate-legacy-only-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "PB_TASK_ID": "0123"
+  }
+ },
+ {
+  "id": "edit-gate-legacy-differs",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "0123",
+   "PB_TASK_ID": "0124"
+  }
+ },
+ {
+  "id": "edit-gate-legacy-differs-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "0123",
+   "PB_TASK_ID": "0124"
+  }
+ },
+ {
+  "id": "edit-gate-legacy-same",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "0123",
+   "PB_TASK_ID": "0123"
+  }
+ },
+ {
+  "id": "edit-gate-legacy-same-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "0123",
+   "PB_TASK_ID": "0123"
+  }
+ },
+ {
+  "id": "edit-gate-legacy-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "0123",
+   "PB_TASK_ID": ""
+  }
+ },
+ {
+  "id": "edit-gate-legacy-empty-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_TASK_ID": "0123",
+   "PB_TASK_ID": ""
+  }
+ },
+ {
+  "id": "edit-gate-depth-malformed",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  }
+ },
+ {
+  "id": "edit-gate-depth-malformed-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  }
+ },
+ {
+  "id": "edit-gate-depth-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": ""
+  }
+ },
+ {
+  "id": "edit-gate-depth-empty-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": ""
+  }
+ },
+ {
+  "id": "edit-gate-depth-negative",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "PB_DEPTH": "-1"
+  }
+ },
+ {
+  "id": "edit-gate-depth-negative-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "PB_DEPTH": "-1"
+  }
+ },
+ {
+  "id": "edit-gate-depth-space",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "PB_DEPTH": " 1"
+  }
+ },
+ {
+  "id": "edit-gate-depth-space-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "PB_DEPTH": " 1"
+  }
+ },
+ {
+  "id": "edit-gate-depth-unicode-digit",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": "١"
+  }
+ },
+ {
+  "id": "edit-gate-depth-unicode-digit-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": "١"
+  }
+ },
+ {
+  "id": "edit-gate-depth-valid-alone",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": "1"
+  }
+ },
+ {
+  "id": "edit-gate-depth-valid-alone-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": "1"
+  }
+ },
+ {
+  "id": "edit-gate-depth-valid-legacy",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "PB_DEPTH": "2"
+  }
+ },
+ {
+  "id": "edit-gate-depth-valid-legacy-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "PB_DEPTH": "2"
+  }
+ },
+ {
+  "id": "edit-gate-depth-and-task",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": "1",
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "edit-gate-depth-and-task-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": "1",
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "edit-gate-depth-bad-and-task",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": "x",
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "edit-gate-depth-bad-and-task-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_DEPTH": "x",
+   "HARFLOW_TASK_ID": "foreign"
+  }
+ },
+ {
+  "id": "edit-gate-root-task-id-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_ROOT_TASK_ID": "0123"
+  }
+ },
+ {
+  "id": "edit-gate-root-task-id-only-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_ROOT_TASK_ID": "0123"
+  }
+ },
+ {
+  "id": "edit-gate-legacy-root-task-id-only",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "PB_ROOT_TASK_ID": "0123"
+  }
+ },
+ {
+  "id": "edit-gate-legacy-root-task-id-only-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "PB_ROOT_TASK_ID": "0123"
+  }
+ },
+ {
+  "id": "edit-gate-root-empty",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "env": {
+   "HARFLOW_ROOT_TASK_ID": ""
+  }
+ },
+ {
+  "id": "edit-gate-root-empty-text",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "x/y"
+  ],
+  "env": {
+   "HARFLOW_ROOT_TASK_ID": ""
+  }
+ },
+ {
+  "id": "edit-gate-invalid-entry-under-marker",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--remove",
+   "bad name",
+   "--json"
+  ],
+  "env": {
+   "PB_DEPTH": "1"
+  }
+ },
+ {
+  "id": "edit-gate-foreign-store",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "x/y",
+   "--json"
+  ],
+  "files": {
+   "state/.harflow-store.json": "{\"x\": 1}"
+  }
+ },
+ {
+  "id": "edit-read-foreign-store",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--json"
+  ],
+  "files": {
+   "state/.harflow-store.json": "{\"x\": 1}"
+  }
+ },
+ {
+  "id": "edit-human-existing-config-untouched",
+  "argv": [
+   "mcp-allowlist",
+   "--backend",
+   "codex",
+   "--allow",
+   "zeta/alpha",
+   "--json"
+  ],
+  "files": {
+   "home/.codex/config.toml": "[mcp_servers.zeta]\ncommand = \"z\"\ndefault_tools_approval_mode = \"approve\"\n[mcp_servers.zeta.tools.alpha]\napproval_mode = \"approve\"\n[mcp_servers.alpha]\nurl = \"http://x\"\n[mcp_servers.alpha.tools.\"b.c\"]\napproval_mode = \"approve\"\n[mcp_servers.alpha.tools.d]\napproval_mode = \"prompt\"\n[mcp_servers.noserver]\ndefault_tools_approval_mode = \"approve\"\n"
+  }
+ }
+]

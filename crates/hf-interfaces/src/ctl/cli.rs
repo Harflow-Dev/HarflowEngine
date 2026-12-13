@@ -8,13 +8,14 @@ use super::cli_pending::{self, PAGE_OPTIONS as PENDING_PAGE, STATUS_OPTIONS as P
 pub use super::cli_pending::{PendingPageArgs, PendingStatusArgs};
 use super::cli_scan::{Opt, Scan, duration_seconds, error, int_option, py_repr, scan};
 
+pub use super::cli_mcp::{EditArgs, McpAllowlistArgs};
 pub use super::cli_watch::WatchArgs;
 pub use super::cli_workflow::WorkflowArgs;
 
 pub const PROGRAM: &str = "harflow-ctl";
 pub const VERSION_PROGRAM: &str = "harflow-ctl version-info";
 /// Commands that need no store.
-pub const COMMANDS: [&str; 2] = ["version-info", "state-inspect"];
+pub const COMMANDS: [&str; 3] = ["version-info", "state-inspect", "mcp-allowlist"];
 /// Commands that read the store, in the order the usage text lists them.
 pub const READ_COMMANDS: [&str; 14] = [
     "state-recover",
@@ -102,6 +103,7 @@ pub enum Parsed {
     PendingPage(PendingPageArgs),
     PendingStatus(PendingStatusArgs),
     Workflow(WorkflowArgs),
+    McpAllowlist(McpAllowlistArgs),
 }
 fn unrecognized(program: &str, extras: &[String]) -> UsageError {
     error(
@@ -266,6 +268,7 @@ fn command_options(name: &str) -> Vec<Opt> {
     match name {
         name if super::cli_workflow::is_workflow(name) => super::cli_workflow::options(name),
         "state-recover" => super::cli_recover::OPTIONS.to_vec(),
+        "mcp-allowlist" => super::cli_mcp::OPTIONS.to_vec(),
         "status" => vec![OBSERVER, BRIEF],
         "task-events" => EVENT_OPTIONS.to_vec(),
         "task-prompt" => PROMPT_OPTIONS.to_vec(),
@@ -290,6 +293,7 @@ fn build(name: &str, program: &str, parsed: &Scan) -> Result<(Parsed, usize), Us
         "version-info" => both(Parsed::VersionInfo { json: parsed.json }),
         "state-inspect" => both(Parsed::StateInspect { json: parsed.json }),
         "state-recover" => both(super::cli_recover::parse(program, parsed)?),
+        "mcp-allowlist" => both(super::cli_mcp::parse(program, parsed)?),
         "list" => both(parse_list(parsed)?),
         "status" => {
             let task_id = parsed
@@ -364,6 +368,9 @@ pub fn parse_ctl(argv: &[String], reads: bool) -> Result<Parsed, UsageError> {
     }
     let parsed = scan(&program, &command_options(name), rest)?;
     if parsed.help {
+        if name == "mcp-allowlist" {
+            super::cli_mcp::before_help(&program, &parsed)?;
+        }
         return Ok(Parsed::Help(Some(name)));
     }
     let (value, used) = build(name, &program, &parsed)?;

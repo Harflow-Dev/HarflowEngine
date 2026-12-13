@@ -30,20 +30,8 @@ impl SetupPort for HostSetup {
             .and_then(|dir| dir.into_os_string().into_string().ok())
     }
 
-    /// Entries that are not UTF-8 cannot be shown or compared as text, so they are dropped one by
-    /// one; an empty entry that remains still means the working directory, and a `PATH` that was
-    /// empty to begin with finds nothing.
     fn which(&self, name: &str) -> Option<String> {
-        let Some(value) = std::env::var_os("PATH") else {
-            return search::which(name, None);
-        };
-        if value.is_empty() {
-            return None;
-        }
-        let entries: Vec<String> = std::env::split_paths(&value)
-            .filter_map(|entry| entry.into_os_string().into_string().ok())
-            .collect();
-        search::which_entries(name, &entries, None)
+        search::which_env(name)
     }
 
     fn is_symlink(&self, path: &str) -> bool {

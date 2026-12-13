@@ -99,6 +99,10 @@ pub trait CtlServices {
     fn workflow_delete(&self, _root: &StateRoot, _name: &str) -> Result<DeleteResult, CtlFailure> {
         Err(unavailable("Workflow deletion"))
     }
+    /// The effects of `mcp-allowlist`; without them the command reports itself unavailable.
+    fn allowlist_port(&self) -> Option<&dyn hf_application::mcp_allowlist::port::AllowlistPort> {
+        None
+    }
     fn resolve_state_root(&self) -> Result<StateRoot, InvalidStateRoot>;
     fn host_identity(&self) -> HostIdentity;
     fn recover(
@@ -282,6 +286,7 @@ fn run(parsed: Parsed, services: &dyn CtlServices, format: &str, json_requested:
             Err(invalid) => root_error(invalid, format, json_requested),
         },
         Parsed::Workflow(args) => super::workflow_dispatch::run(services, &args),
+        Parsed::McpAllowlist(args) => super::mcp_dispatch::run(services, &args),
         read => match services.resolve_state_root() {
             Ok(root) => read_dispatch::run_read(&read, &root, services, json_requested),
             Err(invalid) => root_error(invalid, format, json_requested),

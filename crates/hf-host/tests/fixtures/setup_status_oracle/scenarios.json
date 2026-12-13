@@ -1476,6 +1476,35 @@
   }
  },
  {
+  "id": "desktop-cr-only-newlines",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/cfg/desktop.json"
+  ],
+  "files": {
+   "cfg/desktop.json": "{\r\"mcpServers\": {\"harflow\": {\"command\": \"/s\"}}\r}\r"
+  }
+ },
+ {
+  "id": "cursor-config-cr-only-newlines",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "cursor"
+  ],
+  "bins": {
+   "cursor-agent": "echo 2026.10.22-27dcf5f"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\r\"mcpServers\": {\"harflow\": {\"command\": \"/s\"}}\r}\r"
+  }
+ },
+ {
   "id": "desktop-human-error",
   "argv": [
    "--status",
@@ -2698,6 +2727,38 @@
   }
  },
  {
+  "id": "opencode-jsonc-cr-ends-comment",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.jsonc": "{ // c\r\"mcp\": {\"harflow\": {\"type\": \"local\", \"command\": [\"/s\"]}}}"
+  }
+ },
+ {
+  "id": "opencode-jsonc-cr-only-newlines",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "opencode"
+  ],
+  "bins": {
+   "opencode": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.config/opencode/opencode.jsonc": "{\r\"mcp\": {\"harflow\": {\"type\": \"local\", \"command\": [\"/s\"]}}\r}\r"
+  }
+ },
+ {
   "id": "opencode-blank-file-skipped",
   "argv": [
    "--status",
@@ -3463,6 +3524,22 @@
   },
   "files": {
    "home/.vibe/config.toml": "[[mcp_servers]]\r\nname = \"harflow\"\r\ncommand = \"/s\"\r\n"
+  }
+ },
+ {
+  "id": "vibe-cr-only",
+  "argv": [
+   "--status",
+   "--json",
+   "--client",
+   "vibe"
+  ],
+  "bins": {
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "home/.vibe/config.toml": "[[mcp_servers]]\rname = \"harflow\"\rcommand = \"/s\"\r"
   }
  },
  {

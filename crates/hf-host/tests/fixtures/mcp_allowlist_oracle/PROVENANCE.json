@@ -1,0 +1,39 @@
+{
+  "description": "P28d harflow-ctl mcp-allowlist oracle: Python reference outcomes of the read path, the usage and error envelopes, help, and the edit gates.",
+  "reference": {
+    "checkout": "/Users/Shared/Code/Harflow/HarflowMCP",
+    "head": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+    "src_tree": "2b46628a21df48410801a9b0c53474401fbd724f",
+    "python": "3.11.15",
+    "command": "env HOME=<root>/home PATH=<root>/bin HARFLOW_STATE_ROOT=<root>/state LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 <venv python> -I -B -c <program> <argv> (cwd <root>/cwd, stdin /dev/null)"
+  },
+  "generator": {
+    "directory": "/Users/Shared/Code/Harflow/.claude-work/engine/streams/c/p28d-corpus",
+    "scripts": [
+      {
+        "file": "gen_corpus.py",
+        "bytes": 6193,
+        "sha256": "66c8b80cdc28bbee7f757f4477bdea753643ca5d2cdf90caece20460a741f680"
+      },
+      {
+        "file": "scenarios.py",
+        "bytes": 27584,
+        "sha256": "00feed0d16e9618084d8821483259fbfd8adbf67a07106ba229d416d015d1a5e"
+      }
+    ]
+  },
+  "normalization": "Only the scenario's temporary root (to <ROOT>) and the value of product_version (to <VERSION>) are rewritten.",
+  "platform": "Captured on macOS (darwin). Linux expectations are not captured; the replay runs the same scenarios there against the macOS recording (paths are root-relative).",
+  "files": [
+    {
+      "file": "scenarios.json",
+      "bytes": 107469,
+      "sha256": "f5a89ef70a59f66914750b6be68e82dda122d09312a2e308e752e5ae470d7512"
+    },
+    {
+      "file": "expected.json",
+      "bytes": 189112,
+      "sha256": "55a34dcd0f79c95f996f74edee941e5d7e41dc4fd49df277db402e4f4573415c"
+    }
+  ]
+}

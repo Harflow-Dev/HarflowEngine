@@ -10,6 +10,9 @@ pub fn help_text(command: Option<&str>) -> String {
     {
         return text;
     }
+    if command == Some("mcp-allowlist") {
+        return super::cli_mcp::help();
+    }
     if let Some(text) = command.and_then(super::cli_workflow::help) {
         return text;
     }
@@ -65,7 +68,8 @@ pub fn help_text(command: Option<&str>) -> String {
             "  workflow-list      list workflows\n",
             "  workflow-get       get workflows\n",
             "  workflow-save      save workflows\n",
-            "  workflow-delete    delete workflows\n\n",
+            "  workflow-delete    delete workflows\n",
+            "  mcp-allowlist      inspect or explicitly edit harness-global MCP approval rules\n\n",
             "State root: HARFLOW_STATE_ROOT, otherwise the home directory's .harflow.\n",
         )
         .to_string(),

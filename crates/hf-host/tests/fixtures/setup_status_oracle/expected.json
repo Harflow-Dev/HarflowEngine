@@ -726,6 +726,18 @@
   "stderr": ""
  },
  {
+  "id": "desktop-cr-only-newlines",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"claude-desktop\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/cfg/desktop.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-config-cr-only-newlines",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": null,\n  \"clients\": [\n    {\n      \"key\": \"cursor\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": null,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.cursor/mcp.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
   "id": "desktop-human-error",
   "exit": 1,
   "stdout": "server:  `harflow-server` not on PATH\n\n  Claude desktop app  error          <ROOT>/cfg/desktop.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Refusing to overwrite it — fix or move it first.\n",
@@ -1230,6 +1242,18 @@
   "stderr": ""
  },
  {
+  "id": "opencode-jsonc-cr-ends-comment",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.jsonc\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-jsonc-cr-only-newlines",
+  "exit": 0,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.jsonc\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
   "id": "opencode-blank-file-skipped",
   "exit": 0,
   "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"opencode\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"<ROOT>/bin/harflow-server\",\n      \"current\": true,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"entry in <ROOT>/home/.config/opencode/opencode.json\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
@@ -1509,6 +1533,12 @@
   "id": "vibe-crlf",
   "exit": 0,
   "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": true,\n      \"command\": \"/s\",\n      \"current\": false,\n      \"action\": null,\n      \"error\": null,\n      \"notes\": [\n        \"read <ROOT>/home/.vibe/config.toml\"\n      ]\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-cr-only",
+  "exit": 1,
+  "stdout": "{\n  \"server_path\": \"<ROOT>/bin/harflow-server\",\n  \"clients\": [\n    {\n      \"key\": \"vibe\",\n      \"available\": true,\n      \"installed\": null,\n      \"command\": null,\n      \"current\": null,\n      \"action\": null,\n      \"error\": \"<ROOT>/home/.vibe/config.toml could not be parsed (Expected newline or end of document after a statement (at line 1, column 16))\",\n      \"notes\": []\n    }\n  ],\n  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n",
   "stderr": ""
  },
  {

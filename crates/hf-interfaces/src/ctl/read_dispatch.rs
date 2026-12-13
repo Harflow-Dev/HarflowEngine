@@ -245,5 +245,6 @@ fn command_name(parsed: &Parsed) -> &'static str {
         Parsed::VersionInfo { .. } => "version-info",
         Parsed::Help(_) => "help",
         Parsed::Workflow(_) => "workflow",
+        Parsed::McpAllowlist(_) => "mcp-allowlist",
     }
 }

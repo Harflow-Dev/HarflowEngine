@@ -1,0 +1,2648 @@
+[
+ {
+  "id": "no-arguments",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: the following arguments are required: --backend\n"
+ },
+ {
+  "id": "no-arguments-json",
+  "exit": 2,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"usage\", \"message\": \"the following arguments are required: --backend\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl mcp-allowlist: error: the following arguments are required: --backend\n"
+ },
+ {
+  "id": "extra-positional-only",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: the following arguments are required: --backend\n"
+ },
+ {
+  "id": "help",
+  "exit": 0,
+  "stdout": "usage: harflow-ctl mcp-allowlist [-h] --backend\n                                 {claude,codex,opencode,vibe,antigravity,cursor}\n                                 [--json] [--allow ALLOW | --remove REMOVE]\n\noptions:\n  -h, --help            show this help message and exit\n  --backend {claude,codex,opencode,vibe,antigravity,cursor}\n  --json\n  --allow ALLOW\n  --remove REMOVE\n",
+  "stderr": ""
+ },
+ {
+  "id": "help-long",
+  "exit": 0,
+  "stdout": "usage: harflow-ctl mcp-allowlist [-h] --backend\n                                 {claude,codex,opencode,vibe,antigravity,cursor}\n                                 [--json] [--allow ALLOW | --remove REMOVE]\n\noptions:\n  -h, --help            show this help message and exit\n  --backend {claude,codex,opencode,vibe,antigravity,cursor}\n  --json\n  --allow ALLOW\n  --remove REMOVE\n",
+  "stderr": ""
+ },
+ {
+  "id": "help-after-invalid-backend",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --backend: invalid choice: 'nope' (choose from 'claude', 'codex', 'opencode', 'vibe', 'antigravity', 'cursor')\n"
+ },
+ {
+  "id": "help-bad-state-root",
+  "exit": 0,
+  "stdout": "usage: harflow-ctl mcp-allowlist [-h] --backend\n                                 {claude,codex,opencode,vibe,antigravity,cursor}\n                                 [--json] [--allow ALLOW | --remove REMOVE]\n\noptions:\n  -h, --help            show this help message and exit\n  --backend {claude,codex,opencode,vibe,antigravity,cursor}\n  --json\n  --allow ALLOW\n  --remove REMOVE\n",
+  "stderr": ""
+ },
+ {
+  "id": "invalid-backend",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --backend: invalid choice: 'nope' (choose from 'claude', 'codex', 'opencode', 'vibe', 'antigravity', 'cursor')\n"
+ },
+ {
+  "id": "invalid-backend-json",
+  "exit": 2,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"usage\", \"message\": \"argument --backend: invalid choice: 'nope' (choose from 'claude', 'codex', 'opencode', 'vibe', 'antigravity', 'cursor')\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --backend: invalid choice: 'nope' (choose from 'claude', 'codex', 'opencode', 'vibe', 'antigravity', 'cursor')\n"
+ },
+ {
+  "id": "invalid-backend-quote",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --backend: invalid choice: \"it's\" (choose from 'claude', 'codex', 'opencode', 'vibe', 'antigravity', 'cursor')\n"
+ },
+ {
+  "id": "invalid-backend-empty",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --backend: invalid choice: '' (choose from 'claude', 'codex', 'opencode', 'vibe', 'antigravity', 'cursor')\n"
+ },
+ {
+  "id": "backend-missing-value",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --backend: expected one argument\n"
+ },
+ {
+  "id": "backend-option-as-value",
+  "exit": 2,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"usage\", \"message\": \"argument --backend: expected one argument\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --backend: expected one argument\n"
+ },
+ {
+  "id": "allow-missing-value",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --allow: expected one argument\n"
+ },
+ {
+  "id": "remove-missing-value",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --remove: expected one argument\n"
+ },
+ {
+  "id": "allow-option-like-value",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --allow: expected one argument\n"
+ },
+ {
+  "id": "allow-negative-number-value",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "both-allow-remove",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --remove: not allowed with argument --allow\n"
+ },
+ {
+  "id": "both-remove-allow",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --allow: not allowed with argument --remove\n"
+ },
+ {
+  "id": "both-before-backend",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --remove: not allowed with argument --allow\n"
+ },
+ {
+  "id": "invalid-backend-before-conflict",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --backend: invalid choice: 'nope' (choose from 'claude', 'codex', 'opencode', 'vibe', 'antigravity', 'cursor')\n"
+ },
+ {
+  "id": "unrecognized-extra",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: unrecognized arguments: extra\n"
+ },
+ {
+  "id": "unrecognized-flag",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: unrecognized arguments: --bogus\n"
+ },
+ {
+  "id": "unrecognized-flag-json",
+  "exit": 2,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"usage\", \"message\": \"unrecognized arguments: --bogus\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: unrecognized arguments: --bogus\n"
+ },
+ {
+  "id": "double-dash-only",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: unrecognized arguments: --\n"
+ },
+ {
+  "id": "json-before-command",
+  "exit": 2,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"usage\", \"message\": \"unrecognized arguments: --json\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: unrecognized arguments: --json\n"
+ },
+ {
+  "id": "equals-forms",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "repeated-backend-last-wins",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"cursor\", \"supported\": false, \"config_path\": \"<ROOT>/home/.cursor/mcp.json\", \"entries\": [], \"detail\": \"Cursor MCP approvals are per project directory and are not edited by Harflow.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "prefix-backend-and-json",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"cursor\", \"supported\": false, \"config_path\": \"<ROOT>/home/.cursor/mcp.json\", \"entries\": [], \"detail\": \"Cursor MCP approvals are per project directory and are not edited by Harflow.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "prefix-json-usage-error",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: the following arguments are required: --backend\n"
+ },
+ {
+  "id": "explicit-argument-to-json",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --json: ignored explicit argument '1'\n"
+ },
+ {
+  "id": "state-root-relative",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\n"
+ },
+ {
+  "id": "state-root-empty-json",
+  "exit": 2,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"usage\", \"message\": \"Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\n"
+ },
+ {
+  "id": "state-root-before-parse",
+  "exit": 2,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\n"
+ },
+ {
+  "id": "state-root-nul-free-absolute",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"cursor\", \"supported\": false, \"config_path\": \"<ROOT>/home/.cursor/mcp.json\", \"entries\": [], \"detail\": \"Cursor MCP approvals are per project directory and are not edited by Harflow.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-no-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-no-file-text",
+  "exit": 0,
+  "stdout": "Global rules apply to future sessions. Harness deny rules and project overrides still apply.\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-read-with-task-id-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-read-with-depth-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-json-prefix-token",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-no-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-no-file-text",
+  "exit": 0,
+  "stdout": "Global rules apply to future sessions. Harness deny rules and project overrides still apply.\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-read-with-task-id-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-read-with-depth-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-json-prefix-token",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-no-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-no-file-text",
+  "exit": 0,
+  "stdout": "Install OpenCode before editing its native approval configuration.\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-read-with-task-id-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-read-with-depth-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-json-prefix-token",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-no-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-no-file-text",
+  "exit": 0,
+  "stdout": "Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-read-with-task-id-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-read-with-depth-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-json-prefix-token",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-no-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-no-file-text",
+  "exit": 0,
+  "stdout": "Global rules apply to future sessions. Harness deny rules and project overrides still apply.\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-read-with-task-id-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-read-with-depth-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-json-prefix-token",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-no-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"cursor\", \"supported\": false, \"config_path\": \"<ROOT>/home/.cursor/mcp.json\", \"entries\": [], \"detail\": \"Cursor MCP approvals are per project directory and are not edited by Harflow.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-no-file-text",
+  "exit": 0,
+  "stdout": "Cursor MCP approvals are per project directory and are not edited by Harflow.\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-read-with-task-id-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"cursor\", \"supported\": false, \"config_path\": \"<ROOT>/home/.cursor/mcp.json\", \"entries\": [], \"detail\": \"Cursor MCP approvals are per project directory and are not edited by Harflow.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-read-with-depth-set",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"cursor\", \"supported\": false, \"config_path\": \"<ROOT>/home/.cursor/mcp.json\", \"entries\": [], \"detail\": \"Cursor MCP approvals are per project directory and are not edited by Harflow.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-json-prefix-token",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"cursor\", \"supported\": false, \"config_path\": \"<ROOT>/home/.cursor/mcp.json\", \"entries\": [], \"detail\": \"Cursor MCP approvals are per project directory and are not edited by Harflow.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-override-absolute",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/o/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-override-messy",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/o/p/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-override-dotdot",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/o/../q/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-override-empty",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-override-relative",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"rel/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-override-root",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-override-double-slash",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"//x/y/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-override-triple-slash",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"/x/y/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-override-absolute",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/o/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-override-messy",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/o/p/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-override-dotdot",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/o/../q/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-override-empty",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-override-relative",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"rel/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-override-root",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-override-double-slash",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"//x/y/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-override-triple-slash",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"/x/y/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-override-absolute",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/o/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-override-messy",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/o/p/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-override-dotdot",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/o/../q/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-override-empty",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-override-relative",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"rel/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-override-root",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-override-double-slash",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"//x/y/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-override-triple-slash",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"/x/y/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-override-absolute",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/o/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-override-messy",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/o/p/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-override-dotdot",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/o/../q/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-override-empty",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-override-relative",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"rel/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-override-root",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-override-double-slash",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"//x/y/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-override-triple-slash",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"/x/y/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "home-messy",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/x/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "home-empty",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "home-root",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"cursor\", \"supported\": false, \"config_path\": \"/.cursor/mcp.json\", \"entries\": [], \"detail\": \"Cursor MCP approvals are per project directory and are not edited by Harflow.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-override-wins-over-home-config",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/o/config.toml\", \"entries\": [\"b/*\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-directory-as-file",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"[Errno 21] Is a directory: '<ROOT>/home/.claude/settings.json'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: [Errno 21] Is a directory: '<ROOT>/home/.claude/settings.json'\n"
+ },
+ {
+  "id": "claude-empty-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-whitespace-only",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Expecting value: line 2 column 1 (char 3)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Expecting value: line 2 column 1 (char 3)\n"
+ },
+ {
+  "id": "claude-not-utf8",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\n"
+ },
+ {
+  "id": "claude-not-utf8-mid",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'utf-8' codec can't decode byte 0xc3 in position 2: invalid continuation byte\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'utf-8' codec can't decode byte 0xc3 in position 2: invalid continuation byte\n"
+ },
+ {
+  "id": "claude-symlinked-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-dangling-symlink",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-symlink-loop",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-parent-is-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-directory-as-file",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"[Errno 21] Is a directory: '<ROOT>/home/.codex/config.toml'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: [Errno 21] Is a directory: '<ROOT>/home/.codex/config.toml'\n"
+ },
+ {
+  "id": "codex-empty-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-whitespace-only",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-not-utf8",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\n"
+ },
+ {
+  "id": "codex-not-utf8-mid",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'utf-8' codec can't decode byte 0xc3 in position 2: invalid continuation byte\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'utf-8' codec can't decode byte 0xc3 in position 2: invalid continuation byte\n"
+ },
+ {
+  "id": "codex-symlinked-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-dangling-symlink",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-symlink-loop",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-parent-is-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-directory-as-file",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"[Errno 21] Is a directory: '<ROOT>/home/.vibe/config.toml'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: [Errno 21] Is a directory: '<ROOT>/home/.vibe/config.toml'\n"
+ },
+ {
+  "id": "vibe-empty-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-whitespace-only",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-not-utf8",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\n"
+ },
+ {
+  "id": "vibe-not-utf8-mid",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'utf-8' codec can't decode byte 0xc3 in position 2: invalid continuation byte\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'utf-8' codec can't decode byte 0xc3 in position 2: invalid continuation byte\n"
+ },
+ {
+  "id": "vibe-symlinked-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-dangling-symlink",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-symlink-loop",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-parent-is-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-directory-as-file",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"[Errno 21] Is a directory: '<ROOT>/home/.gemini/antigravity-cli/settings.json'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: [Errno 21] Is a directory: '<ROOT>/home/.gemini/antigravity-cli/settings.json'\n"
+ },
+ {
+  "id": "antigravity-empty-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-whitespace-only",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Expecting value: line 2 column 1 (char 3)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Expecting value: line 2 column 1 (char 3)\n"
+ },
+ {
+  "id": "antigravity-not-utf8",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\n"
+ },
+ {
+  "id": "antigravity-not-utf8-mid",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'utf-8' codec can't decode byte 0xc3 in position 2: invalid continuation byte\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'utf-8' codec can't decode byte 0xc3 in position 2: invalid continuation byte\n"
+ },
+ {
+  "id": "antigravity-symlinked-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-dangling-symlink",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-symlink-loop",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-parent-is-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-sample",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [\"alpha/b.c\", \"noserver/*\", \"zeta/*\", \"zeta/alpha\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-crlf",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [\"alpha/b.c\", \"noserver/*\", \"zeta/*\", \"zeta/alpha\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-cr-only",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [\"alpha/b.c\", \"noserver/*\", \"zeta/*\", \"zeta/alpha\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-comments",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [\"alpha/b.c\", \"noserver/*\", \"zeta/*\", \"zeta/alpha\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-non-string-mode",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-non-ascii-names",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [\"\\u00e9 x/*\", \"\\u00e9 x/\\u65e5\\u672c\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-quoted-with-space",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [\"a b/*\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-emoji-name",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [\"\\ud83d\\ude00/*\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-duplicate-entries-sorted",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [\"a/*\", \"a/B\", \"a/a\", \"b/*\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-mcp-servers-integer",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'Integer' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'Integer' object has no attribute 'items'\n"
+ },
+ {
+  "id": "codex-mcp-servers-inline-bad",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'Integer' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'Integer' object has no attribute 'get'\n"
+ },
+ {
+  "id": "codex-mcp-servers-array",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'Array' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'Array' object has no attribute 'items'\n"
+ },
+ {
+  "id": "codex-mcp-servers-string",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'String' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'String' object has no attribute 'items'\n"
+ },
+ {
+  "id": "codex-mcp-servers-bool",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'bool' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'bool' object has no attribute 'items'\n"
+ },
+ {
+  "id": "codex-mcp-servers-float",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'Float' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'Float' object has no attribute 'items'\n"
+ },
+ {
+  "id": "codex-mcp-servers-empty-table",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-tools-integer",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'Integer' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'Integer' object has no attribute 'items'\n"
+ },
+ {
+  "id": "codex-tools-string",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'String' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'String' object has no attribute 'items'\n"
+ },
+ {
+  "id": "codex-tools-rule-string",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'String' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'String' object has no attribute 'get'\n"
+ },
+ {
+  "id": "codex-tools-rule-array",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'Array' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'Array' object has no attribute 'get'\n"
+ },
+ {
+  "id": "codex-tools-rule-empty-array",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'Array' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'Array' object has no attribute 'get'\n"
+ },
+ {
+  "id": "codex-invalid-toml-bracket",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Unexpected end of file at line 1 col 0\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Unexpected end of file at line 1 col 0\n"
+ },
+ {
+  "id": "codex-invalid-toml-word",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Unexpected character: '\\\\n' at line 1 col 6\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Unexpected character: '\\n' at line 1 col 6\n"
+ },
+ {
+  "id": "codex-invalid-toml-duplicate",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Key \\\"a\\\" already exists. at line 2 col 0\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Key \"a\" already exists. at line 2 col 0\n"
+ },
+ {
+  "id": "codex-root-keys-only",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "codex-bom",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Empty key at line 1 col 0\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Empty key at line 1 col 0\n"
+ },
+ {
+  "id": "codex-sample-text-mode",
+  "exit": 0,
+  "stdout": "Global rules apply to future sessions. Harness deny rules and project overrides still apply.\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-sample",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"a/*\", \"a/b.c\", \"x__y/z\", \"zeta/*\", \"zeta/tool\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-comments",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"a/b\", \"c/*\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-crlf",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"a/b\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-cr-only-comment",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"a/b\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-bom",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"a/b\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-underscore-names",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"X/*\", \"a_/b\", \"a__b__c/d\", \"a_b/*\", \"a_b/c\", \"x-y/z.w\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-bare-with-dashes",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"a-b/*\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-non-ascii-rules",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-no-permissions",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-permissions-empty",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-allow-empty",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-root-array",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'list' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'list' object has no attribute 'get'\n"
+ },
+ {
+  "id": "claude-root-string",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'str' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'str' object has no attribute 'get'\n"
+ },
+ {
+  "id": "claude-root-number",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'int' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'int' object has no attribute 'get'\n"
+ },
+ {
+  "id": "claude-root-null",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'NoneType' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'NoneType' object has no attribute 'get'\n"
+ },
+ {
+  "id": "claude-root-bool",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'bool' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'bool' object has no attribute 'get'\n"
+ },
+ {
+  "id": "claude-root-float",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'float' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'float' object has no attribute 'get'\n"
+ },
+ {
+  "id": "claude-permissions-array",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'list' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'list' object has no attribute 'get'\n"
+ },
+ {
+  "id": "claude-permissions-null",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'NoneType' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'NoneType' object has no attribute 'get'\n"
+ },
+ {
+  "id": "claude-permissions-string",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'str' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'str' object has no attribute 'get'\n"
+ },
+ {
+  "id": "claude-allow-null",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'NoneType' object is not iterable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'NoneType' object is not iterable\n"
+ },
+ {
+  "id": "claude-allow-number",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'int' object is not iterable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'int' object is not iterable\n"
+ },
+ {
+  "id": "claude-allow-float",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'float' object is not iterable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'float' object is not iterable\n"
+ },
+ {
+  "id": "claude-allow-bool",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'bool' object is not iterable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'bool' object is not iterable\n"
+ },
+ {
+  "id": "claude-allow-string",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-allow-object",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"a/b\", \"c/*\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-allow-element-int",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'int' object is not subscriptable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'int' object is not subscriptable\n"
+ },
+ {
+  "id": "claude-allow-element-float",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'float' object is not subscriptable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'float' object is not subscriptable\n"
+ },
+ {
+  "id": "claude-allow-element-null",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'NoneType' object is not subscriptable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'NoneType' object is not subscriptable\n"
+ },
+ {
+  "id": "claude-allow-element-bool",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'bool' object is not subscriptable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'bool' object is not subscriptable\n"
+ },
+ {
+  "id": "claude-allow-element-list",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"expected string or bytes-like object, got 'list'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: expected string or bytes-like object, got 'list'\n"
+ },
+ {
+  "id": "claude-allow-element-dict",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"unhashable type: 'slice'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: unhashable type: 'slice'\n"
+ },
+ {
+  "id": "claude-allow-valid-then-bad",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'int' object is not subscriptable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'int' object is not subscriptable\n"
+ },
+ {
+  "id": "claude-invalid-json",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\n"
+ },
+ {
+  "id": "claude-invalid-json-unterminated-comment",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"unterminated block comment at offset 2\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: unterminated block comment at offset 2\n"
+ },
+ {
+  "id": "claude-invalid-json-unterminated-string",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"unterminated string at offset 1\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: unterminated string at offset 1\n"
+ },
+ {
+  "id": "claude-invalid-json-trailing",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Extra data: line 1 column 4 (char 3)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Extra data: line 1 column 4 (char 3)\n"
+ },
+ {
+  "id": "claude-nan-literal",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-infinity-literal",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-duplicate-keys-last-wins",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"c/d\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-huge-integer",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"a/b\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-float-exponent",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"a/b\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-lone-surrogate",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"a/b\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "claude-empty-key",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"claude\", \"supported\": true, \"config_path\": \"<ROOT>/home/.claude/settings.json\", \"entries\": [\"a/b\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-sample",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [\"a/*\", \"a/b.c\", \"z/t\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-comments",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [\"a/b\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-no-permissions",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-allow-element-int",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"expected string or bytes-like object, got 'int'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: expected string or bytes-like object, got 'int'\n"
+ },
+ {
+  "id": "antigravity-allow-element-null",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"expected string or bytes-like object, got 'NoneType'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: expected string or bytes-like object, got 'NoneType'\n"
+ },
+ {
+  "id": "antigravity-allow-element-list",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"expected string or bytes-like object, got 'list'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: expected string or bytes-like object, got 'list'\n"
+ },
+ {
+  "id": "antigravity-allow-element-dict",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"expected string or bytes-like object, got 'dict'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: expected string or bytes-like object, got 'dict'\n"
+ },
+ {
+  "id": "antigravity-allow-string",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"antigravity\", \"supported\": true, \"config_path\": \"<ROOT>/home/.gemini/antigravity-cli/settings.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "antigravity-allow-number",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'int' object is not iterable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'int' object is not iterable\n"
+ },
+ {
+  "id": "antigravity-permissions-null",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'NoneType' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'NoneType' object has no attribute 'get'\n"
+ },
+ {
+  "id": "antigravity-root-array",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'list' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'list' object has no attribute 'get'\n"
+ },
+ {
+  "id": "antigravity-invalid-json",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\n"
+ },
+ {
+  "id": "vibe-sample",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-crlf",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-comments",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-longest-server-wins",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [\"a/d\", \"a_b/c\"], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-break-on-invalid-longest",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-empty-name-skipped",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-star-tool",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [\"s/x\"], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-tool-no-rest",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-bare-key-with-space",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Invalid key \\\"harflow_a b\\\" at line 1 col 18\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Invalid key \"harflow_a b\" at line 1 col 18\n"
+ },
+ {
+  "id": "vibe-non-ascii-server",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Empty table name at line 3 col 7\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Empty table name at line 3 col 7\n"
+ },
+ {
+  "id": "vibe-no-mcp-servers",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-no-tools",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-mcp-servers-table",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'str' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'str' object has no attribute 'get'\n"
+ },
+ {
+  "id": "vibe-mcp-servers-table-no-always",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-mcp-servers-empty-table",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-mcp-servers-string",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'str' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'str' object has no attribute 'get'\n"
+ },
+ {
+  "id": "vibe-mcp-servers-int",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'Integer' object is not iterable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'Integer' object is not iterable\n"
+ },
+ {
+  "id": "vibe-mcp-servers-array-of-int",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'Integer' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'Integer' object has no attribute 'get'\n"
+ },
+ {
+  "id": "vibe-mcp-servers-array-of-str",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'String' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'String' object has no attribute 'get'\n"
+ },
+ {
+  "id": "vibe-name-integer",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"object of type 'Integer' has no len()\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: object of type 'Integer' has no len()\n"
+ },
+ {
+  "id": "vibe-name-bool",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"object of type 'bool' has no len()\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: object of type 'bool' has no len()\n"
+ },
+ {
+  "id": "vibe-name-float",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"object of type 'Float' has no len()\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: object of type 'Float' has no len()\n"
+ },
+ {
+  "id": "vibe-tools-integer",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'Integer' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'Integer' object has no attribute 'items'\n"
+ },
+ {
+  "id": "vibe-tools-string",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'String' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'String' object has no attribute 'items'\n"
+ },
+ {
+  "id": "vibe-tool-policy-string",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'String' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'String' object has no attribute 'get'\n"
+ },
+ {
+  "id": "vibe-tool-policy-int",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'Integer' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'Integer' object has no attribute 'get'\n"
+ },
+ {
+  "id": "vibe-invalid-toml",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Unexpected end of file at line 1 col 0\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Unexpected end of file at line 1 col 0\n"
+ },
+ {
+  "id": "vibe-root-keys-only",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-name-empty-array",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-name-empty-inline-table",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-name-nonempty-array-reached",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"startswith first arg must be str or a tuple of str, not list\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: startswith first arg must be str or a tuple of str, not list\n"
+ },
+ {
+  "id": "vibe-name-nonempty-array-shorter-match",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [\"abc/t\"], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-name-array-after-match",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [\"abc/t\"], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "vibe-name-table-reached",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"unsupported operand type(s) for +: 'InlineTable' and 'str'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: unsupported operand type(s) for +: 'InlineTable' and 'str'\n"
+ },
+ {
+  "id": "vibe-name-integer-unused",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"vibe\", \"supported\": true, \"config_path\": \"<ROOT>/home/.vibe/config.toml\", \"entries\": [], \"detail\": \"Vibe requires individual server/tool entries. Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-v1-18-34",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-v-1-2",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-prefixed",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-v2",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"This OpenCode version uses a different permissions schema; global approval editing is not supported yet.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-v10",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"This OpenCode version uses a different permissions schema; global approval editing is not supported yet.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-later-line",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"This OpenCode version uses a different permissions schema; global approval editing is not supported yet.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-no-dot",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Could not verify the installed OpenCode permissions schema.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-unknown",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Could not verify the installed OpenCode permissions schema.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-x-prefixed",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Could not verify the installed OpenCode permissions schema.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-nonzero",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Could not verify the installed OpenCode permissions schema.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-zero-leading",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-huge-major",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"This OpenCode version uses a different permissions schema; global approval editing is not supported yet.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-leading-space-lines",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-v-only",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Could not verify the installed OpenCode permissions schema.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-tab-separated",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-two-digit-v",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"This OpenCode version uses a different permissions schema; global approval editing is not supported yet.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-empty",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Could not verify the installed OpenCode permissions schema.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-signal-exit",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Could not verify the installed OpenCode permissions schema.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-stderr-only",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Could not verify the installed OpenCode permissions schema.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-crlf-output",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-timeout",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Could not verify the installed OpenCode permissions schema.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-not-executable",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-directory",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-symlink",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-first-on-path-wins",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"This OpenCode version uses a different permissions schema; global approval editing is not supported yet.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-relative-path-entry",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-empty-path-entry",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-path-unset",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Install OpenCode before editing its native approval configuration.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-non-utf8-stdout",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\n"
+ },
+ {
+  "id": "opencode-probe-non-utf8-stderr",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\n"
+ },
+ {
+  "id": "opencode-probe-stdin-closed-ok",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-runs-before-config-error",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": false, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"This OpenCode version uses a different permissions schema; global approval editing is not supported yet.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-probe-not-run-for-other-backends",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-sample",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-comments",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"s/t\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-cr-comment-ends",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"s/t\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-crlf",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"s/t\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-bom",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"harflow/x\", \"harflow_mcp/apply\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-permission-string",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'str' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'str' object has no attribute 'items'\n"
+ },
+ {
+  "id": "opencode-permission-null",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'NoneType' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'NoneType' object has no attribute 'items'\n"
+ },
+ {
+  "id": "opencode-permission-array",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'list' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'list' object has no attribute 'items'\n"
+ },
+ {
+  "id": "opencode-permission-number",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'int' object has no attribute 'items'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'int' object has no attribute 'items'\n"
+ },
+ {
+  "id": "opencode-permission-empty",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-no-permission",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-mode-not-text",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"s/w\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-mcp-missing",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-mcp-null",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'NoneType' object is not iterable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'NoneType' object is not iterable\n"
+ },
+ {
+  "id": "opencode-mcp-null-no-allow",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-mcp-array-of-text",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"s/t\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-mcp-array-of-int",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"object of type 'int' has no len()\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: object of type 'int' has no len()\n"
+ },
+ {
+  "id": "opencode-mcp-string",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"s/t\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-mcp-number",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'int' object is not iterable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'int' object is not iterable\n"
+ },
+ {
+  "id": "opencode-mcp-bool",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'bool' object is not iterable\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'bool' object is not iterable\n"
+ },
+ {
+  "id": "opencode-mcp-empty-object",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-longest-server-wins",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"a/d\", \"a_b/c\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-break-on-invalid-longest",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-non-ascii-server",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-root-array",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'list' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'list' object has no attribute 'get'\n"
+ },
+ {
+  "id": "opencode-root-null",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'NoneType' object has no attribute 'get'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'NoneType' object has no attribute 'get'\n"
+ },
+ {
+  "id": "opencode-invalid",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\n"
+ },
+ {
+  "id": "opencode-unterminated-block-comment",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"unterminated block comment at offset 2\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: unterminated block comment at offset 2\n"
+ },
+ {
+  "id": "opencode-unterminated-string-multibyte",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"unterminated string at offset 3\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: unterminated string at offset 3\n"
+ },
+ {
+  "id": "opencode-trailing-comma-after-open",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\n"
+ },
+ {
+  "id": "opencode-double-comma",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"Expecting value: line 1 column 4 (char 3)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Expecting value: line 1 column 4 (char 3)\n"
+ },
+ {
+  "id": "opencode-jsonc-preferred",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.jsonc\", \"entries\": [\"j/t\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-jsonc-only",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.jsonc\", \"entries\": [\"j/t\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-jsonc-dangling-symlink",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"k/t\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-jsonc-symlink-to-file",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.jsonc\", \"entries\": [\"j/t\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-jsonc-is-directory",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"[Errno 21] Is a directory: '<ROOT>/home/.config/opencode/opencode.jsonc'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: [Errno 21] Is a directory: '<ROOT>/home/.config/opencode/opencode.jsonc'\n"
+ },
+ {
+  "id": "opencode-json-directory",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"[Errno 21] Is a directory: '<ROOT>/home/.config/opencode/opencode.json'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: [Errno 21] Is a directory: '<ROOT>/home/.config/opencode/opencode.json'\n"
+ },
+ {
+  "id": "opencode-json-not-utf8",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte\n"
+ },
+ {
+  "id": "opencode-mcp-empty-array-element-after-match",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [\"a/t\"], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-mcp-empty-array-element-reached",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"can only concatenate list (not \\\"str\\\") to list\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: can only concatenate list (not \"str\") to list\n"
+ },
+ {
+  "id": "opencode-mcp-empty-object-element-reached",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"unsupported operand type(s) for +: 'dict' and 'str'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: unsupported operand type(s) for +: 'dict' and 'str'\n"
+ },
+ {
+  "id": "opencode-mcp-nonempty-array-element-reached",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"can only concatenate list (not \\\"str\\\") to list\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: can only concatenate list (not \"str\") to list\n"
+ },
+ {
+  "id": "opencode-mcp-object-element-reached",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"unsupported operand type(s) for +: 'dict' and 'str'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: unsupported operand type(s) for +: 'dict' and 'str'\n"
+ },
+ {
+  "id": "opencode-mcp-array-element-unused",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-mcp-scalar-element-unused",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"opencode\", \"supported\": true, \"config_path\": \"<ROOT>/home/.config/opencode/opencode.json\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-mcp-longer-first-then-container",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"allowlist_error\", \"message\": \"can only concatenate list (not \\\"str\\\") to list\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: can only concatenate list (not \"str\") to list\n"
+ },
+ {
+  "id": "opencode-text-mode-unsupported",
+  "exit": 0,
+  "stdout": "Install OpenCode before editing its native approval configuration.\n",
+  "stderr": ""
+ },
+ {
+  "id": "opencode-text-mode-supported",
+  "exit": 0,
+  "stdout": "Global rules apply to future sessions. Harness deny rules and project overrides still apply.\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-file-present-never-read",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"cursor\", \"supported\": false, \"config_path\": \"<ROOT>/home/.cursor/mcp.json\", \"entries\": [], \"detail\": \"Cursor MCP approvals are per project directory and are not edited by Harflow.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-file-is-directory",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"cursor\", \"supported\": false, \"config_path\": \"<ROOT>/home/.cursor/mcp.json\", \"entries\": [], \"detail\": \"Cursor MCP approvals are per project directory and are not edited by Harflow.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "cursor-text-mode",
+  "exit": 0,
+  "stdout": "Cursor MCP approvals are per project directory and are not edited by Harflow.\n",
+  "stderr": ""
+ },
+ {
+  "id": "edit-allow-claude",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-claude",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-claude-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-star-claude",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-invalid-entry-claude",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-empty-entry-claude",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-equals-claude",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-last-wins-claude",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-codex",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-codex",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-codex-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-star-codex",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-invalid-entry-codex",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-empty-entry-codex",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-equals-codex",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-last-wins-codex",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-vibe",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-vibe",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-vibe-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-star-vibe",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-invalid-entry-vibe",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-empty-entry-vibe",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-equals-vibe",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-last-wins-vibe",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-antigravity",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-antigravity",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-antigravity-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-star-antigravity",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-invalid-entry-antigravity",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-empty-entry-antigravity",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-equals-antigravity",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-last-wins-antigravity",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-opencode",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-opencode",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-opencode-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-star-opencode",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-invalid-entry-opencode",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-empty-entry-opencode",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-equals-opencode",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-last-wins-opencode",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-cursor",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-cursor",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-cursor-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-star-cursor",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-invalid-entry-cursor",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-empty-entry-cursor",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-allow-equals-cursor",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-remove-last-wins-cursor",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-prefix-allow",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-prefix-remove",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-opencode-v2",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-opencode-missing",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-bad-state-root",
+  "exit": 2,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"usage\", \"message\": \"Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Invalid state root: HARFLOW_STATE_ROOT must be a nonempty absolute path without NUL characters\n"
+ },
+ {
+  "id": "edit-both-before-gate",
+  "exit": 2,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"usage\", \"message\": \"argument --remove: not allowed with argument --allow\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl mcp-allowlist: error: argument --remove: not allowed with argument --allow\n"
+ },
+ {
+  "id": "edit-gate-task-id-foreign",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-task-id-foreign-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-task-id-empty",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-task-id-empty-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-task-id-valid",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-task-id-valid-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-task-id-with-space",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"not a valid task id: 'bad id'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: not a valid task id: 'bad id'\n"
+ },
+ {
+  "id": "edit-gate-task-id-with-space-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: not a valid task id: 'bad id'\n"
+ },
+ {
+  "id": "edit-gate-task-id-non-ascii",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"not a valid task id: '\\u00e9'\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: not a valid task id: 'é'\n"
+ },
+ {
+  "id": "edit-gate-task-id-non-ascii-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: not a valid task id: 'é'\n"
+ },
+ {
+  "id": "edit-gate-task-id-quote",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"not a valid task id: \\\"it's\\\"\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: not a valid task id: \"it's\"\n"
+ },
+ {
+  "id": "edit-gate-task-id-quote-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: not a valid task id: \"it's\"\n"
+ },
+ {
+  "id": "edit-gate-legacy-only",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-legacy-only-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-legacy-differs",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-legacy-differs-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-legacy-same",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-legacy-same-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-legacy-empty",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-legacy-empty-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-malformed",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-malformed-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-empty",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-empty-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-negative",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"PB_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: PB_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-negative-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: PB_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-space",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"PB_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: PB_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-space-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: PB_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-unicode-digit",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-unicode-digit-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-valid-alone",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-valid-alone-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-valid-legacy",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-valid-legacy-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-and-task",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-and-task-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: HARFLOW_TASK_ID/PB_TASK_ID parent is missing or unconfirmed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-bad-and-task",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-depth-bad-and-task-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: HARFLOW_DEPTH is malformed; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-root-task-id-only",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-gate-root-task-id-only-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-gate-legacy-root-task-id-only",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-gate-legacy-root-task-id-only-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-gate-root-empty",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-gate-root-empty-text",
+  "exit": 1,
+  "stdout": "",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ },
+ {
+  "id": "edit-gate-invalid-entry-under-marker",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"caller_undecidable\", \"message\": \"Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Foreign or conflicting HARFLOW_TASK_ID/PB_TASK_ID; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell\n"
+ },
+ {
+  "id": "edit-gate-foreign-store",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"state_incompatible\", \"message\": \"Unsupported state root: foreign store marker; inspect state or select a fresh state root\", \"data\": {\"state_root\": \"<ROOT>/state\", \"engine_version\": \"0.0.14\", \"recovery_supported\": false, \"reason\": \"foreign_store\"}}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Unsupported state root: foreign store marker; inspect state or select a fresh state root\n"
+ },
+ {
+  "id": "edit-read-foreign-store",
+  "exit": 0,
+  "stdout": "{\"v\": 1, \"result\": {\"backend\": \"codex\", \"supported\": true, \"config_path\": \"<ROOT>/home/.codex/config.toml\", \"entries\": [], \"detail\": \"Global rules apply to future sessions. Harness deny rules and project overrides still apply.\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": ""
+ },
+ {
+  "id": "edit-human-existing-config-untouched",
+  "exit": 1,
+  "stdout": "{\"v\": 1, \"error\": {\"code\": \"human_only\", \"message\": \"Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\"}, \"product\": \"harflow\", \"format\": \"harflow.ctl\", \"product_version\": \"<VERSION>\"}\n",
+  "stderr": "harflow-ctl: error: Only a verified human may change global MCP approval rules: it could not be established that no agent is running this (the process table could not be read (ps failed or was denied), so this process's ancestry cannot be checked)\n"
+ }
+]

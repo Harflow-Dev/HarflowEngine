@@ -17,8 +17,8 @@
       },
       {
         "file": "scenarios.py",
-        "bytes": 26795,
-        "sha256": "6bc4c593c0a3f4e0fd272de06c5c9d3a01e3a7db1377101686ba9b50e6c61730"
+        "bytes": 27191,
+        "sha256": "10e4f1ffaf3e39434461af1353cd6e26791bdbf0f6e8c9e3c6849a03f2f3b3c4"
       }
     ]
   },
@@ -27,13 +27,13 @@
   "files": [
     {
       "file": "scenarios.json",
-      "bytes": 76293,
-      "sha256": "706497beb9fcf6c4de6a76727893d3ce5778cb56ce77a50dbb5b76e5e7befa83"
+      "bytes": 77806,
+      "sha256": "bed871e27d8c3e2c18506d11163b98bbb07f5a26b70fe5846f937cd4d9d20621"
     },
     {
       "file": "expected.json",
-      "bytes": 160449,
-      "sha256": "89503d44284eb10028a916aa8657ef10f4c39ee2cba8cfe568f30489e5b2c811"
+      "bytes": 163317,
+      "sha256": "23334fe146c59ba9b28ca0b5ae53be3f1e603867b7ec47a0605fa1001a70b254"
     }
   ]
 }

@@ -34,6 +34,10 @@ impl Scan {
     pub fn flag(&self, name: &str) -> bool {
         self.flags.contains(&name)
     }
+    /// Every option value in the order the tokens were given.
+    pub fn values(&self) -> &[(&'static str, String)] {
+        &self.values
+    }
     /// The last value given for the option.
     pub fn value(&self, name: &str) -> Option<&str> {
         self.values

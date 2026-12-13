@@ -49,6 +49,22 @@ pub fn which(name: &str, path: Option<&str>) -> Option<String> {
     which_entries(name, &entries, None)
 }
 
+/// `which` over this process's `PATH`. Entries that are not UTF-8 cannot be shown or compared as
+/// text, so they are dropped one by one; an empty entry that remains still means the working
+/// directory, and a `PATH` that was empty to begin with finds nothing.
+pub fn which_env(name: &str) -> Option<String> {
+    let Some(value) = std::env::var_os("PATH") else {
+        return which(name, None);
+    };
+    if value.is_empty() {
+        return None;
+    }
+    let entries: Vec<String> = std::env::split_paths(&value)
+        .filter_map(|entry| entry.into_os_string().into_string().ok())
+        .collect();
+    which_entries(name, &entries, None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

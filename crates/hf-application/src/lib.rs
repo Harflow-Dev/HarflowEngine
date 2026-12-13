@@ -60,3 +60,7 @@ pub mod task_launch;
 
 pub mod setup;
 pub mod task_runtime;
+
+pub mod worker_marker;
+
+pub mod mcp_allowlist;
