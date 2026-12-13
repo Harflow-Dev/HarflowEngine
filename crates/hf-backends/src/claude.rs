@@ -3,6 +3,7 @@
 mod argv;
 mod capabilities;
 mod enforcement;
+mod stream;
 mod verify;
 
 use argv::{CAPPED_POSITIONAL_MAX, LIVE_INPUT_FORMAT, common};
@@ -16,6 +17,7 @@ use hf_domain::{
     launch_options::{CapabilityRefusal, LaunchOptions, LaunchPlan, StdinPlan},
     text::py_is_blank,
 };
+pub use stream::ClaudeStreamPolicy;
 
 /// The Claude planner. Each instance owns the canonical live-input encoder it plans with.
 pub struct ClaudeLaunch<'a> {
