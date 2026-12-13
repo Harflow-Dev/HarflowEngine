@@ -1,4 +1,4 @@
-#![cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#![cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 //! S2 evidence with the production lease adapter: `recover` against readers.
 //! Run explicitly with `--ignored`.

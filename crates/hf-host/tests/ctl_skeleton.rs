@@ -207,11 +207,15 @@ fn unimplemented_and_unknown_paths_exit_two_with_a_choice_error() {
     let state = scratch.state();
     let before = scratch.tree();
     // The store-backed reads exist on macOS arm64 only; elsewhere they are an invalid choice too.
-    let recovery_supported = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+    let reads_supported = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+    // `state-recover` has its own gate: macOS arm64 and Linux.
+    let recovery_supported = reads_supported || cfg!(target_os = "linux");
     let mut commands = vec!["bogus"];
     if !recovery_supported {
+        commands.push("state-recover");
+    }
+    if !reads_supported {
         commands.extend([
-            "state-recover",
             "list",
             "status",
             "task-events",

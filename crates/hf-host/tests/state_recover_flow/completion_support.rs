@@ -38,7 +38,7 @@ impl Fixture {
                 inventory: &FsInventory,
                 inventory_codec: &JsonRecoveryCodec,
                 digest: &Sha256Digest,
-                identities: &hf_platform::process::MacIdentity,
+                identities: &hf_platform::process::SystemIdentity::default(),
                 journal_codec: &JsonJournalCodec,
                 mutations: &archive,
             },

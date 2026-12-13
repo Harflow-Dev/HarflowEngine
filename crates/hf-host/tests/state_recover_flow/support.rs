@@ -113,7 +113,13 @@ impl Fixture {
         faults: &dyn ArchiveFaultPort,
         evidence: &dyn OwnerEvidencePort,
     ) -> Result<BackedUpHandoff, RecoveryError> {
-        self.run_with_identities(p, s, faults, evidence, &hf_platform::process::MacIdentity)
+        self.run_with_identities(
+            p,
+            s,
+            faults,
+            evidence,
+            &hf_platform::process::SystemIdentity::default(),
+        )
     }
     pub fn run_with_identities(
         &self,

@@ -136,7 +136,7 @@ pub(crate) mod descriptor {
         })
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     pub(crate) fn entry_at(dir: &OwnedFd, name: &OsStr) -> Result<InventoryEntry, Failure> {
         Walker {
             budget: 0,
@@ -144,7 +144,7 @@ pub(crate) mod descriptor {
         }
         .entry(dir, name, 0)
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     pub(crate) fn names_at(dir: &OwnedFd) -> Result<Vec<OsString>, Failure> {
         Walker {
             budget: 0,

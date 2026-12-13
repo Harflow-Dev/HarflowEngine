@@ -1,4 +1,4 @@
-#![cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#![cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 use hf_application::ctl::state_inspect::{
@@ -109,7 +109,7 @@ fn proposal_binds_store_lock_and_session_admits_the_same_store_lock() {
     assert_eq!(
         expected,
         FileIdentity {
-            dev: i64::from(identity(&fixture.0.join("store.lock")).device as i32),
+            dev: identity(&fixture.0.join("store.lock")).device as i64,
             ino: identity(&fixture.0.join("store.lock")).inode
         }
     );

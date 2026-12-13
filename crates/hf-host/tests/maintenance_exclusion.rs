@@ -1,4 +1,4 @@
-#![cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#![cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 //! The maintenance session against the production lease: a foreign `flock` holder, a Rust

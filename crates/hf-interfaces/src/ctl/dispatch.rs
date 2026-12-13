@@ -125,6 +125,11 @@ pub trait CtlServices {
     fn store_reads_supported(&self) -> bool {
         false
     }
+    /// Whether `state-recover` is served on this platform, independent of the store-backed
+    /// reads. Without an override it follows them.
+    fn recovery_supported(&self) -> bool {
+        self.store_reads_supported()
+    }
     /// The root-bound session opener for the task-list wait.
     fn task_watch(
         &self,
@@ -263,7 +268,8 @@ pub fn dispatch(argv: &[String], services: &dyn CtlServices) -> Outcome {
         };
         return usage(CTL_FORMAT, json_requested, &error);
     }
-    match cli::parse_ctl(argv, services.store_reads_supported()) {
+    let reads = services.store_reads_supported();
+    match cli::parse_ctl_with(argv, reads, services.recovery_supported()) {
         Ok(parsed) => run(parsed, services, CTL_FORMAT, json_requested),
         Err(error) => usage(CTL_FORMAT, json_requested, &error),
     }
@@ -325,6 +331,7 @@ fn version_info(services: &dyn CtlServices, json: bool, format: &str, requested:
             &root,
             &services.host_identity(),
             services.store_reads_supported(),
+            services.recovery_supported(),
         );
         Outcome::ok(render::line(&document))
     } else {

@@ -8,13 +8,12 @@ files it created.
 """
 
 import os
-import platform
 import unittest
 from pathlib import Path
 
 from ctl_support import CtlCase, one_document
+from platform_scope import RECOVERY_SUPPORTED as SUPPORTED
 
-SUPPORTED = platform.system() == "Darwin" and platform.machine() == "arm64"
 LEGACY = ("workflows", "workflow-runs", "workflow-leases", "workflow-owners")
 
 
@@ -30,7 +29,7 @@ def tree(root):
     return found
 
 
-@unittest.skipUnless(SUPPORTED, "public recovery is experimental macOS arm64 only")
+@unittest.skipUnless(SUPPORTED, "public recovery is experimental: macOS arm64 and Linux only")
 class UnmarkedRootRecoveryTests(CtlCase):
     def private_root(self):
         os.makedirs(self.state, exist_ok=True)

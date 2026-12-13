@@ -1,4 +1,4 @@
-#![cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#![cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 //! B6 system boundary: real ctl subprocesses resume private fault checkpoints.
 use hf_application::ctl::{

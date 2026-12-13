@@ -1,4 +1,5 @@
 use super::*;
+use crate::ctl::stat_conv::mode_bits;
 use nix::{
     errno::Errno,
     fcntl::{AtFlags, OFlag, open, openat},
@@ -51,7 +52,7 @@ pub(super) fn identity(fd: &OwnedFd) -> Result<FileIdentity, RecoveryError> {
 }
 pub(super) fn id(s: &FileStat) -> FileIdentity {
     FileIdentity {
-        dev: i64::from(s.st_dev),
+        dev: crate::ctl::stat_conv::dev_i64(s.st_dev),
         ino: s.st_ino,
     }
 }
@@ -63,7 +64,7 @@ pub(super) fn stat(fd: &OwnedFd, name: &str) -> Result<Option<FileStat>, Recover
     }
 }
 pub(super) fn regular(s: &FileStat) -> bool {
-    u32::from(s.st_mode) & u32::from(libc::S_IFMT) == u32::from(libc::S_IFREG)
+    mode_bits(s.st_mode) & mode_bits(libc::S_IFMT) == mode_bits(libc::S_IFREG)
 }
 pub(super) fn absent(fd: &OwnedFd, name: &str) -> Result<(), RecoveryError> {
     if stat(fd, name)?.is_some() {
@@ -166,9 +167,52 @@ impl FsArchive<'_> {
         label: &'static str,
     ) -> Result<(), RecoveryError> {
         self.boundary(j, label)?;
-        match nix::unistd::fsync(dir) {
-            Ok(()) | Err(Errno::EINVAL) => Ok(()),
-            Err(e) => Err(failure(e)),
+        sync_outcome(nix::unistd::fsync(dir))
+    }
+}
+/// How the result of a directory `fsync` counts. macOS tolerates `EINVAL` from a directory
+/// that cannot be synced, as it always has. On Linux that directory is not durable, so
+/// `EINVAL` refuses like `ENOTSUP`/`EOPNOTSUPP`, `EIO` and every other error: fail closed.
+pub(super) fn sync_outcome(result: Result<(), Errno>) -> Result<(), RecoveryError> {
+    match result {
+        Ok(()) => Ok(()),
+        #[cfg(not(target_os = "linux"))]
+        Err(Errno::EINVAL) => Ok(()),
+        Err(error) => Err(failure(error)),
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn directory_sync_that_succeeds_counts() {
+        assert_eq!(sync_outcome(Ok(())), Ok(()));
+    }
+
+    #[test]
+    fn directory_sync_errors_other_than_einval_always_refuse() {
+        for errno in [Errno::EIO, Errno::ENOTSUP, Errno::EOPNOTSUPP, Errno::ENOSPC] {
+            assert_eq!(
+                sync_outcome(Err(errno)),
+                Err(RecoveryError::InfrastructureUnavailable),
+                "{errno}"
+            );
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_keeps_tolerating_einval() {
+        assert_eq!(sync_outcome(Err(Errno::EINVAL)), Ok(()));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_refuses_einval() {
+        assert_eq!(
+            sync_outcome(Err(Errno::EINVAL)),
+            Err(RecoveryError::InfrastructureUnavailable)
+        );
     }
 }

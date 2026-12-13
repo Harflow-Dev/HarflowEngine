@@ -7,9 +7,11 @@ use nix::{
 };
 use std::{io, path::Path};
 
-/// The macOS adapter of `RecoveryFsPort`.
+/// The POSIX adapter of `RecoveryFsPort` for macOS and Linux.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct MacRecoveryFs;
+/// The neutral name of `MacRecoveryFs`.
+pub type RecoveryFs = MacRecoveryFs;
 
 impl RecoveryFsPort for MacRecoveryFs {
     fn create_lock(&self, root: &Path, name: &str) -> io::Result<bool> {
@@ -34,6 +36,7 @@ impl RecoveryFsPort for MacRecoveryFs {
 
     fn free_space(&self, path: &Path) -> io::Result<u64> {
         let stat = statvfs(path).map_err(io::Error::from)?;
-        Ok(u64::from(stat.blocks_available()).saturating_mul(stat.fragment_size()))
+        Ok(super::stat_conv::block_count(stat.blocks_available())
+            .saturating_mul(stat.fragment_size()))
     }
 }

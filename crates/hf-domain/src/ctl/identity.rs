@@ -7,23 +7,39 @@ pub const SETUP_FORMAT: &str = "harflow.setup";
 pub const EVENT_FORMAT: &str = "harflow.event";
 pub const VERSION_INFO_FORMAT: &str = "harflow.version-info";
 pub const PROGRAM: &str = "harflow-ctl";
-/// One advertised capability. A store-gated capability is advertised only where the
-/// store-backed reads exist (macOS arm64), after the paths it qualifies pass.
+/// What an advertised capability depends on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gate {
+    /// Always advertised.
+    Always,
+    /// Advertised only where the store-backed reads exist (macOS arm64), after the paths it
+    /// qualifies pass.
+    Store,
+    /// Advertised wherever `state-recover` is served, independent of the store-backed reads.
+    Recovery,
+}
+/// One advertised capability.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Capability {
     pub name: &'static str,
-    pub store_gated: bool,
+    pub gate: Gate,
 }
 const fn always(name: &'static str) -> Capability {
     Capability {
         name,
-        store_gated: false,
+        gate: Gate::Always,
     }
 }
 const fn gated(name: &'static str) -> Capability {
     Capability {
         name,
-        store_gated: true,
+        gate: Gate::Store,
+    }
+}
+const fn recovery_gated(name: &'static str) -> Capability {
+    Capability {
+        name,
+        gate: Gate::Recovery,
     }
 }
 /// Advertised capabilities in the order of the canonical Python list (`wire_contracts.py`
@@ -33,7 +49,7 @@ pub const CAPABILITIES: [Capability; 14] = [
     gated("interaction-events.v1"),
     always("ctl.v1"),
     always("version-info.v1"),
-    gated("state-recovery.v1"),
+    recovery_gated("state-recovery.v1"),
     gated("statistics-page.v1"),
     gated("task-event-page.v1"),
     gated("task-prompt.v1"),
@@ -44,14 +60,22 @@ pub const CAPABILITIES: [Capability; 14] = [
     gated("task-cancel-intent.v1"),
     gated("run-background-requirement.v1"),
 ];
-/// The names a handshake lists, in canonical order, with the store-gated ones only when
-/// the store-backed reads exist.
-pub fn capabilities(store_reads: bool) -> Vec<&'static str> {
+/// The names a handshake lists, in canonical order: the store-gated ones only when the
+/// store-backed reads exist, `state-recovery.v1` only when recovery is served.
+pub fn capabilities_for(store_reads: bool, recovery: bool) -> Vec<&'static str> {
     CAPABILITIES
         .iter()
-        .filter(|capability| store_reads || !capability.store_gated)
+        .filter(|capability| match capability.gate {
+            Gate::Always => true,
+            Gate::Store => store_reads,
+            Gate::Recovery => recovery,
+        })
         .map(|capability| capability.name)
         .collect()
+}
+/// The names a handshake lists where recovery is served exactly with the store-backed reads.
+pub fn capabilities(store_reads: bool) -> Vec<&'static str> {
+    capabilities_for(store_reads, store_reads)
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HostIdentity {

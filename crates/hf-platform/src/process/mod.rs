@@ -27,6 +27,12 @@ pub use table::PsProcessView;
 mod linux;
 #[cfg(target_os = "linux")]
 pub use linux::{LinuxIdentity, ProcProcessView, current_parent_identity};
+/// The process identity of this platform, as the maintenance lease and recovery bind it.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+pub type SystemIdentity = MacIdentity;
+/// The process identity of this platform, as the maintenance lease and recovery bind it.
+#[cfg(target_os = "linux")]
+pub type SystemIdentity = LinuxIdentity;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PlatformSupport {

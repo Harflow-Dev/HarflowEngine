@@ -6,7 +6,6 @@ No binary is built at import time.
 """
 import json
 import os
-import platform
 import shutil
 import subprocess
 import sys
@@ -15,10 +14,9 @@ from pathlib import Path
 
 import ctl_support
 from ctl_support import CtlCase, fixture, journal, one_document, python_marker, snapshot
+from platform_scope import RECOVERY_SUPPORTED as SUPPORTED, macos_store_reads
 from proposal_support import local_decode, local_encode
 from seed_support import binary as seed_binary
-
-SUPPORTED = platform.system() == "Darwin" and platform.machine() == "arm64"
 
 
 class RecoveryCase(CtlCase):
@@ -56,7 +54,7 @@ class RecoveryCase(CtlCase):
         return self.inspect()["recovery"]
 
 
-@unittest.skipUnless(SUPPORTED, "public recovery is experimental macOS arm64 only")
+@unittest.skipUnless(SUPPORTED, "public recovery is experimental: macOS arm64 and Linux only")
 class StateRecoverTests(RecoveryCase):
     def test_archives_bytes_and_returns_contract_shape_then_fresh_store(self):
         proposal = self.seeded()
@@ -75,17 +73,21 @@ class StateRecoverTests(RecoveryCase):
         self.assertEqual(Path(value["backup_path"], "data/nested/blob").read_bytes(), b"opaque\x00\xff")
         self.assertFalse(Path(self.state, "nested").exists())
         self.assertEqual(self.inspect()["reason"], "compatible")
-        # A healthy bare Store has no seeded task-catalog coverage authority.
-        # docs/task-reads.md specifies fail-closed unavailability for that dataset.
-        listed = self.ctl("list", "--json")
-        unavailable = self.refused(listed, "state_incompatible", "infrastructure_unavailable")
-        self.assertIs(unavailable["recovery_supported"], False)
         self.write("new-after-r8", b"preserve")
         before = snapshot(self.state)
         repeat = self.recover(proposal)
         self.assertEqual(repeat.returncode, 0, repeat.stderr)
         self.assertEqual(json.loads(repeat.stdout), value)
         self.assertEqual(snapshot(self.state), before)
+
+    @macos_store_reads
+    def test_fresh_store_has_no_task_catalog_coverage_authority(self):
+        # A healthy bare Store has no seeded task-catalog coverage authority.
+        # docs/task-reads.md specifies fail-closed unavailability for that dataset.
+        self.assertEqual(self.recover(self.seeded(), "--json").returncode, 0)
+        listed = self.ctl("list", "--json")
+        unavailable = self.refused(listed, "state_incompatible", "infrastructure_unavailable")
+        self.assertIs(unavailable["recovery_supported"], False)
 
     def test_confirmation_mismatch_never_mutates(self):
         proposal = self.seeded()
@@ -227,8 +229,11 @@ class StateRecoverTests(RecoveryCase):
 
     def test_competing_process_lock_refuses_without_archiving(self):
         proposal = self.seeded()
+        # The engine takes `flock`. On Linux `lockf` is a different, non-conflicting lock, so
+        # the holder uses the production protocol there; macOS keeps its existing call.
+        call = "flock" if sys.platform.startswith("linux") else "lockf"
         code = ("import fcntl,sys; f=open(sys.argv[1],'r+'); "
-                "fcntl.lockf(f,fcntl.LOCK_EX); print('ready',flush=True); sys.stdin.read(1)")
+                f"fcntl.{call}(f,fcntl.LOCK_EX); print('ready',flush=True); sys.stdin.read(1)")
         holder = subprocess.Popen([sys.executable, "-c", code, str(Path(self.state, "store.lock"))],
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         try:

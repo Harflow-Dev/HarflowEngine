@@ -66,6 +66,7 @@ HOST_STORAGE_PATH = re.compile(r"\bhf_storage\b(?:\s*::\s*\w+)?")
 SYS = "hf-sys"
 SYS_SRC = "crates/hf-sys/src"
 MACOS = 'cfg(target_os = "macos")'
+MACOS_LINUX = 'cfg(any(target_os = "macos", target_os = "linux"))'
 LIBC_REQ = "=0.2.191"
 CRATES_IO = "registry+https://github.com/rust-lang/crates.io-index"
 # Strings are consumed before comments so that a "//" inside a literal cannot hide code.
@@ -299,7 +300,7 @@ def validate(metadata, root):
             ):
                 raise ValueError("sha2 requires storage-only exact reviewed version and no features")
             os_wrappers = {
-                "rustix": ("=1.1.5", ["fs", "std"], MACOS),
+                "rustix": ("=1.1.5", ["fs", "std"], MACOS_LINUX),  # descriptor-relative RENAME_NOREPLACE
                 "libproc": ("=0.14.11", [], MACOS),
                 "sysctl": ("=0.7.1", [], MACOS),
                 # "dir" lets the state observer list directories from a pinned descriptor

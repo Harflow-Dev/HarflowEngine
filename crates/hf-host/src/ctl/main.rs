@@ -3,7 +3,7 @@
 #[cfg(unix)]
 mod allowlist_host;
 mod services;
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
 mod state_recover;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod store_history;

@@ -9,7 +9,9 @@ use hf_domain::ctl::{
         EntryBody, EntryStat, FileIdentity, Inventory, InventoryEntry, RecoveryProposal,
     },
 };
-use hf_platform::ctl::archive_fs::{ArchiveFaultPort, FsArchive, MacExclusiveRename};
+use hf_platform::ctl::archive_fs::{
+    ArchiveFaultPort, ExclusiveRenamePort, FsArchive, MacExclusiveRename,
+};
 use std::{
     fs::{self, File},
     io,
@@ -196,6 +198,15 @@ impl Fixture {
     }
     pub(super) fn archive<'a>(&'a self, fault: &'a dyn ArchiveFaultPort) -> FsArchive<'a> {
         FsArchive::new(&self.session, &self.rename, fault, &self.codec)
+    }
+    /// Used by the refusal tests only; the other test crate that includes this file does not.
+    #[allow(dead_code)]
+    pub(super) fn archive_with<'a>(
+        &'a self,
+        rename: &'a dyn ExclusiveRenamePort,
+        fault: &'a dyn ArchiveFaultPort,
+    ) -> FsArchive<'a> {
+        FsArchive::new(&self.session, rename, fault, &self.codec)
     }
     pub(super) fn reset_backup_for_prepare(&mut self) {
         let backup = PathBuf::from(&self.journal.backup_path);

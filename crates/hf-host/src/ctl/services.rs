@@ -231,11 +231,11 @@ impl CtlServices for HostServices {
         hf_application::ctl::state_recover::journal::RecoveryResult,
         hf_application::ctl::state_recover::flow::RecoveryFailure,
     > {
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        #[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
         {
             super::state_recover::recover(root, operation_id, confirmation_token)
         }
-        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        #[cfg(not(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux")))]
         {
             let _ = (root, operation_id, confirmation_token);
             Err(
@@ -243,6 +243,12 @@ impl CtlServices for HostServices {
                     .into(),
             )
         }
+    }
+    fn recovery_supported(&self) -> bool {
+        cfg!(any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            target_os = "linux"
+        ))
     }
     fn store_reads_supported(&self) -> bool {
         cfg!(all(target_os = "macos", target_arch = "aarch64"))

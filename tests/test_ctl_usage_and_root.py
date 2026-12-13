@@ -8,8 +8,10 @@ import sys
 import unittest
 
 from ctl_support import INVALID_ROOT, CtlCase, fixture, one_document, snapshot
+from platform_scope import RECOVERY_SUPPORTED
 
 # The store-backed reads exist on macOS arm64 only; elsewhere they are an invalid choice too.
+# `state-recover` has its own gate: macOS arm64 and Linux.
 STORE_READS = sys.platform == "darwin" and platform.machine() == "arm64"
 
 PRIVATE_MODES = [
@@ -45,7 +47,11 @@ class UsageTests(CtlCase):
 
     def test_unknown_and_later_paths_are_invalid_choices(self):
         later = ("bogus", "setup")
-        unavailable = later if STORE_READS else ("list", "status", "state-recover") + later
+        unavailable = (
+            (() if STORE_READS else ("list", "status"))
+            + (() if RECOVERY_SUPPORTED else ("state-recover",))
+            + later
+        )
         for command in unavailable:
             with self.subTest(command=command):
                 result = self.ctl(command, "--json")
@@ -55,9 +61,9 @@ class UsageTests(CtlCase):
                 self.assertIn(f"'{command}'", message)
                 self.assertIn("invalid choice", result.stderr)
 
-    def test_state_recover_help_and_required_options_follow_store_gate(self):
+    def test_state_recover_help_and_required_options_follow_recovery_gate(self):
         result = self.ctl("state-recover", "--help")
-        if not STORE_READS:
+        if not RECOVERY_SUPPORTED:
             self.assertEqual(result.returncode, 2)
             self.assertIn("invalid choice: 'state-recover'", result.stderr)
             return

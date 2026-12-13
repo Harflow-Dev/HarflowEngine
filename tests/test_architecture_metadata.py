@@ -261,7 +261,7 @@ class ArchitectureMetadataTests(unittest.TestCase):
         }
         macos = 'cfg(target_os = "macos")'
         # nix is the one wrapper the portable setup runner uses on every Unix.
-        targets = {"nix": "cfg(unix)"}
+        targets = {"nix": "cfg(unix)", "rustix": 'cfg(any(target_os = "macos", target_os = "linux"))'}
         def dependency(name, version, features):
             return {
                 "name": name, "kind": None, "req": version,

@@ -50,6 +50,8 @@ class VersionInfoTests(CtlCase):
                 "task-continuation-stop.v1", "task-cancel-intent.v1",
                 "run-background-requirement.v1",
             ]
+        elif sys.platform.startswith("linux"):
+            expected = ["ctl.v1", "version-info.v1", "state-recovery.v1"]
         self.assertEqual(capabilities, expected)
         self.assertEqual(len(capabilities), len(set(capabilities)))
         for withheld in ("setup.v1", "events.v1", "statistics-cost-model.v1"):

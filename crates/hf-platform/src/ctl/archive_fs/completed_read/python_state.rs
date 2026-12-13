@@ -1,5 +1,6 @@
 //! Bounded positive Python-state checks before creating maintenance infrastructure.
 use super::*;
+use crate::ctl::stat_conv::mode_bits;
 use hf_domain::ctl::{
     inspect::JournalDecode,
     recovery_proposal::{REFERENCE_STATE_DIRECTORIES, RecoveryProposal},
@@ -16,7 +17,7 @@ impl FsRecoveryRead<'_> {
         }
         for name in REFERENCE_STATE_DIRECTORIES {
             if let Some(before) = stat(&root, name)? {
-                if u32::from(before.st_mode) & u32::from(libc::S_IFMT) != u32::from(libc::S_IFDIR) {
+                if mode_bits(before.st_mode) & mode_bits(libc::S_IFMT) != mode_bits(libc::S_IFDIR) {
                     continue;
                 }
                 let dir = admission_directory(&root, name)?;

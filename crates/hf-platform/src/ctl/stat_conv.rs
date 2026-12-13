@@ -34,6 +34,18 @@ pub(crate) fn dev_u64(dev: libc::dev_t) -> u64 {
     dev as u64
 }
 
+/// A block count from `statvfs` (`fsblkcnt_t`: `u32` on macOS, `u64` on Linux) as a `u64`.
+#[cfg(target_os = "linux")]
+pub(crate) fn block_count(blocks: libc::fsblkcnt_t) -> u64 {
+    blocks
+}
+
+/// A block count from `statvfs` (`fsblkcnt_t`: `u32` on macOS, `u64` on Linux) as a `u64`.
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn block_count(blocks: libc::fsblkcnt_t) -> u64 {
+    u64::from(blocks)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,6 +58,16 @@ mod tests {
         assert_eq!(
             mode_bits(mode) & mode_bits(libc::S_IFMT),
             mode_bits(libc::S_IFREG)
+        );
+    }
+
+    #[test]
+    fn block_counts_convert_without_loss() {
+        let blocks: libc::fsblkcnt_t = 4096;
+        assert_eq!(block_count(blocks), 4096);
+        assert_eq!(
+            block_count(libc::fsblkcnt_t::from(u16::MAX)),
+            u64::from(u16::MAX)
         );
     }
 

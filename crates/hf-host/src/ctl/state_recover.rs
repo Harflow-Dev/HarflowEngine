@@ -14,11 +14,12 @@ use hf_interfaces::ctl::{
     state_codec::JsonStateCodec,
 };
 use hf_platform::ctl::{
-    archive_fs::{FsArchive, FsRecovery, FsRecoveryRead, MacExclusiveRename, NoArchiveFault},
+    archive_fs::{ExclusiveRename, FsArchive, FsRecovery, FsRecoveryRead, NoArchiveFault},
     inventory::FsInventory,
-    recovery_fs::MacRecoveryFs,
+    recovery_fs::RecoveryFs,
     state_observer::FsStateObserver,
 };
+use hf_platform::process::SystemIdentity;
 use std::sync::Arc;
 
 pub fn recover(
@@ -55,15 +56,11 @@ pub fn recover(
     };
     let session = hf_storage::MaintenanceSession::acquire_proposal(
         &proposal,
-        Arc::new(MacRecoveryFs),
+        Arc::new(RecoveryFs::default()),
         hf_platform::lease::shared(),
     )?;
-    let archive = FsArchive::new(
-        &session,
-        &MacExclusiveRename,
-        &NoArchiveFault,
-        &JsonJournalCodec,
-    );
+    let rename = ExclusiveRename::default();
+    let archive = FsArchive::new(&session, &rename, &NoArchiveFault, &JsonJournalCodec);
     let initializer = session.initializer(&hf_platform::durability::FullFlush);
     let staging = FsRecovery::new(
         &archive,
@@ -85,7 +82,7 @@ pub fn recover(
             inventory: &FsInventory,
             inventory_codec: &JsonRecoveryCodec,
             digest: &hf_storage::Sha256Digest,
-            identities: &hf_platform::process::MacIdentity,
+            identities: &SystemIdentity::default(),
             journal_codec: &JsonJournalCodec,
             mutations: &archive,
         },

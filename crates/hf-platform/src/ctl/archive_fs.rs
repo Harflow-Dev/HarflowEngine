@@ -5,7 +5,7 @@
 //! that observer and is checked by the flow before pending publication.
 mod descriptor;
 mod exclusive_rename;
-pub use exclusive_rename::MacExclusiveRename;
+pub use exclusive_rename::{ExclusiveRename, MacExclusiveRename};
 mod initialization;
 mod locations;
 mod publication;
@@ -23,7 +23,8 @@ use hf_domain::ctl::recovery_proposal::{FileIdentity, InventoryEntry};
 use std::{io, os::fd::OwnedFd};
 
 /// Must atomically refuse an occupied destination; check-then-rename is forbidden.
-/// The implementation must use Darwin RENAME_EXCL and never follow either name.
+/// The implementation must use `RENAME_EXCL` (macOS) or `RENAME_NOREPLACE` (Linux) and never
+/// follow either name; a filesystem without it refuses.
 pub trait ExclusiveRenamePort {
     fn rename_exclusive(
         &self,

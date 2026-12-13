@@ -126,7 +126,8 @@ impl MaintenanceSession {
             (Some(before), now) if now.as_ref() != Some(before) => return Err(Error::Replaced),
             _ => {}
         }
-        small_file::sync_dir(&root)?;
+        // Strict like the reference `state_recovery._sync(root)` after taking the lock.
+        small_file::sync_dir_strict(&root)?;
         Ok(Self {
             root,
             leases,

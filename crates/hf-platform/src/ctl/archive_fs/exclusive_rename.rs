@@ -1,9 +1,13 @@
-//! The approved safe Darwin atomic no-overwrite rename seam.
+//! The approved safe atomic no-overwrite rename seam: `renamex_np(RENAME_EXCL)` on macOS and
+//! `renameat2(RENAME_NOREPLACE)` on Linux. A filesystem that cannot do it refuses the call,
+//! and the refusal fails closed.
 use super::ExclusiveRenamePort;
 use std::{io, os::fd::OwnedFd};
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct MacExclusiveRename;
+/// The neutral name of `MacExclusiveRename`.
+pub type ExclusiveRename = MacExclusiveRename;
 
 impl ExclusiveRenamePort for MacExclusiveRename {
     fn rename_exclusive(

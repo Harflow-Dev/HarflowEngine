@@ -1,7 +1,7 @@
-#![cfg(target_os = "macos")]
+#![cfg(any(target_os = "macos", target_os = "linux"))]
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
-//! The macOS recovery filesystem adapter: lock creation and the free-space reading.
+//! The recovery filesystem adapter: lock creation and the free-space reading.
 use hf_application::ctl::state_recover::RecoveryFsPort;
 use hf_platform::ctl::recovery_fs::MacRecoveryFs;
 use std::{

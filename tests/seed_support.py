@@ -3,7 +3,7 @@
 The oracle is Python's own json, os, hashlib and sqlite3 plus `ps` and `sysctl`: nothing is
 shared with the Rust codecs. Release pins are validated on every selection; only the
 ordinary debug build is cached. Every call runs with the environment exactly `PATH=/usr/bin:/bin`, as the
-conformance runner invokes an adapter. The tool's production lease works on macOS arm64 only.
+conformance runner invokes an adapter. The tool's production lease works on macOS arm64 and Linux.
 """
 
 import hashlib

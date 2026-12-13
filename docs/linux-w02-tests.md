@@ -21,6 +21,21 @@ carried `macos_platform_layer` (24, outside the three above) and `macos_recovery
 (12) run on Linux. `state-recover` is not a Linux command until L4b, so its tests keep
 their own platform gates.
 
+## Un-gated by the Linux recovery slice (L4b)
+
+`state-recover` is served on Linux, so the second gate of `test_ctl_state_recover` and
+`test_ctl_empty_root_recovery` is `RECOVERY_SUPPORTED` in `tests/platform_scope.py` (macOS
+arm64 or Linux) instead of macOS arm64. The `list` assertion that followed the recovery in
+`test_archives_bytes_and_returns_contract_shape_then_fresh_store` moved to
+`test_fresh_store_has_no_task_catalog_coverage_authority`, which keeps `macos_store_reads`;
+the inspect, recover and replay assertions run on Linux. The tests that pinned the
+Linux-without-recovery behaviour changed: `state-recover` is a command on Linux and Linux
+advertises `["ctl.v1", "version-info.v1", "state-recovery.v1"]`. The competing-process lock
+test holds `fcntl.flock` on Linux (the production protocol; `lockf` does not conflict with it
+there) and keeps `lockf` on macOS. The fixture seed tool's `initialize_empty` runs on Linux
+(it needs only the lease and the store), so `seed_support` and `reads_support` stay
+unchanged: the tool's `add_task` identity read still needs macOS arm64.
+
 ## D16 tests
 
 The D16 tests that failed on Linux were test defects (hard-coded UID 503, `/private/tmp`,

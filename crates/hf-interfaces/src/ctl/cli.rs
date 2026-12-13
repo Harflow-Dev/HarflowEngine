@@ -335,25 +335,36 @@ fn build(name: &str, program: &str, parsed: &Scan) -> Result<(Parsed, usize), Us
     }
 }
 pub fn parse_ctl(argv: &[String], reads: bool) -> Result<Parsed, UsageError> {
+    parse_ctl_with(argv, reads, reads)
+}
+/// `state-recover` follows `recovery`; the other store-backed reads follow `reads`.
+fn read_commands(reads: bool, recovery: bool) -> impl Iterator<Item = &'static str> {
+    READ_COMMANDS.into_iter().filter(move |name| {
+        if *name == "state-recover" {
+            recovery
+        } else {
+            reads
+        }
+    })
+}
+pub fn parse_ctl_with(argv: &[String], reads: bool, recovery: bool) -> Result<Parsed, UsageError> {
     if let Some(result) = super::cli_run::parse(argv, reads) {
         return result;
     }
     let Some((extras, command, rest)) = split_command(argv)? else {
         return Ok(Parsed::Help(None));
     };
-    let known = COMMANDS
+    let mut choices = COMMANDS.to_vec();
+    choices.extend(read_commands(reads, recovery));
+    if reads {
+        choices.extend(super::cli_workflow::READ_COMMANDS);
+    }
+    choices.extend(super::cli_workflow::WRITE_COMMANDS);
+    let Some(name) = choices
         .iter()
-        .chain(READ_COMMANDS.iter().filter(|_| reads))
-        .chain(super::cli_workflow::READ_COMMANDS.iter().filter(|_| reads))
-        .chain(super::cli_workflow::WRITE_COMMANDS.iter())
-        .find(|name| **name == command.as_str());
-    let Some(name) = known.copied() else {
-        let mut choices = COMMANDS.to_vec();
-        if reads {
-            choices.extend(READ_COMMANDS);
-            choices.extend(super::cli_workflow::READ_COMMANDS);
-        }
-        choices.extend(super::cli_workflow::WRITE_COMMANDS);
+        .copied()
+        .find(|name| *name == command.as_str())
+    else {
         let choices = choices
             .iter()
             .map(|name| format!("'{name}'"))

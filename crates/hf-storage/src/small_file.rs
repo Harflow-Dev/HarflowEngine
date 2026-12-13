@@ -218,19 +218,48 @@ pub(crate) fn replace(root: &Path, name: &str, bytes: &[u8], durability: Durabil
     Ok(())
 }
 
-/// Flushes a directory entry change. `EINVAL` (a filesystem that cannot sync a
-/// directory) is tolerated, as SQLite tolerates it.
+/// Flushes a directory entry change, best effort: `EINVAL` (a filesystem that cannot sync a
+/// directory) is tolerated, as SQLite tolerates it and as the reference engine's best-effort
+/// directory flushes tolerate every error. Callers whose reference counterpart is strict use
+/// `sync_dir_strict`.
 #[cfg(unix)]
 pub(crate) fn sync_dir(dir: &Path) -> Result<()> {
+    sync_dir_with(dir, false)
+}
+
+/// Flushes a directory entry change where the reference engine's `os.fsync` of the directory
+/// is strict. macOS keeps tolerating `EINVAL`; on Linux a directory that cannot be synced is
+/// not durable, so `EINVAL` refuses like every other error (`ENOTSUP`, `EIO`, ...).
+#[cfg(unix)]
+pub(crate) fn sync_dir_strict(dir: &Path) -> Result<()> {
+    sync_dir_with(dir, true)
+}
+
+#[cfg(unix)]
+fn sync_dir_with(dir: &Path, strict: bool) -> Result<()> {
     match fs::File::open(dir)?.sync_all() {
-        Err(error) if error.kind() == std::io::ErrorKind::InvalidInput => Ok(()),
+        Err(error) if dir_sync_tolerated(&error, strict) => Ok(()),
         other => Ok(other?),
     }
+}
+
+/// Whether a failed directory `fsync` still counts as flushed: only `EINVAL` (`InvalidInput`),
+/// and on Linux not when the flush is strict. `ENOTSUP`/`EOPNOTSUPP`, `EIO` and every other
+/// error never count.
+#[cfg(unix)]
+pub(crate) fn dir_sync_tolerated(error: &std::io::Error, strict: bool) -> bool {
+    error.kind() == std::io::ErrorKind::InvalidInput && !(strict && cfg!(target_os = "linux"))
 }
 
 /// Non-unix roots never reach here: `Binding` refuses them first.
 #[cfg(not(unix))]
 pub(crate) fn sync_dir(_: &Path) -> Result<()> {
+    Ok(())
+}
+
+/// Non-unix roots never reach here: `Binding` refuses them first.
+#[cfg(not(unix))]
+pub(crate) fn sync_dir_strict(_: &Path) -> Result<()> {
     Ok(())
 }
 
@@ -243,4 +272,48 @@ fn same_file(listed: &fs::Metadata, opened: &fs::Metadata) -> bool {
 #[cfg(not(unix))]
 fn same_file(_: &fs::Metadata, _: &fs::Metadata) -> bool {
     true
+}
+
+#[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
+mod tests {
+    use super::dir_sync_tolerated;
+    use std::io::Error;
+
+    const EINVAL: i32 = 22;
+    const EIO: i32 = 5;
+    #[cfg(target_os = "linux")]
+    const ENOTSUP: i32 = 95;
+    #[cfg(target_os = "macos")]
+    const ENOTSUP: i32 = 45;
+
+    #[test]
+    fn best_effort_flush_tolerates_only_einval() {
+        assert!(dir_sync_tolerated(&Error::from_raw_os_error(EINVAL), false));
+        assert!(!dir_sync_tolerated(
+            &Error::from_raw_os_error(ENOTSUP),
+            false
+        ));
+        assert!(!dir_sync_tolerated(&Error::from_raw_os_error(EIO), false));
+    }
+
+    #[test]
+    fn strict_flush_never_tolerates_enotsup_or_eio() {
+        assert!(!dir_sync_tolerated(
+            &Error::from_raw_os_error(ENOTSUP),
+            true
+        ));
+        assert!(!dir_sync_tolerated(&Error::from_raw_os_error(EIO), true));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn strict_flush_keeps_tolerating_einval_on_macos() {
+        assert!(dir_sync_tolerated(&Error::from_raw_os_error(EINVAL), true));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn strict_flush_refuses_einval_on_linux() {
+        assert!(!dir_sync_tolerated(&Error::from_raw_os_error(EINVAL), true));
+    }
 }
