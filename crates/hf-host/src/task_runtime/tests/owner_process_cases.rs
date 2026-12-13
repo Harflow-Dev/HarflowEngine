@@ -14,9 +14,14 @@ use std::{rc::Rc, time::Duration};
 const VERSION: &str = hf_backends::backend_launch::CLAUDE_VERSION;
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn held_descendant_pipe_does_not_fake_eof_or_completion() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::owner_process_cases::held_descendant_pipe_does_not_fake_eof_or_completion",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("descendant");
+    super::survivor_pipe_cases::let_descendants_outlive_the_agent(&ctx);
     let seed = ctx.seed("read,init,descendant,gate:a,text,result,exit:0", VERSION);
     let script = Rc::new(Script::default());
     let case = start_owner(&ctx, &seed, &WriterConfig::default(), &script, None);
@@ -62,7 +67,11 @@ fn held_descendant_pipe_does_not_fake_eof_or_completion() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn task_never_records_acceptance_recorded_or_cancelled() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::owner_process_cases::task_never_records_acceptance_recorded_or_cancelled",
+    );
     let _serial = serial_case();
     for (name, steps, expected) in [
         (
@@ -98,7 +107,11 @@ fn task_never_records_acceptance_recorded_or_cancelled() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn agent_exit_before_stdin_read_is_unknown_and_retained() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::owner_process_cases::agent_exit_before_stdin_read_is_unknown_and_retained",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("exit-early");
     let seed = ctx.seed("exit:0", VERSION);
@@ -117,7 +130,11 @@ fn agent_exit_before_stdin_read_is_unknown_and_retained() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn owner_level_malformed_output_reaches_a_terminal_after_stdin_closes() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::owner_process_cases::owner_level_malformed_output_reaches_a_terminal_after_stdin_closes",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("owner-malformed");
     let seed = ctx.seed("read,init,garbage,eofwait,exit:0", VERSION);

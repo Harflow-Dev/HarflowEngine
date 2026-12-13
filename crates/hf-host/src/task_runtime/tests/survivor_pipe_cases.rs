@@ -42,7 +42,7 @@ fn alive_item(report: &Report, identity: &ProcessIdentity) -> bool {
 /// In a fresh-process case the scripted agent watches its parent, and so would a descendant
 /// of the agent (whose parent is the agent, not the test): that descendant must outlive it.
 /// This edits only the case's own installed copy of the script.
-fn let_descendants_outlive_the_agent(ctx: &Ctx) {
+pub(super) fn let_descendants_outlive_the_agent(ctx: &Ctx) {
     let shim = ctx.fake.bin.join("claude");
     let source = std::fs::read_to_string(&shim).unwrap().replace(
         "if os.environ.get(\"FAKE_PARENT_PID\"):",

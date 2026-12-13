@@ -60,7 +60,11 @@ fn refused_with(name: &str, options: &LaunchOptions, prompt: &str, tamper: &Tamp
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn an_invocation_digest_bound_to_other_arguments_is_refused() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_refusals::an_invocation_digest_bound_to_other_arguments_is_refused",
+    );
     let options = capped(Freedom::WriteInRepo, 3);
     let other_cap = Tamper {
         digest_options: Some(capped(Freedom::WriteInRepo, 4)),
@@ -82,7 +86,11 @@ fn an_invocation_digest_bound_to_other_arguments_is_refused() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn the_first_checkpoints_fixed_invocation_digest_does_not_bind_a_declared_launch() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_refusals::the_first_checkpoints_fixed_invocation_digest_does_not_bind_a_declared_launch",
+    );
     let legacy = Tamper {
         legacy_digest: true,
         ..Tamper::default()
@@ -97,7 +105,11 @@ fn the_first_checkpoints_fixed_invocation_digest_does_not_bind_a_declared_launch
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_declared_stdin_shape_that_the_prompt_does_not_produce_is_refused() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_refusals::a_declared_stdin_shape_that_the_prompt_does_not_produce_is_refused",
+    );
     // A small capped prompt travels in argv: declaring a piped prompt is a different launch.
     let piped = Tamper {
         declared_shape: Some(StdinShape::PipeOnce),
@@ -123,7 +135,11 @@ fn a_declared_stdin_shape_that_the_prompt_does_not_produce_is_refused() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn enforcement_that_differs_from_the_backends_disclosure_is_refused() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_refusals::enforcement_that_differs_from_the_backends_disclosure_is_refused",
+    );
     let flipped = Tamper {
         enforcement: Some(|e| e.publish_attempts_allowed = !e.publish_attempts_allowed),
         ..Tamper::default()
@@ -169,7 +185,11 @@ fn enforcement_that_differs_from_the_backends_disclosure_is_refused() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_prompt_that_differs_from_the_bound_bytes_is_refused_by_the_owner() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_refusals::a_prompt_that_differs_from_the_bound_bytes_is_refused_by_the_owner",
+    );
     // Same length, one byte different: the digest binds the exact bytes in either shape.
     for (name, prompt) in [
         ("bytes-pos", PROMPT.to_owned()),
@@ -195,7 +215,11 @@ fn a_prompt_that_differs_from_the_bound_bytes_is_refused_by_the_owner() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn t0_refuses_what_it_can_see_before_any_owner_exists() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_refusals::t0_refuses_what_it_can_see_before_any_owner_exists",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("t0-metadata-shape");
     let options = capped(Freedom::WriteInRepo, 2);

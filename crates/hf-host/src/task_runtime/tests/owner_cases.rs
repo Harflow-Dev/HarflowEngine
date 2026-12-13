@@ -43,7 +43,11 @@ pub(super) fn started(reply: Option<Result<Reply, crate::task_runtime::Error>>) 
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn short_completion_before_started_returns_same_task_id_and_terminal_state() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::owner_cases::short_completion_before_started_returns_same_task_id_and_terminal_state",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("short");
     let seed = ctx.seed("read,init,text,result,exit:0", VERSION);
@@ -193,7 +197,11 @@ fn request_after_owner_observed_exit_loses_and_remains_unadopted() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn writer_loss_poisons_mutation_and_keeps_storage_free_drain() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::owner_cases::writer_loss_poisons_mutation_and_keeps_storage_free_drain",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("writer-loss");
     let seed = ctx.seed("read,gate:a,init,gate:b,text,result,exit:0", VERSION);
@@ -268,7 +276,11 @@ fn assert_known_loss_evidence(seed: &super::harness::Seed) {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn reader_saturation_is_bounded_and_reported_incomplete() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::owner_cases::reader_saturation_is_bounded_and_reported_incomplete",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("saturation");
     let seed = ctx.seed(

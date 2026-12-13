@@ -49,7 +49,11 @@ fn cause_path(seed: &Seed) -> std::path::PathBuf {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn post_t1_failure_records_retained_cause() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::retained_cause_cases::post_t1_failure_records_retained_cause",
+    );
     let _serial = serial_case();
     let found = Rc::new(RefCell::new(None));
     let record = found.clone();
@@ -86,7 +90,11 @@ fn post_t1_failure_records_retained_cause() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn writer_start_refusal_records_writer_source_tag() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::retained_cause_cases::writer_start_refusal_records_writer_source_tag",
+    );
     let _serial = serial_case();
     // The raw capture cannot be prepared: its first file already exists.
     let found = retain_after_t1("cause-tag", |_, seed| {
@@ -106,7 +114,11 @@ fn writer_start_refusal_records_writer_source_tag() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn cause_skipped_when_root_still_group_accessible() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::retained_cause_cases::cause_skipped_when_root_still_group_accessible",
+    );
     let _serial = serial_case();
     let found = retain_after_t1("cause-loose", |ctx, seed| {
         let _ = ctx;
@@ -117,7 +129,11 @@ fn cause_skipped_when_root_still_group_accessible() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn cause_partial_write_lacks_terminator() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::retained_cause_cases::cause_partial_write_lacks_terminator",
+    );
     let _serial = serial_case();
     let _fault = seams::install_cause(Rc::new(|| Some(CauseFault::ShortWrite(20))));
     let found = retain_after_t1("cause-short", |_, _| {});
@@ -128,7 +144,11 @@ fn cause_partial_write_lacks_terminator() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn cause_write_failure_still_retains() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::retained_cause_cases::cause_write_failure_still_retains",
+    );
     let _serial = serial_case();
     let _fault = seams::install_cause(Rc::new(|| Some(CauseFault::Io)));
     let found = retain_after_t1("cause-io", |_, _| {});
@@ -137,7 +157,11 @@ fn cause_write_failure_still_retains() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn cause_written_once_per_owner() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::retained_cause_cases::cause_written_once_per_owner",
+    );
     let _serial = serial_case();
     // An existing record is never replaced.
     let found = retain_after_t1("cause-once", |_, seed| {
@@ -157,8 +181,12 @@ fn cause_written_once_per_owner() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 #[cfg(debug_assertions)]
 fn a_second_attempt_trips_the_debug_assertion() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::retained_cause_cases::a_second_attempt_trips_the_debug_assertion",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("cause-twice");
     let seed = ctx.seed(STEPS, VERSION);
@@ -177,7 +205,11 @@ fn a_second_attempt_trips_the_debug_assertion() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn pre_writer_retention_creates_no_payload_tree_and_no_cause_file() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::retained_cause_cases::pre_writer_retention_creates_no_payload_tree_and_no_cause_file",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("cause-prewriter");
     let seed = ctx.seed(STEPS, VERSION);

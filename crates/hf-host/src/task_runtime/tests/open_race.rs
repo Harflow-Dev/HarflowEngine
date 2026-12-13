@@ -329,7 +329,9 @@ fn an_exhausted_cutoff_is_busy_before_anything_is_classified(env: &Env) {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn open_race_cases() {
+    super::cancel_subprocess::require_case("task_runtime::tests::open_race::open_race_cases");
     let _serial = serial_case();
     require_clean_environment();
     // One admission serves every case: hashing the test binary takes seconds.

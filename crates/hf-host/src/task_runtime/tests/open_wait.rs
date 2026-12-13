@@ -83,7 +83,11 @@ fn a_marked_store_that_never_gets_a_dataset_row_is_opened_at_once(env: &Env) {
 /// later one, whether or not a `Busy` was seen before. The plan's S1 test (b) wants such a run to
 /// wait.
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_root_already_partly_written_when_the_run_first_looks_is_waited_for() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::open_wait::a_root_already_partly_written_when_the_run_first_looks_is_waited_for",
+    );
     let _serial = serial_case();
     require_clean_environment();
     let env = env("race-first-look");

@@ -64,7 +64,11 @@ fn launch_candidates(ctx: &Ctx) -> usize {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn run_refuses_group_accessible_existing_root_before_any_change() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::root_checks::run_refuses_group_accessible_existing_root_before_any_change",
+    );
     let _serial = serial_case();
     require_clean_environment();
     let ctx = Ctx::new("loose-root");
@@ -104,7 +108,11 @@ fn run_refuses_group_accessible_existing_root_before_any_change() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn root_mode_change_between_checks_refuses_before_intent() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::root_checks::root_mode_change_between_checks_refuses_before_intent",
+    );
     let _serial = serial_case();
     require_clean_environment();
     let ctx = Ctx::new("mode-race");
@@ -125,7 +133,11 @@ fn root_mode_change_between_checks_refuses_before_intent() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_root_created_by_run_is_owner_only() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::root_checks::a_root_created_by_run_is_owner_only",
+    );
     let _serial = serial_case();
     require_clean_environment();
     let ctx = Ctx::new("created-root");
@@ -148,7 +160,11 @@ fn a_root_created_by_run_is_owner_only() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn run_refuses_a_symlinked_root_with_the_canonical_path_message() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::root_checks::run_refuses_a_symlinked_root_with_the_canonical_path_message",
+    );
     let _serial = serial_case();
     require_clean_environment();
     let ctx = Ctx::new("link-root");

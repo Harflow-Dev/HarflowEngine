@@ -62,5 +62,6 @@ mod workflow_authority;
 mod writer_cases;
 mod writer_config;
 mod writer_owner_loss;
+mod writer_terminal_cases;
 
 pub(in crate::task_runtime) use crate::test_lock::serial_case;

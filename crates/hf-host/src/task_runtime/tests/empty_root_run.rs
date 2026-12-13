@@ -54,7 +54,11 @@ fn names(root: &Path) -> Vec<String> {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn run_on_an_empty_or_own_lock_only_root_reaches_the_launch() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::empty_root_run::run_on_an_empty_or_own_lock_only_root_reaches_the_launch",
+    );
     let _serial = serial_case();
     require_clean_environment();
     for (name, locks) in [("run-empty", false), ("run-locks", true)] {
@@ -93,7 +97,11 @@ fn run_on_an_empty_or_own_lock_only_root_reaches_the_launch() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn run_on_a_stray_root_is_refused_before_any_t0_probe_or_spawn() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::empty_root_run::run_on_a_stray_root_is_refused_before_any_t0_probe_or_spawn",
+    );
     let _serial = serial_case();
     require_clean_environment();
     let ctx = Ctx::new("run-stray");
@@ -119,7 +127,11 @@ fn run_on_a_stray_root_is_refused_before_any_t0_probe_or_spawn() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn run_that_reaches_the_cutoff_before_t0_is_state_busy_and_records_nothing() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::empty_root_run::run_that_reaches_the_cutoff_before_t0_is_state_busy_and_records_nothing",
+    );
     use crate::task_runtime::dispatch_failure::LAUNCH_RESERVE;
     use std::time::{Duration, Instant};
     let _serial = serial_case();

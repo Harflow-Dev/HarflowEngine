@@ -60,7 +60,11 @@ fn recorded(seed: &super::probe::Seed) -> bool {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn t0_waits_for_a_busy_io_lock_only_until_its_cutoff_and_records_nothing_before_it_succeeds() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::io_lock_opens::t0_waits_for_a_busy_io_lock_only_until_its_cutoff_and_records_nothing_before_it_succeeds",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("io-lock-t0");
     let seed = ctx.seed_unprepared("read", VERSION, PROMPT);
@@ -114,7 +118,11 @@ fn a_busy_or_expired_t0_maps_to_state_busy_with_its_own_text() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn the_owner_validation_and_task_writer_opens_wait_out_a_briefly_held_io_lock() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::io_lock_opens::the_owner_validation_and_task_writer_opens_wait_out_a_briefly_held_io_lock",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("io-lock-opens");
     let seed = ctx.seed("read", VERSION);

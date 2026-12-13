@@ -48,7 +48,11 @@ fn lossless_run(name: &str, steps: &str, config: &WriterConfig) {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn unbuffered_burst_completes_without_loss() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::burst_cases::unbuffered_burst_completes_without_loss",
+    );
     let config = WriterConfig {
         exchange_delay: Some(Duration::from_millis(10)),
         ..WriterConfig::default()
@@ -61,7 +65,11 @@ fn unbuffered_burst_completes_without_loss() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn megabyte_burst_with_slowed_writer_loses_nothing() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::burst_cases::megabyte_burst_with_slowed_writer_loses_nothing",
+    );
     let config = WriterConfig {
         exchange_delay: Some(Duration::from_millis(15)),
         ..WriterConfig::default()
@@ -76,7 +84,11 @@ fn large_prompt() -> String {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn spawn_window_cross_block_reaches_known_loss_and_settles() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::burst_cases::spawn_window_cross_block_reaches_known_loss_and_settles",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("cross-block");
     // The agent floods stdout before it reads its prompt, while the owner is still writing
@@ -103,7 +115,11 @@ fn spawn_window_cross_block_reaches_known_loss_and_settles() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn child_that_never_reads_input_keeps_unknown_retention() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::burst_cases::child_that_never_reads_input_keeps_unknown_retention",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("never-reads");
     let seed = ctx.seed_prompt("noread", VERSION, &large_prompt());

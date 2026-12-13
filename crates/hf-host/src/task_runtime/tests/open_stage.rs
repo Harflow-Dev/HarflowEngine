@@ -266,7 +266,11 @@ fn a_loose_or_symlinked_empty_root_is_refused_before_it_is_touched(env: &Env) {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_changed_caller_is_refused_before_an_empty_root_is_initialized() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::open_stage::a_changed_caller_is_refused_before_an_empty_root_is_initialized",
+    );
     let _serial = serial_case();
     require_clean_environment();
     let ctx = Ctx::new("open-caller");
@@ -305,7 +309,9 @@ fn a_changed_caller_is_refused_before_an_empty_root_is_initialized() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn open_stage_cases() {
+    super::cancel_subprocess::require_case("task_runtime::tests::open_stage::open_stage_cases");
     let _serial = serial_case();
     require_clean_environment();
     // One admission serves every case: hashing the test binary takes seconds.

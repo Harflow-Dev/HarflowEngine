@@ -74,7 +74,11 @@ fn run(name: &str, steps: &str, options: &LaunchOptions, prompt: &str) -> Ran {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_positional_run_starts_with_the_prompt_in_argv_and_stdin_on_dev_null() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_cases::a_positional_run_starts_with_the_prompt_in_argv_and_stdin_on_dev_null",
+    );
     let _serial = serial_case();
     let options = launch(Freedom::WriteInRepo, Some(3));
     let ran = run("launch-positional", DONE, &options, PROMPT);
@@ -92,7 +96,11 @@ fn a_positional_run_starts_with_the_prompt_in_argv_and_stdin_on_dev_null() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_piped_once_run_delivers_exactly_the_prompt_and_then_end_of_file() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_cases::a_piped_once_run_delivers_exactly_the_prompt_and_then_end_of_file",
+    );
     let _serial = serial_case();
     let (options, prompt) = (launch(Freedom::Publish, Some(2)), long_prompt());
     let ran = run("launch-pipe-once", DONE, &options, &prompt);
@@ -115,7 +123,11 @@ fn a_piped_once_run_delivers_exactly_the_prompt_and_then_end_of_file() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_live_run_of_a_restricted_freedom_keeps_its_pipe_and_discloses_its_freedom() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_cases::a_live_run_of_a_restricted_freedom_keeps_its_pipe_and_discloses_its_freedom",
+    );
     let _serial = serial_case();
     let options = launch(Freedom::ReadOnly, None);
     let ran = run(
@@ -136,7 +148,11 @@ fn a_live_run_of_a_restricted_freedom_keeps_its_pipe_and_discloses_its_freedom()
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn the_capped_shapes_report_no_live_input_channel() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_cases::the_capped_shapes_report_no_live_input_channel",
+    );
     let _serial = serial_case();
     for (name, prompt) in [
         ("not-applicable-pos", PROMPT.to_owned()),
@@ -156,7 +172,11 @@ fn the_capped_shapes_report_no_live_input_channel() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn an_immediately_exiting_capped_child_is_not_refused() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_cases::an_immediately_exiting_capped_child_is_not_refused",
+    );
     let _serial = serial_case();
     for (name, options, prompt) in [
         (
@@ -188,7 +208,11 @@ fn an_immediately_exiting_capped_child_is_not_refused() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_reader_that_closes_stdin_before_reading_settles_with_a_short_delivery() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_cases::a_reader_that_closes_stdin_before_reading_settles_with_a_short_delivery",
+    );
     let _serial = serial_case();
     // Larger than a pipe buffer, so the write cannot finish before the child's close is seen.
     let (options, prompt) = (launch(Freedom::WriteInRepo, Some(2)), "e".repeat(1_000_000));
@@ -208,7 +232,11 @@ fn a_reader_that_closes_stdin_before_reading_settles_with_a_short_delivery() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_reader_that_leaves_mid_write_settles_with_input_bytes_below_the_prompt_length() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_cases::a_reader_that_leaves_mid_write_settles_with_input_bytes_below_the_prompt_length",
+    );
     let _serial = serial_case();
     // A prompt larger than a pipe buffer, so the write is still going when the child exits.
     let prompt = "m".repeat(1_000_000);
@@ -233,7 +261,11 @@ fn a_reader_that_leaves_mid_write_settles_with_input_bytes_below_the_prompt_leng
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn an_agent_that_never_reads_poisons_the_write_at_the_deadline() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_cases::an_agent_that_never_reads_poisons_the_write_at_the_deadline",
+    );
     let _serial = serial_case();
     let ctx = Ctx::new("launch-neverread");
     let (options, prompt) = (launch(Freedom::WriteInRepo, Some(2)), "n".repeat(1_000_000));
@@ -271,7 +303,11 @@ fn pause_writer_exit() -> Act {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_writer_that_dies_between_t2_and_started_still_refuses_in_every_shape() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_cases::a_writer_that_dies_between_t2_and_started_still_refuses_in_every_shape",
+    );
     let _serial = serial_case();
     for (name, options, prompt) in [
         (

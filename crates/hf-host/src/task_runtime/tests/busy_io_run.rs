@@ -161,7 +161,11 @@ fn text_of(failure: RunFailure) -> String {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_run_whose_io_lock_is_held_briefly_before_t0_waits_and_starts_its_task() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::busy_io_run::a_run_whose_io_lock_is_held_briefly_before_t0_waits_and_starts_its_task",
+    );
     let _serial = serial_case();
     let outcome = run_holding("io-brief", None, Release::Brief(Duration::from_secs(1)));
     // The injected failure after T0 is the unknown outcome of a launch that was attempted.
@@ -180,7 +184,11 @@ fn a_run_whose_io_lock_is_held_briefly_before_t0_waits_and_starts_its_task() {
 }
 
 #[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_run_whose_io_lock_outlasts_the_cutoff_is_state_busy_and_never_records_a_late_t0() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::busy_io_run::a_run_whose_io_lock_outlasts_the_cutoff_is_state_busy_and_never_records_a_late_t0",
+    );
     let _serial = serial_case();
     // Held from before the cutoff until 3 s after it, so before `deadline - 1 s`: a poll that
     // outlived the cutoff would get the lock and record T0 inside the launch reserve.
