@@ -12,3 +12,5 @@ pub mod claude_live_probe;
 pub mod backend_launch;
 
 pub mod claude;
+
+pub mod codex;
