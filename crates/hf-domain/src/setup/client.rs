@@ -104,6 +104,18 @@ pub fn parse_selection(values: &[String]) -> Result<Vec<ClientId>, String> {
     Ok(chosen)
 }
 
+/// The clients named individually in `--client` values, which `all` does not count: for these an
+/// absent client is an error rather than a skip. Unknown names were refused by `parse_selection`.
+pub fn named_clients(values: &[String]) -> Vec<ClientId> {
+    values
+        .iter()
+        .flat_map(|value| value.split(','))
+        .map(super::pystr::strip)
+        .filter(|part| *part != ALL)
+        .filter_map(ClientId::from_key)
+        .collect()
+}
+
 /// The message when `--desktop-config` is given without the desktop app selected.
 pub fn config_path_without_desktop() -> String {
     [
@@ -141,6 +153,13 @@ mod tests {
         let all_after = select(&["vibe", "all"]).unwrap();
         assert_eq!(all_after[0], "vibe");
         assert_eq!(all_after.len(), 7);
+    }
+
+    #[test]
+    fn all_does_not_name_a_client_but_a_listed_one_stays_named() {
+        let values = vec![" codex, all".to_owned(), "".to_owned()];
+        assert_eq!(named_clients(&values), [ClientId::Codex]);
+        assert!(named_clients(&[]).is_empty());
     }
 
     #[test]

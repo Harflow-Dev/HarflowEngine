@@ -1,10 +1,19 @@
 //! Cursor: `~/.cursor/mcp.json`, available only when `cursor-agent` or `agent` is Cursor's own CLI.
 use super::{
+    cli_run::run_cli,
     context::{Availability, Ctx, Fault},
     desktop,
+    install::Registration,
+    json_file::{self, Change, Step},
     port::RunRequest,
 };
-use hf_domain::setup::{client::ClientId, inspection::Inspection, pypath::pathlib_join, pystr};
+use hf_domain::setup::{
+    client::{ClientId, SERVER_KEY},
+    inspection::Inspection,
+    outcome::{ClientResult, Status},
+    pypath::pathlib_join,
+    pystr,
+};
 
 const NOT_FOUND: &str =
     "Cursor Agent CLI was not found (`cursor-agent` or `agent` with a Cursor version line)";
@@ -64,20 +73,69 @@ fn prints_cursor_version(ctx: &Ctx, path: &str) -> Result<bool, Fault> {
     )))
 }
 
-pub(super) fn availability(ctx: &Ctx) -> Result<Availability, Fault> {
+/// `find_executable`: the first of `cursor-agent` and `agent` on `PATH` that prints Cursor's
+/// version. Each call probes again, as Python does.
+fn find_executable(ctx: &Ctx) -> Result<Option<String>, Fault> {
     for name in ["cursor-agent", "agent"] {
         if let Some(path) = ctx.port.which(name).filter(|path| !path.is_empty())
             && prints_cursor_version(ctx, &path)?
         {
-            return Ok(Availability::yes());
+            return Ok(Some(path));
         }
     }
-    Ok(Availability::no(NOT_FOUND))
+    Ok(None)
+}
+
+pub(super) fn availability(ctx: &Ctx) -> Result<Availability, Fault> {
+    Ok(match find_executable(ctx)? {
+        Some(_) => Availability::yes(),
+        None => Availability::no(NOT_FOUND),
+    })
+}
+
+fn config_path(ctx: &Ctx) -> Result<String, Fault> {
+    desktop::follow_symlink(ctx, pathlib_join(&ctx.home()?, ".cursor/mcp.json"))
 }
 
 pub(super) fn inspect(ctx: &Ctx) -> Result<Inspection, Fault> {
-    let path = desktop::follow_symlink(ctx, pathlib_join(&ctx.home()?, ".cursor/mcp.json"))?;
-    desktop::inspect_at(ctx, ClientId::Cursor, &path)
+    desktop::inspect_at(ctx, ClientId::Cursor, &config_path(ctx)?)
+}
+
+pub(super) fn preview(ctx: &Ctx, registration: &Registration) -> Result<ClientResult, Fault> {
+    json_file::preview_at(ctx, ClientId::Cursor, &config_path(ctx)?, registration)
+}
+
+pub(super) fn remove(ctx: &Ctx) -> Result<ClientResult, Fault> {
+    json_file::remove_at(ctx, ClientId::Cursor, &config_path(ctx)?)
+}
+
+/// Writes the file, then approves the server with `mcp enable` from the home directory. A failed
+/// approval keeps the written file.
+pub(super) fn apply(ctx: &Ctx, registration: &Registration) -> Result<ClientResult, Fault> {
+    let Some(binary) = find_executable(ctx)? else {
+        return Ok(ClientResult::failed(
+            ClientId::Cursor,
+            "Cursor Agent CLI was not found; nothing was written",
+        ));
+    };
+    let path = config_path(ctx)?;
+    let change = Change::Merge {
+        command: &registration.command,
+        path_env: &registration.path_env,
+    };
+    let backup = match json_file::edit(ctx, ClientId::Cursor, &path, &change)? {
+        Step::Stop(row) => return Ok(row),
+        Step::Written { backup } => backup,
+    };
+    let argv = [binary, "mcp".into(), "enable".into(), SERVER_KEY.into()];
+    let enabled = run_cli(ctx, &argv)?;
+    let mut row = json_file::written_row(ClientId::Cursor, &path, backup.as_deref(), &change);
+    if !enabled.ok() {
+        row.status = Status::Failed;
+        row.detail = format!("{}, but enabling the server failed", row.detail);
+        row.diagnostics.push(enabled.tail());
+    }
+    Ok(row)
 }
 
 #[cfg(test)]

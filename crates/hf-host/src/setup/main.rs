@@ -1,6 +1,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 //! `harflow-setup`: registers or inspects the Harflow server in each client's configuration.
-//! This engine serves `--status`; install and uninstall refuse until their slices land.
+//! This engine serves `--status`, and install, `--dry-run` and `--uninstall` for the Claude desktop
+//! app and Cursor; the other clients refuse until their slice lands.
 #[cfg(unix)]
 mod adapter;
 

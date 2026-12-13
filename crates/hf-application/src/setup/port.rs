@@ -1,6 +1,6 @@
 //! The effects status needs. The adapter owns files, `PATH` search, processes and decoding, so
 //! the use case sees only values.
-use hf_domain::setup::value::ConfigValue;
+use hf_domain::{setup::value::ConfigValue, workflow::json::Json};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EnvValue {
@@ -49,8 +49,20 @@ pub struct RunOutcome {
     pub capture_incomplete: bool,
 }
 
+/// How a backup copy ended.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CopyOutcome {
+    Done,
+    /// The destination name was taken; nothing was written.
+    Exists,
+    /// Python's `OSError` text; nothing is left at the destination.
+    Failed(String),
+}
+
 pub trait SetupPort {
     fn env(&self, name: &str) -> EnvValue;
+    /// The raw bytes of a variable that is set, `None` when it is not. Empty is set.
+    fn env_bytes(&self, name: &str) -> Option<Vec<u8>>;
     /// `sys.platform`: `darwin`, `linux`, or the Rust operating system name.
     fn platform(&self) -> String;
     fn current_dir(&self) -> Option<String>;
@@ -65,4 +77,18 @@ pub trait SetupPort {
     fn decode_jsonc(&self, text: &str) -> Result<ConfigValue, String>;
     fn decode_toml(&self, text: &str) -> Result<ConfigValue, String>;
     fn run(&self, request: &RunRequest) -> RunOutcome;
+    /// Reads JSON keeping object member order and integers of any size.
+    fn decode_json_ordered(&self, text: &str) -> Result<Json, String>;
+    /// `json.dumps(value, indent=2)`, without the trailing newline.
+    fn render_json(&self, value: &Json) -> String;
+    /// The local time as `YYYYmmdd-HHMMSS`, which names a backup.
+    fn backup_stamp(&self) -> String;
+    /// `Path.exists()`: a missing path is `Ok(false)`; any other failure is Python's text.
+    fn path_exists(&self, path: &str) -> Result<bool, String>;
+    /// Creates `to` exclusively with the bytes, mode bits and times of `from`.
+    fn copy_exclusive(&self, from: &str, to: &str) -> CopyOutcome;
+    /// Replaces `path` with `bytes` through a temporary file beside it, creating missing parent
+    /// directories. An existing file keeps its mode; a new one is created `0600`. Failure
+    /// leaves the original intact and no temporary file behind.
+    fn write_atomic(&self, path: &str, bytes: &[u8]) -> Result<(), String>;
 }

@@ -1,11 +1,17 @@
 //! Status behaviour over a fake port: the branches of each client's inspection.
 //! The codex and cursor probes are in `tests_cli`.
 use super::{
-    port::{EnvValue, FileRead, RunOutcome, RunRequest, SetupPort},
+    port::{CopyOutcome, EnvValue, FileRead, RunOutcome, RunRequest, SetupPort},
     status::{StatusReport, status},
 };
-use hf_domain::setup::{client::ClientId, value::ConfigValue};
-use std::{cell::RefCell, collections::BTreeMap};
+use hf_domain::{
+    setup::{client::ClientId, value::ConfigValue},
+    workflow::json::Json,
+};
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, VecDeque},
+};
 
 #[derive(Default)]
 pub(super) struct Fake {
@@ -15,6 +21,16 @@ pub(super) struct Fake {
     pub(super) runs: RefCell<Vec<RunRequest>>,
     pub(super) run: RunOutcome,
     pub(super) platform: String,
+    /// Replies for `run`, in order, before `run` itself is used.
+    pub(super) scripted: RefCell<VecDeque<RunOutcome>>,
+    /// Reads of a path, in order, before `files` is used.
+    pub(super) queued: RefCell<BTreeMap<String, VecDeque<FileRead>>>,
+    /// Text to ordered value, for the JSON files tests register.
+    pub(super) ordered: BTreeMap<String, Json>,
+    pub(super) writes: RefCell<Vec<(String, Vec<u8>)>>,
+    pub(super) copies: RefCell<Vec<(String, String)>>,
+    pub(super) copy_replies: RefCell<VecDeque<CopyOutcome>>,
+    pub(super) write_error: Option<String>,
 }
 
 impl Fake {
@@ -32,6 +48,14 @@ impl Fake {
         self
     }
 
+    /// A JSON file the install tests can read as text, decode and merge.
+    pub(super) fn json_file(mut self, path: &str, value: Json) -> Self {
+        let text = compact(&value);
+        self.ordered.insert(text.clone(), value);
+        self.files.insert(path.into(), FileRead::Text(text));
+        self
+    }
+
     pub(super) fn tool(mut self, name: &str, path: &str) -> Self {
         self.which.insert(name.into(), path.into());
         self
@@ -41,6 +65,13 @@ impl Fake {
 impl SetupPort for Fake {
     fn env(&self, name: &str) -> EnvValue {
         self.env.get(name).cloned().unwrap_or(EnvValue::Unset)
+    }
+    fn env_bytes(&self, name: &str) -> Option<Vec<u8>> {
+        match self.env.get(name) {
+            Some(EnvValue::Utf8(text)) => Some(text.clone().into_bytes()),
+            Some(EnvValue::Other) => Some(vec![0xff]),
+            _ => None,
+        }
     }
     fn platform(&self) -> String {
         self.platform.clone()
@@ -58,10 +89,21 @@ impl SetupPort for Fake {
         Ok(path.to_owned())
     }
     fn read_file(&self, path: &str) -> FileRead {
+        if let Some(next) = self
+            .queued
+            .borrow_mut()
+            .get_mut(path)
+            .and_then(VecDeque::pop_front)
+        {
+            return next;
+        }
         self.files.get(path).cloned().unwrap_or(FileRead::Missing)
     }
     fn decode_json(&self, text: &str) -> Result<ConfigValue, String> {
-        crate::setup::tests::json(text)
+        match self.ordered.get(text) {
+            Some(value) => Ok(config_value(value)),
+            None => crate::setup::tests::json(text),
+        }
     }
     fn decode_jsonc(&self, text: &str) -> Result<ConfigValue, String> {
         crate::setup::tests::json(text)
@@ -71,7 +113,81 @@ impl SetupPort for Fake {
     }
     fn run(&self, request: &RunRequest) -> RunOutcome {
         self.runs.borrow_mut().push(request.clone());
-        self.run.clone()
+        self.scripted
+            .borrow_mut()
+            .pop_front()
+            .unwrap_or_else(|| self.run.clone())
+    }
+    fn decode_json_ordered(&self, text: &str) -> Result<Json, String> {
+        self.ordered
+            .get(text)
+            .cloned()
+            .ok_or_else(|| format!("fake cannot read {text}"))
+    }
+    fn render_json(&self, value: &Json) -> String {
+        compact(value)
+    }
+    fn backup_stamp(&self) -> String {
+        "20261213-000000".into()
+    }
+    fn path_exists(&self, path: &str) -> Result<bool, String> {
+        Ok(self.files.contains_key(path))
+    }
+    fn copy_exclusive(&self, from: &str, to: &str) -> CopyOutcome {
+        self.copies
+            .borrow_mut()
+            .push((from.to_owned(), to.to_owned()));
+        self.copy_replies
+            .borrow_mut()
+            .pop_front()
+            .unwrap_or(CopyOutcome::Done)
+    }
+    fn write_atomic(&self, path: &str, bytes: &[u8]) -> Result<(), String> {
+        if let Some(error) = &self.write_error {
+            return Err(error.clone());
+        }
+        self.writes
+            .borrow_mut()
+            .push((path.to_owned(), bytes.to_vec()));
+        Ok(())
+    }
+}
+
+/// A deterministic, compact rendering that stands in for `json.dumps` in these tests.
+pub(super) fn compact(value: &Json) -> String {
+    match value {
+        Json::Null => "null".into(),
+        Json::Bool(flag) => flag.to_string(),
+        Json::Int(number) => number.text(),
+        Json::Float(number) => number.to_string(),
+        Json::Str(text) => format!("{text:?}"),
+        Json::Array(items) => {
+            let parts: Vec<String> = items.iter().map(compact).collect();
+            format!("[{}]", parts.join(","))
+        }
+        Json::Object(map) => {
+            let parts: Vec<String> = map
+                .iter()
+                .map(|(key, item)| format!("{key:?}:{}", compact(item)))
+                .collect();
+            format!("{{{}}}", parts.join(","))
+        }
+    }
+}
+
+fn config_value(value: &Json) -> ConfigValue {
+    match value {
+        Json::Null => ConfigValue::Null,
+        Json::Bool(flag) => ConfigValue::Bool(*flag),
+        Json::Int(number) => ConfigValue::Int(number.to_i64().map_or(0, i128::from)),
+        Json::Float(number) => ConfigValue::Float(*number),
+        Json::Str(text) => ConfigValue::Text(text.clone()),
+        Json::Array(items) => ConfigValue::Array(items.iter().map(config_value).collect()),
+        Json::Object(map) => ConfigValue::Object(
+            map.iter()
+                .map(|(key, item)| (key.to_owned(), config_value(item)))
+                .collect(),
+        ),
     }
 }
 

@@ -10,7 +10,7 @@ use hf_domain::{
 };
 
 /// The payload members, then the identity members, as the Python `envelope` orders them.
-fn envelope(mut members: Vec<(&'static str, Out)>) -> String {
+pub(super) fn envelope(mut members: Vec<(&'static str, Out)>) -> String {
     members.push(("product", Out::text(PRODUCT)));
     members.push(("format", Out::text(SETUP_FORMAT)));
     members.push(("v", Out::Int(i64::from(WIRE_VERSION))));
@@ -34,25 +34,39 @@ pub fn setup_error_document(message: &str) -> String {
     error_document("setup_error", message)
 }
 
+/// The members of one client row; `action` is null for `--status`.
+pub(super) fn row_fields(
+    inspection: &Inspection,
+    current: Option<bool>,
+    action: Option<&str>,
+    error: Option<&str>,
+    notes: &[String],
+) -> Vec<(&'static str, Out)> {
+    vec![
+        ("key", Out::text(inspection.client.key())),
+        ("available", Out::Bool(inspection.available)),
+        ("installed", Out::opt_bool(inspection.installed)),
+        ("command", Out::opt_text(inspection.command.as_deref())),
+        ("current", Out::opt_bool(current)),
+        ("action", Out::opt_text(action)),
+        ("error", Out::opt_text(error)),
+        ("notes", Out::Array(notes.iter().map(Out::text).collect())),
+    ]
+}
+
 fn row(inspection: &Inspection, report: &StatusReport) -> Out {
     let current = is_current(
         inspection,
         report.server_path.as_deref(),
         report.path_env.as_deref(),
     );
-    Out::Object(vec![
-        ("key", Out::text(inspection.client.key())),
-        ("available", Out::Bool(inspection.available)),
-        ("installed", Out::opt_bool(inspection.installed)),
-        ("command", Out::opt_text(inspection.command.as_deref())),
-        ("current", Out::opt_bool(current)),
-        ("action", Out::Null),
-        ("error", Out::opt_text(inspection.error.as_deref())),
-        (
-            "notes",
-            Out::Array(inspection.notes.iter().map(Out::text).collect()),
-        ),
-    ])
+    Out::Object(row_fields(
+        inspection,
+        current,
+        None,
+        inspection.error.as_deref(),
+        &inspection.notes,
+    ))
 }
 
 pub fn status_document(report: &StatusReport) -> String {

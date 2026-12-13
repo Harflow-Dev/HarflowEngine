@@ -1,28 +1,32 @@
 # harflow-setup
 
 `harflow-setup` registers the Harflow server with the Claude desktop app and each agent CLI found. This engine serves
-the read-only path, and nothing else.
+the read-only `--status` path and, for the Claude desktop app and Cursor only, install, `--dry-run` and `--uninstall`.
 
 ```sh
+harflow-setup [--client NAME[,NAME...]] [--desktop-config PATH] [--dry-run] [--json]
+harflow-setup --uninstall [--client NAME[,NAME...]] [--desktop-config PATH] [--json]
 harflow-setup --status [--client NAME[,NAME...]] [--desktop-config PATH] [--json]
 harflow-setup --help
 ```
 
-It reports, for each selected client, whether it is available, whether it has a `harflow` entry, what that entry
-launches, and whether that is what an install would write now. It reads configuration and asks two CLIs
+`--status` reports, for each selected client, whether it is available, whether it has a `harflow` entry, what that
+entry launches, and whether that is what an install would write now. It reads configuration and asks two CLIs
 questions; it creates and writes nothing, including the state root.
 
 ## What is served and what refuses
 
 | Request | Result |
 | --- | --- |
-| `--status`, with or without `--json` | Served. |
+| `--status`, with or without `--json` | Served for all seven clients. |
 | `--help` | Served; the text is Python's argparse help at 80 columns. |
 | Usage mistakes | `usage` envelope under `--json`, `harflow-setup: error: MESSAGE` on stderr, exit 2. |
-| Install (no action flag), `--dry-run`, `--uninstall` | Parsed and validated, then refused as a `setup_error`: `install and uninstall are not available in this engine yet`, exit 1. The state-root check, the `--dry-run` conflict check, client selection and the `--desktop-config` check run first, so their errors win. |
+| Install, `--dry-run`, `--uninstall` for `claude-desktop` and `cursor` | Served (below). |
+| The same for any other client (also the default selection and `all`) | `setup_error` `install and uninstall are not available in this engine yet`, exit 1, before the mutation gate and before any effect. The other five clients arrive with P28c. |
 
-`setup.v1` is not advertised by `harflow-ctl version-info`: its capability covers install and uninstall, which are
-refused here. Until they land, a client must not select this binary for setup actions other than `--status`.
+`setup.v1` is not advertised by `harflow-ctl version-info`: its capability covers install and uninstall for every
+client, and five are still refused. Until P28c, a client must not select this binary for setup actions other than
+`--status`.
 
 ## Order of checks
 
@@ -30,16 +34,89 @@ refused here. Until they land, a client must not select this binary for setup ac
 otherwise a home directory must exist. Nothing under the root is read or created. 3. `--dry-run` with `--status` or
 `--uninstall` is a usage error. 4. Client selection: none means all seven in registry order; comma lists and repeats
 are accepted, `all` expands in place, the first unknown name is a `setup_error`, duplicates drop keeping the user's
-order. 5. `--desktop-config` without the desktop app selected is a `setup_error`. 6. The action.
+order. 5. `--desktop-config` without the desktop app selected is a `setup_error`. 6. `--status` (never affected by what
+follows). 7. For install, `--dry-run` and `--uninstall`: the interim refusal if the selection holds a client other than
+`claude-desktop` and `cursor`. 8. The mutation gate, for install and uninstall (not `--dry-run`). 9. The server lookup,
+for install and `--dry-run` (not `--uninstall`): a missing `harflow-server` is a `setup_error` with the three-line text
+`` `harflow-server` is not on PATH. Install it first: ``, `  uv tool install . --force --no-cache`,
+`then re-run this command.`, and nothing runs. 10. Per-client effects.
 
 Exit codes: help 0; usage errors, an invalid state root and a dry-run conflict 2; setup errors 1; `--status` 1 only
 when some row reports an error, otherwise 0 (an absent or unregistered client is an answer, not an error).
 
-## Output
+### Mutation gate
+
+Install and uninstall refuse when any of `HARFLOW_TASK_ID`, `HARFLOW_ROOT_TASK_ID`, `HARFLOW_DEPTH`, `PB_TASK_ID`,
+`PB_ROOT_TASK_ID`, `PB_DEPTH` is set (even empty), with the same texts as the mutation gate of `harflow-ctl`
+(malformed depth, foreign or conflicting task ids, an invalid task id, and "parent is missing or unconfirmed" for any
+valid marked environment). A non-UTF-8 value reads as malformed. The refusal is a `setup_error`, exit 1. The gate never
+confirms a live parent and creates no store file. Differences from Python are P28B-1.
+
+## Install, dry-run and uninstall for the file clients
+
+Clients run one after another in selection order. A client's failure is its own row; the others still run, and
+nothing is rolled back. Install always re-applies: it never decides an entry is already current.
+
+- **Availability.** The desktop app is available wherever its config location is known. Cursor is available when
+  `cursor-agent` (else `agent`) prints a version line. An unavailable client is `skipped`, or `failed` when it was named
+  in `--client` (not through `all`) or when finding out failed.
+- **Claude desktop app and Cursor** edit one JSON file: `claude_desktop_config.json` (`--desktop-config`, else the
+  platform default) and `~/.cursor/mcp.json`. A symlinked file is written through to its resolved target, never
+  replaced. The file is read, the `harflow` entry in `mcpServers` is set to `{"command": SERVER, "env": {"PATH": PATH}}`
+  (key order and every other value kept, an existing entry replaced in place, `mcpServers` appended when new), the file
+  is read again, and a different content (or a vanished file) refuses the write as a concurrent edit. Then an existing
+  file is copied to `NAME.bak-YYYYmmdd-HHMMSS` (local time; `.1` to `.99` after a collision; never overwritten), and the
+  new text (`json.dumps(indent=2)` plus a newline, ASCII escapes) replaces the file through a temporary file beside it
+  (synced, mode of the old file kept, `0600` for a new file, then renamed). Missing parent directories are created.
+  A refused or unparsable file is never touched.
+- **Cursor** probes its binary again at install, then runs `<cursor> mcp enable harflow` from the home directory with
+  stdin closed (60 s). A failure of that step is a `failed` row `wrote PATH, but enabling the server failed` with the
+  output tail; the written file stays. Uninstall edits the file and never runs `mcp disable`.
+- **Uninstall** drops only the `harflow` entry (`removed`, with a backup), or reports `not_installed` without writing
+  or backing up; it never needs the server binary.
+- **Dry-run** reads the same files, reports `previewed` rows with the would-be JSON beneath, and writes, backs up and
+  runs nothing but the Cursor version probe. An unavailable client is still previewed, with a `note:` line.
+
+Residual race: between the second read and the rename the file can still change; the check narrows the window and does
+not close it, as in Python. A file recreated with identical bytes is not detected. Durability matches Python's (the
+temporary file is synced; the directory and the backup are not), and the file sync is stricter on macOS.
+
+Exit codes: install and `--dry-run` exit 1 when any row is `failed` or `unknown`, or when no row is `applied` or
+`previewed`; uninstall exits 1 only for a `failed` or `unknown` row.
+
+### Output
+
+Without `--json`, install and `--dry-run` print `server:  S`, `PATH:    P` and a blank line, then one row per client
+(`  LABEL  STATUS  DETAIL`, columns padded to the longest label and status), the `ran:` steps beneath a `failed` or
+`unknown` row, and every diagnostic beneath its row. For `applied` and `removed` rows, closing notes follow, grouped by
+identical advice and each after a blank line (the desktop app: restart it; Cursor: a long note on approvals and login).
+Uninstall prints the table and the notes, with no header.
+
+`--json` prints one `harflow.setup` document and only that on stdout: `server_path`, then `clients`, one row per
+selected client from a fresh inspection after the action, with `action` set to the row's status. For an action that
+`failed` or is `unknown`, `error` is its detail and the notes hold the `ran:` steps, the inspection's error as
+`inspect: ...`, then the diagnostics; otherwise `error` is the inspection's and the notes hold the detail, the
+diagnostics, the closing note and the inspection's notes. Uninstall documents have a null `server_path` and null
+`current` on every row. Human output does no post-action inspection.
+
+Install and `--dry-run` also print, to stderr after the report, a virtualenv warning when the server's path holds a
+`.venv` or `site-packages` component, and a warning that lists the agent CLIs (`claude`, `codex`, `opencode`, `vibe`,
+`agy`, `cursor-agent`) that are not on `PATH`. Warnings never change the exit code.
+
+### Test-only write confinement
+
+When `HARFLOW_SETUP_TEST_CONFINE_ROOT` is set, every file write is refused, writing nothing, unless it lies beneath the
+canonical root. Missing directories are made through handles (`mkdirat`, re-opened without following links and checked
+before descending), and the target's mode, the backup, the temporary file and the rename are relative to the opened
+parent handle, whose canonical path is what is checked, so a symlink retargeted later cannot redirect them. An unusable root refuses every write. The
+variable only restricts; production never sets it, and tests always do, with `HOME`, every override and
+`HARFLOW_STATE_ROOT` inside the same temporary root.
+
+## Output of `--status`
 
 `--json` prints one `harflow.setup` v1 document, indented by two spaces with ASCII-only escapes and members in
 insertion order: `server_path`, then `clients` (rows of `key`, `available`, `installed`, `command`, `current`,
-`action` (always null here), `error`, `notes`), then `product`, `format`, `v` and `product_version`. Usage and setup
+`action` (null for `--status`), `error`, `notes`), then `product`, `format`, `v` and `product_version`. Usage and setup
 errors are `{"error": {"code", "message"}}` in the same envelope. Without `--json`, a `server:` line, a blank line and
 one row per client with its notes beneath. `product_version` is this engine's own (`0.0.13+rust`).
 
@@ -62,7 +139,7 @@ duplicates dropped. With no `harflow-server`, `server_path` is null and every `c
 
 ## Bounded probes
 
-The two child processes run in their own process group with stdin as described, output drained on two threads into
+The two status probes (and Cursor's `mcp enable`, which runs the same bounded runner) run in their own process group with stdin as described, output drained on two threads into
 buffers of 1 MiB each. A stream past the cap is an explicit error row (Codex) or "not Cursor" (the version probe);
 truncated output is never parsed. A timeout kills the group and reaps the child with a bounded poll. After the child
 is gone the pipes get a grace period to close; a descendant still holding one is killed with the group and the pipes
@@ -76,5 +153,5 @@ budgets can together approach the Mac client's 90 s limit.
 ## Parity with the Python reference
 
 The reference is HarflowMCP `setup_client.py` and `clients/*.py`. Deliberate differences are in the P28a receipt
-([P28a](migration-receipts/P28a.md)) with their ledger rows: decoder message text, Python's JSON leniency, argparse
-abbreviations, non-UTF-8 handling, and the refusals above.
+([P28a](migration-receipts/P28a.md), [P28b](migration-receipts/P28b.md)) with their ledger rows: decoder message text,
+Python's JSON leniency, argparse abbreviations, non-UTF-8 handling, the mutation gate and the refusals above.

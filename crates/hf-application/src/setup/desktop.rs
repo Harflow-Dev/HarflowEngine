@@ -1,12 +1,18 @@
 //! The Claude desktop app and Cursor share one config shape: a JSON object with `mcpServers`.
-use super::context::{Availability, Ctx, Fault};
+use super::{
+    context::{Availability, Ctx, Fault},
+    install::Registration,
+    json_file,
+};
 use hf_domain::setup::{
     client::{ClientId, SERVER_KEY},
     inspection::{Inspection, entry_inspection},
+    outcome::ClientResult,
     pypath::pathlib_join,
     pystr,
     value::ConfigValue,
 };
+use hf_domain::workflow::json::{Json, JsonObject};
 
 /// Why the desktop config location cannot be named.
 pub(super) enum PathFault {
@@ -52,15 +58,13 @@ fn default_path(ctx: &Ctx) -> Result<String, PathFault> {
     }
 }
 
-/// `load_config`: a missing or blank file is an empty object; anything unreadable is refused.
-fn load_config(ctx: &Ctx, path: &str) -> Result<ConfigValue, Fault> {
-    let Some(raw) = ctx.read_optional(path)? else {
+/// `load_config` over the text already read: a missing or blank file is an empty object;
+/// anything unparsable or not an object is refused.
+fn parse_text(ctx: &Ctx, path: &str, raw: Option<&str>) -> Result<ConfigValue, Fault> {
+    let Some(raw) = raw.filter(|text| !pystr::strip(text).is_empty()) else {
         return Ok(ConfigValue::Object(Default::default()));
     };
-    if pystr::strip(&raw).is_empty() {
-        return Ok(ConfigValue::Object(Default::default()));
-    }
-    let config = ctx.port.decode_json(&raw).map_err(|exc| {
+    let config = ctx.port.decode_json(raw).map_err(|exc| {
         format!(
             "{path} is not valid JSON ({exc}). Refusing to overwrite it — fix or move it first."
         )
@@ -69,6 +73,28 @@ fn load_config(ctx: &Ctx, path: &str) -> Result<ConfigValue, Fault> {
         ConfigValue::Object(_) => Ok(config),
         _ => Err(format!(
             "{path} does not contain a JSON object. Refusing to overwrite it."
+        )),
+    }
+}
+
+fn load_config(ctx: &Ctx, path: &str) -> Result<ConfigValue, Fault> {
+    parse_text(ctx, path, ctx.read_optional(path)?.as_deref())
+}
+
+/// `load_config` for an edit: the same checks and texts, with member order and big integers kept.
+pub(super) fn load_ordered(ctx: &Ctx, path: &str) -> Result<JsonObject, Fault> {
+    let raw = ctx.read_optional(path)?;
+    parse_text(ctx, path, raw.as_deref())?;
+    let Some(text) = raw.filter(|text| !pystr::strip(text).is_empty()) else {
+        return Ok(JsonObject::new());
+    };
+    match ctx.port.decode_json_ordered(&text) {
+        Ok(Json::Object(config)) => Ok(config),
+        Ok(_) => Err(format!(
+            "{path} does not contain a JSON object. Refusing to overwrite it."
+        )),
+        Err(exc) => Err(format!(
+            "{path} is not valid JSON ({exc}). Refusing to overwrite it — fix or move it first."
         )),
     }
 }
@@ -91,11 +117,26 @@ pub(super) fn inspect_at(ctx: &Ctx, client: ClientId, path: &str) -> Result<Insp
     })
 }
 
-pub(super) fn inspect(ctx: &Ctx) -> Result<Inspection, Fault> {
-    let path = config_path(ctx).map_err(|fault| match fault {
+fn resolved(ctx: &Ctx) -> Result<String, Fault> {
+    config_path(ctx).map_err(|fault| match fault {
         PathFault::Unsupported(reason) | PathFault::Failed(reason) => reason,
-    })?;
-    inspect_at(ctx, ClientId::ClaudeDesktop, &path)
+    })
+}
+
+pub(super) fn inspect(ctx: &Ctx) -> Result<Inspection, Fault> {
+    inspect_at(ctx, ClientId::ClaudeDesktop, &resolved(ctx)?)
+}
+
+pub(super) fn preview(ctx: &Ctx, registration: &Registration) -> Result<ClientResult, Fault> {
+    json_file::preview_at(ctx, ClientId::ClaudeDesktop, &resolved(ctx)?, registration)
+}
+
+pub(super) fn apply(ctx: &Ctx, registration: &Registration) -> Result<ClientResult, Fault> {
+    json_file::apply_at(ctx, ClientId::ClaudeDesktop, &resolved(ctx)?, registration)
+}
+
+pub(super) fn remove(ctx: &Ctx) -> Result<ClientResult, Fault> {
+    json_file::remove_at(ctx, ClientId::ClaudeDesktop, &resolved(ctx)?)
 }
 
 pub(super) fn availability(ctx: &Ctx) -> Result<Availability, Fault> {

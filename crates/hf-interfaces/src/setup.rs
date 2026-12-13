@@ -6,3 +6,6 @@ pub mod help;
 pub mod json_out;
 pub mod jsonc;
 pub mod render;
+pub mod render_action;
+
+mod cli_mutate;

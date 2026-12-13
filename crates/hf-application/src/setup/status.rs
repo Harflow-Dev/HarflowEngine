@@ -22,7 +22,7 @@ pub struct StatusReport {
     pub inspections: Vec<Inspection>,
 }
 
-fn availability(ctx: &Ctx, client: ClientId) -> Result<Availability, Fault> {
+pub(super) fn availability(ctx: &Ctx, client: ClientId) -> Result<Availability, Fault> {
     match client {
         ClientId::ClaudeDesktop => desktop::availability(ctx),
         ClientId::ClaudeCode => claude_code::availability(ctx),
@@ -72,7 +72,7 @@ fn current_dir(port: &dyn SetupPort) -> Result<String, String> {
 }
 
 /// What install would register now: the absolute server path and the `PATH` it would carry.
-fn registration(port: &dyn SetupPort) -> Result<Option<(String, String)>, String> {
+pub(super) fn registration(port: &dyn SetupPort) -> Result<Option<(String, String)>, String> {
     let Some(found) = port.which(SERVER_COMMAND) else {
         return Ok(None);
     };
@@ -101,6 +101,22 @@ fn registration(port: &dyn SetupPort) -> Result<Option<(String, String)>, String
     )))
 }
 
+/// One inspection per selected client, in selection order.
+pub fn inspect_all(
+    port: &dyn SetupPort,
+    selected: &[ClientId],
+    desktop_config: Option<&str>,
+) -> Vec<Inspection> {
+    let ctx = Ctx {
+        port,
+        desktop_config,
+    };
+    selected
+        .iter()
+        .map(|client| inspect_one(&ctx, *client))
+        .collect()
+}
+
 /// Inspects `selected` without changing anything. `desktop_config` replaces the desktop app's path.
 pub fn status(
     port: &dyn SetupPort,
@@ -108,14 +124,7 @@ pub fn status(
     desktop_config: Option<&str>,
 ) -> Result<StatusReport, String> {
     let registered = registration(port)?;
-    let ctx = Ctx {
-        port,
-        desktop_config,
-    };
-    let inspections = selected
-        .iter()
-        .map(|client| inspect_one(&ctx, *client))
-        .collect();
+    let inspections = inspect_all(port, selected, desktop_config);
     let (server_path, path_env) = registered.unzip();
     Ok(StatusReport {
         server_path,

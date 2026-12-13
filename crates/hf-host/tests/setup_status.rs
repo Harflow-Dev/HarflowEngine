@@ -201,7 +201,7 @@ fn a_missing_home_directory_is_reported_by_the_codex_row_not_a_panic() {
 }
 
 #[test]
-fn setup_v1_stays_unadvertised_while_install_is_refused() {
+fn setup_v1_stays_unadvertised_until_every_client_is_served() {
     let root = Root::new("capability");
     let output = Command::new(env!("CARGO_BIN_EXE_harflow-ctl"))
         .args(["version-info", "--json"])

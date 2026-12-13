@@ -1,0 +1,1945 @@
+[
+ {
+  "id": "install-both-fresh",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor"
+  ]
+ },
+ {
+  "id": "install-both-fresh-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--json"
+  ]
+ },
+ {
+  "id": "install-desktop-fresh",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "install-desktop-fresh-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "install-cursor-fresh",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "install-cursor-fresh-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "cursor",
+   "--json"
+  ]
+ },
+ {
+  "id": "install-reinstall",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "runs": [
+   [
+    "--client",
+    "claude-desktop,cursor"
+   ],
+   [
+    "--client",
+    "claude-desktop,cursor"
+   ]
+  ]
+ },
+ {
+  "id": "install-reinstall-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "runs": [
+   [
+    "--client",
+    "claude-desktop,cursor",
+    "--json"
+   ],
+   [
+    "--client",
+    "claude-desktop,cursor",
+    "--json"
+   ]
+  ]
+ },
+ {
+  "id": "install-all-clis-present-no-warning",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0",
+   "claude": "exit 0",
+   "codex": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "exit 0",
+   "agy": "exit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "install-absent-clis-warning",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "install-venv-server",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "path": [
+   "{root}/.venv/bin"
+  ],
+  "files": {
+   ".venv/bin/harflow-server": ""
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "install-site-packages-server",
+  "bins": {},
+  "path": [
+   "{root}/site-packages/bin"
+  ],
+  "files": {
+   "site-packages/bin/harflow-server": ""
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "merge-other-keys-and-order",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\n  \"z\": 1,\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\",\n      \"args\": [\n        \"a\",\n        1,\n        null,\n        true\n      ]\n    },\n    \"harflow\": {\n      \"command\": \"old\",\n      \"args\": [\n        \"--x\"\n      ]\n    }\n  },\n  \"name\": \"caf\\u00e9\",\n  \"a\": [\n    1,\n    2\n  ],\n  \"empty\": {},\n  \"list\": [],\n  \"f\": 1.5,\n  \"big\": 123456789012345678901234567890,\n  \"e\": 1e+100,\n  \"w\": 1.0\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "merge-cursor-other-keys",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\n  \"z\": 1,\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\",\n      \"args\": [\n        \"a\",\n        1,\n        null,\n        true\n      ]\n    },\n    \"harflow\": {\n      \"command\": \"old\",\n      \"args\": [\n        \"--x\"\n      ]\n    }\n  },\n  \"name\": \"caf\\u00e9\",\n  \"a\": [\n    1,\n    2\n  ],\n  \"empty\": {},\n  \"list\": [],\n  \"f\": 1.5,\n  \"big\": 123456789012345678901234567890,\n  \"e\": 1e+100,\n  \"w\": 1.0\n}"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "merge-new-servers-appended",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\n  \"theme\": \"dark\",\n  \"n\": {\n    \"k\": [\n      1,\n      {\n        \"m\": null\n      }\n    ]\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "merge-servers-null",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"mcpServers\": null, \"after\": 1}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "merge-servers-empty-object",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"mcpServers\": {}}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "merge-unicode-and-escapes",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"k\\u00e9\": \"\\u2603 \\ud83d\\ude00 \\n \\u0001\", \"tab\\t\": \"\\/\"}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "merge-duplicate-keys-last-wins",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"a\": 1, \"b\": 2, \"a\": 3}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "merge-crlf-file",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\r\n  \"a\": 1\r\n}\r\n"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "merge-blank-file",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "  \n\t\n"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "merge-empty-file",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": ""
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "merge-nan-literal",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"x\": NaN, \"y\": -Infinity}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "merge-existing-entry-current",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "config-invalid-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{not json"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "config-invalid-json-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{not json"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "config-array-top-level",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "[1, 2]"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "config-array-top-level-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "[1, 2]"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "config-scalar-top-level",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "3"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "config-scalar-top-level-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "3"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "config-servers-array",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"mcpServers\": []}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "config-servers-array-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"mcpServers\": []}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "config-servers-string",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"mcpServers\": \"x\"}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "config-servers-string-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"mcpServers\": \"x\"}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "config-trailing-comma",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"a\": 1,}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "config-trailing-comma-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"a\": 1,}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "config-cursor-jsonc-refused",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\n  // comment\n  \"mcpServers\": {}\n}\n"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "config-non-utf8",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": {
+    "hex": "7b2261223a2022ff227d"
+   }
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "config-is-a-directory",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": {
+    "dir": true
+   }
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "config-unreadable",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{}"
+  },
+  "modes": {
+   "@desktop": "0000"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "config-under-a-file",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/afile": "x"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/home/afile/sub/c.json"
+  ]
+ },
+ {
+  "id": "config-error-does-not-stop-the-other",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{bad"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor"
+  ]
+ },
+ {
+  "id": "mode-existing-0644-kept",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{}"
+  },
+  "modes": {
+   "@desktop": "0644"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "mode-existing-0444-kept",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{}"
+  },
+  "modes": {
+   "@desktop": "0444"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "mode-existing-0777-kept",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{}"
+  },
+  "modes": {
+   "home/.cursor/mcp.json": "0777"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "mode-new-file-0600-parent-0755",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "backup-not-made-for-new-file",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "cursor",
+   "--json"
+  ]
+ },
+ {
+  "id": "backup-dir-unwritable",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/cfgdir/c.json": "{}"
+  },
+  "modes": {
+   "home/cfgdir": "0555"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/home/cfgdir/c.json"
+  ]
+ },
+ {
+  "id": "write-dir-unwritable-new-file",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/cfgdir/.keep": ""
+  },
+  "modes": {
+   "home/cfgdir": "0555"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/home/cfgdir/c.json"
+  ]
+ },
+ {
+  "id": "desktop-config-relative",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "cwd/.keep": ""
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "rel/cfg.json"
+  ]
+ },
+ {
+  "id": "desktop-config-override",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/elsewhere/deep/cfg.json"
+  ]
+ },
+ {
+  "id": "desktop-config-symlink-kept",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/link.json": {
+    "symlink": "{root}/home/real.json"
+   },
+   "home/real.json": "{\n  \"z\": 1\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/home/link.json"
+  ]
+ },
+ {
+  "id": "desktop-config-dangling-symlink-created",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/link.json": {
+    "symlink": "{root}/home/made/real.json"
+   }
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/home/link.json"
+  ]
+ },
+ {
+  "id": "desktop-config-symlink-to-dir",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/link.json": {
+    "symlink": "{root}/home/adir"
+   },
+   "home/adir/.keep": ""
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--desktop-config",
+   "{root}/home/link.json"
+  ]
+ },
+ {
+  "id": "cursor-config-symlink-kept",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/.cursor/mcp.json": {
+    "symlink": "{root}/home/real-mcp.json"
+   },
+   "home/real-mcp.json": "{\n  \"mcpServers\": {\n    \"x\": {\n      \"command\": \"y\"\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "cursor-dir-is-a-file",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/.cursor": "x"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "cursor-enable-fails-with-output",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nprintf 'denied\\n'\nprintf 'more\\n' >&2\nexit 3"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "cursor-enable-fails-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nprintf 'no way'\nexit 1"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\n  \"a\": 1\n}"
+  },
+  "argv": [
+   "--client",
+   "cursor",
+   "--json"
+  ]
+ },
+ {
+  "id": "cursor-enable-fails-silently",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 1"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "cursor-enable-long-output-is-trimmed",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nprintf 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'\nexit 1"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "cursor-enable-non-utf8-output",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nprintf '\\377'\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "cursor-enable-signal-exit",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nkill -9 $$"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "cursor-via-agent-fallback",
+  "bins": {
+   "harflow-server": "exit 0",
+   "agent": "echo \"agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "cursor-wrong-version-shape-named",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo v1.2.3; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "cursor"
+  ]
+ },
+ {
+  "id": "cursor-absent-named-fails",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "argv": [
+   "--client",
+   "cursor",
+   "--json"
+  ]
+ },
+ {
+  "id": "cursor-absent-with-desktop-named",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor"
+  ]
+ },
+ {
+  "id": "cursor-absent-dry-run-previews",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "argv": [
+   "--client",
+   "cursor",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-both",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\n  \"z\": 1,\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\",\n      \"args\": [\n        \"a\",\n        1,\n        null,\n        true\n      ]\n    },\n    \"harflow\": {\n      \"command\": \"old\",\n      \"args\": [\n        \"--x\"\n      ]\n    }\n  },\n  \"name\": \"caf\\u00e9\",\n  \"a\": [\n    1,\n    2\n  ],\n  \"empty\": {},\n  \"list\": [],\n  \"f\": 1.5,\n  \"big\": 123456789012345678901234567890,\n  \"e\": 1e+100,\n  \"w\": 1.0\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-both-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\n  \"z\": 1,\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\",\n      \"args\": [\n        \"a\",\n        1,\n        null,\n        true\n      ]\n    },\n    \"harflow\": {\n      \"command\": \"old\",\n      \"args\": [\n        \"--x\"\n      ]\n    }\n  },\n  \"name\": \"caf\\u00e9\",\n  \"a\": [\n    1,\n    2\n  ],\n  \"empty\": {},\n  \"list\": [],\n  \"f\": 1.5,\n  \"big\": 123456789012345678901234567890,\n  \"e\": 1e+100,\n  \"w\": 1.0\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-both-fresh",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-both-fresh-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-no-cursor",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-no-cursor-json",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-config-error-fails",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "[]"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-config-error-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{x"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-writes-nothing-and-skips-enable",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{}"
+  },
+  "argv": [
+   "--client",
+   "cursor",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-no-server",
+  "bins": {
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-no-server-json",
+  "bins": {},
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "uninstall-both",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\"\n    },\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  },\n  \"z\": 1\n}",
+   "home/.cursor/mcp.json": "{\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\"\n    },\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  },\n  \"z\": 1\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "uninstall-both-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\"\n    },\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  },\n  \"z\": 1\n}",
+   "home/.cursor/mcp.json": "{\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\"\n    },\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  },\n  \"z\": 1\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "uninstall-only-entry",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.cursor/mcp.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "uninstall-only-entry-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.cursor/mcp.json": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "uninstall-nothing-registered",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "uninstall-nothing-registered-json",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "uninstall-no-entry",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"x\": {}\n  }\n}",
+   "home/.cursor/mcp.json": "{}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "uninstall-without-a-server-binary",
+  "bins": {},
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\"\n    },\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  },\n  \"z\": 1\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "uninstall-cursor-does-not-disable",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/.cursor/mcp.json": "{\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\"\n    },\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  },\n  \"z\": 1\n}"
+  },
+  "argv": [
+   "--client",
+   "cursor",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "uninstall-cursor-absent-named",
+  "bins": {},
+  "files": {
+   "home/.cursor/mcp.json": "{\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\"\n    },\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  },\n  \"z\": 1\n}"
+  },
+  "argv": [
+   "--client",
+   "cursor",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "uninstall-desktop-only-with-absent-cursor",
+  "bins": {},
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\"\n    },\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  },\n  \"z\": 1\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "uninstall-config-error",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{nope",
+   "home/.cursor/mcp.json": "{\"mcpServers\": []}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "uninstall-keeps-key-order",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"b\": 1, \"mcpServers\": {\"a\": 1, \"harflow\": 2, \"c\": 3}, \"a\": 2}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "uninstall-after-install",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "runs": [
+   [
+    "--client",
+    "claude-desktop,cursor"
+   ],
+   [
+    "--client",
+    "claude-desktop,cursor",
+    "--uninstall"
+   ]
+  ]
+ },
+ {
+  "id": "uninstall-symlink-kept",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "home/link.json": {
+    "symlink": "{root}/home/real.json"
+   },
+   "home/real.json": "{\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"x\"\n    },\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  },\n  \"z\": 1\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall",
+   "--desktop-config",
+   "{root}/home/link.json"
+  ]
+ },
+ {
+  "id": "uninstall-servers-not-an-object",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "files": {
+   "@desktop": "{\"mcpServers\": 3}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "install-no-server",
+  "bins": {},
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "install-no-server-json",
+  "bins": {},
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "install-no-server-human-with-cursor",
+  "bins": {
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop,cursor"
+  ]
+ },
+ {
+  "id": "gate-install-malformed-depth",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-malformed-depth",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-empty-depth",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_DEPTH": ""
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-empty-depth",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_DEPTH": ""
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-pb-depth-only",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "PB_DEPTH": "1"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-pb-depth-only",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "PB_DEPTH": "1"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-pb-depth-malformed",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "PB_DEPTH": "1x"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-pb-depth-malformed",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "PB_DEPTH": "1x"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-conflicting-ids",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc",
+   "PB_TASK_ID": "abd"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-conflicting-ids",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc",
+   "PB_TASK_ID": "abd"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-invalid-id",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "bad.id"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-invalid-id",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "bad.id"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-empty-id",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": ""
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-empty-id",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": ""
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-parent-unconfirmed",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-parent-unconfirmed",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-depth-with-valid-id",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc",
+   "HARFLOW_DEPTH": "1"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-depth-with-valid-id",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc",
+   "HARFLOW_DEPTH": "1"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-root-task-id-only",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_ROOT_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-root-task-id-only",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_ROOT_TASK_ID": "abc"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-pb-root-task-id-only",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "PB_ROOT_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-pb-root-task-id-only",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "PB_ROOT_TASK_ID": "abc"
+  },
+  "files": {
+   "@desktop": "{\n  \"mcpServers\": {\n    \"harflow\": {\n      \"command\": \"{root}/bin/harflow-server\",\n      \"env\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-malformed-depth-human",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "gate-dry-run-skips-the-gate",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-precedes-the-server-lookup",
+  "bins": {},
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "gate-dry-run-reports-the-server-error",
+  "bins": {},
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "gate-does-not-affect-status",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--status",
+   "--json"
+  ]
+ },
+ {
+  "id": "order-state-root-before-everything",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_STATE_ROOT": "rel"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "order-dry-run-conflict-before-selection",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--uninstall",
+   "--dry-run",
+   "--client",
+   "nope"
+  ]
+ },
+ {
+  "id": "order-selection-before-gate",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "nope"
+  ]
+ },
+ {
+  "id": "order-desktop-config-before-gate",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "cursor",
+   "--desktop-config",
+   "x"
+  ]
+ },
+ {
+  "id": "order-gate-before-config-errors",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "files": {
+   "@desktop": "{bad"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "order-uninstall-gate-before-config-errors",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "files": {
+   "@desktop": "{bad"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "order-server-lookup-before-config-errors",
+  "bins": {},
+  "files": {
+   "@desktop": "{bad"
+  },
+  "argv": [
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "selection-duplicates-and-order",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "cursor,claude-desktop,cursor"
+  ]
+ },
+ {
+  "id": "selection-repeated-flag",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--client",
+   "cursor",
+   "--client",
+   "claude-desktop"
+  ]
+ },
+ {
+  "id": "selection-json-flag-anywhere",
+  "bins": {
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"cursor-agent $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = \"--version\" ]; then echo 2026.10.22-27dcf5f; exit 0; fi\nexit 0"
+  },
+  "argv": [
+   "--json",
+   "--client",
+   "cursor"
+  ]
+ }
+]

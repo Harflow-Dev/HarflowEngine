@@ -2,10 +2,12 @@
 //! the dry-run conflict, client selection, the desktop-config check, then the action.
 use super::{
     args::{Options, Parsed, parse},
+    cli_mutate::{run_install, run_uninstall},
     help::HELP,
     render,
 };
 use hf_application::setup::{
+    install::{NOT_YET, mutation_gate, serves},
     port::{EnvValue, SetupPort},
     status::status,
 };
@@ -16,7 +18,6 @@ use hf_domain::setup::{
 };
 
 const PROGRAM: &str = "harflow-setup";
-const NOT_YET: &str = "install and uninstall are not available in this engine yet";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Outcome {
@@ -37,7 +38,7 @@ fn usage(json: bool, message: &str) -> Outcome {
     }
 }
 
-fn setup_error(json: bool, message: &str) -> Outcome {
+pub(super) fn setup_error(json: bool, message: &str) -> Outcome {
     Outcome {
         stdout: if json {
             render::setup_error_document(message)
@@ -99,7 +100,22 @@ fn run_options(port: &dyn SetupPort, options: &Options) -> Outcome {
     if options.status {
         return run_status(port, options, &selected);
     }
-    setup_error(json, NOT_YET)
+    // Until every client is served, a selection that includes one that is not is refused before
+    // the gate and before any effect.
+    if !selected.iter().all(|client| serves(*client)) {
+        return setup_error(json, NOT_YET);
+    }
+    if !options.dry_run
+        && let Some(message) = mutation_gate(port)
+    {
+        return setup_error(json, &message);
+    }
+    let desktop = options.desktop_config.as_deref().map(desktop_config_text);
+    if options.uninstall {
+        run_uninstall(port, options, &selected, desktop.as_deref())
+    } else {
+        run_install(port, options, &selected, desktop.as_deref())
+    }
 }
 
 /// `run` for raw arguments: one that is not UTF-8 is a usage error naming its position.

@@ -1,0 +1,40 @@
+{
+  "description": "P28b harflow-setup install, --dry-run and --uninstall oracle for claude-desktop and cursor: Python reference outcomes with the resulting file tree and the fake CLIs' argv log.",
+  "reference": {
+    "checkout": "/Users/Shared/Code/Harflow/HarflowMCP",
+    "head": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+    "src_tree": "2b46628a21df48410801a9b0c53474401fbd724f",
+    "python": "3.11.15",
+    "command": "env HOME=<root>/home PATH=<root>/bin HARFLOW_STATE_ROOT=<root>/state HF_ARGV_LOG=<root>/argv.log LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 sh -c 'umask 022; exec <venv python> -I -B -c <program> <argv>' (cwd <root>/cwd, stdin /dev/null); each scenario's runs execute in order against one root"
+  },
+  "generator": {
+    "directory": "/Users/Shared/Code/Harflow/.claude-work/engine/streams/c/p28b-corpus",
+    "scripts": [
+      {
+        "file": "gen_corpus.py",
+        "bytes": 10774,
+        "sha256": "f35f55a8111897b673bc6c79342d2acd04752711626be6963ddf4135313d9a4c"
+      },
+      {
+        "file": "scenarios.py",
+        "bytes": 14318,
+        "sha256": "bf2ce5e619bdd81cfcd4920ef72f4371c5509752df0abe41e966eecfcbc0ed11"
+      }
+    ]
+  },
+  "safety": "Explicit environment only; fake CLIs log argv and are the only programs on PATH; a sentinel tree outside every root is compared before and after each scenario and the run aborts on any change.",
+  "normalization": "Scenario root to <ROOT>; product_version to <VERSION>; backup stamps (.bak-YYYYmmdd-HHMMSS with an optional .N) to .bak-<STAMP>; temporary file names (.<name>.XXXXXXXX before a quote) to <TMP>. The result tree lists every path under the root except bin/, argv.log and reply/, with modes and contents, sorted after normalization.",
+  "platform": "Captured on macOS (darwin) under umask 022. On Linux the replay rewrites only the default desktop config location.",
+  "files": [
+    {
+      "file": "scenarios.json",
+      "bytes": 54572,
+      "sha256": "aaef61254333cb82fd0afc3edc78e3f5719f55ea4cf9db43e8692ee6fb2bda20"
+    },
+    {
+      "file": "expected.json",
+      "bytes": 205609,
+      "sha256": "e8857be2c4eee320afd852f8734adbb8811815dc41e3a4cd8521222c0d074f0b"
+    }
+  ]
+}

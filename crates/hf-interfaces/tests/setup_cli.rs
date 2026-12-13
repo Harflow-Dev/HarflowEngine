@@ -1,6 +1,8 @@
 //! The order in which `harflow-setup` checks its input, over a port with no tools and no files.
-use hf_application::setup::port::{EnvValue, FileRead, RunOutcome, RunRequest, SetupPort};
-use hf_domain::setup::value::ConfigValue;
+use hf_application::setup::port::{
+    CopyOutcome, EnvValue, FileRead, RunOutcome, RunRequest, SetupPort,
+};
+use hf_domain::{setup::value::ConfigValue, workflow::json::Json};
 use hf_interfaces::setup::cli::{Outcome, run};
 use std::collections::BTreeMap;
 
@@ -11,6 +13,9 @@ impl SetupPort for Bare {
         self.0
             .get(name)
             .map_or(EnvValue::Unset, |value| EnvValue::Utf8((*value).to_owned()))
+    }
+    fn env_bytes(&self, name: &str) -> Option<Vec<u8>> {
+        self.0.get(name).map(|value| value.as_bytes().to_vec())
     }
     fn platform(&self) -> String {
         "linux".into()
@@ -41,6 +46,24 @@ impl SetupPort for Bare {
     }
     fn run(&self, _: &RunRequest) -> RunOutcome {
         RunOutcome::default()
+    }
+    fn decode_json_ordered(&self, _: &str) -> Result<Json, String> {
+        Err("unused".into())
+    }
+    fn render_json(&self, _: &Json) -> String {
+        String::new()
+    }
+    fn backup_stamp(&self) -> String {
+        "20261213-000000".into()
+    }
+    fn path_exists(&self, _: &str) -> Result<bool, String> {
+        Ok(false)
+    }
+    fn copy_exclusive(&self, _: &str, _: &str) -> CopyOutcome {
+        CopyOutcome::Done
+    }
+    fn write_atomic(&self, _: &str, _: &[u8]) -> Result<(), String> {
+        Ok(())
     }
 }
 
