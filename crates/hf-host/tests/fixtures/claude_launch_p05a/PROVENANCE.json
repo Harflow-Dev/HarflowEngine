@@ -1,0 +1,20 @@
+{
+ "reference": "HarflowMCP 3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+ "files": [
+  {
+   "file": "enforcement.txt",
+   "bytes": 19141,
+   "sha256": "89291e2e0520ae382d27700e06b75efce9a15a7042eb3eadd8efde0fdcab6ea9"
+  },
+  {
+   "file": "refusals.txt",
+   "bytes": 38877,
+   "sha256": "c80442a23ed388a322c4512199769b8f3ffb43f45180088d89659f01e462a927"
+  },
+  {
+   "file": "argparse.txt",
+   "bytes": 1898,
+   "sha256": "d91e42fd1fd63f811a930103389d7461e40cbe0147d7ab912d9288296fce7ee2"
+  }
+ ]
+}

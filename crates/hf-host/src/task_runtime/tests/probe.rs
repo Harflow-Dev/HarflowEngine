@@ -116,12 +116,53 @@ impl Seed {
         &self,
         channel: Channel,
     ) -> JoinHandle<Result<dispatch_child::Reply, Error>> {
+        // A declared launch of any other shape is sent as its prepared payload.
+        if encode_invitation(&self.invitation).ok().as_deref() != Some(&self.preparation.payload) {
+            return self.prepared_dispatcher(channel);
+        }
         let (owner, invitation) = (self.owner.clone(), self.invitation.clone());
         let (intent, env) = (self.intent.clone(), self.env.clone());
         std::thread::spawn(move || {
             let mut channel = channel;
             let end = Instant::now() + Duration::from_secs(90);
             dispatch_child::exchange(&mut channel, &owner, &invitation, intent, env, end)
+        })
+    }
+
+    /// The dispatcher side of the launch exchange for the exact prepared payload: it sends the
+    /// payload, the intent and the environment, then reads the owner's one reply.
+    fn prepared_dispatcher(
+        &self,
+        channel: Channel,
+    ) -> JoinHandle<Result<dispatch_child::Reply, Error>> {
+        let (payload, invitation) = (self.preparation.payload.clone(), self.invitation.clone());
+        let (intent, env) = (self.intent.clone(), self.env.clone());
+        std::thread::spawn(move || {
+            let mut channel = channel;
+            let end = Instant::now() + Duration::from_secs(90);
+            io::send(&mut channel, io::frame(payload), end)?;
+            let mut sender = crate::task_runtime::IntentSender::new(intent)?;
+            while let Some(frame) = sender.next_frame()? {
+                io::send(&mut channel, frame, end)?;
+            }
+            io::send(&mut channel, io::frame(b"HFTI-END\x01".to_vec()), end)?;
+            let mut sender = crate::task_runtime::EnvironmentSender::new(env)?;
+            while let Some(frame) = sender.next_frame()? {
+                io::send(&mut channel, frame, end)?;
+            }
+            let frame = io::receive(&mut channel, end)?;
+            let reply = io::payload(&frame)?;
+            if let Ok(refusal) = hf_interfaces::task_runtime::decode_not_started(reply) {
+                return Ok(dispatch_child::Reply::NotStarted(refusal.reason));
+            }
+            let started =
+                hf_interfaces::task_runtime::decode_started(reply).map_err(|_| Error::Refused)?;
+            if started.envelope.binding != invitation.binding {
+                return Err(Error::Refused);
+            }
+            Ok(dispatch_child::Reply::Started(
+                invitation.binding.task.as_str().into(),
+            ))
         })
     }
 
