@@ -1,0 +1,8 @@
+{"type": "system", "subtype": "init", "session_id": "s1", "tools": ["Read", "Bash"], "mcp_servers": [{"name": "x", "status": "connected"}], "model": "claude-x", "claude_code_version": "2.1.310"}
+not json
+[1,2]
+
+   
+"str"
+{"type": "assistant", "session_id": "s1", "message": {"id": "m1", "content": [{"type": "text", "text": "a"}]}}
+{"type": "result", "subtype": "success", "is_error": false, "session_id": "s1", "result": "done", "num_turns": 1, "total_cost_usd": 0.0123, "usage": {"input_tokens": 3, "output_tokens": 4, "service_tier": "standard"}}

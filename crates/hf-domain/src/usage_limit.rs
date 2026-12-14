@@ -242,4 +242,158 @@ mod tests {
             assert!(!valid_reset_text(v), "rejected: {v}");
         }
     }
+    #[test]
+    fn stderr_prefix_is_case_insensitive_with_one_separator() {
+        for line in [
+            "ERROR: usage_limit_reached",
+            "API ERROR usage_limit_reached",
+            "api error: usage_limit_reached",
+            "Api_Error:usage_limit_reached",
+            "PROVIDER ERROR : insufficient_quota",
+            "Http_error: rate_limit_error",
+            "ratelimiterror: rate_limit_exceeded",
+            "RATELIMITERROR usage_limit_reached",
+            // The prefix is a match prefix, not a whole word.
+            "Errors: usage_limit_reached",
+            "Error usage_limit_reached",
+        ] {
+            assert!(claude_stderr_diagnostic(line).is_some(), "accepted: {line}");
+        }
+        for line in [
+            " Error: usage_limit_reached",
+            "\nError: usage_limit_reached",
+            "API  Error: usage_limit_reached",
+            "API-Error: usage_limit_reached",
+            "apierror: usage_limit_reached",
+            "Provider: usage_limit_reached",
+            "Warning: Error: usage_limit_reached",
+            "Rate limit error: usage_limit_reached",
+        ] {
+            assert!(
+                claude_stderr_diagnostic(line).is_none(),
+                "rejected: {line:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn stderr_outage_and_auth_statuses_veto_every_trigger() {
+        for status in ["401", "403", "500", "502", "503", "504", "529"] {
+            for trigger in [
+                "usage_limit_reached",
+                "insufficient_quota",
+                "rate_limit_exceeded",
+                "rate_limit_error",
+                "You've hit your limit",
+                "Credit balance is too low",
+            ] {
+                let line = format!("Error: {status} {trigger}");
+                assert!(
+                    claude_stderr_diagnostic(&line).is_none(),
+                    "rejected: {line}"
+                );
+                let after = format!("Error: {trigger} ({status})");
+                assert!(
+                    claude_stderr_diagnostic(&after).is_none(),
+                    "rejected: {after}"
+                );
+            }
+        }
+        // Statuses that are not vetoed, and numbers that merely contain a veto status.
+        for line in [
+            "Error: 429 usage_limit_reached",
+            "Error: 400 usage_limit_reached",
+            "Error: 5030 usage_limit_reached",
+            "Error: x401 usage_limit_reached",
+            "Error: 401x usage_limit_reached",
+        ] {
+            assert!(claude_stderr_diagnostic(line).is_some(), "accepted: {line}");
+        }
+    }
+
+    #[test]
+    fn stderr_phrase_triggers_are_literal_and_case_sensitive() {
+        for line in [
+            "Error: You've hit your limit",
+            "Error: oh no. You've hit your limit \u{b7} resets 5pm",
+            "error: Credit balance is too low to run",
+        ] {
+            assert!(claude_stderr_diagnostic(line).is_some(), "accepted: {line}");
+        }
+        for line in [
+            "Error: you've hit your limit",
+            "Error: You\u{2019}ve hit your limit",
+            "Error: credit balance is too low",
+            "Error: USAGE_LIMIT_REACHED",
+            "Error: usage limit reached",
+        ] {
+            assert!(claude_stderr_diagnostic(line).is_none(), "rejected: {line}");
+        }
+    }
+
+    #[test]
+    fn stderr_phrase_with_a_vetoing_status_is_rejected() {
+        assert!(claude_stderr_diagnostic("Error: 503 You've hit your limit").is_none());
+        assert!(
+            claude_stderr_diagnostic("Error: model_not_found Credit balance is too low").is_none()
+        );
+    }
+
+    #[test]
+    fn contains_word_edge_cases() {
+        assert!(
+            !contains_word("abc", ""),
+            "an empty needle sits between word characters"
+        );
+        assert!(contains_word("", ""));
+        assert!(contains_word("a model_not_found b", "model_not_found"));
+        assert!(!contains_word("model_not_found2", "model_not_found"));
+        assert!(contains_word(
+            "x usage_limit_reached",
+            "usage_limit_reached"
+        ));
+        assert!(contains_word("503 503x 503", "503"));
+        assert!(!contains_word("503x 503x", "503"));
+        assert!(contains_word("\u{1F600}503\u{1F600}", "503"));
+        assert!(
+            !contains_word("\u{660}503", "503"),
+            "Arabic-Indic digits are word characters"
+        );
+    }
+
+    #[test]
+    fn reset_text_more_shapes() {
+        for v in [
+            "2026-12-13T10:00:00.5-00:00",
+            "2026-12-13T10:00:00+23:59",
+            "2026-12-13T10:00:00.000000000000Z",
+            "9999-12-31T23:59:59Z",
+            "0001-01-01T00:00:00Z",
+            "2400-02-29T12:00:00Z",
+        ] {
+            assert!(valid_reset_text(v), "accepted: {v}");
+        }
+        for v in [
+            "2026-12-13T10:00:00.5",
+            "2026-12-13T10:00:00+7:00",
+            "2026-12-13T10:00:00+07:0",
+            "2026-12-13T10:00:00+07-00",
+            "2026-12-13T10:00:00ZZ",
+            "2026-12-13T10:00:00Z\n",
+            "2026-12-13t10:00:00Z",
+            "2026-1-13T10:00:00Z",
+            "2026-12-13T10:00Z",
+            "2100-02-29T00:00:00Z",
+            "2026-12-13T10:00:00.5.5Z",
+            "２０２６-12-13T10:00:00Z",
+        ] {
+            assert!(!valid_reset_text(v), "rejected: {v:?}");
+        }
+        let at_limit = format!("2026-12-13T10:00:00.{}Z", "1".repeat(100 - 21));
+        assert_eq!(at_limit.chars().count(), 100);
+        assert!(valid_reset_text(&at_limit));
+        let over = format!("2026-12-13T10:00:00.{}Z", "1".repeat(100 - 20));
+        assert_eq!(over.chars().count(), 101);
+        assert!(!valid_reset_text(&over));
+    }
 }

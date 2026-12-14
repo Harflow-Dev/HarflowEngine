@@ -39,3 +39,20 @@ pub fn line_boundary(bytes: &[u8]) -> Result<Boundary, BackendError> {
     let v: Value = serde_json::from_slice(bytes).map_err(|_| BackendError::Shape)?;
     production_boundary(&v)
 }
+/// Tolerant boundary: a subagent's stream and unknown inner event types change nothing.
+pub(super) fn tolerant_boundary(v: &Value) -> Result<Boundary, BackendError> {
+    if v["type"] != "stream_event" || !v["parent_tool_use_id"].is_null() {
+        return Ok(Boundary::None);
+    }
+    match v["event"]["type"].as_str() {
+        Some(
+            "message_start"
+            | "message_stop"
+            | "content_block_start"
+            | "content_block_stop"
+            | "content_block_delta"
+            | "message_delta",
+        ) => production_boundary(v),
+        _ => Ok(Boundary::None),
+    }
+}

@@ -1,16 +1,28 @@
 //! Drainable internal observations, without execution, correlation or acceptance authority.
 mod background;
+mod denials;
+#[cfg(test)]
+#[path = "claude_ndjson/denials_tests.rs"]
+mod denials_tests;
+mod diagnostics;
+mod facts;
+mod ingest;
 mod inventory;
 mod json;
 mod limits;
 mod normalize;
 mod production;
+mod project;
 mod stop;
 pub use background::{BackgroundFrame, BackgroundKind, decode_background_frame};
+pub use denials::{
+    DenialEvidence, MEASURED_DENIAL_VERSIONS, categories, classify as classify_denials,
+};
 use hf_domain::{
     backend::{BackendError, BackendRecord},
     ownership::Id,
 };
+pub use ingest::{ClaudeStreamDecoder, Decoded};
 pub use limits::Limits;
 use production::production_boundary;
 pub use production::{Boundary, line_boundary};
@@ -123,8 +135,17 @@ impl Decoder {
                         }
                         return Ok(Outcome::Background(frame));
                     }
-                    normalize::records(&v, &self.attempt, self.limits, self.production)
-                        .map(Outcome::Event)
+                    normalize::records(
+                        &v,
+                        &self.attempt,
+                        self.limits,
+                        if self.production {
+                            normalize::Mode::Production
+                        } else {
+                            normalize::Mode::Fixture
+                        },
+                    )
+                    .map(Outcome::Event)
                 });
                 self.pending.clear();
                 return match result {

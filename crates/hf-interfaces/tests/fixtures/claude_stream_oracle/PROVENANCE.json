@@ -1,0 +1,18 @@
+{
+ "files": [
+  {
+   "bytes": 112828,
+   "file": "expected.jsonl",
+   "sha256": "115fa603bbf7a13282a1f74b31250f1acc1eb1d185afe79b2befc8e302a628e7"
+  }
+ ],
+ "generators_sha256": {
+  "gen_oracle.py": "3cf63dece56303117efc715414f9e9742c0bd22d49421de7d4ab5ea39fd4a7ee",
+  "gen_word_table.py": "259120a3c6687f0534e6da9c30273d9e95aefe05a6467eb26fd615493319fca7",
+  "run_oracle.sh": "c02373d57369d084552a6ce015a9024e25aba0128865f7652c69fce6aed37ce3",
+  "synthetic.py": "f69bb0fe2a37477ab2248ad5c91befbb3ce07974d0f4ca0cefcdc4b4c5d420a9",
+  "vendor_p05b.py": "ef294a6c5c7adb3c3ca25cce19a8c18bfcf482070aed970c333b03430a392437"
+ },
+ "python": "3.11.15",
+ "reference": "HarflowMCP 3ce4b9d9f69b3ce6ac6320af549868942eb302ac"
+}

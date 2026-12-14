@@ -1,0 +1,27 @@
+{
+ "commit": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+ "consumer": "crates/hf-interfaces/tests/claude_stream_oracle.rs",
+ "files": [
+  {
+   "bytes": 6287,
+   "file": "stdout.jsonl",
+   "sha256": "4054430506d1a9de5724661516bc2a88b1346bf692870c225561d40142dfd481",
+   "sha256sums_line": "4054430506d1a9de5724661516bc2a88b1346bf692870c225561d40142dfd481  r01_oneshot/stdout.jsonl"
+  },
+  {
+   "bytes": 0,
+   "file": "stderr.txt",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha256sums_line": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  r01_oneshot/stderr.txt"
+  },
+  {
+   "bytes": 683,
+   "file": "run.json",
+   "sha256": "12e0dbe066419e4fb385d68103e6abed29259473298e27c17cabd4f17e2c336e",
+   "sha256sums_line": "12e0dbe066419e4fb385d68103e6abed29259473298e27c17cabd4f17e2c336e  r01_oneshot/run.json"
+  }
+ ],
+ "note": "Byte-identical copies; update only by re-copying from a named HarflowMCP commit.",
+ "repository": "Harflow-Dev/HarflowMCP",
+ "source_path": "conformance/claude_fake/recordings/r01_oneshot"
+}

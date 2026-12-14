@@ -1,0 +1,27 @@
+{
+ "commit": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+ "consumer": "crates/hf-interfaces/tests/claude_stream_oracle.rs",
+ "files": [
+  {
+   "bytes": 13370,
+   "file": "stdout.jsonl",
+   "sha256": "eefd3d2c33b75f1df6a11ebe561adce19477492c5691c76f75098a3d6dbcf6ba",
+   "sha256sums_line": "eefd3d2c33b75f1df6a11ebe561adce19477492c5691c76f75098a3d6dbcf6ba  r06_tool_use/stdout.jsonl"
+  },
+  {
+   "bytes": 0,
+   "file": "stderr.txt",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha256sums_line": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  r06_tool_use/stderr.txt"
+  },
+  {
+   "bytes": 884,
+   "file": "run.json",
+   "sha256": "b4da1ae5c5e3c4fc8faacf74f25ccab238268b6e32eb6d28668264f5ad7bab23",
+   "sha256sums_line": "b4da1ae5c5e3c4fc8faacf74f25ccab238268b6e32eb6d28668264f5ad7bab23  r06_tool_use/run.json"
+  }
+ ],
+ "note": "Byte-identical copies; update only by re-copying from a named HarflowMCP commit.",
+ "repository": "Harflow-Dev/HarflowMCP",
+ "source_path": "conformance/claude_fake/recordings/r06_tool_use"
+}

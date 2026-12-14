@@ -1,0 +1,13 @@
+{
+ "commit": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+ "consumer": "crates/hf-interfaces/tests/claude_stream_oracle.rs",
+ "files": [
+  {
+   "bytes": 12943,
+   "file": "stdout.jsonl",
+   "sha256": "8b99472e6da0beecdff468478862d051880625dc2a3a588f469aa667ec3fb914"
+  }
+ ],
+ "repository": "Harflow-Dev/HarflowMCP",
+ "source_path": "tests/fixtures/claude_partial_multiblock.jsonl"
+}

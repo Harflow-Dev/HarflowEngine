@@ -1,0 +1,4 @@
+{"type": "system", "subtype": "init", "session_id": "s1", "tools": ["Read", "Bash"], "mcp_servers": [{"name": "x", "status": "connected"}], "model": "claude-x", "claude_code_version": "2.1.310"}
+{"type": "assistant", "session_id": "s1", "message": {"id": "m1", "content": [{"type": "tool_use", "id": "u1", "name": "Bash", "input": {"command": "x"}}]}}
+{"type": "user", "session_id": "s1", "message": {"content": [{"type": "tool_result", "tool_use_id": "u1", "content": "This command requires approval", "is_error": true}, {"type": "tool_result", "tool_use_id": "u2", "content": "contains Brace with quote character", "is_error": true}, {"type": "tool_result", "tool_use_id": "u3", "content": "plain tool failure", "is_error": true}]}}
+{"type": "result", "subtype": "success", "is_error": false, "session_id": "s1", "result": "done", "num_turns": 1, "total_cost_usd": 0.0123, "usage": {"input_tokens": 3, "output_tokens": 4, "service_tier": "standard"}}

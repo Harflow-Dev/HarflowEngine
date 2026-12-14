@@ -44,3 +44,20 @@ impl Limits {
         Ok(self)
     }
 }
+impl Limits {
+    /// Production stream limits: the line bound equals Python's `STREAM_LINE_LIMIT`; the rest are
+    /// safety bounds well above observed Claude output (ledger P-P05B-13).
+    pub fn stream() -> Self {
+        Self {
+            max_line_bytes: STREAM_LINE_LIMIT,
+            max_event_bytes: STREAM_LINE_LIMIT,
+            max_records: 1 << 16,
+            max_depth: 128,
+            max_identifier_bytes: 4096,
+            max_key_bytes: 4096,
+            max_collection_members: 1 << 16,
+        }
+    }
+}
+/// Python `STREAM_LINE_LIMIT` (tasks.py:224).
+pub const STREAM_LINE_LIMIT: usize = 8 << 20;

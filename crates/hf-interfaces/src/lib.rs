@@ -30,6 +30,10 @@ pub mod claude_stream;
 
 pub mod claude_ndjson;
 
+pub mod py_json;
+
+pub mod stream_events;
+
 pub mod prepared_launch;
 
 pub mod claude_qualification;
