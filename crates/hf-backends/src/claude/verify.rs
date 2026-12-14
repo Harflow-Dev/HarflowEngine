@@ -8,7 +8,7 @@ use hf_application::{
     backend_launch::{LaunchRequest, PlanRefusal},
     task_launch::LiveInputCodecPort,
 };
-use hf_domain::launch_options::{LaunchOptions, LaunchPlan, StdinPlan};
+use hf_domain::launch_options::{ClaudePromptPolicy, LaunchOptions, LaunchPlan, StdinPlan};
 
 type Check = Result<(), PlanRefusal>;
 fn unsafe_(reason: &'static str) -> PlanRefusal {
@@ -136,9 +136,13 @@ fn region<'a>(
 
 pub(super) fn verify(
     codec: &dyn LiveInputCodecPort,
+    policy: ClaudePromptPolicy,
     request: &LaunchRequest<'_>,
     plan: &LaunchPlan,
 ) -> Check {
+    if !policy.permits(plan.shape()) {
+        return Err(unsafe_("prompt transport violates selected policy"));
+    }
     if !plan.env.is_empty() {
         return Err(unsafe_("claude takes no environment contribution"));
     }

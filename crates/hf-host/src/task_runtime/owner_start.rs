@@ -34,8 +34,12 @@ impl Runtime {
     fn derive_plan(&self, intent: &LaunchIntentCreate) -> Result<LaunchPlan, Error> {
         let v = self.entry.invitation();
         let (options, shape) = self.entry.admission.launch();
+        let policy = self.prompt_policy;
+        if self.entry.admission.prompt_policy() != policy {
+            return Err(Error::Refused);
+        }
         let codec = super::binding::LiveCodec;
-        let planner = hf_backends::claude::ClaudeLaunch::new(&codec);
+        let planner = hf_backends::claude::ClaudeLaunch::with_policy(&codec, policy);
         let request = LaunchRequest {
             session: Some(&v.session),
             prompt: &intent.prompt,
@@ -49,7 +53,7 @@ impl Runtime {
         let template = plan.template().ok_or(Error::Refused)?;
         if plan.shape() != shape
             || super::invocation_digest_for(&options, shape, template) != v.invocation_digest
-            || !metadata_agrees(&intent.metadata, &v.cwd, &options, shape, &planner)
+            || !metadata_agrees(&intent.metadata, &v.cwd, &options, shape, policy, &planner)
         {
             return Err(Error::Refused);
         }
@@ -75,10 +79,11 @@ impl Runtime {
             cwd: v.cwd.clone(),
             launch: self.entry.admission.launch().0,
         };
-        let preparation = hf_backends::backend_launch::prepare_claude(
+        let preparation = hf_backends::backend_launch::prepare_claude_with_policy(
             &spec,
             self.discovery.as_mut().ok_or(Error::Refused)?,
             &super::binding::LiveCodec,
+            self.prompt_policy,
             self.startup,
         );
         let prepared = match preparation {
@@ -190,17 +195,19 @@ fn metadata_agrees(
     cwd: &str,
     options: &LaunchOptions,
     shape: StdinShape,
+    policy: hf_domain::launch_options::ClaudePromptPolicy,
     planner: &impl BackendLaunchPlanner,
 ) -> bool {
     let Ok(metadata) = decode_metadata(metadata) else {
         return false;
     };
     let Some(launch) = metadata.launch else {
-        return options.is_legacy() && shape.is_live();
+        return options.is_legacy() && shape.is_live() && policy.extension().is_none();
     };
     planner
         .enforcement(cwd, options)
         .is_ok_and(|e| launch.enforcement == e)
         && launch.options == *options
         && launch.shape == shape
+        && launch.prompt_policy == policy
 }

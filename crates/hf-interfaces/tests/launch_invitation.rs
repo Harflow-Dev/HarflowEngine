@@ -6,7 +6,7 @@ mod support;
 
 use hf_application::task_runtime::InvalidIntent;
 use hf_domain::{
-    launch_options::{Freedom, LaunchOptions, StdinShape, TurnCap},
+    launch_options::{ClaudePromptPolicy, Freedom, LaunchOptions, StdinShape, TurnCap},
     ownership::Digest,
     task_runtime::BackgroundRequirement::{self, Incidental, Required},
 };
@@ -33,6 +33,7 @@ fn declared(
             network: None,
         },
         shape,
+        prompt_policy: ClaudePromptPolicy::RecordedMac,
     }
 }
 fn v2_invitation(
@@ -69,6 +70,40 @@ fn a_v2_invitation_round_trips_and_binds_its_digest() {
         encode_declared_launch(&FakeDigest, &crossed, &value),
         Err(InvalidIntent)
     );
+}
+
+#[test]
+fn linux_transport_policy_is_bound_by_the_invitation_digest_and_nested_policy() {
+    let mut value = declared(Freedom::WriteInRepo, StdinShape::PipeOnce, Required);
+    value.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    let (inv, bytes) = v2_invitation(&value);
+    let decoded = decode_production_invitation_with(&FakeDigest, &bytes).unwrap();
+    assert_eq!(decoded.invitation, inv);
+    assert_eq!(decoded.declared(), Some(value.clone()));
+    let (_, nested) = parts(&bytes);
+    assert_eq!(nested_policy(&nested), value.policy());
+    assert!(value.policy().ends_with("/claude-prompt-linux-stdin-v1"));
+
+    let mut mac = value;
+    mac.prompt_policy = ClaudePromptPolicy::RecordedMac;
+    let mut crossed = inv;
+    crossed.configuration_digest = configuration_digest(&FakeDigest, &mac).unwrap();
+    assert_eq!(
+        encode_declared_launch(&FakeDigest, &crossed, &decoded.declared().unwrap()),
+        Err(InvalidIntent)
+    );
+}
+
+fn nested_policy(nested: &[u8]) -> &str {
+    assert_eq!(&nested[..5], b"HFTI\x02");
+    let mut fields = &nested[5..];
+    // The policy follows seven length-prefixed identity strings.
+    for _ in 0..7 {
+        let length = u32::from_be_bytes(fields[..4].try_into().unwrap()) as usize;
+        fields = &fields[4 + length..];
+    }
+    let length = u32::from_be_bytes(fields[..4].try_into().unwrap()) as usize;
+    std::str::from_utf8(&fields[4..4 + length]).unwrap()
 }
 
 /// Splits `HFTI\x04 | u64 config | config | u64 nested | nested`.

@@ -8,7 +8,11 @@ use crate::task_runtime::{
     Error, dispatch_policy, dispatch_request, run_for_ctl_exit, seams, store_options,
 };
 use hf_application::ctl::task_run::RunFailure;
-use hf_domain::ctl::state_root::StateRoot;
+use hf_domain::{
+    ctl::state_root::StateRoot,
+    launch_options::{ClaudePromptPolicy, StdinShape},
+    py_int,
+};
 use hf_storage::{Limits, Store};
 use std::{cell::Cell, rc::Rc};
 
@@ -207,4 +211,42 @@ fn ordinary_shell_parent_is_not_agent_evidence() {
     dispatch_policy::inventory(&ctx.root(), &store, &admitted.caller, deadline())
         .expect("inventory");
     assert_eq!(candidates(&ctx), 0, "no T0");
+}
+
+#[test]
+fn injected_dispatch_policy_binds_the_planned_shape_and_launch_metadata() {
+    require_clean_environment();
+    let ctx = Ctx::new("prompt-policy-dispatch");
+    let _hooks = dispatcher_hooks(&ctx, None);
+    let mut run = request(&ctx);
+    run.prompt = "--option-shaped dispatcher prompt".into();
+    run.max_turns = py_int::parse("3");
+
+    let linux =
+        dispatch_request::admit_with_policy(&run, deadline(), ClaudePromptPolicy::LinuxStdin)
+            .expect("injected Linux dispatcher policy");
+    let crate::task_runtime::idle_admission::Admission::Declared(declared) = &linux.admission
+    else {
+        panic!("declared launch");
+    };
+    assert_eq!(declared.prompt_policy, ClaudePromptPolicy::LinuxStdin);
+    assert_eq!(declared.shape, StdinShape::PipeOnce);
+    let metadata = hf_interfaces::task_runtime::decode_metadata(&linux.metadata).unwrap();
+    let launch = metadata.launch.expect("launch metadata");
+    assert_eq!(launch.prompt_policy, ClaudePromptPolicy::LinuxStdin);
+    assert_eq!(launch.shape, StdinShape::PipeOnce);
+
+    let mac =
+        dispatch_request::admit_with_policy(&run, deadline(), ClaudePromptPolicy::RecordedMac)
+            .expect("injected recorded Mac dispatcher policy");
+    let crate::task_runtime::idle_admission::Admission::Declared(declared) = &mac.admission else {
+        panic!("declared launch");
+    };
+    assert_eq!(declared.prompt_policy, ClaudePromptPolicy::RecordedMac);
+    assert_eq!(declared.shape, StdinShape::Positional);
+    let metadata = hf_interfaces::task_runtime::decode_metadata(&mac.metadata).unwrap();
+    let launch = metadata.launch.expect("launch metadata");
+    assert_eq!(launch.prompt_policy, ClaudePromptPolicy::RecordedMac);
+    assert_eq!(launch.shape, StdinShape::Positional);
+    assert!(!ctx.root().exists(), "admission does not write state");
 }

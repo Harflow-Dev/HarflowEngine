@@ -44,7 +44,6 @@ fn planned_args(seed: &Seed, prompt: &str, options: &LaunchOptions) -> Vec<Strin
     };
     ClaudeLaunch::new(&codec).plan(&request).unwrap().args
 }
-
 struct Ran {
     ctx: Ctx,
     seed: Seed,

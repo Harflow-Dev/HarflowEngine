@@ -87,7 +87,17 @@ pub(super) fn start_owner(
     script: &Rc<Script>,
     manual: Option<Flags>,
 ) -> OwnerCase {
-    start_owner_admitted(ctx, seed, config, script, manual, None)
+    start_owner_admitted(ctx, seed, config, script, manual, None, None)
+}
+
+pub(super) fn start_owner_with_prompt_policy(
+    ctx: &Ctx,
+    seed: &Seed,
+    config: &WriterConfig,
+    script: &Rc<Script>,
+    prompt_policy: hf_domain::launch_options::ClaudePromptPolicy,
+) -> OwnerCase {
+    start_owner_admitted(ctx, seed, config, script, None, None, Some(prompt_policy))
 }
 
 pub(super) fn start_owner_fixture_idle(
@@ -97,7 +107,7 @@ pub(super) fn start_owner_fixture_idle(
     script: &Rc<Script>,
     policy: hf_domain::task_runtime::FixtureIdlePolicy,
 ) -> OwnerCase {
-    start_owner_admitted(ctx, seed, config, script, None, Some(policy))
+    start_owner_admitted(ctx, seed, config, script, None, Some(policy), None)
 }
 
 fn start_owner_admitted(
@@ -107,6 +117,7 @@ fn start_owner_admitted(
     script: &Rc<Script>,
     manual: Option<Flags>,
     policy: Option<hf_domain::task_runtime::FixtureIdlePolicy>,
+    prompt_policy: Option<hf_domain::launch_options::ClaudePromptPolicy>,
 ) -> OwnerCase {
     let (dispatcher_end, owner_end) = channel_pair();
     let (dispatcher, sender) = match manual {
@@ -174,8 +185,12 @@ fn start_owner_admitted(
         None => OwnerEntry::for_test(&seed.root, seed.owner.clone(), owner_end, deadline()),
     }
     .expect("owner entry");
+    let runtime = match prompt_policy {
+        Some(prompt_policy) => Runtime::with_policy(entry, deadline(), prompt_policy),
+        None => Runtime::new(entry),
+    };
     OwnerCase {
-        runtime: Runtime::new(entry),
+        runtime,
         dispatcher,
         sender,
         _hooks: hooks,
