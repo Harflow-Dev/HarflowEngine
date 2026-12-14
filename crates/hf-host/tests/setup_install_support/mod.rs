@@ -6,6 +6,7 @@ pub mod cli_differences;
 pub mod differences;
 pub mod replay;
 pub mod tree;
+pub mod vibe_differences;
 
 use crate::setup_status_support::{Ran, Root, get, materialize, strings, text};
 use hf_domain::workflow::json::Json;

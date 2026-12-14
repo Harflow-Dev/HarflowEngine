@@ -106,7 +106,10 @@ impl SetupPort for Fake {
         }
     }
     fn decode_jsonc(&self, text: &str) -> Result<ConfigValue, String> {
-        crate::setup::tests::json(text)
+        match self.ordered.get(text) {
+            Some(value) => Ok(config_value(value)),
+            None => crate::setup::tests::json(text),
+        }
     }
     fn decode_toml(&self, _: &str) -> Result<ConfigValue, String> {
         Err("toml is not decoded by this fake".into())

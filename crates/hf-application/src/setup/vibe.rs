@@ -12,7 +12,7 @@ use hf_domain::setup::{
 
 const CLIENT: ClientId = ClientId::Vibe;
 
-fn config_path(ctx: &Ctx) -> Result<String, Fault> {
+pub(super) fn config_path(ctx: &Ctx) -> Result<String, Fault> {
     let home = ctx.home()?;
     let base = match ctx.env("VIBE_HOME")?.filter(|value| !value.is_empty()) {
         Some(dir) => cli_relative(&dir, &home),

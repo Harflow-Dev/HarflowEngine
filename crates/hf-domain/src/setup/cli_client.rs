@@ -1,6 +1,7 @@
 //! The clients that are driven through their own `mcp add` and `mcp remove` commands: Claude
-//! Code, Codex and Antigravity. This holds their command lines, how a finished command is
-//! observed, and the output matchers; the rows they produce are in `cli_result`.
+//! Code, Codex, Opencode (add only), Vibe and Antigravity. This holds their command lines and how
+//! a finished command is observed; the output matchers are in `cli_match` and the rows in
+//! `cli_result` and `vibe_result`.
 use super::{
     client::{ClientId, SERVER_KEY},
     pystr,
@@ -11,6 +12,8 @@ use super::{
 pub enum CliKind {
     ClaudeCode,
     Codex,
+    Opencode,
+    Vibe,
     Antigravity,
 }
 
@@ -19,6 +22,8 @@ impl CliKind {
         match client {
             ClientId::ClaudeCode => Some(Self::ClaudeCode),
             ClientId::Codex => Some(Self::Codex),
+            ClientId::Opencode => Some(Self::Opencode),
+            ClientId::Vibe => Some(Self::Vibe),
             ClientId::Antigravity => Some(Self::Antigravity),
             _ => None,
         }
@@ -28,6 +33,8 @@ impl CliKind {
         match self {
             Self::ClaudeCode => ClientId::ClaudeCode,
             Self::Codex => ClientId::Codex,
+            Self::Opencode => ClientId::Opencode,
+            Self::Vibe => ClientId::Vibe,
             Self::Antigravity => ClientId::Antigravity,
         }
     }
@@ -37,6 +44,8 @@ impl CliKind {
         match self {
             Self::ClaudeCode => "~/.claude.json, user scope",
             Self::Codex => "~/.codex/config.toml",
+            Self::Opencode => "~/.config/opencode/opencode.jsonc",
+            Self::Vibe => "~/.vibe/config.toml",
             Self::Antigravity => "~/.gemini/config/mcp_config.json",
         }
     }
@@ -45,33 +54,46 @@ impl CliKind {
         match self {
             Self::ClaudeCode => "claude",
             Self::Codex => "codex",
+            Self::Opencode => "opencode",
+            Self::Vibe => "vibe",
             Self::Antigravity => "agy",
         }
     }
 
     /// `mcp add`, with the flags in the order each CLI requires: Antigravity wants them before
-    /// the name.
+    /// the name, and Vibe has no `--` separator but takes the command behind `--command`.
     pub fn add_argv(self, command: &str, path_env: &str) -> Vec<String> {
         let env = ["PATH=", path_env].concat();
-        let tail: [&str; 5] = match self {
-            Self::ClaudeCode => [SERVER_KEY, "-s", "user", "-e", &env],
-            Self::Codex => [SERVER_KEY, "--env", &env, "", ""],
-            Self::Antigravity => ["--env", &env, SERVER_KEY, "", ""],
+        let (flags, separated): (Vec<&str>, bool) = match self {
+            Self::ClaudeCode => (Vec::from([SERVER_KEY, "-s", "user", "-e", &env]), true),
+            Self::Codex | Self::Opencode => (Vec::from([SERVER_KEY, "--env", &env]), true),
+            Self::Antigravity => (Vec::from(["--env", &env, SERVER_KEY]), true),
+            Self::Vibe => (
+                Vec::from([
+                    SERVER_KEY,
+                    "--transport",
+                    "stdio",
+                    "--command",
+                    command,
+                    "--env",
+                    &env,
+                ]),
+                false,
+            ),
         };
         let mut argv: Vec<String> = [self.binary(), "mcp", "add"]
             .into_iter()
+            .chain(flags)
             .map(str::to_owned)
             .collect();
-        argv.extend(
-            tail.into_iter()
-                .filter(|part| !part.is_empty())
-                .map(str::to_owned),
-        );
-        argv.push("--".to_owned());
-        argv.push(command.to_owned());
+        if separated {
+            argv.push("--".to_owned());
+            argv.push(command.to_owned());
+        }
         argv
     }
 
+    /// `mcp remove`. opencode has no such command and is never asked to run it.
     pub fn remove_argv(self) -> Vec<String> {
         let mut argv: Vec<String> = [self.binary(), "mcp", "remove", SERVER_KEY]
             .into_iter()
@@ -109,7 +131,7 @@ impl Observed {
 
     /// The exit code and output of a finished command, `None` for any other observation, so a
     /// matcher cannot be reached by a command that did not finish.
-    fn finished(&self) -> Option<(Option<i32>, &str)> {
+    pub(super) fn finished(&self) -> Option<(Option<i32>, &str)> {
         match self {
             Self::Exit { code, output } => Some((*code, output)),
             _ => None,
@@ -137,47 +159,9 @@ impl Observed {
     }
 }
 
-fn contains(observed: &Observed, exit: i32, signature: &str) -> bool {
-    observed.finished().is_some_and(|(code, output)| {
-        code == Some(exit) && output.to_lowercase().contains(signature)
-    })
-}
-
-/// Claude Code's collision, whole: `MCP server harflow already exists in user config`.
-pub fn claude_says_already_exists(observed: &Observed) -> bool {
-    contains(observed, 1, "mcp server harflow already exists in")
-}
-
-/// Claude Code's absence: `No MCP server named "harflow" in user scope`.
-pub fn claude_says_not_found(observed: &Observed) -> bool {
-    contains(observed, 1, "no mcp server named \"harflow\"")
-}
-
-/// Some complete line, stripped and lower-cased, equals `expected` (already lower-case).
-fn whole_line(output: &str, expected: &str) -> bool {
-    pystr::splitlines(output)
-        .into_iter()
-        .any(|line| pystr::strip(line).to_lowercase() == expected)
-}
-
-fn says(observed: &Observed, exit: i32, expected: &str) -> bool {
-    observed
-        .finished()
-        .is_some_and(|(code, output)| code == Some(exit) && whole_line(output, expected))
-}
-
-pub fn codex_says_removed(observed: &Observed) -> bool {
-    says(observed, 0, "removed global mcp server 'harflow'.")
-}
-
-pub fn codex_says_not_found(observed: &Observed) -> bool {
-    says(observed, 0, "no mcp server named 'harflow' found.")
-}
-
-pub fn antigravity_says_removed(observed: &Observed) -> bool {
-    says(observed, 0, "removed mcp server \"harflow\"")
-}
-
-pub fn antigravity_says_not_found(observed: &Observed) -> bool {
-    says(observed, 1, "error: mcp server \"harflow\" not found")
-}
+pub use super::cli_match::{
+    antigravity_says_not_found, antigravity_says_removed, claude_says_already_exists,
+    claude_says_not_found, codex_says_not_found, codex_says_removed, vibe_says_added,
+    vibe_says_already_configured, vibe_says_name_conflict, vibe_says_not_configured,
+    vibe_says_removed,
+};

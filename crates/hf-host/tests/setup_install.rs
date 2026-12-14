@@ -2,19 +2,17 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 //! Black-box behaviour of `harflow-setup` install, `--dry-run` and `--uninstall` that the replayed
-//! Python corpus cannot show: the test-only write confinement, refusals that touch nothing, the
-//! interim refusal of clients this engine does not write to yet, and the order of checks around
-//! them. Every run is confined to a temporary root; the fake CLIs there only log their argv.
+//! Python corpus cannot show: the test-only write confinement, refusals that touch nothing and
+//! the order of checks around them (the interim refusal is unreachable now that every client is
+//! served; its text and check remain until P28c3). Every run is confined to a temporary root; the fake CLIs there only log their argv.
 mod setup_install_support;
 mod setup_status_support;
 use setup_install_support::{desktop_default, env, rig, rig_at, run, tree::snapshot, unlock};
 use setup_status_support::Root;
 use std::fs;
 
-const NOT_YET: &str = "error: install and uninstall are not available in this engine yet\n";
-
 #[test]
-fn a_selection_with_an_unserved_client_is_refused_before_the_gate_and_every_effect() {
+fn every_selection_reaches_the_gate_before_any_effect_now_that_every_client_is_served() {
     for selection in [
         &[][..],
         &["--client", "all"],
@@ -23,13 +21,19 @@ fn a_selection_with_an_unserved_client_is_refused_before_the_gate_and_every_effe
         &["--client", "vibe"],
         &["--client", "opencode"],
     ] {
-        for action in [&[][..], &["--dry-run"], &["--uninstall"]] {
-            let root = rig("interim");
+        for action in [&[][..], &["--uninstall"]] {
+            let root = rig("gate-all-served");
             let before = snapshot(&root);
             let mut args: Vec<&str> = selection.to_vec();
             args.extend(action);
             let ran = run(&root, &args, &[("HARFLOW_DEPTH", "x")]);
-            assert_eq!((ran.exit, ran.stderr.as_str()), (1, NOT_YET), "{args:?}");
+            assert_eq!(ran.exit, 1, "{args:?}");
+            assert!(
+                ran.stderr
+                    .starts_with("error: HARFLOW_DEPTH is malformed; "),
+                "{args:?}: {}",
+                ran.stderr
+            );
             assert_eq!(ran.stdout, "");
             assert_eq!(snapshot(&root), before, "{args:?}");
             assert!(!root.0.join("argv.log").exists());
@@ -50,7 +54,7 @@ fn status_still_reports_all_seven_clients_whatever_the_markers_say() {
 }
 
 #[test]
-fn selection_errors_precede_the_interim_refusal() {
+fn selection_errors_precede_the_gate_and_every_effect() {
     let root = rig("interim-order");
     let unknown = run(&root, &["--client", "claude-desktop,nope"], &[]);
     assert!(

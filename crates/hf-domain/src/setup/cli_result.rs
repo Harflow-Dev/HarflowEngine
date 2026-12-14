@@ -6,14 +6,15 @@
 use super::{
     cli_client::{
         CliKind, Observed, antigravity_says_not_found, antigravity_says_removed,
-        claude_says_not_found, codex_says_not_found, codex_says_removed,
+        claude_says_not_found, codex_says_not_found, codex_says_removed, vibe_says_not_configured,
+        vibe_says_removed,
     },
     outcome::{ClientResult, Status},
     shlex,
 };
 
-const TIMEOUT: &str = "timed out after 60s";
-const UNRECOGNISED: &str = "remove exited 0 but did not report a recognised outcome; the entry may or may not still be there";
+pub(super) const TIMEOUT: &str = "timed out after 60s";
+pub(super) const UNRECOGNISED: &str = "remove exited 0 but did not report a recognised outcome; the entry may or may not still be there";
 
 /// `would run: ...`, which never fails and runs nothing.
 pub fn preview(kind: CliKind, add: &[String]) -> ClientResult {
@@ -26,7 +27,7 @@ pub fn preview(kind: CliKind, add: &[String]) -> ClientResult {
     .with_steps(Vec::from([line]))
 }
 
-fn unknown(kind: CliKind, detail: String, steps: Vec<String>) -> ClientResult {
+pub(super) fn unknown(kind: CliKind, detail: String, steps: Vec<String>) -> ClientResult {
     ClientResult::new(kind.client(), Status::Unknown, detail).with_steps(steps)
 }
 
@@ -58,7 +59,11 @@ pub fn judge_add(kind: CliKind, steps: Vec<String>, added: &Observed) -> ClientR
 }
 
 /// A removal that did not finish cleanly.
-fn removal_unsure(kind: CliKind, removed: &Observed, steps: &[String]) -> Option<ClientResult> {
+pub(super) fn removal_unsure(
+    kind: CliKind,
+    removed: &Observed,
+    steps: &[String],
+) -> Option<ClientResult> {
     let detail = match removed {
         Observed::TimedOut => {
             [TIMEOUT, "; the entry may or may not still be there"].concat()
@@ -73,6 +78,23 @@ fn removal_unsure(kind: CliKind, removed: &Observed, steps: &[String]) -> Option
     Some(unknown(kind, detail, steps.to_vec()).with_diagnostics(why))
 }
 
+/// opencode has no `mcp remove`: it names the files to edit instead, and changes nothing.
+pub fn opencode_removal(files: &[String]) -> ClientResult {
+    let client = CliKind::Opencode.client();
+    if files.is_empty() {
+        return ClientResult::new(client, Status::NotInstalled, "nothing registered");
+    }
+    ClientResult::new(
+        client,
+        Status::Skipped,
+        [
+            "opencode has no `mcp remove`; remove `mcp.harflow` manually from ",
+            &files.join(", "),
+        ]
+        .concat(),
+    )
+}
+
 /// The outcome of one `mcp remove`, for uninstall.
 pub fn remove_row(kind: CliKind, steps: Vec<String>, removed: &Observed) -> ClientResult {
     if let Some(row) = removal_unsure(kind, removed, &steps) {
@@ -82,6 +104,8 @@ pub fn remove_row(kind: CliKind, steps: Vec<String>, removed: &Observed) -> Clie
         CliKind::ClaudeCode => claude_verdict(removed),
         CliKind::Codex => codex_verdict(removed),
         CliKind::Antigravity => antigravity_verdict(removed),
+        CliKind::Vibe => vibe_verdict(removed),
+        CliKind::Opencode => Verdict::Failed,
     };
     let client = kind.client();
     let tail = removed.tail_lines();
@@ -128,6 +152,18 @@ fn codex_verdict(removed: &Observed) -> Verdict {
     } else if codex_says_removed(removed) {
         Verdict::Removed
     } else if codex_says_not_found(removed) {
+        Verdict::Absent("nothing registered")
+    } else {
+        Verdict::Unrecognised
+    }
+}
+
+fn vibe_verdict(removed: &Observed) -> Verdict {
+    if !removed.ok() {
+        Verdict::Failed
+    } else if vibe_says_removed(removed) {
+        Verdict::Removed
+    } else if vibe_says_not_configured(removed) {
         Verdict::Absent("nothing registered")
     } else {
         Verdict::Unrecognised
