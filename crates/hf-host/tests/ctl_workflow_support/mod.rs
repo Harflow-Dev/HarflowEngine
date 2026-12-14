@@ -245,14 +245,15 @@ fn open_store(root: &Path) -> Store {
             )
         });
     }
-    let store = Store::initialize_fixture_with(
-        root,
-        Limits::default(),
-        deadline(),
-        hf_platform::lease::shared(),
-        suppressed(),
-    )
-    .unwrap();
+    let store = retry_busy(|| {
+        Store::initialize_fixture_with(
+            root,
+            Limits::default(),
+            deadline(),
+            hf_platform::lease::shared(),
+            suppressed(),
+        )
+    });
     let all = hf_domain::task_read::Coverage {
         discovery_complete: true,
         ownership_complete: true,
@@ -263,7 +264,7 @@ fn open_store(root: &Path) -> Store {
         launches: Vec::new(),
         coverage: all,
     };
-    store.replace_task_fixture(&empty, deadline()).unwrap();
+    retry_busy(|| store.replace_task_fixture(&empty, deadline()));
     store
 }
 
