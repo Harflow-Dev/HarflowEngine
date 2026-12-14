@@ -22,7 +22,8 @@ pub use ops::{get, list, validate};
 pub use ops_write::{delete, save};
 
 /// Test seam: replaces the random source of workflow ids for the installing thread.
-#[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
+#[cfg(test)]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub(crate) mod seam {
     use hf_platform::ctl::workflow_ids::DrawnWorkflowId;
     use std::{cell::RefCell, rc::Rc};
