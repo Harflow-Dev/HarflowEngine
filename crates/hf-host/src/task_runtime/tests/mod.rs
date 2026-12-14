@@ -26,6 +26,7 @@ mod io_lock_opens;
 mod launch_cases;
 mod launch_refusals;
 mod launch_seed;
+mod linux_prompt_cases;
 mod observer;
 mod open_race;
 mod open_stage;

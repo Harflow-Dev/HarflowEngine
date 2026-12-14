@@ -9,7 +9,7 @@ use hf_application::{
 use hf_backends::claude::ClaudeLaunch;
 use hf_domain::{
     backend_capabilities::Enforcement,
-    launch_options::{LaunchOptions, StdinShape},
+    launch_options::{ClaudePromptPolicy, LaunchOptions, StdinShape},
     ownership::Digest,
     task_runtime::BackgroundRequirement,
 };
@@ -49,10 +49,28 @@ pub(super) fn build(
     prompt: &str,
     tamper: &Tamper,
 ) -> Seed {
+    build_with_policy(
+        ctx,
+        steps,
+        launch,
+        prompt,
+        tamper,
+        ClaudePromptPolicy::RecordedMac,
+    )
+}
+
+pub(super) fn build_with_policy(
+    ctx: &Ctx,
+    steps: &str,
+    launch: &LaunchOptions,
+    prompt: &str,
+    tamper: &Tamper,
+    prompt_policy: ClaudePromptPolicy,
+) -> Seed {
     let mut seed = ctx.seed_unprepared(steps, VERSION, prompt);
     let cwd = seed.invitation.cwd.clone();
     let codec = LiveCodec;
-    let planner = ClaudeLaunch::new(&codec);
+    let planner = ClaudeLaunch::with_policy(&codec, prompt_policy);
     let request = LaunchRequest {
         session: Some(&seed.invitation.session),
         prompt,
@@ -65,6 +83,7 @@ pub(super) fn build(
         requirement: BackgroundRequirement::Required,
         launch: launch.clone(),
         shape: tamper.declared_shape.unwrap_or(shape),
+        prompt_policy,
     };
     let mut enforcement = planner.enforcement(&cwd, launch).expect("enforcement");
     if let Some(edit) = tamper.enforcement {
@@ -74,10 +93,11 @@ pub(super) fn build(
     let mut metadata = decode_metadata(&seed.intent.metadata).unwrap();
     metadata.model = launch.model.clone();
     metadata.configuration_reference = configuration.as_str().to_owned();
-    metadata.launch = (!(launch.is_legacy() && declared.shape.is_live())).then(|| LaunchMetadata {
+    metadata.launch = (!declared.is_legacy()).then(|| LaunchMetadata {
         options: launch.clone(),
         shape: tamper.metadata_shape.unwrap_or(declared.shape),
         enforcement,
+        prompt_policy: declared.prompt_policy,
     });
     seed.intent.metadata = encode_metadata(&metadata).unwrap();
     seed.intent.metadata_digest = sha(&seed.intent.metadata);

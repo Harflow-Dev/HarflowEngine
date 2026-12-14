@@ -28,9 +28,15 @@ impl Checked<'_> {
         let decoded = self.decode(&request.payload)?;
         // The metadata states exactly the launch the declaration binds.
         let m = decode_metadata(&intent.metadata)?;
-        let declared_launch = (!decoded.launch.is_legacy() || !decoded.shape.is_live())
-            .then(|| (decoded.launch.clone(), decoded.shape));
-        if m.launch.as_ref().map(|l| (l.options.clone(), l.shape)) != declared_launch {
+        let declared_launch = (!decoded.launch.is_legacy()
+            || !decoded.shape.is_live()
+            || decoded.prompt_policy.extension().is_some())
+        .then(|| (decoded.launch.clone(), decoded.shape, decoded.prompt_policy));
+        if m.launch
+            .as_ref()
+            .map(|l| (l.options.clone(), l.shape, l.prompt_policy))
+            != declared_launch
+        {
             return Err(InvalidIntent);
         }
         let mut normalized = request.clone();

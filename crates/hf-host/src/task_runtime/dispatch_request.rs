@@ -62,6 +62,13 @@ fn fresh_session() -> Result<CliSessionId, Error> {
     CliSessionId::new(uuid).map_err(|_| Error::Refused)
 }
 pub(super) fn admit(request: &RunRequest, deadline: Instant) -> Result<Admitted, Error> {
+    admit_with_policy(request, deadline, crate::prompt_policy::selected())
+}
+pub(super) fn admit_with_policy(
+    request: &RunRequest,
+    deadline: Instant,
+    policy: hf_domain::launch_options::ClaudePromptPolicy,
+) -> Result<Admitted, Error> {
     let Validated { repo, options } = validate_request(request)?;
     let caller = super::caller_evidence::current(deadline)?;
     if caller.chain.len() < 2 {
@@ -89,18 +96,22 @@ pub(super) fn admit(request: &RunRequest, deadline: Instant) -> Result<Admitted,
     .map_err(|_| Error::Refused)?;
     let session = fresh_session()?;
     let task = TaskId::new(fresh()?).map_err(|_| Error::Refused)?;
-    let planned = plan_launch(request, &repo, &session, &options)?;
+    let planned = plan_launch(request, &repo, &session, &options, policy)?;
     let invocation_digest =
         super::invocation_digest_for(&options, planned.shape, &planned.template);
-    let admission = super::idle_admission::Admission::Declared(DeclaredLaunch {
+    let declared = DeclaredLaunch {
         requirement: request.background_requirement,
         launch: options.clone(),
         shape: planned.shape,
-    });
-    let launch = (!(options.is_legacy() && planned.shape.is_live())).then_some(LaunchMetadata {
+        prompt_policy: policy,
+    };
+    let legacy = declared.is_legacy();
+    let admission = super::idle_admission::Admission::Declared(declared);
+    let launch = (!legacy).then_some(LaunchMetadata {
         options,
         shape: planned.shape,
         enforcement: planned.enforcement,
+        prompt_policy: policy,
     });
     let metadata = metadata(request, &caller, &task, &session, &admission, launch)?;
     Ok(Admitted {
@@ -194,9 +205,10 @@ fn plan_launch(
     repo: &std::path::Path,
     session: &CliSessionId,
     options: &LaunchOptions,
+    policy: hf_domain::launch_options::ClaudePromptPolicy,
 ) -> Result<Planned, Error> {
     let codec = super::binding::LiveCodec;
-    let planner = ClaudeLaunch::new(&codec);
+    let planner = ClaudeLaunch::with_policy(&codec, policy);
     let cwd = repo.to_str().ok_or(Error::Refused)?;
     let launch = LaunchRequest {
         session: Some(session),

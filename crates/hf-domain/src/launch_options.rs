@@ -95,6 +95,27 @@ impl LaunchOptions {
     }
 }
 
+/// Child prompt transport authority selected by the host, independent of discovery.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ClaudePromptPolicy {
+    RecordedMac,
+    LinuxStdin,
+}
+impl ClaudePromptPolicy {
+    pub fn extension(self) -> Option<&'static str> {
+        match self {
+            Self::RecordedMac => None,
+            Self::LinuxStdin => Some("claude-prompt-linux-stdin-v1"),
+        }
+    }
+    pub fn from_extension(token: &str) -> Option<Self> {
+        (Self::LinuxStdin.extension() == Some(token)).then_some(Self::LinuxStdin)
+    }
+    pub fn permits(self, shape: StdinShape) -> bool {
+        self != Self::LinuxStdin || shape != StdinShape::Positional
+    }
+}
+
 /// Unvalidated options exactly as the CLI parsed them.
 #[derive(Clone, Debug, Eq, PartialEq, Default)]
 pub struct RawLaunchOptions {

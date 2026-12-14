@@ -5,7 +5,9 @@ use hf_application::{owner_runtime::DigestPort, task_lifecycle::InitialProjectio
 use hf_domain::{
     backend_capabilities::{Enforcement, LocalCommit, NetworkAccess},
     capture::FileIdentity,
-    launch_options::{Freedom, LaunchOptions, ReasoningEffort, StdinShape, TurnCap},
+    launch_options::{
+        ClaudePromptPolicy, Freedom, LaunchOptions, ReasoningEffort, StdinShape, TurnCap,
+    },
     ownership::{Digest, Id},
     prepared_launch::{BinaryMetadata, BinaryPin},
     process::ProcessIdentity,
@@ -199,6 +201,7 @@ impl Shape {
         LaunchMetadata {
             options: self.options(),
             shape: self.shape,
+            prompt_policy: ClaudePromptPolicy::RecordedMac,
             enforcement: enforcement(self.freedom),
         }
     }
@@ -314,12 +317,27 @@ pub fn declared_request(
     launch: &LaunchOptions,
     shape: StdinShape,
 ) -> (hf_domain::ownership::PreparedRequest, ProductionInvitation) {
-    declared_request_at(launch, shape, "/workspace/repo")
+    declared_request_with_policy(launch, shape, ClaudePromptPolicy::RecordedMac)
+}
+pub fn declared_request_with_policy(
+    launch: &LaunchOptions,
+    shape: StdinShape,
+    prompt_policy: ClaudePromptPolicy,
+) -> (hf_domain::ownership::PreparedRequest, ProductionInvitation) {
+    declared_request_at_with_policy(launch, shape, "/workspace/repo", prompt_policy)
 }
 pub fn declared_request_at(
     launch: &LaunchOptions,
     shape: StdinShape,
     cwd: &str,
+) -> (hf_domain::ownership::PreparedRequest, ProductionInvitation) {
+    declared_request_at_with_policy(launch, shape, cwd, ClaudePromptPolicy::RecordedMac)
+}
+pub fn declared_request_at_with_policy(
+    launch: &LaunchOptions,
+    shape: StdinShape,
+    cwd: &str,
+    prompt_policy: ClaudePromptPolicy,
 ) -> (hf_domain::ownership::PreparedRequest, ProductionInvitation) {
     use hf_domain::task_runtime::BackgroundRequirement::Required;
     use hf_interfaces::task_runtime::{
@@ -329,6 +347,7 @@ pub fn declared_request_at(
         requirement: Required,
         launch: launch.clone(),
         shape,
+        prompt_policy,
     };
     let mut v = invitation();
     v.cwd = cwd.into();

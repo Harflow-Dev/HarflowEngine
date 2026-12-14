@@ -84,3 +84,14 @@ unchanged until L2: the tool's `add_task` identity read needed macOS arm64.
 The D16 tests that failed on Linux were test defects (hard-coded UID 503, `/private/tmp`,
 an unmocked ACL check), fixed with `tests/d16_owner.py`, `tempfile` defaults and the
 `acl_check` seam, so none is gated.
+
+## Claude prompt transport policy (L9)
+
+The platform-independent backend and declaration/invitation/metadata tests can
+inject the Linux policy while retaining the macOS fixture bytes. The pure
+`hf_host::prompt_policy::selected` selector builds outside the gated task runtime
+on Linux. macOS host tests can inject Linux transport through dispatcher admission
+and the owner runtime's trusted policy constructor. See the
+[L9 receipt](migration-receipts/W02-L9-prompt-transport.md) for encoding and the
+runtime evidence boundary. Linux public launch remains gated pending L10's actual
+fake-child argv, stdin-byte and EOF checks.

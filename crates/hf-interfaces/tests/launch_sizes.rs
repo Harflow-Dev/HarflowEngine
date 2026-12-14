@@ -7,7 +7,9 @@ mod support;
 
 use hf_application::task_runtime::TerminalProjectionFacts;
 use hf_application::task_runtime::{InitialIntentValidator, InvalidIntent};
-use hf_domain::launch_options::{Freedom, LaunchOptions, ReasoningEffort, StdinShape, TurnCap};
+use hf_domain::launch_options::{
+    ClaudePromptPolicy, Freedom, LaunchOptions, ReasoningEffort, StdinShape, TurnCap,
+};
 use hf_domain::task_lifecycle::CancelIntent;
 use hf_interfaces::task_runtime::{
     InitialLaunchMetadata, LaunchValidator, encode_metadata, spawn_projection_for,
@@ -38,6 +40,7 @@ fn launch(
     let launch = hf_interfaces::task_runtime::LaunchMetadata {
         options,
         shape: StdinShape::Positional,
+        prompt_policy: ClaudePromptPolicy::RecordedMac,
         enforcement: enforcement(Freedom::Publish),
     };
     let mut meta = metadata_for(&v, Some(launch));
