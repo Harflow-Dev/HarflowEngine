@@ -24,10 +24,10 @@ questions; it creates and writes nothing, including the state root.
 | Usage mistakes | `usage` envelope under `--json`, `harflow-setup: error: MESSAGE` on stderr, exit 2. |
 | Install, `--dry-run`, `--uninstall` for every client (also the default selection and `all`) | Served (below). |
 
-The interim refusal (`setup_error` `install and uninstall are not available in this engine yet`, exit 1, before the
-gate) can no longer be reached, because every client is served; its check and text remain in the code until P28c3 closes
-them. `setup.v1` is not advertised by `harflow-ctl version-info` yet either; P28c3 adds it. Until then, a client must not
-select this binary for setup actions other than `--status`.
+`harflow-ctl version-info` advertises `setup.v1` on Unix, immediately after `ctl.v1` and before
+`version-info.v1`. Setup eligibility is independent of store-backed reads, recovery and task control. Windows keeps
+the unsupported setup entry point and withholds this capability. The interim unserved-client refusal was removed
+once all seven clients had explicit install, preview and uninstall routes ([P28c3](migration-receipts/P28c3.md)).
 
 ## Order of checks
 
@@ -36,10 +36,10 @@ otherwise a home directory must exist. Nothing under the root is read or created
 `--uninstall` is a usage error. 4. Client selection: none means all seven in registry order; comma lists and repeats
 are accepted, `all` expands in place, the first unknown name is a `setup_error`, duplicates drop keeping the user's
 order. 5. `--desktop-config` without the desktop app selected is a `setup_error`. 6. `--status` (never affected by what
-follows). 7. For install, `--dry-run` and `--uninstall`: the interim refusal for a client that is not served (none now). 8. The mutation gate, for install and uninstall (not `--dry-run`). 9. The server lookup,
+follows). 7. The mutation gate, for install and uninstall (not `--dry-run`). 8. The server lookup,
 for install and `--dry-run` (not `--uninstall`): a missing `harflow-server` is a `setup_error` with the three-line text
 `` `harflow-server` is not on PATH. Install it first: ``, `  uv tool install . --force --no-cache`,
-`then re-run this command.`, and nothing runs. 10. Per-client effects.
+`then re-run this command.`, and nothing runs. 9. Per-client effects.
 
 Exit codes: help 0; usage errors, an invalid state root and a dry-run conflict 2; setup errors 1; `--status` 1 only
 when some row reports an error, otherwise 0 (an absent or unregistered client is an answer, not an error).
@@ -148,6 +148,9 @@ although it never runs `opencode`.
 
 The Mac client allows 90 s per call. One Claude Code or Vibe replacement can run three 60 s commands plus inspection, so a slow client can
 exceed it, in which case the Mac discards the output, including the restore guidance (inherited from Python; P28C1-6).
+The native caller sends `--client=KEY --json` for install and adds `--uninstall` for uninstall; it never sends
+`--dry-run`. The offline [P28c3 compatibility model](migration-receipts/P28c3.md) checks its version-info admission
+separately from setup-report decoding; it does not execute Swift or qualify the native timeout path.
 
 ### Output
 
@@ -219,4 +222,4 @@ budgets can together approach the Mac client's 90 s limit.
 
 The reference is HarflowMCP `setup_client.py` and `clients/*.py`. Deliberate differences are in the P28a receipt
 ([P28a](migration-receipts/P28a.md), [P28b](migration-receipts/P28b.md)) with their ledger rows: decoder message text,
-Python's JSON leniency, argparse abbreviations, non-UTF-8 handling, the mutation gate and the refusals above.
+Python's JSON leniency, argparse abbreviations, non-UTF-8 handling, the mutation gate and the platform refusal above.

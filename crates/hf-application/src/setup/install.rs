@@ -48,20 +48,11 @@ pub struct UninstallReport {
 
 pub const MISSING_SERVER: &str = "`harflow-server` is not on PATH. Install it first:\n  uv tool install . --force --no-cache\nthen re-run this command.";
 
-/// The text a client this engine does not write to yet reports, and the command line's refusal of
-/// such a selection. Every client is served now, so neither is reachable; P28c3 removes them.
-pub const NOT_YET: &str = "install and uninstall are not available in this engine yet";
-
 /// The mutation gate: the refusal when the environment marks a Harflow worker. It is blanket
 /// (any marker variable refuses) and never confirms a live parent, so a marked environment never
 /// passes. No store is read or created.
 pub fn mutation_gate(port: &dyn SetupPort) -> Option<String> {
     crate::worker_marker::refusal(&|name| port.env_bytes(name))
-}
-
-/// Whether the install and uninstall use cases serve this client in this engine.
-pub fn serves(client: ClientId) -> bool {
-    matches!(client, ClientId::ClaudeDesktop | ClientId::Cursor) || CliKind::of(client).is_some()
 }
 
 /// Availability with the "asking broke" case kept apart from "not installed".
@@ -99,35 +90,38 @@ fn preview(
     client: ClientId,
     registration: &Registration,
 ) -> Result<ClientResult, Fault> {
-    if let Some(kind) = CliKind::of(client) {
-        return Ok(cli_flow::preview(kind, registration));
-    }
     match client {
         ClientId::ClaudeDesktop => desktop::preview(ctx, registration),
         ClientId::Cursor => cursor::preview(ctx, registration),
-        other => Ok(ClientResult::failed(other, NOT_YET)),
+        ClientId::ClaudeCode => Ok(cli_flow::preview(CliKind::ClaudeCode, registration)),
+        ClientId::Codex => Ok(cli_flow::preview(CliKind::Codex, registration)),
+        ClientId::Opencode => Ok(cli_flow::preview(CliKind::Opencode, registration)),
+        ClientId::Vibe => Ok(cli_flow::preview(CliKind::Vibe, registration)),
+        ClientId::Antigravity => Ok(cli_flow::preview(CliKind::Antigravity, registration)),
     }
 }
 
 fn apply(ctx: &Ctx, client: ClientId, registration: &Registration) -> Result<ClientResult, Fault> {
-    if let Some(kind) = CliKind::of(client) {
-        return cli_flow::apply(ctx, kind, registration);
-    }
     match client {
         ClientId::ClaudeDesktop => desktop::apply(ctx, registration),
         ClientId::Cursor => cursor::apply(ctx, registration),
-        other => Ok(ClientResult::failed(other, NOT_YET)),
+        ClientId::ClaudeCode => cli_flow::apply(ctx, CliKind::ClaudeCode, registration),
+        ClientId::Codex => cli_flow::apply(ctx, CliKind::Codex, registration),
+        ClientId::Opencode => cli_flow::apply(ctx, CliKind::Opencode, registration),
+        ClientId::Vibe => cli_flow::apply(ctx, CliKind::Vibe, registration),
+        ClientId::Antigravity => cli_flow::apply(ctx, CliKind::Antigravity, registration),
     }
 }
 
 fn remove(ctx: &Ctx, client: ClientId) -> Result<ClientResult, Fault> {
-    if let Some(kind) = CliKind::of(client) {
-        return cli_flow::remove(ctx, kind);
-    }
     match client {
         ClientId::ClaudeDesktop => desktop::remove(ctx),
         ClientId::Cursor => cursor::remove(ctx),
-        other => Ok(ClientResult::failed(other, NOT_YET)),
+        ClientId::ClaudeCode => cli_flow::remove(ctx, CliKind::ClaudeCode),
+        ClientId::Codex => cli_flow::remove(ctx, CliKind::Codex),
+        ClientId::Opencode => cli_flow::remove(ctx, CliKind::Opencode),
+        ClientId::Vibe => cli_flow::remove(ctx, CliKind::Vibe),
+        ClientId::Antigravity => cli_flow::remove(ctx, CliKind::Antigravity),
     }
 }
 

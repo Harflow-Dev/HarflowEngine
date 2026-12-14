@@ -1,5 +1,5 @@
 //! The advertised capability lists keep the canonical order of the reference engine.
-use hf_domain::ctl::identity::capabilities;
+use hf_domain::ctl::identity::capabilities_with;
 /// `wire_contracts.CAPABILITIES` of HarflowMCP 0.0.13 (`0ac7e3c`).
 const PYTHON_ORDER: [&str; 34] = [
     "task-pending-launch.v1",
@@ -45,8 +45,8 @@ fn is_subsequence(emitted: &[&str]) -> bool {
 }
 #[test]
 fn emitted_lists_keep_the_canonical_order_in_both_availability_states() {
-    let with_store = capabilities(true);
-    let without_store = capabilities(false);
+    let with_store = capabilities_with(true, true, true, false);
+    let without_store = capabilities_with(false, false, false, false);
     let shared: Vec<_> = with_store
         .iter()
         .copied()
@@ -79,4 +79,30 @@ fn emitted_lists_keep_the_canonical_order_in_both_availability_states() {
             "run-background-requirement.v1",
         ]
     );
+}
+
+#[test]
+fn setup_is_an_independent_gate_in_canonical_position() {
+    for store_reads in [false, true] {
+        for recovery in [false, true] {
+            for control in [false, true] {
+                let absent = capabilities_with(store_reads, recovery, control, false);
+                let present = capabilities_with(store_reads, recovery, control, true);
+                assert!(!absent.contains(&"setup.v1"));
+                assert!(present.contains(&"setup.v1"));
+                assert!(
+                    present
+                        .windows(3)
+                        .any(|window| window == ["ctl.v1", "setup.v1", "version-info.v1"])
+                );
+                for name in [
+                    "state-recovery.v1",
+                    "statistics-page.v1",
+                    "task-artifacts.v1",
+                ] {
+                    assert_eq!(present.contains(&name), absent.contains(&name), "{name}");
+                }
+            }
+        }
+    }
 }

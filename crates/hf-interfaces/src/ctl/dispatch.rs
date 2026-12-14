@@ -135,6 +135,10 @@ pub trait CtlServices {
     fn control_supported(&self) -> bool {
         self.store_reads_supported()
     }
+    /// Whether the setup host is compiled, independent of store, recovery and control.
+    fn setup_supported(&self) -> bool {
+        false
+    }
     /// The root-bound session opener for the task-list wait.
     fn task_watch(
         &self,
@@ -342,6 +346,7 @@ fn version_info(services: &dyn CtlServices, json: bool, format: &str, requested:
             services.store_reads_supported(),
             services.recovery_supported(),
             services.control_supported(),
+            services.setup_supported(),
         );
         Outcome::ok(render::line(&document))
     } else {

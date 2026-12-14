@@ -247,6 +247,9 @@ impl CtlServices for HostServices {
     fn control_supported(&self) -> bool {
         cfg!(all(target_os = "macos", target_arch = "aarch64"))
     }
+    fn setup_supported(&self) -> bool {
+        cfg!(unix)
+    }
     fn task_watch(
         &self,
         root: &StateRoot,

@@ -78,7 +78,7 @@ fn capabilities_follow_each_gate() {
         "run-background-requirement.v1",
     ];
     for flags in combinations() {
-        let listed = capabilities_with(flags.reads, flags.recovery, flags.control);
+        let listed = capabilities_with(flags.reads, flags.recovery, flags.control, false);
         assert_eq!(listed.contains(&"state-recovery.v1"), flags.recovery);
         assert_eq!(listed.contains(&"statistics-page.v1"), flags.reads);
         assert_eq!(listed.contains(&"task-continuation-stop.v1"), flags.reads);
@@ -92,7 +92,7 @@ fn capabilities_follow_each_gate() {
 #[test]
 fn the_linux_shape_lists_eleven_names_in_canonical_order() {
     assert_eq!(
-        capabilities_with(true, true, false),
+        capabilities_with(true, true, false, false),
         [
             "task-pending-launch.v1",
             "interaction-events.v1",
@@ -112,11 +112,14 @@ fn the_linux_shape_lists_eleven_names_in_canonical_order() {
 #[test]
 fn the_older_entry_points_tie_control_to_the_reads() {
     for reads in [false, true] {
-        assert_eq!(capabilities(reads), capabilities_with(reads, reads, reads));
+        assert_eq!(
+            capabilities(reads),
+            capabilities_with(reads, reads, reads, false)
+        );
         for recovery in [false, true] {
             assert_eq!(
                 capabilities_for(reads, recovery),
-                capabilities_with(reads, recovery, reads)
+                capabilities_with(reads, recovery, reads, false)
             );
             assert_eq!(
                 parse_ctl_with(&args(&["bogus"]), reads, recovery),
@@ -244,7 +247,7 @@ fn version_info_lists_capabilities_per_gate() {
             .collect();
         assert_eq!(
             listed,
-            capabilities_with(flags.reads, flags.recovery, flags.control),
+            capabilities_with(flags.reads, flags.recovery, flags.control, false),
             "{flags:?}"
         );
     }

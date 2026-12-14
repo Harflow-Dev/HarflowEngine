@@ -57,9 +57,14 @@ class VersionInfoTests(CtlCase):
                 "task-event-page.v1", "task-prompt.v1", "task-successors.v1", "task-list-watch.v1",
                 "task-continuation-stop.v1",
             ]
+        if os.name == "posix":
+            ctl = expected.index("ctl.v1")
+            expected.insert(ctl + 1, "setup.v1")
+        else:
+            self.assertNotIn("setup.v1", capabilities)
         self.assertEqual(capabilities, expected)
         self.assertEqual(len(capabilities), len(set(capabilities)))
-        for withheld in ("setup.v1", "events.v1", "statistics-cost-model.v1"):
+        for withheld in ("events.v1", "statistics-cost-model.v1"):
             self.assertNotIn(withheld, capabilities)
 
     def test_contracts_list_all_three_formats(self):

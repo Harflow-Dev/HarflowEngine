@@ -7,7 +7,7 @@ use super::{
     render,
 };
 use hf_application::setup::{
-    install::{NOT_YET, mutation_gate, serves},
+    install::mutation_gate,
     port::{EnvValue, SetupPort},
     status::status,
 };
@@ -99,11 +99,6 @@ fn run_options(port: &dyn SetupPort, options: &Options) -> Outcome {
     }
     if options.status {
         return run_status(port, options, &selected);
-    }
-    // A selection that includes a client that is not served is refused before the gate and before
-    // any effect. Every client is served now, so this cannot fire; P28c3 removes it.
-    if !selected.iter().all(|client| serves(*client)) {
-        return setup_error(json, NOT_YET);
     }
     if !options.dry_run
         && let Some(message) = mutation_gate(port)

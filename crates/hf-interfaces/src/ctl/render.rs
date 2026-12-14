@@ -41,6 +41,7 @@ pub fn version_info(
     store_reads: bool,
     recovery: bool,
     control: bool,
+    setup: bool,
 ) -> Value {
     let contract = |format: &str| json!({"format": format, "v": WIRE_VERSION});
     stamp(
@@ -52,7 +53,7 @@ pub fn version_info(
                 "setup": contract(SETUP_FORMAT),
                 "events": contract(EVENT_FORMAT),
             },
-            "capabilities": capabilities_with(store_reads, recovery, control),
+            "capabilities": capabilities_with(store_reads, recovery, control, setup),
             "os": host.os,
             "architecture": host.architecture,
             "state_root": root.as_str(),

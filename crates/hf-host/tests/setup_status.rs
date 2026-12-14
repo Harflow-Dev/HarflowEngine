@@ -201,7 +201,7 @@ fn a_missing_home_directory_is_reported_by_the_codex_row_not_a_panic() {
 }
 
 #[test]
-fn setup_v1_stays_unadvertised_until_every_client_is_served() {
+fn setup_v1_is_advertised_on_unix_after_every_client_is_served() {
     let root = Root::new("capability");
     let output = Command::new(env!("CARGO_BIN_EXE_harflow-ctl"))
         .args(["version-info", "--json"])
@@ -218,7 +218,10 @@ fn setup_v1_stays_unadvertised_until_every_client_is_served() {
     );
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert!(stdout.contains("ctl.v1"), "{stdout}");
-    assert!(!stdout.contains("setup.v1"), "{stdout}");
+    let ctl = stdout.find("\"ctl.v1\"").unwrap();
+    let setup = stdout.find("\"setup.v1\"").unwrap();
+    let version_info = stdout.find("\"version-info.v1\"").unwrap();
+    assert!(ctl < setup && setup < version_info, "{stdout}");
 }
 
 #[test]
