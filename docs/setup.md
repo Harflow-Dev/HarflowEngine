@@ -1,8 +1,8 @@
 # harflow-setup
 
 `harflow-setup` registers the Harflow server with the Claude desktop app and each agent CLI found. This engine serves
-the read-only `--status` path and, for the Claude desktop app, Cursor, Claude Code, Codex and Antigravity (not yet Vibe
-and Opencode), install, `--dry-run` and `--uninstall`.
+the read-only `--status` path and, for all seven clients (the Claude desktop app, Cursor, Claude Code, Codex, Opencode,
+Mistral Vibe and Antigravity), install, `--dry-run` and `--uninstall`.
 
 ```sh
 harflow-setup [--client NAME[,NAME...]] [--desktop-config PATH] [--dry-run] [--json]
@@ -22,12 +22,12 @@ questions; it creates and writes nothing, including the state root.
 | `--status`, with or without `--json` | Served for all seven clients. |
 | `--help` | Served; the text is Python's argparse help at 80 columns. |
 | Usage mistakes | `usage` envelope under `--json`, `harflow-setup: error: MESSAGE` on stderr, exit 2. |
-| Install, `--dry-run`, `--uninstall` for `claude-desktop`, `cursor`, `claude-code`, `codex` and `antigravity` | Served (below). |
-| The same for a selection holding `vibe` or `opencode` (also the default selection and `all`) | `setup_error` `install and uninstall are not available in this engine yet`, exit 1, before the mutation gate and before any effect. Those two clients arrive with P28c2. |
+| Install, `--dry-run`, `--uninstall` for every client (also the default selection and `all`) | Served (below). |
 
-`setup.v1` is not advertised by `harflow-ctl version-info`: its capability covers install and uninstall for every
-client, and two are still refused. Until P28c3, a client must not select this binary for setup actions other than
-`--status`.
+The interim refusal (`setup_error` `install and uninstall are not available in this engine yet`, exit 1, before the
+gate) can no longer be reached, because every client is served; its check and text remain in the code until P28c3 closes
+them. `setup.v1` is not advertised by `harflow-ctl version-info` yet either; P28c3 adds it. Until then, a client must not
+select this binary for setup actions other than `--status`.
 
 ## Order of checks
 
@@ -36,7 +36,7 @@ otherwise a home directory must exist. Nothing under the root is read or created
 `--uninstall` is a usage error. 4. Client selection: none means all seven in registry order; comma lists and repeats
 are accepted, `all` expands in place, the first unknown name is a `setup_error`, duplicates drop keeping the user's
 order. 5. `--desktop-config` without the desktop app selected is a `setup_error`. 6. `--status` (never affected by what
-follows). 7. For install, `--dry-run` and `--uninstall`: the interim refusal if the selection holds `vibe` or `opencode`. 8. The mutation gate, for install and uninstall (not `--dry-run`). 9. The server lookup,
+follows). 7. For install, `--dry-run` and `--uninstall`: the interim refusal for a client that is not served (none now). 8. The mutation gate, for install and uninstall (not `--dry-run`). 9. The server lookup,
 for install and `--dry-run` (not `--uninstall`): a missing `harflow-server` is a `setup_error` with the three-line text
 `` `harflow-server` is not on PATH. Install it first: ``, `  uv tool install . --force --no-cache`,
 `then re-run this command.`, and nothing runs. 10. Per-client effects.
@@ -84,17 +84,20 @@ temporary file is synced; the directory and the backup are not), and the file sy
 Exit codes: install and `--dry-run` exit 1 when any row is `failed` or `unknown`, or when no row is `applied` or
 `previewed`; uninstall exits 1 only for a `failed` or `unknown` row.
 
-## Install, dry-run and uninstall for Claude Code, Codex and Antigravity
+## Install, dry-run and uninstall for Claude Code, Codex, Opencode, Mistral Vibe and Antigravity
 
 These clients keep their own configuration, so setup runs their own `mcp add` and `mcp remove` and writes no file.
 Each command runs from the home directory with stdin at end of file, a 60 s limit and 1 MiB of output per stream;
-the combined output is stdout followed by stderr. The client must be on `PATH` (`claude`, `codex`, `agy`), otherwise
-the row is `skipped`, or `failed` when the client was named in `--client`.
+the combined output is stdout followed by stderr. The client must be on `PATH` (`claude`, `codex`, `opencode`, `vibe`, `agy`), otherwise
+the row is `skipped`, or `failed` when the client was named in `--client`. This holds for Opencode's uninstall too,
+although it never runs `opencode`.
 
 | Client | `mcp add` | `mcp remove` |
 | --- | --- | --- |
 | Claude Code | `claude mcp add harflow -s user -e PATH=P -- SERVER` | `claude mcp remove harflow -s user` |
 | Codex | `codex mcp add harflow --env PATH=P -- SERVER` | `codex mcp remove harflow` |
+| Opencode | `opencode mcp add harflow --env PATH=P -- SERVER` | none: never run (below) |
+| Mistral Vibe | `vibe mcp add harflow --transport stdio --command SERVER --env PATH=P` (no `--`) | `vibe mcp remove harflow` |
 | Antigravity | `agy mcp add --env PATH=P harflow -- SERVER` (flags before the name) | `agy mcp remove harflow` |
 
 - **Install judge.** Exit 0 is `applied` (`add command succeeded (HINT)`: the file the client keeps its entry in).
@@ -113,15 +116,34 @@ the row is `skipped`, or `failed` when the client was named in `--client`.
   exit 0 is `unknown`; at exit 1 the whole line `error: mcp server "harflow" not found` is `not_installed`; any other
   exit is `failed`. Whole-line matching uses Python's `splitlines()`, so a longer name or a sentence that merely holds
   the text does not match.
+- **Opencode** installs with the shared judge. It has no `mcp remove`: uninstall reads `config.json`, `opencode.json`
+  and `opencode.jsonc` in its config directory (as `--status` does; an unreadable or unparsable file is a `failed` row)
+  and never starts `opencode`. No file carrying `mcp.harflow` is `not_installed` (`nothing registered`); otherwise the
+  row is `skipped` and says to remove `mcp.harflow` by hand from the listed files. `skipped` is a success exit, and the
+  post-action JSON row still reports `installed: true`.
+- **Mistral Vibe** trusts neither the exit code nor silence. Its `add` skips an identical entry at exit 0 and rejects a
+  differing one at exit 2, so only a whole output line `Added MCP server `harflow`.` (stripped, case-insensitive, at
+  exit 0) is `applied`; exit 0 without it is `unknown`. When the add says `MCP server `harflow` is already configured.`
+  (exit 0) or fails with the line `vibe mcp: error: MCP server name `harflow` is already configured.` (any failing
+  exit), setup runs `vibe mcp remove harflow` and adds again. That removal needs the whole line `Removed MCP server
+  `harflow`.` or `MCP server `harflow` is not configured in the user config.` at exit 0; anything else stops the
+  replacement without adding. Every doubtful row carries the `vibe mcp add ...` command that restores the entry, and
+  the replacement inside an install makes no backup.
+- **Vibe uninstall** copies `$VIBE_HOME/config.toml` (else `~/.vibe/config.toml`) to `NAME.bak-YYYYmmdd-HHMMSS` first,
+  because `vibe mcp remove` rewrites the file and drops its comments. The backup is made on every uninstall, even when
+  nothing is registered, and not at all when the config does not exist. A backup that fails fails the row and vibe is
+  not run. The row names the backup (`backed up PATH to BACKUP first (vibe mcp remove strips comments)`) beneath every
+  outcome. Exit 0 with the removed line is `removed`, with the not-configured line `not_installed`, anything else at
+  exit 0 `unknown`; a failing exit is `failed`.
 - **Dry-run** previews `would run: COMMAND` for each client, runs no command and writes nothing, even when the client
-  is absent (then with a `note:` line). With `--json`, the post-action inspection still runs (`codex mcp list --json`).
+  is absent (then with a `note:` line). With `--json`, the post-action inspection still runs (`codex mcp list --json`); Vibe and Opencode inspections only read files, so a dry run starts nothing and makes no backup.
 - **Untrusted runs.** When a command ran but its end or output cannot be relied on (a process it left behind could not
   be cleaned up, a pipe could not be read or never closed, or more than 1 MiB of output), the row is `unknown` with the
   text `... could not be confirmed ...` and the reason as a diagnostic. Its output is never read for a confirmation or
   a collision, and no further destructive step runs (no `remove` after such an `add`, no second `add` after such a
   `remove`). Cursor keeps `failed` for the same faults (P28B-6); the difference is P28C1-2.
 - **Undecodable output** (not UTF-8) fails the row with Python's decode text, as in Python; in the middle of Claude
-  Code's replacement the row also carries the restore command (P28C1-4).
+  Code's replacement the row also carries the restore command (P28C1-4; Vibe's replacement likewise, P28C2-3).
 
 The Mac client allows 90 s per call. One Claude Code replacement can run three 60 s commands, so a slow client can
 exceed it, in which case the Mac discards the output, including the restore guidance (inherited from Python; P28C1-6).

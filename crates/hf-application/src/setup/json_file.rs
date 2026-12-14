@@ -40,7 +40,7 @@ fn changed_row(client: ClientId, path: &str) -> ClientResult {
 }
 
 /// `back_up`: copies an existing config aside, never overwriting a backup.
-fn back_up(ctx: &Ctx, path: &str) -> Result<Option<String>, Fault> {
+pub(super) fn back_up(ctx: &Ctx, path: &str) -> Result<Option<String>, Fault> {
     if !ctx.port.path_exists(path)? {
         return Ok(None);
     }

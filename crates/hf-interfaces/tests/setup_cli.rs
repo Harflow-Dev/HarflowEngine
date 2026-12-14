@@ -104,7 +104,7 @@ fn the_dry_run_conflict_precedes_selection_errors() {
 }
 
 #[test]
-fn selection_and_desktop_config_errors_precede_the_install_refusal() {
+fn selection_and_desktop_config_errors_precede_the_run() {
     let unknown = outcome(&[HOME], &["--client", "nope"]);
     assert_eq!(unknown.code, 1);
     assert!(
@@ -117,12 +117,11 @@ fn selection_and_desktop_config_errors_precede_the_install_refusal() {
         config.stderr,
         "error: a config path only applies to Claude desktop app, which is not selected.\n"
     );
-    let refused = outcome(&[HOME], &["--uninstall"]);
-    assert_eq!(
-        refused.stderr,
-        "error: install and uninstall are not available in this engine yet\n"
-    );
-    assert_eq!(refused.stdout, "");
+    // Every client is served now, so a default selection runs: nothing is on `PATH` here, so each
+    // row is skipped and the exit is success.
+    let ran = outcome(&[HOME], &["--uninstall"]);
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    assert!(ran.stdout.contains("skipped"), "{}", ran.stdout);
 }
 
 #[test]

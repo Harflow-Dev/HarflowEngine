@@ -16,10 +16,10 @@ const CODEX_ABSENT: &str = "No MCP server named 'harflow' found.\n";
 const AGY_ABSENT: &str = "Error: MCP server \"harflow\" not found\n";
 const CLIENTS: [ClientId; 3] = [ClientId::ClaudeCode, ClientId::Codex, ClientId::Antigravity];
 
-type Fault = (&'static str, fn(RunOutcome) -> RunOutcome);
+pub(super) type Fault = (&'static str, fn(RunOutcome) -> RunOutcome);
 
 /// Each fault class and the text it reports, applied on top of any outcome.
-fn classes() -> Vec<Fault> {
+pub(super) fn classes() -> Vec<Fault> {
     vec![
         ("the command could not be cleaned up: boom", |o| {
             RunOutcome {

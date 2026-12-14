@@ -48,8 +48,8 @@ pub struct UninstallReport {
 
 pub const MISSING_SERVER: &str = "`harflow-server` is not on PATH. Install it first:\n  uv tool install . --force --no-cache\nthen re-run this command.";
 
-/// The text a client this engine does not write to yet reports. Unreachable through the command
-/// line, which refuses such a selection first.
+/// The text a client this engine does not write to yet reports, and the command line's refusal of
+/// such a selection. Every client is served now, so neither is reachable; P28c3 removes them.
 pub const NOT_YET: &str = "install and uninstall are not available in this engine yet";
 
 /// The mutation gate: the refusal when the environment marks a Harflow worker. It is blanket

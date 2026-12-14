@@ -26,8 +26,6 @@ pub struct Difference {
     pub expect: Expect,
 }
 
-const NOT_YET: &str = "install and uninstall are not available in this engine yet";
-const PY_MISSING_SERVER: &str = "`harflow-server` is not on PATH. Install it first:\n  uv tool install . --force --no-cache\nthen re-run this command.";
 const IDENTITY: &str = "  \"product\": \"harflow\",\n  \"format\": \"harflow.setup\",\n  \"v\": 1,\n  \"product_version\": \"<VERSION>\"\n}\n";
 pub(super) const DECODER: &str = "The text inside the parentheses is this engine's JSON reader, not Python's json module; the surrounding text is exact.";
 const TOML: &str = "The text inside the parentheses is the toml crate's message, given tomllib's `(at line L, column C)` suffix; the grammar is TOML 1.1, tomllib 3.11's is 1.0.";
@@ -35,7 +33,6 @@ pub(super) const LENIENCY: &str = "Python's json module accepts NaN, lone surrog
 pub(super) const UNKNOWN_LAUNCH: &str = "An argument that is a float or an integer beyond 64 bits makes the launch unknown (command null, current null) where Python prints its text.";
 const ABBREVIATIONS: &str =
     "Unique-prefix abbreviations of long options are not accepted; the option is unrecognized.";
-const REFUSED: &str = "Install, uninstall and dry-run are refused until their slices land.";
 
 pub(super) fn spans(
     id: &str,
@@ -99,22 +96,7 @@ fn abbreviation(id: &str, message: &str, json: bool) -> Difference {
 }
 
 fn refusals() -> Vec<Difference> {
-    let escaped = PY_MISSING_SERVER.replace('\n', "\\n");
-    let missing = |id: &str, json: bool| {
-        let plain = (PY_MISSING_SERVER, NOT_YET);
-        let both = [plain, (&escaped, NOT_YET)];
-        spans(
-            id,
-            "P28A-1",
-            REFUSED,
-            None,
-            if json { &both } else { &both[..1] },
-        )
-    };
     vec![
-        missing("install-no-server", false),
-        missing("install-no-server-json", true),
-        missing("dry-run-no-server", true),
         abbreviation("abbrev-stat", "unrecognized arguments: --stat", false),
         abbreviation(
             "abbrev-js-with-status",

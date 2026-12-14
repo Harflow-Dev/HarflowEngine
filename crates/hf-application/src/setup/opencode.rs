@@ -1,8 +1,10 @@
 //! opencode: `mcp.harflow` in `config.json`, `opencode.json` and `opencode.jsonc` of its config directory.
 use super::context::{Availability, Ctx, Fault, cli_availability};
 use hf_domain::setup::{
+    cli_result::opencode_removal,
     client::{ClientId, SERVER_KEY},
     inspection::{Inspection, display_command},
+    outcome::ClientResult,
     pypath::{pathlib, pathlib_join},
     value::ConfigValue,
 };
@@ -84,6 +86,14 @@ fn entries(ctx: &Ctx, directory: &str) -> Result<Found, Fault> {
         }
     }
     Ok((read, found))
+}
+
+/// opencode has no `mcp remove`: this reads the candidate files and names the ones to edit. It
+/// never runs `opencode`, and a file that cannot be read or parsed is a failed row.
+pub(super) fn remove(ctx: &Ctx) -> Result<ClientResult, Fault> {
+    let (_, found) = entries(ctx, &config_dir(ctx)?)?;
+    let files: Vec<String> = found.into_iter().map(|(path, _)| path).collect();
+    Ok(opencode_removal(&files))
 }
 
 pub(super) fn inspect(ctx: &Ctx) -> Result<Inspection, Fault> {

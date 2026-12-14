@@ -15,6 +15,7 @@ mod desktop;
 mod json_file;
 mod opencode;
 mod vibe;
+mod vibe_flow;
 
 #[cfg(test)]
 #[path = "setup/tests.rs"]
@@ -55,3 +56,23 @@ mod tests_install_cursor;
 #[cfg(test)]
 #[path = "setup/tests_uninstall.rs"]
 mod tests_uninstall;
+
+#[cfg(test)]
+#[path = "setup/tests_vibe_rows.rs"]
+mod tests_vibe_rows;
+
+#[cfg(test)]
+#[path = "setup/tests_vibe_replace.rs"]
+mod tests_vibe_replace;
+
+#[cfg(test)]
+#[path = "setup/tests_vibe_flow.rs"]
+mod tests_vibe_flow;
+
+#[cfg(test)]
+#[path = "setup/tests_vibe_faults.rs"]
+mod tests_vibe_faults;
+
+#[cfg(test)]
+#[path = "setup/tests_vibe_uninstall.rs"]
+mod tests_vibe_uninstall;

@@ -1,0 +1,3593 @@
+[
+ {
+  "id": "vibe-add-ok",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-ok-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "vibe-add-ok-with-a-config",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-fails-with-output",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'denied\n'; printf '%s' 'more\n' >&2; exit 2;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-fails-silently",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 3;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-long-output-trimmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; exit 1;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-signal-exit",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) kill -9 $$;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-non-utf8-output",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '\\377'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-exit-zero-without-the-sentence",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-exit-zero-without-the-sentence-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "vibe-add-exit-zero-unrecognised-text",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'hello\n'; printf '%s' 'warn\n' >&2; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-added-on-stderr",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n' >&2; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-added-uppercase-and-padded",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' '  ADDED MCP SERVER `HARFLOW`.  \n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-added-line-among-others",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'note\nAdded MCP server `harflow`.\nmore\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-added-crlf-lines",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf 'note\\r\\nAdded MCP server `harflow`.\\r\\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-added-after-vertical-tab",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf 'a\\vAdded MCP server `harflow`.\\fb'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-added-glued-to-stdout-tail",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'tail'; printf '%s' 'Added MCP server `harflow`.\n' >&2; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-added-substring-is-not-a-line",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'ok: Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-added-longer-name",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow2`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-added-without-the-period",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-added-with-plain-quotes",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server '\\''harflow'\\''.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-added-text-at-exit-one",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 1;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-reinstall-twice",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-absent-cli-is-skipped",
+  "bins": {
+   "harflow-server": "exit 0",
+   "codex": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-absent-cli-named-fails-json",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "vibe-add-launch-error",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "bin/vibe": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/vibe": "0755"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-add-launch-error-json",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "bin/vibe": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/vibe": "0755"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "vibe-replace-identical-entry",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-identical-entry-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "vibe-replace-name-conflict",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'usage: vibe mcp add [-h] ...\nvibe mcp: error: MCP server name `harflow` is already configured.\n'; exit 2;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-name-conflict-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'usage: vibe mcp add [-h] ...\nvibe mcp: error: MCP server name `harflow` is already configured.\n'; exit 2;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "vibe-replace-name-conflict-exit-one",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'usage: vibe mcp add [-h] ...\nvibe mcp: error: MCP server name `harflow` is already configured.\n'; exit 1;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-name-conflict-on-stderr",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'usage: vibe mcp add [-h] ...\nvibe mcp: error: MCP server name `harflow` is already configured.\n' >&2; exit 2;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-name-conflict-uppercase",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'USAGE: VIBE MCP ADD [-H] ...\nVIBE MCP: ERROR: MCP SERVER NAME `HARFLOW` IS ALREADY CONFIGURED.\n'; exit 2;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-name-conflict-at-exit-zero",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'usage: vibe mcp add [-h] ...\nvibe mcp: error: MCP server name `harflow` is already configured.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-name-conflict-longer-name",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'vibe mcp: error: MCP server name `harflow2` is already configured.\n'; exit 2;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-already-text-at-exit-two",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 2;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-added-wins-over-already",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server `harflow` is already configured.\nAdded MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-already-substring-is-not-a-line",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'x MCP server `harflow` is already configured.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-reports-absent",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-reports-absent-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-absent-then-removed-line",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'MCP server `harflow` is not configured in the user config.\nRemoved MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-removed-text-at-exit-one",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 1;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-absent-text-at-exit-one",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 1;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-fails",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'locked\n'; printf '%s' 'x\n' >&2; exit 3;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-fails-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'locked\n'; printf '%s' 'x\n' >&2; exit 3;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-fails-silently",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) exit 1;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-unrecognised",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'gone, really\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-silent",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-longer-name",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow2`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-non-utf8",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '\\377'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-remove-signal",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) kill -9 $$;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-readd-fails",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'no\n'; exit 2;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-readd-fails-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'no\n'; exit 2;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "vibe-replace-readd-fails-silently",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) exit 4;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-readd-fails-after-absent",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 0;;\n*) printf '%s' 'no\n'; exit 2;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-readd-says-already",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-readd-silent",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-readd-unrecognised",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'hello\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-readd-long-output-trimmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; exit 1;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-readd-non-utf8",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '\\377'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-readd-signal",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) kill -9 $$;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ },
+ {
+  "id": "vibe-replace-reinstall-two-runs",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\n1) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n2) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "runs": [
+   [
+    "--client",
+    "vibe"
+   ],
+   [
+    "--client",
+    "vibe"
+   ]
+  ]
+ },
+ {
+  "id": "dry-run-vibe",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-vibe-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-vibe-no-server",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-vibe-absent-cli-previews-with-a-note",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "vibe",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-opencode",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-opencode-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-opencode-no-server",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-opencode-absent-cli-previews-with-a-note",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "opencode",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-vibe-and-opencode-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "dry-run-skips-the-gate",
+  "bins": {
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "dry-run-never-backs-up-or-writes-the-config",
+  "bins": {
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "remove-vibe-removed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-removed-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-vibe-not-configured-still-backs-up",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-not-configured-still-backs-up-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-vibe-no-config-no-backup",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-no-config-no-backup-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-vibe-removed-without-a-config",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-removed-on-stderr",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n' >&2; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-uppercase-and-padded",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' '  REMOVED MCP SERVER `HARFLOW`.  \n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-line-among-others",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'note\nMCP server `harflow` is not configured in the user config.\nmore\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-crlf-lines",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf 'note\\r\\nRemoved MCP server `harflow`.\\r\\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-vertical-tab-separates-lines",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf 'a\\vMCP server `harflow` is not configured in the user config.\\fb'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-line-glued-to-stdout-tail",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'tail'; printf '%s' 'Removed MCP server `harflow`.\n' >&2; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-substring-is-not-a-line",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'ok: Removed MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-longer-name",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow2`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-missing-period",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-removed-before-absent",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server `harflow` is not configured in the user config.\nRemoved MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-absent-before-removed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\nMCP server `harflow` is not configured in the user config.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-unrecognised",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'hello\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-unrecognised-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'hello\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-vibe-unrecognised-silent",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-removed-text-at-exit-one",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 1;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-absent-text-at-exit-one",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 1;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-fails",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; printf '%s' 'worse\n' >&2; exit 5;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-fails-silently",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 2;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-long-output-trimmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-non-utf8",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '\\377' >&2; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-signal",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) kill -9 $$;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-backup-failure-stops-before-vibe",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "modes": {
+   "home/.vibe/config.toml": "0000"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-vibe-home-backup",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/vh/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "env": {
+   "VIBE_HOME": "{root}/home/vh"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-vibe-home-relative",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/rel/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "env": {
+   "VIBE_HOME": "rel"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-absent-cli-is-skipped",
+  "bins": {},
+  "files": {
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-absent-cli-named-fails-json",
+  "bins": {},
+  "files": {
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-vibe-launch-error",
+  "bins": {},
+  "files": {
+   "bin/vibe": "#!/nonexistent-interpreter\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "modes": {
+   "bin/vibe": "0755"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-vibe-needs-no-server",
+  "bins": {
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\nesac"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-vibe-twice-backs-up-twice",
+  "bins": {
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 0;;\nesac"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "runs": [
+   [
+    "--client",
+    "vibe",
+    "--uninstall"
+   ],
+   [
+    "--client",
+    "vibe",
+    "--uninstall"
+   ]
+  ]
+ },
+ {
+  "id": "add-opencode-ok",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode"
+  ]
+ },
+ {
+  "id": "add-opencode-ok-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-opencode-fails-with-output",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'denied\n'; printf '%s' 'more\n' >&2; exit 2;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode"
+  ]
+ },
+ {
+  "id": "add-opencode-fails-silently",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 3;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode"
+  ]
+ },
+ {
+  "id": "add-opencode-long-output-trimmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; exit 1;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode"
+  ]
+ },
+ {
+  "id": "add-opencode-signal-exit",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) kill -9 $$;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode"
+  ]
+ },
+ {
+  "id": "add-opencode-non-utf8-output",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '\\377'; exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode"
+  ]
+ },
+ {
+  "id": "add-opencode-ok-with-output-is-still-applied",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added.\n'; printf '%s' 'warn\n' >&2; exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode"
+  ]
+ },
+ {
+  "id": "add-opencode-collision-text-is-not-replaced",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'already exists\n'; exit 1;;\n1) exit 0;;\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode"
+  ]
+ },
+ {
+  "id": "add-opencode-reinstall-twice",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) exit 0;;\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode"
+  ]
+ },
+ {
+  "id": "add-opencode-absent-cli-is-skipped",
+  "bins": {
+   "harflow-server": "exit 0",
+   "vibe": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "opencode"
+  ]
+ },
+ {
+  "id": "add-opencode-absent-cli-named-fails-json",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {},
+  "argv": [
+   "--client",
+   "opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "add-opencode-launch-error",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "bin/opencode": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/opencode": "0755"
+  },
+  "argv": [
+   "--client",
+   "opencode"
+  ]
+ },
+ {
+  "id": "add-opencode-launch-error-json",
+  "bins": {
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "bin/opencode": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/opencode": "0755"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-opencode-nothing-registered",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-nothing-registered-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-opencode-in-one-file",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-in-one-file-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-opencode-in-two-files",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.json": "{\"mcp\": {\"other\": {\"type\": \"local\", \"command\": [\"x\"]}}}",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-in-two-files-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.json": "{\"mcp\": {\"other\": {\"type\": \"local\", \"command\": [\"x\"]}}}",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-opencode-in-all-three-files",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-other-server-only",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/opencode.json": "{\"mcp\": {\"other\": {\"type\": \"local\", \"command\": [\"x\"]}}}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-blank-file",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": " \n"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-empty-mcp-null",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": "{\"mcp\": null}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-jsonc-comments",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/opencode.jsonc": "// c\n{\"mcp\": {\"harflow\": {}}, /* x */}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-invalid-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": "{bad"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-invalid-json-later-file",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.json": "{bad"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-not-an-object",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/opencode.json": "[1]"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-mcp-not-an-object",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/opencode.jsonc": "{\"mcp\": []}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-non-utf8-file",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": {
+    "hex": "7bff7d"
+   }
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-unreadable-file",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "modes": {
+   "home/.config/opencode/config.json": "0000"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-xdg-config-home",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/xdg/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "env": {
+   "XDG_CONFIG_HOME": "{root}/home/xdg"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-relative-xdg-is-ignored",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/xdg/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "env": {
+   "XDG_CONFIG_HOME": "xdg"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-config-is-a-directory",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": {
+    "dir": true
+   }
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-absent-cli-is-skipped",
+  "bins": {},
+  "files": {
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-absent-cli-named-fails-json",
+  "bins": {},
+  "files": {
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "remove-opencode-launch-error-is-never-hit",
+  "bins": {},
+  "files": {
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "bin/opencode": "#!/nonexistent-interpreter\n"
+  },
+  "modes": {
+   "bin/opencode": "0755"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "remove-opencode-needs-no-server",
+  "bins": {
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall",
+   "--json"
+  ]
+ },
+ {
+  "id": "duo-install-ok",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode"
+  ]
+ },
+ {
+  "id": "duo-install-vibe-replaced-opencode-fails",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; exit 2;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode"
+  ]
+ },
+ {
+  "id": "duo-install-vibe-unknown-opencode-ok",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode"
+  ]
+ },
+ {
+  "id": "duo-uninstall-removed-and-skipped",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "duo-uninstall-vibe-fails",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; exit 2;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "duo-uninstall-nothing-registered",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "duo-dry-run",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "mix-install-claude-fails-later-clients-still-run",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; exit 2;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n",
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,vibe,opencode"
+  ]
+ },
+ {
+  "id": "duo-install-ok-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "duo-install-vibe-replaced-opencode-fails-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; exit 2;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n0) printf '%s' 'MCP server `harflow` is already configured.\n'; exit 0;;\n1) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "duo-install-vibe-unknown-opencode-ok-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "duo-uninstall-removed-and-skipped-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--json",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "duo-uninstall-vibe-fails-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; exit 2;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--json",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "duo-uninstall-nothing-registered-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--json",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "duo-dry-run-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--json",
+   "--dry-run"
+  ]
+ },
+ {
+  "id": "mix-install-claude-fails-later-clients-still-run-json",
+  "bins": {
+   "claude": "echo \"claude $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/claude.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'bad\n'; exit 2;;\nesac",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n",
+   "reply/claude.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "claude-code,vibe,opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "duo-absent-opencode-skipped-human",
+  "bins": {
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode"
+  ]
+ },
+ {
+  "id": "duo-absent-opencode-skipped-json",
+  "bins": {
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "duo-uninstall-absent-opencode-skipped",
+  "bins": {
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\nesac"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "duo-install-no-server",
+  "bins": {
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "opencode": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "argv": [
+   "--client",
+   "vibe,opencode"
+  ]
+ },
+ {
+  "id": "duo-install-no-server-json",
+  "bins": {},
+  "files": {},
+  "argv": [
+   "--client",
+   "vibe,opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "every-client-install-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0",
+   "cursor-agent": "echo \"$@\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = --version ]; then echo 2026.10.22-27dcf5f; fi"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "reply/opencode.n": "0\n"
+  },
+  "argv": [
+   "--json"
+  ]
+ },
+ {
+  "id": "every-client-uninstall",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'MCP server `harflow` is not configured in the user config.\n'; exit 0;;\nesac",
+   "cursor-agent": "echo \"$@\" >> \"$HF_ARGV_LOG\"\nif [ \"$1\" = --version ]; then echo 2026.10.22-27dcf5f; fi"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "argv": [
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "inspect-vibe-after-install-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-vibe-after-uninstall-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Removed MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "inspect-vibe-bad-config-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "[[bad"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-vibe-vibe-home-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) printf '%s' 'Added MCP server `harflow`.\n'; exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/vh/config.toml": "[[mcp_servers]]\nname = \"harflow\"\ntransport = \"stdio\"\ncommand = \"{root}/bin/harflow-server\"\nenv = { PATH = \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\" }\n"
+  },
+  "env": {
+   "VIBE_HOME": "{root}/home/vh"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-opencode-after-install-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-opencode-differing-files-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}",
+   "home/.config/opencode/opencode.jsonc": "{\"mcp\": {\"harflow\": {}}}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-opencode-bad-config-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/config.json": "{bad"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "inspect-opencode-after-uninstall-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.config/opencode/opencode.jsonc": "{\n  \"mcp\": {\n    \"harflow\": {\n      \"type\": \"local\",\n      \"command\": [\n        \"{root}/bin/harflow-server\"\n      ],\n      \"environment\": {\n        \"PATH\": \"{root}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\"\n      }\n    }\n  }\n}"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--json",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-vibe-malformed-depth",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-vibe-malformed-depth",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-opencode-malformed-depth",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-opencode-malformed-depth",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-vibe-parent-unconfirmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-vibe-parent-unconfirmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-install-opencode-parent-unconfirmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-uninstall-opencode-parent-unconfirmed",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "echo \"opencode $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/opencode.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "vibe": "exit 0",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/opencode.n": "0\n",
+   "home/.vibe/config.toml": "# a comment\n[[mcp_servers]]\nname = \"other\"\ntransport = \"stdio\"\ncommand = \"x\"\n"
+  },
+  "env": {
+   "HARFLOW_TASK_ID": "abc"
+  },
+  "argv": [
+   "--client",
+   "opencode",
+   "--uninstall"
+  ]
+ },
+ {
+  "id": "gate-dry-run-skips-the-gate-json",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac",
+   "harflow-server": "exit 0"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "vibe",
+   "--dry-run",
+   "--json"
+  ]
+ },
+ {
+  "id": "gate-precedes-the-server-lookup",
+  "bins": {
+   "claude": "exit 0",
+   "codex": "echo \"codex $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nif [ \"$2\" = list ]; then printf '%s' '[]'; fi",
+   "agy": "exit 0",
+   "opencode": "exit 0",
+   "vibe": "echo \"vibe $* cwd=$PWD\" >> \"$HF_ARGV_LOG\"\nC=\"{root}/reply/vibe.n\"\nn=0\nif [ -f \"$C\" ]; then read n < \"$C\"; fi\necho $((n+1)) > \"$C\"\ncase $n in\n*) exit 0;;\nesac"
+  },
+  "files": {
+   "reply/vibe.n": "0\n"
+  },
+  "env": {
+   "HARFLOW_DEPTH": "x"
+  },
+  "argv": [
+   "--client",
+   "vibe"
+  ]
+ }
+]
