@@ -68,3 +68,5 @@ pub mod mcp_allowlist;
 pub mod backend_launch;
 
 pub mod backend_stream;
+
+pub mod resource_ledger;

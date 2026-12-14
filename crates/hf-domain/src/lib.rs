@@ -71,3 +71,5 @@ pub mod stream_observation;
 pub mod stream_usage;
 
 pub mod usage_limit;
+
+pub mod resource_ledger;
