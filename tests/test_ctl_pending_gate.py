@@ -2,6 +2,7 @@
 of a receipt and usage."""
 
 from ctl_support import debug_binary, one_document
+from platform_scope import CONTROL
 
 from pending_support import *  # noqa: F401,F403
 from pending_support import PendingCase
@@ -156,8 +157,9 @@ class OrdinaryReadTests(PendingCase):
                 self.add_launch(A, refusal={"check": check})
                 page = self.good("task-list-page", "--task-ids", A + "," + B)["result"]
                 self.assertEqual(self.ids(page["items"]), [B])
-                error = self.bad("task-artifacts", A, code="artifact_error")
-                self.assertEqual(error["message"], "Unknown task")
+                if CONTROL:  # task-artifacts is served with the task-control paths (L3)
+                    error = self.bad("task-artifacts", A, code="artifact_error")
+                    self.assertEqual(error["message"], "Unknown task")
                 error = self.bad("recovery-activity", A, code="unknown_task")
                 self.assertEqual(error["message"], "unknown task_id: " + A)
 

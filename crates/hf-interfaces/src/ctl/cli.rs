@@ -318,7 +318,8 @@ fn build(name: &str, program: &str, parsed: &Scan) -> Result<(Parsed, usize), Us
 pub fn parse_ctl(argv: &[String], reads: bool) -> Result<Parsed, UsageError> {
     parse_ctl_flags(argv, CtlFlags::tied(reads))
 }
-/// `state-recover` follows `recovery`; the other store-backed reads follow `reads`.
+/// `state-recover` follows `recovery`; the other store-backed reads follow `reads`, and the
+/// task-control commands are tied to `reads` too (`control = reads`).
 pub fn parse_ctl_with(argv: &[String], reads: bool, recovery: bool) -> Result<Parsed, UsageError> {
     let flags = CtlFlags {
         recovery,

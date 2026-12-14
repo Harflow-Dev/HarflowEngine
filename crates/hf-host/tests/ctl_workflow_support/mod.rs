@@ -216,12 +216,36 @@ fn deadline() -> Instant {
     Instant::now() + Duration::from_secs(120)
 }
 
-/// Runs `action` in one write transaction of the root's catalog rows, opened directly.
-pub fn with_rows<R>(
-    root: &Path,
-    action: impl FnOnce(&mut DefinitionRows<'_>) -> hf_storage::Result<R>,
-) -> R {
-    let store = Store::open_with(
+/// Repeats `attempt` while the store answers `Busy` (a lock the previous ctl child has not yet
+/// released), until the deadline.
+fn retry_busy<T>(mut attempt: impl FnMut() -> hf_storage::Result<T>) -> T {
+    let limit = deadline();
+    loop {
+        match attempt() {
+            Err(hf_storage::Error::Busy) if Instant::now() < limit => {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            other => return other.unwrap(),
+        }
+    }
+}
+
+/// The store of `root`: opened where it exists (macOS saves create it through the public
+/// command), otherwise initialized as a fixture root with complete, empty task coverage, which is
+/// what the managed read gate admits.
+fn open_store(root: &Path) -> Store {
+    if root.exists() {
+        return retry_busy(|| {
+            Store::open_with(
+                root,
+                Limits::default(),
+                deadline(),
+                hf_platform::lease::shared(),
+                suppressed(),
+            )
+        });
+    }
+    let store = Store::initialize_fixture_with(
         root,
         Limits::default(),
         deadline(),
@@ -229,17 +253,46 @@ pub fn with_rows<R>(
         suppressed(),
     )
     .unwrap();
+    let all = hf_domain::task_read::Coverage {
+        discovery_complete: true,
+        ownership_complete: true,
+        source_complete: true,
+    };
+    let empty = hf_storage::TaskFixture {
+        rows: Vec::new(),
+        launches: Vec::new(),
+        coverage: all,
+    };
+    store.replace_task_fixture(&empty, deadline()).unwrap();
     store
-        .workflow_definitions_write(deadline(), |rows| action(rows).map(Change::Changed))
-        .unwrap()
-        .unwrap()
+}
+
+/// Runs `action` in one write transaction of the root's catalog rows, opened directly.
+pub fn with_rows<R>(
+    root: &Path,
+    action: impl FnOnce(&mut DefinitionRows<'_>) -> hf_storage::Result<R>,
+) -> R {
+    let store = open_store(root);
+    let mut action = Some(action);
+    // A busy transaction never ran the action, so it is still there for the next attempt.
+    retry_busy(|| {
+        store.workflow_definitions_write(deadline(), |rows| {
+            action.take().expect("the action runs once")(rows).map(Change::Changed)
+        })
+    })
+    .unwrap()
 }
 
 /// The workflow id and stored document of `definition("flow", None)` as `workflow-save` stores
 /// them (read from a store the macOS engine saved it into). Reads are served wherever the store
 /// reads are, saves only on macOS arm64, so tests of the read paths seed this directly.
 pub const FLOW_ID: &str = "9468802f82864e168007c00145f0edc7";
-pub const FLOW_STORED: &str = r#"{"product": "harflow", "format": "harflow.workflow.definition", "v": 1, "product_version": "0.0.13+rust", "definition": {"name": "flow", "routing_mode": "explicit", "orchestrator": {"backend": "claude", "fallbacks": [], "caller_approvals": false, "max_turns": 100, "instructions": ""}, "nodes": [{"id": "start", "type": "start", "title": "start", "position": {"x": 80, "y": 80}, "branch_mode": "choose_one"}, {"id": "work", "type": "agent", "role": "task", "purpose": "p", "instructions": "do it", "agent": {"backend": "claude", "fallbacks": [], "caller_approvals": false, "max_turns": 100}, "freedom": "read_only", "execution_mode": "headless", "title": "work", "position": {"x": 340, "y": 80}, "branch_mode": "choose_one", "optional": false, "session_mode": "agent_decides", "max_attempts": 3, "max_context_questions": 10}, {"id": "end", "type": "end", "title": "end", "position": {"x": 600, "y": 80}, "branch_mode": "choose_one"}], "connections": [{"id": "c0", "source": "start", "target": "work", "condition": "", "default": false, "backward": false}, {"id": "c1", "source": "work", "target": "end", "condition": "", "default": false, "backward": false}], "on_demand_nodes": [], "max_on_demand_calls": 5, "schema_version": 1, "description": "", "max_parallel": 4, "max_transitions": 100, "max_decision_attempts": 3, "max_inspections": 20, "execution_contract": "delegation", "context_delivery": "optimized_v1", "revision": 1, "workflow_id": "9468802f82864e168007c00145f0edc7", "updated_at": 1797200071.12334}}"#;
+const FLOW_TEMPLATE: &str = r#"{"product": "harflow", "format": "harflow.workflow.definition", "v": 1, "product_version": "@VERSION@", "definition": {"name": "flow", "routing_mode": "explicit", "orchestrator": {"backend": "claude", "fallbacks": [], "caller_approvals": false, "max_turns": 100, "instructions": ""}, "nodes": [{"id": "start", "type": "start", "title": "start", "position": {"x": 80, "y": 80}, "branch_mode": "choose_one"}, {"id": "work", "type": "agent", "role": "task", "purpose": "p", "instructions": "do it", "agent": {"backend": "claude", "fallbacks": [], "caller_approvals": false, "max_turns": 100}, "freedom": "read_only", "execution_mode": "headless", "title": "work", "position": {"x": 340, "y": 80}, "branch_mode": "choose_one", "optional": false, "session_mode": "agent_decides", "max_attempts": 3, "max_context_questions": 10}, {"id": "end", "type": "end", "title": "end", "position": {"x": 600, "y": 80}, "branch_mode": "choose_one"}], "connections": [{"id": "c0", "source": "start", "target": "work", "condition": "", "default": false, "backward": false}, {"id": "c1", "source": "work", "target": "end", "condition": "", "default": false, "backward": false}], "on_demand_nodes": [], "max_on_demand_calls": 5, "schema_version": 1, "description": "", "max_parallel": 4, "max_transitions": 100, "max_decision_attempts": 3, "max_inspections": 20, "execution_contract": "delegation", "context_delivery": "optimized_v1", "revision": 1, "workflow_id": "9468802f82864e168007c00145f0edc7", "updated_at": 1797200071.12334}}"#;
+
+/// The stored document of `FLOW_ID`, stamped with the engine's own product version.
+pub fn flow_stored() -> String {
+    FLOW_TEMPLATE.replace("@VERSION@", hf_domain::ctl::identity::PRODUCT_VERSION)
+}
 
 /// A catalog holding `flow`: its stored text and workflow id. Saved through `workflow-save` on
 /// macOS arm64, where that command exists; seeded from the stored form it produces elsewhere.
@@ -254,10 +307,10 @@ pub fn catalog_with_flow(scratch: &Scratch) -> (String, String) {
     #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
     {
         with_rows(&scratch.root(), |rows| {
-            let _ = rows.put("flow", FLOW_STORED.as_bytes())?;
+            let _ = rows.put("flow", flow_stored().as_bytes())?;
             Ok(())
         });
-        (FLOW_STORED.to_string(), FLOW_ID.to_string())
+        (flow_stored(), FLOW_ID.to_string())
     }
 }
 

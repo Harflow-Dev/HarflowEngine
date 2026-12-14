@@ -52,7 +52,7 @@ save or delete through the public commands stay macOS-only whole-file (L6):
 `ctl_workflow_forms`, `ctl_workflow_authority`, `ctl_workflow_concurrency`,
 `ctl_workflow_oracle`. `register-artifact` and `run_real_*` files stay macOS (L3, L10).
 `hf-fixture-seed` has a `LinuxIdentity` arm and its six `seed_*` test files run on Linux;
-its `sqlite3` oracle is found on `PATH` off macOS. `process/linux/tests_table.rs` covers the
+its `sqlite3` oracle is the `sqlite3` CLI found on `PATH` off macOS, so the seed tests need it installed (also in the `PATH=/usr/bin:/bin` the Python seed calls use). `process/linux/tests_table.rs` covers the
 permission-denied scan rule (the denial cases are skipped when the tests run as a superuser,
 which can read every file).
 
