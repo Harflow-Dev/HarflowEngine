@@ -32,6 +32,10 @@ pub(crate) struct Stage {
     pub after: &'static str,
 }
 impl Stage {
+    pub(crate) const RESOURCE_LEDGER: Self = Self {
+        before: "resource_ledger_before_commit",
+        after: "resource_ledger_after_commit",
+    };
     pub(crate) const TASK_CATALOG: Self = Self {
         before: "before_task_catalog_commit",
         after: "after_task_catalog_commit",

@@ -86,10 +86,12 @@ use std::{
 pub use verify::{RECORD_BUDGET, VERIFY_PERIOD, Verification};
 pub use writer_open::{probe, probe_with_deadline};
 
-pub const SCHEMA_VERSION: u32 = 11;
+pub const SCHEMA_VERSION: u32 = 12;
 pub const APPLICATION_ID: u32 = 1_212_560_210;
 #[derive(Debug)]
 pub enum Error {
+    ResourceLedger(hf_domain::resource_ledger::Error),
+    MalformedResourceLedger,
     Conversation(hf_domain::conversation::Error),
     TaskWatchUnavailable,
     StatisticsIndexUnavailable,
@@ -400,3 +402,7 @@ pub use runtime_terminal::TerminalPublication;
 mod runtime_callers;
 
 mod runtime_refusal;
+
+mod resource_ledger;
+mod resource_rows;
+mod resource_schema;

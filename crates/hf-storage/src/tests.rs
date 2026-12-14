@@ -54,6 +54,8 @@ mod ownership_tests;
 mod read_session_deadline_tests;
 mod recovery_gate_tests;
 mod recovery_tests;
+#[path = "tests/resource_ledger/mod.rs"]
+mod resource_ledger;
 mod scan_bound_tests;
 mod scratch_tests;
 mod survey_combined_tests;

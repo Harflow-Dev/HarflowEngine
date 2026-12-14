@@ -59,7 +59,7 @@ detached owner, public execution capability or descendant-containment guarantee.
 
 The [durable ownership foundation](ownership-foundation.md) adds isolated internal
 intent/reservation/claim transactions and fenced observations. The original B1 stage selected
-schema2; current fresh roots use schema 11 as described in the storage history below. No automatic upgrade,
+schema2; current fresh roots use schema 12 as described in the storage history below. No automatic upgrade,
 detached runtime or public execution API is added.
 
 The [private fixture owner handoff](owner-handoff.md) composes B1 with actual owned
@@ -148,6 +148,11 @@ records. It adds no delivery transport, public capability or production evidence
 adapter. Every other route refuses before port I/O.
 
 Store schema 11 adds independent permanent conversation bindings and bounded HFCQ1 ledger frames through the typed storage adapter; see the [P06 receipt](migration-receipts/P06.md). Schema 10 and older roots refuse without automatic conversion. Fixture records remain separate, and no public conversation operation or production admission is added.
+
+Store schema 12 adds a private [capacity-one resource ledger](resource-ledger-storage.md).
+Its typed adapter plans bounded acquire, grant, final queue withdrawal and qualified
+release transitions in the existing single commit path. Schema 11 and older roots
+refuse without conversion. No public operation or runtime integration is added.
 
 Store schema 10 adds `workflow_definitions` (one opaque document per ASCII case-folded name, exact binary lookup, catalog bounds of 10,000 definitions and 256 MiB, written through one immediate transaction on the single commit path); schema 9 and older roots refuse without automatic conversion. Store schema 9 added independent durable `cancel_requests`, with publish-none request commits and original-writer fenced adoption. Schema 8 and older roots refuse without automatic conversion. Request storage alone adds no public cancel command or signal path. Store schema 8 added fenced `lifecycle_records` binding task, operation, attempt and root generation, with an independent lifecycle CAS revision and durable execution observations. Schema 7 introduced `launch_attempts` and `chain_stops`; schema 7 and older roots refuse as `unsupported_layout`, without automatic conversion. Lifecycle evidence publication does not publish terminal status, EOF, settlement or release; that canonical projection remains a separate gate. Event/source publication requires an explicit `DurableCaptureAdmission` application port. This foundation supplies no production raw-capture adapter: real source identity, sync and known-loss admission remain an owner-composition qualification gate, so this source seam alone does not qualify T3.
 

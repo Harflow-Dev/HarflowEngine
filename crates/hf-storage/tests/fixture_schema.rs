@@ -1,8 +1,8 @@
 #![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-//! Schema 11: version pins, the conversation ledger tables, existing CHECK constraints and the
-//! refusal of a schema 10 root.
+//! Schema 12: version pins, the resource ledger tables, existing CHECK constraints and the
+//! refusal of an older root.
 mod common;
 mod fixture_support;
 use fixture_support::{A, B, MAIN, World, count, done, later, one, quoted, tid, total, world};
@@ -23,15 +23,22 @@ fn names(w: &World, kind: &str) -> Vec<String> {
 }
 
 #[test]
-fn the_schema_is_version_eleven_in_the_constant_the_marker_and_the_database() {
-    assert_eq!(SCHEMA_VERSION, 11);
+fn the_schema_is_version_twelve_in_the_constant_the_marker_and_the_database() {
+    assert_eq!(SCHEMA_VERSION, 12);
     let w = world();
     let version: i64 = one(&w.db(), "PRAGMA user_version", []);
-    assert_eq!(version, 11);
+    assert_eq!(version, 12);
     let marker = fs::read_to_string(w.root.join("store.identity")).unwrap();
     let lines: Vec<&str> = marker.lines().collect();
-    assert_eq!((lines[0], lines[1]), ("harflow-storage-2", "11"));
-    assert_eq!(w.store.identity().schema_version, 11);
+    assert_eq!((lines[0], lines[1]), ("harflow-storage-2", "12"));
+    assert_eq!(w.store.identity().schema_version, 12);
+    let sequence: Vec<u8> = one(
+        &w.db(),
+        "SELECT next_sequence FROM resource_sequence WHERE singleton=1",
+        [],
+    );
+    assert_eq!(sequence, 1_u64.to_be_bytes());
+    assert_eq!(total(&w.db(), "resource_reservations"), 0);
 }
 
 #[test]
@@ -54,6 +61,8 @@ fn initialization_adds_lifecycle_evidence_and_the_fact_tables_to_the_older_ones(
         "task_watch_meta",
         "conversation_bindings",
         "conversation_ledgers",
+        "resource_sequence",
+        "resource_reservations",
         "event_dataset",
         "event_streams",
         "event_records",
@@ -73,7 +82,13 @@ fn initialization_adds_lifecycle_evidence_and_the_fact_tables_to_the_older_ones(
 }
 
 #[test]
-fn a_schema_10_root_is_refused_by_the_writer_and_the_reader() {
+fn schema_eleven_and_older_roots_are_refused_by_the_writer_and_reader() {
+    for old_version in [11, 10] {
+        assert_old_schema_refused(old_version);
+    }
+}
+
+fn assert_old_schema_refused(old_version: u32) {
     let w = world();
     let root = w.root.clone();
     let scratch = w.scratch;
@@ -82,11 +97,11 @@ fn a_schema_10_root_is_refused_by_the_writer_and_the_reader() {
     let generation = marker.lines().nth(2).unwrap().to_owned();
     fs::write(
         root.join("store.identity"),
-        format!("harflow-storage-2\n10\n{generation}\n"),
+        format!("harflow-storage-2\n{old_version}\n{generation}\n"),
     )
     .unwrap();
     let db = Connection::open(root.join(MAIN)).unwrap();
-    db.execute_batch("PRAGMA user_version=10;").unwrap();
+    db.pragma_update(None, "user_version", old_version).unwrap();
     drop(db);
     let _ = fs::remove_file(root.join("store.sqlite3-shm"));
     fs::write(root.join("store.sqlite3-wal"), b"").unwrap();
@@ -102,7 +117,7 @@ fn a_schema_10_root_is_refused_by_the_writer_and_the_reader() {
         later(5),
         common::lease::lease_port(),
     ) {
-        Ok(_) => panic!("a schema 10 root must be refused"),
+        Ok(_) => panic!("a schema {old_version} root must be refused"),
         Err(error) => error,
     };
     assert_eq!(ReadRefusal::from(&error), ReadRefusal::UnsupportedLayout);
@@ -114,7 +129,7 @@ fn a_schema_10_root_is_refused_by_the_writer_and_the_reader() {
     );
     assert!(
         refused.is_err(),
-        "the writer must refuse a schema 10 root too"
+        "the writer must refuse a schema {old_version} root too"
     );
     assert_eq!(
         fs::read(root.join("store.identity")).unwrap(),
