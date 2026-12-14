@@ -18,5 +18,5 @@ too_many_lines = "deny"
 
 [dependencies]
 
-[target.'cfg(target_os = "macos")'.dependencies]
+[target.'cfg(any(target_os = "macos", all(target_os = "linux", target_env = "gnu")))'.dependencies]
 libc = { version = "=0.2.191", default-features = false }

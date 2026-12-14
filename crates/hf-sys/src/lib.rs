@@ -1,9 +1,14 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
-//! The workspace's single reviewed exception to the forbidden-code lint: one sysctl call
-//! in `read_into`. Every other crate forbids it; this crate denies it and expects it on
-//! that one statement. The crate is empty on targets other than macOS.
+//! Individually reviewed native boundaries: the macOS sysctl call and the
+//! GNU/Linux retained spawn call. Every other crate forbids this lint category;
+//! this crate denies it, with an expectation only at each pinned statement.
 
 #[cfg(target_os = "macos")]
 mod read_into;
 #[cfg(target_os = "macos")]
 pub use read_into::read_into;
+
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod linux_spawn;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub use linux_spawn::{SpawnDescriptors, spawn};
