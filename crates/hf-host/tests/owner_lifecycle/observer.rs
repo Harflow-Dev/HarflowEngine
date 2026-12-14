@@ -130,8 +130,7 @@ pub fn prove_readonly_restart(
     assert_eq!(file_state(fixture), files);
     assert_eq!(store_namespace(fixture), namespace);
     peer.write_all(&[1]).expect("release fixed observer gate");
-    peer.shutdown(std::net::Shutdown::Write)
-        .expect("close observer gate");
+    drop(peer);
     finish(&mut second);
     let reread = inspect(fixture);
     assert_identity_consistency(&reread, true);
