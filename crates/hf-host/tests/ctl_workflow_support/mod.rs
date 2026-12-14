@@ -234,26 +234,31 @@ fn retry_busy<T>(mut attempt: impl FnMut() -> hf_storage::Result<T>) -> T {
 /// command), otherwise initialized as a fixture root with complete, empty task coverage, which is
 /// what the managed read gate admits.
 fn open_store(root: &Path) -> Store {
-    if root.exists() {
-        return retry_busy(|| {
-            Store::open_with(
-                root,
-                Limits::default(),
-                deadline(),
-                hf_platform::lease::shared(),
-                suppressed(),
-            )
-        });
-    }
-    let store = retry_busy(|| {
-        Store::initialize_fixture_with(
+    let open = || {
+        Store::open_with(
             root,
             Limits::default(),
             deadline(),
             hf_platform::lease::shared(),
             suppressed(),
         )
-    });
+    };
+    if root.exists() {
+        return retry_busy(open);
+    }
+    // A busy first attempt may already have created the root, so a retry opens it instead of
+    // initializing it again.
+    let store = match Store::initialize_fixture_with(
+        root,
+        Limits::default(),
+        deadline(),
+        hf_platform::lease::shared(),
+        suppressed(),
+    ) {
+        Ok(store) => store,
+        Err(hf_storage::Error::Busy) => retry_busy(open),
+        Err(error) => panic!("initializing the fixture root: {error:?}"),
+    };
     let all = hf_domain::task_read::Coverage {
         discovery_complete: true,
         ownership_complete: true,
