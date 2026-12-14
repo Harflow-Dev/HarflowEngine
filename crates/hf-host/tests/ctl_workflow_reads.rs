@@ -7,8 +7,8 @@
 //! `_concurrency`, `_oracle`).
 mod ctl_workflow_support;
 use ctl_workflow_support::{
-    Scratch, catalog_with_flow, ctl, ctl_env, definition, names, parent_definition, seed_id,
-    tree_under, variant, with_rows,
+    FLOW_ID, Scratch, catalog_with_flow, ctl, ctl_env, definition, flow_stored, names,
+    parent_definition, seed_id, tree_under, variant, with_rows,
 };
 
 #[test]
@@ -23,6 +23,23 @@ fn a_missing_root_lists_an_empty_catalog_and_creates_nothing() {
     assert!(got.stderr.contains("Workflow flow not found"), "{got:?}");
     assert_eq!(scratch.tree(), before);
     assert!(!scratch.root().exists());
+}
+
+#[test]
+fn a_catalog_seeded_into_a_new_root_is_read_without_any_save() {
+    let scratch = Scratch::new("reads-new-root");
+    assert!(!scratch.root().exists());
+    with_rows(&scratch.root(), |rows| {
+        let _ = rows.put("flow", flow_stored().as_bytes())?;
+        Ok(())
+    });
+    assert_eq!(names(&scratch), ["flow"]);
+    let got = ctl(&scratch, &["workflow-get", "flow", "--json"]);
+    assert_eq!(got.code, 0, "{:.300}", got.stderr);
+    assert!(
+        got.stdout
+            .contains(&format!("\"workflow_id\": \"{FLOW_ID}\""))
+    );
 }
 
 #[test]
@@ -107,6 +124,51 @@ fn validate_without_a_workflow_node_never_reads_the_store() {
         ran.stdout
     );
     assert!(!scratch.root().exists(), "validation created the root");
+}
+
+#[test]
+fn validate_accepts_input_of_exactly_one_mebibyte_from_a_file_and_stdin() {
+    let scratch = Scratch::new("reads-edge-input");
+    let empty = definition("flow", Some("")).len();
+    let text = definition("flow", Some(&"a".repeat((1 << 20) - empty)));
+    assert_eq!(text.len(), 1 << 20);
+    let path = scratch.write("edge.json", &text);
+    let from_file = ctl(
+        &scratch,
+        &["workflow-validate", "--definition", &path, "--json"],
+    );
+    assert_eq!(from_file.code, 0, "{:.300}", from_file.stderr);
+    assert!(from_file.stdout.contains("\"valid\": true"));
+    let from_stdin = ctl_env(
+        &scratch,
+        &["workflow-validate", "--definition", "-", "--json"],
+        text.as_bytes(),
+        &[],
+    );
+    assert_eq!(from_stdin.code, 0, "{:.300}", from_stdin.stderr);
+    assert!(from_stdin.stdout.contains("\"valid\": true"));
+}
+
+#[test]
+fn validate_refuses_an_over_limit_file() {
+    let scratch = Scratch::new("reads-big-file");
+    let empty = definition("flow", Some("")).len();
+    let text = definition("flow", Some(&"a".repeat((1 << 20) + 1 - empty)));
+    let path = scratch.write("big.json", &text);
+    let ran = ctl(
+        &scratch,
+        &["workflow-validate", "--definition", &path, "--json"],
+    );
+    assert_eq!(ran.code, 1, "{:.300}", ran.stderr);
+    assert!(
+        ran.stderr
+            .contains("Workflow definition is larger than 1048576 bytes")
+    );
+    assert!(
+        ran.stdout.contains("\"code\": \"workflow_error\""),
+        "{ran:?}"
+    );
+    assert!(!scratch.root().exists());
 }
 
 #[test]

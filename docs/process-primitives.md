@@ -201,7 +201,8 @@ cycle, a malformed stat, a stat that is unreadable for any reason but permission
 table or more than 65,536 rows is a failure to look, never a partial chain. Entries that
 vanish mid-scan (`ENOENT`, `ESRCH`) are skipped, and so are entries refused for permission
 (`EACCES`, `EPERM`), which is what `hidepid=1` produces for other users' processes: the view
-needs only the caller's own ancestors, and an ancestor without a row is a missing ancestor
+needs only the caller's own ancestors (so this helps only when every ancestor belongs to the
+caller's user; `sshd`, `sudo` or root-supervisor parents still refuse), and an ancestor without a row is a missing ancestor
 (`chain` fails closed), so a hidden or denied ancestor still refuses. A `hidepid=2` mount
 omits other users' entries from the listing, so they never reach the scan.
 `observe` reports `Present` (live states), `Zombie` (`Z`), `Absent` (stat failed and `ESRCH`)

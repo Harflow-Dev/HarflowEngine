@@ -59,4 +59,6 @@ handshake lists 11 capabilities. `workflow-save` and `workflow-delete` parse and
 "unavailable on this platform" on Linux. `--observer-parent` uses the `/proc` parent identity,
 whose start time is the opaque boot-relative value of P-W02-1, not wall time. The `/proc`
 process view skips entries refused for permission (see process primitives), so a
-`hidepid=1` mount no longer refuses every managed read.
+`hidepid=1` mount no longer refuses every managed read. This holds only when every ancestor
+of the caller belongs to the caller's user; an ancestor owned by another user (an `sshd`, `sudo` or
+root-supervisor parent) is still unreadable, has no row, and still refuses.
