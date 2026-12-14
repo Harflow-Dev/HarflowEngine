@@ -1,21 +1,33 @@
 //! A caller must retain an unqualified child and arrange explicit qualified cleanup.
 //! Dropping closes pipes only; it never signals. No external SIGCHLD reaper may wait
 //! on these children. Dedicated initial groups do not prove descendant containment.
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(target_os = "linux", target_env = "gnu")
+))]
 mod capture;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod identity;
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(target_os = "linux", target_env = "gnu")
+))]
 mod owned;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod survivors;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod table;
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(target_os = "linux", target_env = "gnu")
+))]
 pub use capture::{Capture, StreamCapture};
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use identity::{MacIdentity, current_parent_identity, observed_executable_path};
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(target_os = "linux", target_env = "gnu")
+))]
 pub use owned::*;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use survivors::{
@@ -47,9 +59,15 @@ pub fn support() -> PlatformSupport {
     }
 }
 
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(target_os = "linux", target_env = "gnu")
+))]
 mod spec;
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(target_os = "linux", target_env = "gnu")
+))]
 pub use spec::SpawnSpec;
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
@@ -72,3 +90,10 @@ pub use reader_queue::{ReaderPolicy, STALL_BOUND};
 mod storage_io;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use storage_io::{PrivateStorageIo, StorageStderr};
+
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod linux_spawn;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+use linux_spawn as spawn;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub use spawn::StdinSource;
