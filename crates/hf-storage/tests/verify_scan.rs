@@ -72,9 +72,10 @@ fn a_deadline_inside_the_scan_is_inconclusive_and_writes_nothing() {
             other => panic!("1/{divisor}: {other:?}"),
         }
         let elapsed = started.elapsed();
+        let allowed = full / divisor + Duration::from_millis(500);
         assert!(
-            elapsed < full,
-            "1/{divisor}: not prompt: {elapsed:?} of {full:?}"
+            elapsed <= allowed,
+            "1/{divisor}: exceeded deadline plus scheduling allowance: {elapsed:?} > {allowed:?}"
         );
         assert_eq!(fs::read(root.join(VERIFY)).unwrap(), record, "1/{divisor}");
         assert_eq!(verification_files(root), vec![VERIFY.to_string()]);

@@ -14,6 +14,7 @@ Rust code:
 """
 
 import json
+import errno
 import os
 import subprocess
 import unittest
@@ -151,10 +152,54 @@ class RawByteTests(SeedCase):
         with open(os.path.join(lossy, "keep.txt"), "wb") as stream:
             stream.write(b"keep")
         raw = os.path.join(os.fsencode(self.base), b"state\xff")
-        for op in ("remove_root", "make_foreign_root", "initialize_empty"):
-            self.call(op, root=raw)
-        self.assertEqual(sorted(os.listdir(lossy)), ["keep.txt"])
-        self.assertEqual(sorted(name for name in os.listdir(self.base)), ["state�"])
+        valid_name = b"state\xef\xbf\xbd"
+        raw_name = b"state\xff"
+
+        def assert_sibling(expected_names):
+            self.assertEqual(sorted(os.listdir(os.fsencode(self.base))), expected_names)
+            self.assertEqual(sorted(os.listdir(lossy)), ["keep.txt"])
+            with open(os.path.join(lossy, "keep.txt"), "rb") as stream:
+                self.assertEqual(stream.read(), b"keep")
+
+        assert_sibling([valid_name])
+
+        try:
+            probe = os.path.join(os.fsencode(self.base), b"probe\xff")
+            os.mkdir(probe)
+        except OSError as error:
+            if error.errno not in {errno.EILSEQ, errno.EINVAL}:
+                raise
+            raw_names_supported = False
+        else:
+            os.rmdir(probe)
+            raw_names_supported = True
+
+        if raw_names_supported:
+            self.ok("remove_root", root=raw)
+            self.assertFalse(os.path.lexists(raw))
+            assert_sibling([valid_name])
+
+            self.ok("make_foreign_root", root=raw)
+            self.assertTrue(os.path.isfile(os.path.join(raw, b"stranger.txt")))
+            assert_sibling([valid_name, raw_name])
+            self.refused("initialize_empty", root=raw)
+            with open(os.path.join(raw, b"stranger.txt"), "rb") as stream:
+                self.assertEqual(stream.read(), b"not harflow")
+            assert_sibling([valid_name, raw_name])
+
+            self.ok("remove_root", root=raw)
+            assert_sibling([valid_name])
+        else:
+            for op in ("remove_root", "make_foreign_root", "initialize_empty"):
+                result = self.call(op, root=raw)
+                if op == "remove_root":
+                    self.assertIn(result.returncode, (0, 1))
+                else:
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stdout, b"")
+                assert_sibling([valid_name])
+
+        self.assertFalse(os.path.lexists(raw))
 
     def test_a_non_utf8_operation_name_is_refused(self):
         done = self.call(b"root_state\xff")

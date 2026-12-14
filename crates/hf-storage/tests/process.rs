@@ -8,7 +8,15 @@ use rusqlite::Connection;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
-use std::time::Duration;
+use std::{sync::Mutex, time::Duration};
+
+static PROCESS_SCENARIOS: Mutex<()> = Mutex::new(());
+
+fn process_scenario() -> std::sync::MutexGuard<'static, ()> {
+    PROCESS_SCENARIOS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 struct Worker {
     child: Child,
@@ -204,6 +212,7 @@ fn child_relative_root_round_trip() {
 
 #[test]
 fn independent_processes_open_same_generation_and_write() {
+    let _scenario = process_scenario();
     let scratch = Fixture::new();
     let root = scratch.path().join("store");
     let initial = Store::initialize_fixture(
@@ -287,6 +296,7 @@ fn independent_processes_open_same_generation_and_write() {
 
 #[test]
 fn process_death_releases_locks_and_parent_owns_crash_remnants() {
+    let _scenario = process_scenario();
     let scratch = Fixture::new();
     let root = scratch.path().join("store");
     drop(
@@ -335,6 +345,7 @@ fn process_death_releases_locks_and_parent_owns_crash_remnants() {
 
 #[test]
 fn killed_uncommitted_sqlite_writer_does_not_publish_its_transaction() {
+    let _scenario = process_scenario();
     let scratch = Fixture::new();
     let root = scratch.path().join("store");
     drop(
@@ -371,6 +382,7 @@ fn killed_uncommitted_sqlite_writer_does_not_publish_its_transaction() {
 
 #[test]
 fn one_component_relative_root_round_trips() {
+    let _scenario = process_scenario();
     let fixture = Fixture::new();
     let child = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "child_relative_root_round_trip"])

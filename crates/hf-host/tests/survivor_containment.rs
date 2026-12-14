@@ -268,8 +268,16 @@ fn unrelated_process_with_the_same_name_is_never_an_item() {
     let probe = probes.record(&registrations[0], false);
 
     // Started by this test, not by the agent: the same executable, a different lineage.
-    let mut stranger = Command::new(scratch.bin.join("claude"))
+    let close_and_exec = "import os, resource, sys; limit = resource.getrlimit(resource.RLIMIT_NOFILE)[0]; limit = 65536 if limit < 0 else limit; os.closerange(3, limit); os.execv(sys.argv[1], sys.argv[1:])";
+    let mut stranger = Command::new("/usr/bin/python3")
+        .arg("-I")
+        .arg("-c")
+        .arg(close_and_exec)
+        .arg(scratch.bin.join("claude"))
         .arg("--descendant")
+        .env_clear()
+        .env("HOME", &scratch.dir)
+        .env("PATH", "/usr/bin:/bin")
         .env("FAKE_PIDFILE", scratch.dir.join("stranger.pid"))
         .env("FAKE_GATES", &scratch.gates)
         .stdin(Stdio::null())
@@ -278,7 +286,13 @@ fn unrelated_process_with_the_same_name_is_never_an_item() {
         .spawn()
         .unwrap();
     let mut gate = wait_for("stranger at its gate", Duration::from_secs(10), || {
-        desc_gate.accept().ok().map(|(s, _)| s)
+        if let Ok((stream, _)) = desc_gate.accept() {
+            return Some(stream);
+        }
+        if let Some(status) = stranger.try_wait().expect("observe stranger process") {
+            panic!("stranger exited before reaching its gate: {status}");
+        }
+        None
     });
     let stranger_identity = MacIdentity
         .identity(stranger.id())
