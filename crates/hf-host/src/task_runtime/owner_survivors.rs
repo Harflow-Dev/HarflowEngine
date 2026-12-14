@@ -12,6 +12,14 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const DISCOVERY_DEADLINE: Duration = Duration::from_millis(60);
 
+fn scan_now() -> Instant {
+    #[cfg(test)]
+    if let Some(now) = super::seams::survivor_scan_now() {
+        return now;
+    }
+    Instant::now()
+}
+
 #[derive(Default)]
 pub(super) struct Survivors {
     discovery: hf_platform::process::SurvivorDiscovery,
@@ -27,7 +35,7 @@ impl Runtime {
         if self
             .survivors
             .next_scan
-            .is_some_and(|next| Instant::now() < next)
+            .is_some_and(|next| scan_now() < next)
         {
             return Ok(());
         }
@@ -51,7 +59,7 @@ impl Runtime {
             return Ok(None);
         }
         // Any live discovery (periodic or at a cancel signal) defers the next periodic scan.
-        self.survivors.next_scan = Some(Instant::now() + Duration::from_millis(500));
+        self.survivors.next_scan = Some(scan_now() + Duration::from_millis(500));
         #[cfg(test)]
         {
             super::seams::owner_hit(super::seams::OwnerPoint::BeforeDiscover, self)?;

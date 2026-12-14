@@ -11,7 +11,11 @@ use super::{
 use crate::task_runtime::seams::OwnerPoint;
 use hf_domain::survivor::ReportingBinding;
 use hf_interfaces::survivor::Report;
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 pub(super) const VERSION: &str = hf_backends::backend_launch::CLAUDE_VERSION;
 pub(super) const GATED: &str = "read,init,gate:a,text,result,eofwait,exit:0";
@@ -66,6 +70,7 @@ fn marker_is_recorded_once_between_the_last_discovery_and_the_terminal_publicati
     let rig = Rig::new();
     rig.plan([Step::leaves(&[900_001])]);
     let _hooks = rig.install();
+    let _scan_clock = crate::task_runtime::seams::install_survivor_scan_clock(Instant::now());
     let at_marker: Rc<RefCell<Option<Seen>>> = Rc::default();
     let (probe, seen) = (seed.probe.clone(), at_marker.clone());
     let script = Rc::new(Script::default())
@@ -138,6 +143,7 @@ fn zero_item_archive_is_created_for_the_marker_when_nothing_was_discovered() {
     let seed = ctx.seed(GATED, VERSION);
     let rig = Rig::new();
     let _hooks = rig.install();
+    let _scan_clock = crate::task_runtime::seams::install_survivor_scan_clock(Instant::now());
     let script = Rc::new(Script::default()).on(
         OwnerPoint::BeforeDiscover,
         release_on_first_discovery(&ctx, &rig),
@@ -173,6 +179,7 @@ fn skipped_marker_acknowledgement_never_blocks_the_terminal() {
     rig.mode.set(super::survivor_rig::AckMode::Skip);
     rig.plan([Step::leaves(&[900_002])]);
     let _hooks = rig.install();
+    let _scan_clock = crate::task_runtime::seams::install_survivor_scan_clock(Instant::now());
     let script = Rc::new(Script::default())
         .on(
             OwnerPoint::BeforeDiscover,
@@ -210,6 +217,7 @@ fn a_pending_archive_is_flushed_by_the_marker_exchange() {
     rig.mode.set(super::survivor_rig::AckMode::SkipOnce);
     rig.plan([Step::leaves(&[900_003])]);
     let _hooks = rig.install();
+    let _scan_clock = crate::task_runtime::seams::install_survivor_scan_clock(Instant::now());
     let script = Rc::new(Script::default())
         .on(
             OwnerPoint::BeforeDiscover,
@@ -232,49 +240,6 @@ fn a_pending_archive_is_flushed_by_the_marker_exchange() {
     let finished = report(&seed.probe, true).unwrap();
     assert_eq!(finished["items"].as_array().unwrap().len(), 1);
     assert!(finished["final_scan"].is_object());
-}
-
-#[test]
-#[ignore = "run in a fresh process by the cancellation owner test runner"]
-fn an_unrecordable_marker_is_skipped_locally_and_nothing_is_sent() {
-    super::cancel_subprocess::require_case(
-        "task_runtime::tests::survivor_owner_cases::an_unrecordable_marker_is_skipped_locally_and_nothing_is_sent",
-    );
-    let _serial = serial_case();
-    let ctx = Ctx::new("sv-invalid-marker");
-    let seed = ctx.seed(GATED, VERSION);
-    let rig = Rig::new();
-    // The newest stamp is the largest the encoding holds, so no later sequence exists.
-    rig.plan([Step {
-        leaves: vec![900_004],
-        newest: Some(u64::MAX),
-        ..Step::default()
-    }]);
-    let _hooks = rig.install();
-    let script = Rc::new(Script::default())
-        .on(
-            OwnerPoint::BeforeDiscover,
-            release_on_first_discovery(&ctx, &rig),
-        )
-        .on(
-            OwnerPoint::AfterFinalScan,
-            rig.mark_act("after-final-scan", |_| ()),
-        );
-    drive(&ctx, &seed, &script);
-
-    assert_eq!(
-        rig.log(),
-        ["discover", "ack:survivor", "ack:terminal"],
-        "no marker exchange: the archive would not validate"
-    );
-    assert_eq!(script.arrivals(OwnerPoint::AfterFinalScan), 0);
-    assert_eq!(seed.task_status().as_deref(), Some("completed"));
-    // A reader whose clock precedes the recorded stamps reports the evidence unusable.
-    let finished = report(&seed.probe, true).unwrap();
-    assert_eq!(
-        reasons(&finished),
-        strings(&["evidence_unavailable", "root_exited_unattributable"])
-    );
 }
 
 #[test]
@@ -334,6 +299,7 @@ fn running_task_with_a_marker_reads_and_cancels_validly_then_completes() {
     let rig = Rig::new();
     rig.plan([Step::leaves(&[900_006])]);
     let _hooks = rig.install();
+    let _scan_clock = crate::task_runtime::seams::install_survivor_scan_clock(Instant::now());
     let probe = seed.probe.clone();
     let observed: Rc<RefCell<Vec<(String, bool, Report)>>> = Rc::default();
     let seen = observed.clone();
@@ -407,6 +373,7 @@ fn running_task_with_a_marker_stays_valid_when_the_terminal_publication_fails() 
     let rig = Rig::new();
     rig.plan([Step::leaves(&[900_007])]);
     let _hooks = rig.install();
+    let _scan_clock = crate::task_runtime::seams::install_survivor_scan_clock(Instant::now());
     let script = Rc::new(Script::default())
         .on(
             OwnerPoint::BeforeDiscover,

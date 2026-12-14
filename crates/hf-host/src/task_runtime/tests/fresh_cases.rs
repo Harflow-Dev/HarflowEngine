@@ -50,7 +50,7 @@ pub(super) const CASES: &[&str] = &[
     "task_runtime::tests::survivor_owner_cases::zero_item_archive_is_created_for_the_marker_when_nothing_was_discovered",
     "task_runtime::tests::survivor_owner_cases::skipped_marker_acknowledgement_never_blocks_the_terminal",
     "task_runtime::tests::survivor_owner_cases::a_pending_archive_is_flushed_by_the_marker_exchange",
-    "task_runtime::tests::survivor_owner_cases::an_unrecordable_marker_is_skipped_locally_and_nothing_is_sent",
+    "task_runtime::tests::survivor_marker_cases::an_unrecordable_marker_is_skipped_locally_and_nothing_is_sent",
     "task_runtime::tests::survivor_owner_cases::an_exit_seen_before_the_first_scan_never_discovers",
     "task_runtime::tests::survivor_owner_cases::running_task_with_a_marker_reads_and_cancels_validly_then_completes",
     "task_runtime::tests::survivor_owner_cases::running_task_with_a_marker_stays_valid_when_the_terminal_publication_fails",

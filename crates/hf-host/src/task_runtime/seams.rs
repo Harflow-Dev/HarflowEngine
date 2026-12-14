@@ -141,6 +141,7 @@ thread_local! {
     static OWNER_ACK: Cell<OwnerAckHook> = const { RefCell::new(None) };
     static CANCEL_SIGNAL: Cell<CancelSignalHook> = const { RefCell::new(None) };
     static DISCOVERY: Cell<DiscoveryHook> = const { RefCell::new(None) };
+    static SURVIVOR_SCAN_CLOCK: Cell<Instant> = const { RefCell::new(None) };
     static WRITER_POLL: Cell<WriterPollHook> = const { RefCell::new(None) };
     static CONTROL_WRITE: Cell<ControlWriteHook> = const { RefCell::new(None) };
     static SELECTIVE_STOP_TARGET: Cell<(String, String)> = const { RefCell::new(None) };
@@ -196,6 +197,14 @@ installer!(install_slot, SLOT, SlotHook);
 installer!(install_owner_ack, OWNER_ACK, OwnerAckHook);
 installer!(install_cancel_signal, CANCEL_SIGNAL, CancelSignalHook);
 installer!(install_discovery, DISCOVERY, DiscoveryHook);
+#[allow(dead_code)]
+pub(super) fn install_survivor_scan_clock(now: Instant) -> Installed<Instant> {
+    install(&SURVIVOR_SCAN_CLOCK, Rc::new(now))
+}
+#[inline(never)]
+pub(super) fn survivor_scan_now() -> Option<Instant> {
+    current(&SURVIVOR_SCAN_CLOCK).map(|now| *now)
+}
 installer!(install_writer_poll, WRITER_POLL, WriterPollHook);
 installer!(install_control_write, CONTROL_WRITE, ControlWriteHook);
 installer!(install_writer, WRITER, WriterHook);
