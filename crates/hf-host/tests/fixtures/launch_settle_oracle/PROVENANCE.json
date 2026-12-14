@@ -1,0 +1,10 @@
+{
+  "canonical_repository": "HarflowMCP",
+  "canonical_commit": "3ce4b9d",
+  "canonical_tree": "18f08d319fcffb3208589a77b0fb6e68cd46455b",
+  "sources": {
+    "src/harflow_mcp/takeover.py": "656950fd8002697aa999d6a93f8e378cdf50278b13ed44485c21f780e21c23e1",
+    "src/harflow_mcp/ctl.py": "0a48e57ba07024067ffe66a62c78f61b605f808f8ca918a911934f17e61c7aed"
+  },
+  "method": "Source-pinned offline oracle. The empty-marker scenario is transcribed from env_agent_refusal and _cmd_launch_settle, including _fail rendering. The direct-caller unavailable response is a Rust-specific slice boundary, not a Python oracle result. No Python settlement call was executed."
+}

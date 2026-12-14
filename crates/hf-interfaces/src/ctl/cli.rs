@@ -47,6 +47,10 @@ pub enum Parsed {
         task_id: String,
         text: Option<String>,
     },
+    LaunchSettle {
+        json: bool,
+        task_id: String,
+    },
     StateRecover {
         json: bool,
         operation_id: String,
@@ -248,10 +252,15 @@ pub(super) fn is_watch_invocation(argv: &[String]) -> bool {
     matches!(split_command(argv), Ok(Some((_, command, _))) if command == "task-list-watch")
 }
 
+pub(super) fn is_settle_invocation(argv: &[String]) -> bool {
+    matches!(split_command(argv), Ok(Some((_, command, _))) if command == "launch-settle")
+}
+
 fn command_options(name: &str) -> Vec<Opt> {
     match name {
         name if super::cli_workflow::is_workflow(name) => super::cli_workflow::options(name),
         "state-recover" => super::cli_recover::OPTIONS.to_vec(),
+        "launch-settle" => super::cli_settle::OPTIONS.to_vec(),
         "mcp-allowlist" => super::cli_mcp::OPTIONS.to_vec(),
         "status" => vec![OBSERVER, BRIEF],
         "task-events" => EVENT_OPTIONS.to_vec(),
@@ -278,6 +287,7 @@ fn build(name: &str, program: &str, parsed: &Scan) -> Result<(Parsed, usize), Us
         "version-info" => both(Parsed::VersionInfo { json: parsed.json }),
         "state-inspect" => both(Parsed::StateInspect { json: parsed.json }),
         "state-recover" => both(super::cli_recover::parse(program, parsed)?),
+        "launch-settle" => both(super::cli_settle::parse(program, parsed)?),
         "mcp-allowlist" => both(super::cli_mcp::parse(program, parsed)?),
         "list" => both(parse_list(parsed)?),
         "status" => {
@@ -336,11 +346,14 @@ pub fn parse_ctl_flags(argv: &[String], flags: CtlFlags) -> Result<Parsed, Usage
         return Ok(Parsed::Help(None));
     };
     let choices = super::cli_choices::choices(flags);
-    let Some(name) = choices
-        .iter()
-        .copied()
-        .find(|name| *name == command.as_str())
-    else {
+    let Some(name) = (if command == "launch-settle" {
+        Some("launch-settle")
+    } else {
+        choices
+            .iter()
+            .copied()
+            .find(|name| *name == command.as_str())
+    }) else {
         let choices = choices
             .iter()
             .map(|name| format!("'{name}'"))

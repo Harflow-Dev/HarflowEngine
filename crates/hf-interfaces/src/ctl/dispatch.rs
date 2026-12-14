@@ -103,6 +103,9 @@ pub trait CtlServices {
     fn allowlist_port(&self) -> Option<&dyn hf_application::mcp_allowlist::port::AllowlistPort> {
         None
     }
+    fn caller_markers(&self) -> hf_domain::ctl::caller::EnvMarkers {
+        self.reads().map(|reads| reads.markers).unwrap_or_default()
+    }
     fn resolve_state_root(&self) -> Result<StateRoot, InvalidStateRoot>;
     fn host_identity(&self) -> HostIdentity;
     fn recover(
@@ -265,6 +268,7 @@ pub fn dispatch(argv: &[String], services: &dyn CtlServices) -> Outcome {
     };
     let help_requested = has_flag(argv, &["--help", "-h"]);
     if !help_requested
+        && !cli::is_settle_invocation(argv)
         && !matches!(
             argv.first().map(String::as_str),
             Some("run" | "cancel" | "resume")
@@ -289,6 +293,7 @@ pub fn dispatch(argv: &[String], services: &dyn CtlServices) -> Outcome {
 }
 fn run(parsed: Parsed, services: &dyn CtlServices, format: &str, json_requested: bool) -> Outcome {
     match parsed {
+        Parsed::LaunchSettle { json, .. } => super::settle_dispatch::run(services, json),
         Parsed::Run { json, request } => super::run_dispatch::run(services, &request, json),
         Parsed::Cancel { json, task_id } => {
             super::control_dispatch::cancel(services, &task_id, json)

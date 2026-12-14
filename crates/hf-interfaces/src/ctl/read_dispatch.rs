@@ -243,6 +243,7 @@ fn command_name(parsed: &Parsed) -> &'static str {
         Parsed::PendingStatus(_) => "task-pending-status",
         Parsed::StateInspect { .. } => "state-inspect",
         Parsed::StateRecover { .. } => "state-recover",
+        Parsed::LaunchSettle { .. } => "launch-settle",
         Parsed::VersionInfo { .. } => "version-info",
         Parsed::Help(_) => "help",
         Parsed::Workflow(_) => "workflow",

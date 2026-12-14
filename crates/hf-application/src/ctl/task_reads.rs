@@ -41,7 +41,7 @@ pub use history_ports::{ArtifactTargetPort, EventFailure, HistoryPort};
 pub use list::list;
 pub use page::{Counts, CursorArg, ItemSize, PageMode, PageOut, PageRequest, page_with};
 pub use page_parts::{PAGE_BYTES, PAGE_RESERVED_BYTES, ROW_BYTES};
-pub use pending::{PendingFailure, PendingStatusOut, pending_status};
+pub use pending::{PendingFailure, PendingStatusOut, pending_status, settlement_caller_gate};
 pub use pending_page::{
     PendingCursor, PendingCursorArg, PendingItem, PendingPageOut, PendingPageRequest, pending_page,
 };

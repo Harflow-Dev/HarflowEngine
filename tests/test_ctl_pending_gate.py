@@ -82,12 +82,12 @@ class GateTests(PendingCase):
             "code": "format",
             "check": "format",
         })
-        usage = self.read("launch-settle", "--task-id", A, "--confirm-uncertain", "--json")
-        self.assertEqual(usage.returncode, 2, (usage.stdout, usage.stderr))
-        error_document = one_document(usage)
-        self.assertEqual(error_document["error"]["code"], "usage")
-        self.assertIn("invalid choice", error_document["error"]["message"])
-        self.assertIn("launch-settle", error_document["error"]["message"])
+        settlement = self.read("launch-settle", "--task-id", A, "--confirm-uncertain", "--json")
+        self.assertEqual(settlement.returncode, 1, (settlement.stdout, settlement.stderr))
+        error_document = one_document(settlement)
+        self.assertEqual(error_document["error"]["code"], "invalid_params")
+        self.assertEqual(error_document["error"]["message"], "Launch settlement is unavailable.")
+        self.assertEqual(settlement.stderr, "harflow-ctl: error: Launch settlement is unavailable.\n")
         for args in (("task-pending-page",), ("task-pending-page", "--limit", "1"),
                      ("task-pending-page", "--cursor", "x"), ("task-pending-status", "--task-id", A)):
             self.read(*args, "--json")

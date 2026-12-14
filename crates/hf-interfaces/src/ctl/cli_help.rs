@@ -20,6 +20,7 @@ pub fn help_text(command: Option<&str>) -> String {
         Some("run") => "usage: harflow-ctl run --backend claude [--freedom read_only|write_in_repo|publish|unrestricted] --repo ABS --prompt TEXT [--model MODEL] [--max-turns N] [--reasoning-effort low|medium|high|xhigh] [--network true|false] [--background-requirement required|incidental] [--json]\n".into(),
         Some("cancel") => "usage: harflow-ctl cancel TASK [--json]\n".into(),
         Some("resume") => "usage: harflow-ctl resume TASK [TEXT] [--json]\n".into(),
+        Some("launch-settle") => "usage: harflow-ctl launch-settle [-h] --task-id TASK_ID --confirm-uncertain [--json]\n".to_string(),
         Some("state-recover") => "usage: harflow-ctl state-recover [-h] --operation-id OPERATION_ID\n                                 --confirmation-token CONFIRMATION_TOKEN [--json]\n".to_string(),
         Some("version-info") => "usage: harflow-ctl version-info [-h] [--json]\n".to_string(),
         Some("list") => "usage: harflow-ctl list [-h] [--since SINCE] [--json]\n".to_string(),

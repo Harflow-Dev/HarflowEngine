@@ -216,3 +216,12 @@ pub fn pending_status(
         })
     })
 }
+
+/// Runs only the bounded direct-caller observation, without reading a launch.
+pub fn settlement_caller_gate(
+    reads: &Reads<'_>,
+    root: &StateRoot,
+    limits: &PendingLimits,
+) -> Result<(), ReadError> {
+    gated(reads, root, limits, &mut |_, _| Ok(()))
+}

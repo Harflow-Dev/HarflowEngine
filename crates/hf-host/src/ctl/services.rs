@@ -256,6 +256,11 @@ impl CtlServices for HostServices {
     ) -> Option<Box<dyn hf_application::ctl::task_reads::WatchOpenPort + '_>> {
         super::reads_host::task_watch(root)
     }
+    fn caller_markers(&self) -> hf_domain::ctl::caller::EnvMarkers {
+        hf_domain::ctl::caller::EnvMarkers::observe(&|key| {
+            std::env::var_os(key).map(|value| !value.is_empty())
+        })
+    }
     fn reads(&self) -> Option<Reads<'_>> {
         super::reads_host::reads()
     }
