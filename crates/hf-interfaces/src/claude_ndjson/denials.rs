@@ -135,7 +135,28 @@ fn unclassified(reason: &str, version: Option<&str>) -> Map<String, Value> {
     out.insert("classification_basis".into(), basis);
     out
 }
-fn denied_by_harflow(denial: &Map<String, Value>, deny_prefixes: &[&str]) -> bool {
+fn denied_by_harflow(
+    denial: &Map<String, Value>,
+    ev: &DenialEvidence,
+    deny_prefixes: &[&str],
+) -> bool {
+    if denial.get("source").and_then(Value::as_str) == Some("harness_tool_refusal") {
+        let current = denial
+            .get("tool_use_id")
+            .and_then(Value::as_str)
+            .and_then(|id| ev.tool_inputs.get(id));
+        if !current.is_some_and(|(name, input)| {
+            denial.get("tool_name") == Some(name) && denial.get("tool_input") == Some(input)
+        }) {
+            return false;
+        }
+    }
+    if denial
+        .get("tool_input")
+        .is_some_and(|i| i["__harflow_incomplete"] == true)
+    {
+        return false;
+    }
     let command = denial
         .get("tool_input")
         .and_then(|i| i.get("command"))
@@ -183,7 +204,7 @@ fn classify_one(
         ("harflow_policy_rejected", Some(d)) => out.insert("policy_reason".into(), json!(d)),
         _ => None,
     };
-    if category == "deny_rule" && denied_by_harflow(denial, prefixes) {
+    if category == "deny_rule" && denied_by_harflow(denial, ev, prefixes) {
         out.insert("harflow_access_deny".into(), json!(true));
     }
     out
@@ -195,6 +216,8 @@ pub fn classify(denials: &[Value], ev: &DenialEvidence, deny_prefixes: &[&str]) 
         .map(|d| match d {
             Value::Object(fields) => {
                 let mut merged = fields.clone();
+                // This derived attribution is authoritative only when the classifier proves it.
+                merged.remove("harflow_access_deny");
                 merged.extend(classify_one(fields, ev, deny_prefixes));
                 Value::Object(merged)
             }
@@ -213,4 +236,11 @@ pub fn categories(classified: &[Value]) -> Vec<String> {
         }
     }
     seen
+}
+
+/// Internal fallback; its provenance is supplied only by the decoder, never a vendor field.
+pub(super) fn evidence_limit_summary() -> Value {
+    let mut out = unclassified("denial_evidence_limit", None);
+    out.insert("reason".into(), json!("denial_evidence_limit"));
+    Value::Object(out)
 }

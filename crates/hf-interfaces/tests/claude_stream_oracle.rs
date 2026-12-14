@@ -126,12 +126,14 @@ struct Run {
     events: Vec<Value>,
     decoder: ClaudeStreamDecoder,
     faulted: bool,
+    fault_line: Option<usize>,
 }
 fn replay(dir: &Path) -> Run {
     let mut decoder = ClaudeStreamDecoder::new(Id::new(ATTEMPT.into()).unwrap());
     let mut acc = StreamAccumulator::default();
     let mut events = Vec::new();
     let mut faulted = false;
+    let mut fault_line = None;
     let stdout = fs::read(dir.join("stdout.jsonl")).unwrap();
     for (number, raw) in physical_lines(&stdout).iter().enumerate() {
         let line = raw.strip_suffix(b"\n").unwrap_or(raw);
@@ -150,6 +152,7 @@ fn replay(dir: &Path) -> Run {
             Err(LineFault::Malformed) => {
                 decoder.rollback();
                 faulted = true;
+                fault_line = Some(number);
                 break;
             }
         }
@@ -171,7 +174,69 @@ fn replay(dir: &Path) -> Run {
         events,
         decoder,
         faulted,
+        fault_line,
     }
+}
+fn assert_tool_event_shape_refusal(run: &Run, dir: &Path, exit: Option<i64>) {
+    // P-P05B-9: a numeric tool-use ID cannot supply correlation evidence.
+    assert!(
+        run.faulted,
+        "tool_event_shapes: nonstring tool ID must fault"
+    );
+    assert_eq!(
+        run.fault_line,
+        Some(1),
+        "tool_event_shapes: exact malformed line"
+    );
+    let lines = physical_lines(&fs::read(dir.join("stdout.jsonl")).unwrap());
+    let malformed = parse(std::str::from_utf8(&lines[1]).unwrap());
+    assert!(
+        malformed["message"]["content"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|block| block["type"] == "tool_use" && block["id"] == json!(7))
+    );
+    assert_eq!(run.acc.session_id.as_deref(), Some("s1"));
+    assert_eq!(run.acc.result_count, 0);
+    assert!(run.acc.terminal.is_none());
+    assert_eq!(status(&run.acc, exit), "failed");
+    assert_eq!(continuation(&run.acc, exit), None);
+}
+fn assert_accumulator_matches(name: &str, observed: Value, expected: &Value) {
+    if name == "numbers_and_counts" {
+        // P-P05B-14: Python retains negative counters; Rust treats them as absent.
+        assert_eq!(expected["num_turns"], json!(-2));
+        assert_eq!(expected["usage"]["input_tokens"], json!(-5));
+        assert_eq!(observed["num_turns"], Value::Null);
+        assert!(observed["usage"].get("input_tokens").is_none());
+        let mut projected = expected.clone();
+        projected["num_turns"] = observed["num_turns"].clone();
+        projected["usage"]
+            .as_object_mut()
+            .unwrap()
+            .remove("input_tokens");
+        assert_eq!(observed, projected, "{name}: accumulator");
+    } else {
+        assert_eq!(observed, *expected, "{name}: accumulator");
+    }
+}
+fn expected_events(name: &str, expected: &Value) -> Value {
+    let mut projected = expected.clone();
+    if name == "numbers_and_counts" {
+        // P-P05B-14: project the same two negative counters in the usage event.
+        assert_eq!(projected.as_array().unwrap().len(), 1);
+        let event = projected[0]["event"].as_object_mut().unwrap();
+        assert_eq!(event["kind"], "usage");
+        assert_eq!(event["num_turns"], json!(-2));
+        assert_eq!(event["usage"]["input_tokens"], json!(-5));
+        event.insert("num_turns".into(), Value::Null);
+        event["usage"]
+            .as_object_mut()
+            .unwrap()
+            .remove("input_tokens");
+    }
+    projected
 }
 #[test]
 fn recorded_and_synthetic_streams_match_the_python_reference() {
@@ -187,15 +252,22 @@ fn recorded_and_synthetic_streams_match_the_python_reference() {
             assert!(run.faulted, "{name}: a second result must be malformed");
             continue;
         }
+        if name == "tool_event_shapes" {
+            assert_tool_event_shape_refusal(&run, &dir, exit);
+            checked += 1;
+            continue;
+        }
         assert!(!run.faulted, "{name}: decoding must not fault");
         if let Some((_, why)) = KNOWN.iter().find(|(n, _)| *n == name) {
             eprintln!("known divergence {name}: {why}");
             continue;
         }
-        assert_eq!(acc_view(&run.acc), entry["acc"], "{name}: accumulator");
+        let observed_acc = acc_view(&run.acc);
+        assert_accumulator_matches(name, observed_acc, &entry["acc"]);
+        let expected_events = expected_events(name, &entry["events"]);
         assert_eq!(
             Value::Array(run.events.clone()),
-            entry["events"],
+            expected_events,
             "{name}: events"
         );
         assert_eq!(

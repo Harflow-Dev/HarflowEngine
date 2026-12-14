@@ -2,9 +2,10 @@
 //! Evidence: HarflowMCP 3ce4b9d stream.py `parse_line`, backends/claude.py `ingest` (1256-1316).
 use super::{
     Boundary, Limits,
-    denials::{self, DenialEvidence},
-    diagnostics,
-    facts::{self, chars},
+    denial_store::Denials,
+    denials, diagnostics,
+    evidence_store::Evidence,
+    facts,
     normalize::{self, Mode},
     production::tolerant_boundary,
 };
@@ -20,15 +21,13 @@ use hf_domain::{
 use serde_json::{Map, Value, json};
 use std::borrow::Cow;
 
-const TOOL_INPUTS_MAX: usize = 1 << 16;
-const ERROR_TEXTS_MAX: usize = 256;
-const ERROR_TEXT_CHARS: usize = 4096;
+const DENIAL_LIMIT_NOTICE: &str = "Permission denial details exceeded the decoder limit.";
 
-/// Decoder state that only `line` writes: staged until `commit`, dropped by `rollback`.
-#[derive(Clone, Default)]
+/// Small scalar replacements only; evidence maps and denial bodies use independent deltas.
+/// Staged until `commit`, dropped by `rollback` or the next decode.
+#[derive(Default)]
 pub(super) struct State {
-    pub(super) evidence: DenialEvidence,
-    pub(super) denials: Vec<Value>,
+    pub(super) version: Option<String>,
     pub(super) message_id: Option<String>,
     pub(super) block_index: Option<i64>,
     pub(super) results: u32,
@@ -56,6 +55,8 @@ pub struct ClaudeStreamDecoder {
     limits: Limits,
     committed: State,
     staged: Option<State>,
+    evidence: Evidence,
+    denials: Denials,
     unrendered_events: u64,
 }
 impl ClaudeStreamDecoder {
@@ -65,6 +66,8 @@ impl ClaudeStreamDecoder {
             limits: Limits::stream(),
             committed: State::default(),
             staged: None,
+            evidence: Evidence::default(),
+            denials: Denials::default(),
             unrendered_events: 0,
         }
     }
@@ -79,19 +82,32 @@ impl ClaudeStreamDecoder {
         self.staged.as_ref().unwrap_or(&self.committed)
     }
     fn work(&mut self) -> &mut State {
-        self.staged.get_or_insert_with(|| self.committed.clone())
+        self.staged.get_or_insert_with(|| State {
+            version: self.committed.version.clone(),
+            message_id: self.committed.message_id.clone(),
+            block_index: self.committed.block_index,
+            results: self.committed.results,
+        })
     }
     /// Observed Claude Code version (`"mixed"` when processes disagreed).
     pub fn claude_code_version(&self) -> Option<&str> {
-        self.state().evidence.version.as_deref()
+        self.state().version.as_deref()
     }
     /// Denials with classification; `deny_prefixes` are Harflow's own denied Bash prefixes.
     pub fn classified_denials(&self, deny_prefixes: &[&str]) -> Vec<Value> {
-        denials::classify(&self.state().denials, &self.state().evidence, deny_prefixes)
+        let values: Vec<Value> = self.denials.values().cloned().collect();
+        if values.is_empty() && self.denials.overflow {
+            return vec![denials::evidence_limit_summary()];
+        }
+        denials::classify(
+            &values,
+            &self.evidence.snapshot(self.state().version.clone()),
+            deny_prefixes,
+        )
     }
     /// Decodes one stdout line (without its newline). Staged state needs `commit` or `rollback`.
     pub fn decode(&mut self, bytes: &[u8]) -> Result<Decoded, LineFault> {
-        self.staged = None;
+        self.rollback();
         if bytes.len() > self.limits.max_line_bytes {
             return Ok(unparsable());
         }
@@ -110,7 +126,15 @@ impl ClaudeStreamDecoder {
         let records = normalize::records(&value, &self.attempt, self.limits, Mode::Tolerant)
             .map_err(|_| LineFault::Malformed)?;
         let boundary = tolerant_boundary(&value).map_err(|_| LineFault::Malformed)?;
-        let stream = self.facts(&value);
+        let was_overflow = self.denials.overflow;
+        let mut stream = self.facts(&value);
+        if self.denials.overflow && !was_overflow {
+            stream.push(StreamRecord::Notice(DENIAL_LIMIT_NOTICE.to_owned()));
+            // Even a refused first body remains explicit neutral denial evidence.
+            if !stream.iter().any(|r| matches!(r, StreamRecord::Denials(_))) {
+                stream.push(self.denials_record());
+            }
+        }
         Ok(Decoded {
             records,
             boundary,
@@ -123,7 +147,10 @@ impl ClaudeStreamDecoder {
         if let Some(d) = diagnostics::usage_limit(v) {
             out.push(StreamRecord::Diagnostic(d));
         }
-        if let Some(id) = v["session_id"].as_str().filter(|s| !s.is_empty()) {
+        if let Some(id) = v["session_id"]
+            .as_str()
+            .filter(|s| normalize::valid_string(s, self.limits))
+        {
             out.push(StreamRecord::Session(id.to_owned()));
         }
         let main_thread = !v["parent_tool_use_id"]
@@ -139,10 +166,10 @@ impl ClaudeStreamDecoder {
                 }
             }
             Some("system") => {
-                let mut version = self.state().evidence.version.clone();
+                let mut version = self.state().version.clone();
                 out.extend(facts::system_records(v, &mut version));
-                if version != self.state().evidence.version {
-                    self.work().evidence.version = version;
+                if version != self.state().version {
+                    self.work().version = version;
                 }
             }
             Some("stream_event") => {
@@ -157,31 +184,31 @@ impl ClaudeStreamDecoder {
         out
     }
     fn result(&mut self, v: &Value, out: &mut Vec<StreamRecord>) {
-        let result = facts::result_facts(v);
-        let listed = v["permission_denials"].as_array();
-        if let Some(entries) = listed {
-            let state = self.work();
-            state.evidence.result_ids.extend(facts::denial_ids(entries));
-            state.denials = union(&state.denials, entries);
+        let mut result = facts::result_facts(v);
+        if let Some(entries) = v["permission_denials"].as_array() {
+            let ids = self.denials.admit(entries);
+            for id in ids {
+                if !self.evidence.witness(&id) {
+                    self.denials.overflow = true;
+                }
+            }
             out.push(self.denials_record());
         }
+        result.denial_ids = self.evidence.witness_ids();
         self.work().results += 1;
         out.push(StreamRecord::Result(result));
     }
     fn denials_record(&self) -> StreamRecord {
-        StreamRecord::Denials(
-            self.state()
-                .denials
-                .iter()
-                .map(|d| Denial {
-                    tool_use_id: d["tool_use_id"]
-                        .as_str()
-                        .filter(|s| !s.is_empty())
-                        .map(str::to_owned),
-                    body: JsonText(serde_json::to_string(d).unwrap_or_default()),
-                })
-                .collect(),
-        )
+        let mut records = self.denials.records();
+        if records.is_empty() && self.denials.overflow {
+            records.push(Denial {
+                tool_use_id: None,
+                body: JsonText(
+                    serde_json::to_string(&denials::evidence_limit_summary()).unwrap_or_default(),
+                ),
+            });
+        }
+        StreamRecord::Denials(records)
     }
     /// `tool_use` inputs, tool-error texts and harness refusals (claude.py:1263-1281).
     fn tool_blocks(&mut self, content: &Value) -> bool {
@@ -193,13 +220,8 @@ impl ClaudeStreamDecoder {
             match block["type"].as_str() {
                 Some("tool_use") => {
                     if let Some(id) = block["id"].as_str() {
-                        let tools = &mut self.work().evidence.tool_inputs;
-                        if tools.len() < TOOL_INPUTS_MAX || tools.contains_key(id) {
-                            tools.insert(
-                                id.to_owned(),
-                                (block["name"].clone(), block["input"].clone()),
-                            );
-                        }
+                        self.evidence
+                            .observe_tool(id, &block["name"], &block["input"]);
                     }
                 }
                 Some("tool_result") if py_truthy(&block["is_error"]) => {
@@ -213,28 +235,28 @@ impl ClaudeStreamDecoder {
     fn tool_error(&mut self, block: &Value) -> bool {
         let reason = tool_result_text(&block["content"]);
         let id = block["tool_use_id"].as_str();
-        let state = self.work();
-        if let (Value::String(text), Some(id)) = (&reason, id)
-            && state.evidence.error_text.len() < ERROR_TEXTS_MAX
-        {
-            state
-                .evidence
-                .error_text
-                .insert(id.to_owned(), chars(text, ERROR_TEXT_CHARS));
+        if let Some(id) = id {
+            match &reason {
+                Value::String(text) => self.evidence.observe_text(id, text),
+                _ => self.evidence.invalidate_text(id),
+            }
         }
         let Value::String(text) = &reason else {
             return false;
         };
         if denials::is_refusal(text) {
+            if !self.denials.accepts_work() {
+                return true;
+            }
             let mut denial = Map::new();
-            if let Some((name, input)) = id.and_then(|i| state.evidence.tool_inputs.get(i)) {
+            if let Some((name, input)) = id.and_then(|i| self.evidence.tool(i)) {
                 denial.insert("tool_name".into(), name.clone());
                 denial.insert("tool_input".into(), input.clone());
             }
             denial.insert("tool_use_id".into(), block["tool_use_id"].clone());
             denial.insert("reason".into(), reason.clone());
             denial.insert("source".into(), json!("harness_tool_refusal"));
-            state.denials = union(&state.denials, &[Value::Object(denial)]);
+            self.denials.admit(&[Value::Object(denial)]);
             return true;
         }
         false
@@ -245,7 +267,8 @@ impl ClaudeStreamDecoder {
             Some("message_start") => {
                 if let Some(id) = inner["message"]["id"].as_str().filter(|s| !s.is_empty()) {
                     let state = self.work();
-                    state.message_id = Some(id.to_owned());
+                    state.message_id =
+                        (id.len() <= super::bounded::ID_BYTES).then(|| id.to_owned());
                     state.block_index = None;
                 }
             }
@@ -277,29 +300,6 @@ pub(super) fn tool_result_text(content: &Value) -> Value {
         other => other.clone(),
     }
 }
-/// `_union_denials`: distinct denials in first-seen order, later duplicates merged over earlier ones.
-fn union(previous: &[Value], new: &[Value]) -> Vec<Value> {
-    let mut union: Vec<Value> = Vec::new();
-    let mut positions = std::collections::BTreeMap::new();
-    for entry in previous.iter().chain(new) {
-        let key = match entry["tool_use_id"].as_str().filter(|s| !s.is_empty()) {
-            Some(id) if entry.is_object() => format!("tool:{id}"),
-            _ => serde_json::to_string(entry).unwrap_or_default(),
-        };
-        match positions.get(&key) {
-            Some(&at) => {
-                if let (Value::Object(old), Value::Object(add)) = (&mut union[at], entry) {
-                    old.extend(add.clone());
-                }
-            }
-            None => {
-                positions.insert(key, union.len());
-                union.push(entry.clone());
-            }
-        }
-    }
-    union
-}
 impl StreamDecoder for ClaudeStreamDecoder {
     fn line(&mut self, bytes: &[u8]) -> Result<Vec<StreamRecord>, LineFault> {
         self.decode(bytes).map(|d| d.stream)
@@ -308,11 +308,15 @@ impl StreamDecoder for ClaudeStreamDecoder {
         claude_stderr_diagnostic(line)
     }
     fn commit(&mut self) {
+        self.evidence.commit();
+        self.denials.commit();
         if let Some(staged) = self.staged.take() {
             self.committed = staged;
         }
     }
     fn rollback(&mut self) {
+        self.evidence.rollback();
+        self.denials.rollback();
         self.staged = None;
     }
 }

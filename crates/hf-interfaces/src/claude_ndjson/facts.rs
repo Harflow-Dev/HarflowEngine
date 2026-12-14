@@ -46,15 +46,6 @@ fn usage_delta(usage: &serde_json::Map<String, Value>) -> UsageDelta {
     }
     delta
 }
-/// The ids named by a result's `permission_denials` entries.
-pub(super) fn denial_ids(denials: &[Value]) -> Vec<String> {
-    denials
-        .iter()
-        .filter_map(|d| d["tool_use_id"].as_str())
-        .filter(|id| !id.is_empty())
-        .map(str::to_owned)
-        .collect()
-}
 pub(super) fn result_facts(v: &Value) -> ResultFacts {
     let is_error = py_truthy(&v["is_error"]);
     let raw = v.get("subtype");
@@ -78,9 +69,8 @@ pub(super) fn result_facts(v: &Value) -> ResultFacts {
         num_turns: count(&v["num_turns"]),
         cost,
         usage: v["usage"].as_object().map(usage_delta),
-        denial_ids: v["permission_denials"]
-            .as_array()
-            .map_or_else(Vec::new, |d| denial_ids(d)),
+        // Filled only after bounded denial bodies and their witnesses are admitted.
+        denial_ids: Vec::new(),
     }
 }
 fn open(v: &Value, id: &str) -> StreamRecord {

@@ -1,10 +1,13 @@
 //! Drainable internal observations, without execution, correlation or acceptance authority.
 mod background;
+mod bounded;
+mod denial_store;
 mod denials;
 #[cfg(test)]
 #[path = "claude_ndjson/denials_tests.rs"]
 mod denials_tests;
 mod diagnostics;
+mod evidence_store;
 mod facts;
 mod ingest;
 mod inventory;

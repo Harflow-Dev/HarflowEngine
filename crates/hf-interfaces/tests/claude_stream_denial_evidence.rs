@@ -115,19 +115,15 @@ fn tool_error_text_keeps_the_first_256_ids() {
         .collect();
     commit(&mut d, &result(json!({"permission_denials": named})));
     let all = d.classified_denials(&[]);
-    assert_eq!(all.len(), 300);
+    assert_eq!(all.len(), 256);
     for (i, c) in all.iter().enumerate() {
-        let (category, reason) = (&c["denial_category"], &c["classification_basis"]["reason"]);
-        if i < 256 {
-            assert_eq!(category, "caller_rejected", "t{i}");
-        } else {
-            assert_eq!(category, "unclassified", "t{i}");
-            assert_eq!(reason, "no_refusal_text", "t{i}");
-        }
+        assert_eq!(c["tool_use_id"], format!("t{i}"));
+        assert_eq!(c["denial_category"], "caller_rejected", "t{i}");
     }
 }
+
 #[test]
-fn tool_error_text_for_a_stored_id_is_not_updated_past_the_cap() {
+fn tool_error_text_for_a_stored_id_is_updated_at_the_cap() {
     let mut d = versioned("2.1.310");
     for i in 0..256 {
         commit(&mut d, &tool_error(&format!("t{i}"), json!("first text")));
@@ -142,7 +138,7 @@ fn tool_error_text_for_a_stored_id_is_not_updated_past_the_cap() {
     );
     let c = d.classified_denials(&[]);
     let t0 = c.iter().find(|x| x["tool_use_id"] == "t0").unwrap();
-    assert_eq!(t0["classification_basis"]["reason"], "unrecognized_text");
+    assert_eq!(t0["denial_category"], "caller_rejected");
 }
 #[test]
 fn tool_error_text_is_capped_at_4096_characters() {
@@ -159,9 +155,156 @@ fn tool_error_text_is_capped_at_4096_characters() {
     assert_eq!(cut.chars().count(), 4097);
     assert_eq!(
         flow("2.1.310", &cut)["classification_basis"]["reason"],
-        "unrecognized_text"
+        "no_refusal_text"
     );
 }
+
+#[test]
+fn oversized_tool_context_cannot_attribute_a_prefix_denial() {
+    let mut d = versioned("2.1.310");
+    let input = json!({"command": format!("git push {}", "x".repeat(9000))});
+    commit(&mut d, &tool_use("t1", "Bash", input));
+    let decoded = commit(&mut d, &tool_error("t1", json!(DENY)));
+    let body = &denial_bodies(&decoded.stream).unwrap()[0];
+    assert_eq!(body["tool_input"]["__harflow_incomplete"], true);
+    commit(
+        &mut d,
+        &result(json!({"permission_denials": [{"tool_use_id": "t1"}]})),
+    );
+    let classified = first(&d);
+    assert_eq!(classified["denial_category"], "deny_rule");
+    assert!(classified.get("harflow_access_deny").is_none());
+}
+
+#[test]
+fn replacing_context_invalidates_stale_harflow_prefix_evidence() {
+    let mut d = versioned("2.1.310");
+    commit(
+        &mut d,
+        &tool_use("t1", "Bash", json!({"command": "git push"})),
+    );
+    commit(&mut d, &tool_error("t1", json!(DENY)));
+    commit(
+        &mut d,
+        &tool_use("t1", "Bash", json!({"command": "x".repeat(9000)})),
+    );
+    commit(
+        &mut d,
+        &result(json!({"permission_denials": [{"tool_use_id": "t1"}]})),
+    );
+    let classified = first(&d);
+    assert_eq!(classified["denial_category"], "unclassified");
+    assert_eq!(
+        classified["classification_basis"]["reason"],
+        "no_refusal_text"
+    );
+}
+
+#[test]
+fn incomplete_context_blocks_prefix_attribution_for_a_fresh_refusal() {
+    let mut d = versioned("2.1.310");
+    commit(
+        &mut d,
+        &tool_use("t1", "Bash", json!({"command": "x".repeat(9000)})),
+    );
+    commit(&mut d, &tool_error("t1", json!(DENY)));
+    commit(
+        &mut d,
+        &result(json!({"permission_denials": [{"tool_use_id": "t1"}]})),
+    );
+    let classified = first(&d);
+    assert_eq!(classified["denial_category"], "deny_rule");
+    assert!(classified.get("harflow_access_deny").is_none());
+}
+
+#[test]
+fn non_string_error_content_invalidation_obeys_commit_and_rollback() {
+    let invalidation = user(json!([{
+        "type": "tool_result",
+        "tool_use_id": "t1",
+        "is_error": true,
+        "content": null
+    }]));
+    let start = || {
+        let mut d = versioned("2.1.310");
+        commit(
+            &mut d,
+            &tool_use("t1", "Bash", json!({"command": "git push"})),
+        );
+        commit(&mut d, &tool_error("t1", json!(DENY)));
+        d
+    };
+
+    let mut rolled_back = start();
+    decode(&mut rolled_back, &invalidation).unwrap();
+    rolled_back.rollback();
+    commit(
+        &mut rolled_back,
+        &result(json!({"permission_denials": [{"tool_use_id": "t1"}]})),
+    );
+    let classified = rolled_back.classified_denials(&["git push"]);
+    assert_eq!(classified[0]["denial_category"], "deny_rule");
+    assert_eq!(classified[0]["harflow_access_deny"], true);
+
+    let mut committed = start();
+    commit(&mut committed, &invalidation);
+    commit(
+        &mut committed,
+        &result(json!({"permission_denials": [{"tool_use_id": "t1"}]})),
+    );
+    let classified = first(&committed);
+    assert_eq!(
+        classified["classification_basis"]["reason"],
+        "no_refusal_text"
+    );
+    assert!(classified.get("harflow_access_deny").is_none());
+}
+
+#[test]
+fn denial_overflow_notice_and_fallback_follow_commit_and_rollback() {
+    let oversized = result(json!({"permission_denials": [{
+        "tool_use_id": "t1",
+        "payload": "x".repeat(300_000)
+    }]}));
+    let mut d = versioned("2.1.310");
+    let staged = decode(&mut d, &oversized).unwrap();
+    assert!(staged.stream.iter().any(|r| matches!(r,
+        hf_domain::stream_observation::StreamRecord::Notice(n)
+            if n == "Permission denial details exceeded the decoder limit.")));
+    let fallback = first(&d);
+    assert_eq!(
+        fallback["classification_basis"]["reason"],
+        "denial_evidence_limit"
+    );
+    assert_eq!(fallback["denial_category"], "unclassified");
+    assert!(fallback.get("tool_use_id").is_none());
+    d.rollback();
+    assert!(d.classified_denials(&[]).is_empty());
+
+    let committed = commit(&mut d, &oversized);
+    assert!(committed.stream.iter().any(|r| matches!(r,
+        hf_domain::stream_observation::StreamRecord::Notice(n)
+            if n == "Permission denial details exceeded the decoder limit.")));
+    assert_eq!(
+        first(&d)["classification_basis"]["reason"],
+        "denial_evidence_limit"
+    );
+}
+
+#[test]
+fn provider_cannot_supply_derived_harflow_access_deny() {
+    let mut d = versioned("2.1.310");
+    commit(
+        &mut d,
+        &result(json!({"permission_denials": [{
+            "tool_use_id": "t1",
+            "harflow_access_deny": true
+        }]})),
+    );
+    let classified = first(&d);
+    assert!(classified.get("harflow_access_deny").is_none());
+}
+
 #[test]
 fn tool_use_inputs_are_remembered_per_id_and_overwritten() {
     let mut d = decoder();
