@@ -232,7 +232,8 @@ fn retry_busy<T>(mut attempt: impl FnMut() -> hf_storage::Result<T>) -> T {
 
 /// The store of `root`: opened where it exists (macOS saves create it through the public
 /// command), otherwise initialized as a fixture root with complete, empty task coverage, which is
-/// what the managed read gate admits.
+/// what the managed read gate admits. The `with_rows` fixture lock prevents concurrent first opens
+/// from racing the process-local lease adapter before an initialized store can be reopened.
 fn open_store(root: &Path) -> Store {
     let open = || {
         Store::open_with(
@@ -246,8 +247,6 @@ fn open_store(root: &Path) -> Store {
     if root.exists() {
         return retry_busy(open);
     }
-    // A busy first attempt may already have created the root, so a retry opens it instead of
-    // initializing it again.
     let store = match Store::initialize_fixture_with(
         root,
         Limits::default(),
@@ -256,7 +255,6 @@ fn open_store(root: &Path) -> Store {
         suppressed(),
     ) {
         Ok(store) => store,
-        Err(hf_storage::Error::Busy) => retry_busy(open),
         Err(error) => panic!("initializing the fixture root: {error:?}"),
     };
     let all = hf_domain::task_read::Coverage {
@@ -278,6 +276,10 @@ pub fn with_rows<R>(
     root: &Path,
     action: impl FnOnce(&mut DefinitionRows<'_>) -> hf_storage::Result<R>,
 ) -> R {
+    static FIXTURE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _fixture = FIXTURE_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let store = open_store(root);
     let mut action = Some(action);
     // A busy transaction never ran the action, so it is still there for the next attempt.
