@@ -1,71 +1,43 @@
-import tempfile
 import unittest
 from pathlib import Path
-import importlib.util
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check-architecture.py"
-SPEC = importlib.util.spec_from_file_location("check_architecture", SCRIPT)
-ARCHITECTURE = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(ARCHITECTURE)
-EDGES = ARCHITECTURE.EDGES
-BINS = ARCHITECTURE.BINS
-validate = ARCHITECTURE.validate
-
-
-CLIPPY_LINTS = (
-    'all = { level = "warn", priority = -1 }\nunwrap_used = "deny"\nexpect_used = "deny"\n'
-    'panic = "deny"\ntodo = "deny"\ntoo_many_lines = "deny"\n'
-)
-ROOT_MANIFEST = (
-    '[workspace.lints.rust]\nunsafe_code = "forbid"\n\n[workspace.lints.clippy]\n' + CLIPPY_LINTS
-)
-SYS_MANIFEST = (
-    '[lints.rust]\nunsafe_code = "deny"\n\n[lints.clippy]\n' + CLIPPY_LINTS
-)
-SYS_LIB = "#[cfg(target_os = \"macos\")]\nmod read_into;\n"
-SYS_READ_INTO = (
-    "// SAFETY: reviewed\n"
-    "#[expect(unsafe_code, reason = \"reviewed\")]\n"
-    "let result = unsafe { call() };\n"
+from architecture_metadata_support import (
+    ARCHITECTURE, BINS, EDGES, SYS_LINUX_SPAWN, validate, ArchitectureMetadataFixture,
 )
 
 
-class ArchitectureMetadataTests(unittest.TestCase):
-    def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
-        self.root = Path(self.temporary.name)
-        (self.root / "Cargo.toml").write_text(ROOT_MANIFEST, encoding="utf-8")
-        (self.root / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "1.99.1"\n', encoding="utf-8")
-        self.packages = []
-        for name in EDGES:
-            folder = self.root / ("tools" if name in ("hf-architecture", "hf-fixture-seed") else "crates") / name
-            folder.mkdir(parents=True)
-            manifest = '[lints]\nworkspace = true\n'
-            if name == "hf-sys":
-                manifest = SYS_MANIFEST
-            if name == "hf-host":
-                manifest = '[package]\nautobins = false\ndefault-run = "harflow-ctl"\n\n' + manifest
-            (folder / "Cargo.toml").write_text(manifest, encoding="utf-8")
-            targets = [{"kind": ["lib"], "crate_types": ["lib"], "src_path": str(folder / "src/lib.rs")}] if name in ("hf-domain", "hf-sys") else []
-            targets += [{"kind": ["bin"], "name": bin_name, "src_path": str(folder / source)} for bin_name, source in BINS.get(name, {}).items()]
-            self.packages.append({
-                "id": name,
-                "name": name,
-                "manifest_path": str(folder / "Cargo.toml"),
-                "dependencies": [],
-                "targets": targets,
-            })
-        domain = self.root / "crates/hf-domain/src"
-        domain.mkdir()
-        (domain / "lib.rs").write_text("pub struct Value;\n", encoding="utf-8")
-        sys_src = self.root / "crates/hf-sys/src"
-        sys_src.mkdir()
-        (sys_src / "lib.rs").write_text(SYS_LIB, encoding="utf-8")
-        (sys_src / "read_into.rs").write_text(SYS_READ_INTO, encoding="utf-8")
-        self.metadata = {"workspace_members": list(EDGES), "packages": self.packages}
+class ArchitectureMetadataTests(ArchitectureMetadataFixture):
+    def test_sys_guard_pins_both_reviewed_unsafe_boundaries(self):
+        ARCHITECTURE.check_unsafe_sources(self.root)
 
-    def tearDown(self):
-        self.temporary.cleanup()
+        linux = self.root / "crates/hf-sys/src/linux_spawn.rs"
+        linux.write_text(SYS_LINUX_SPAWN.replace("call()", "call() }\nlet second = unsafe { call()"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "exactly one unsafe block per pinned boundary"):
+            ARCHITECTURE.check_unsafe_sources(self.root)
+
+    def test_sys_guard_rejects_unsafe_boundary_path_drift(self):
+        linux = self.root / "crates/hf-sys/src/linux_spawn.rs"
+        linux.rename(linux.with_name("spawn.rs"))
+        with self.assertRaisesRegex(ValueError, "boundary files drifted"):
+            ARCHITECTURE.check_unsafe_sources(self.root)
+
+    def test_sys_dependencies_are_scoped_to_macos_and_linux_gnu(self):
+        target = 'cfg(any(target_os = "macos", all(target_os = "linux", target_env = "gnu")))'
+        sys = next(package for package in self.packages if package["name"] == "hf-sys")
+        platform = next(package for package in self.packages if package["name"] == "hf-platform")
+        sys["dependencies"] = [{
+            "name": "libc", "req": "=0.2.191", "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "uses_default_features": False, "features": [], "optional": False, "target": target, "rename": None,
+        }]
+        platform["dependencies"] = [{
+            "name": "hf-sys", "source": None, "req": "*", "path": str(self.root / "crates/hf-sys"),
+            "uses_default_features": True, "features": [], "optional": False, "target": target, "rename": None,
+        }]
+        ARCHITECTURE.check_sys_dependencies([sys, platform], self.root)
+
+        sys["dependencies"][0]["target"] = 'cfg(target_os = "macos")'
+        with self.assertRaisesRegex(ValueError, "macOS/Linux GNU policy"):
+            ARCHITECTURE.check_sys_dependencies([sys, platform], self.root)
 
     def test_accepts_inventory_with_approved_dependencies_and_lint_inheritance(self):
         self.packages[1]["dependencies"].append({"name": "hf-domain", "kind": None})

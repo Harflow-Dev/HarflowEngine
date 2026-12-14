@@ -10,7 +10,27 @@ bounded frames and releases the read lease before writing the dedicated pipe.
 Capture and pipe output have separate deadlines. The stream shape is a draft
 and is outside the advertised CLI capabilities.
 
-hf-sys is the workspace's only `unsafe` boundary. It denies `unsafe_code` instead of forbidding it and carries exactly one `#[expect(unsafe_code)]`, on the `sysctl` call in `read_into`; its only dependency is libc, and only hf-platform depends on it, on macOS only. It exists because the workspace forbids `unsafe` and a caller-buffer `kern.proc.pid` read is needed where libproc refuses PID 1 and root-owned non-init processes. Its one production caller is the caller kernel-record reader (`task_runtime/caller/kernel_reader.rs`), pinned by the architecture guard to that file and its OS-enabled test. On other operating systems the crate is empty, and its sources are still scanned. rustc enforces the boundary: `forbid` in every other crate and `deny` in hf-sys, so a second unsafe block compiles only with another lint override. The guard pins that override, rejects macro definitions in hf-sys and in-repo Cargo or rustc configuration that could lower lint levels (`.cargo/config`, root `cargo-features`, profile `rustflags`, a non-stable or missing `rust-toolchain.toml` pin). Environment `RUSTFLAGS` and the caller's own Cargo home config stay outside the guard. For the pin, raw text under hf-sys/src must hold exactly one `unsafe_code` token, as an outer `#[expect]` directly on one `let ... = unsafe {` statement, and no `#[path]` or `include!`. What that block contains is a human-review responsibility. Outside hf-sys the guard also runs a conservative text screen (comments and string and character literals removed) for `unsafe` forms and `unsafe_code` relaxations; it is defence in depth, not a proof.
+hf-sys is the workspace's only `unsafe` boundary crate. It denies `unsafe_code`
+and has two precisely pinned expectations: the unchanged macOS `read_into.rs`
+sysctl statement and GNU/Linux `linux_spawn.rs` retained spawn statement. Only
+hf-platform may depend on it, on macOS or Linux GNU; libc is its sole dependency
+with the same target condition. The guard pins each file to one unsafe block and
+one directly attached expectation, prohibits other unsafe forms and module
+redirection, and allowlists the existing macOS reader/test plus the sole Linux
+production caller `process/linux_spawn.rs`. The GNU wrapper uses libc's native
+initialized file-action and attribute objects, checks return codes, destroys
+initialized objects on all paths, and returns a retained PID even on a later
+cleanup failure. GNU libc 2.34 supplies `addclosefrom_np`; `addfchdir_np` requires
+2.29. Unsupported libc targets have no retained-child implementation or fallback.
+See [Linux retained spawn](linux-retained-spawn.md).
+
+Every other crate inherits `forbid(unsafe_code)`. The guard rejects macro
+definitions in hf-sys and in-repo Cargo/rustc configurations that lower lint
+levels. The pinned numeric stable toolchain is required. Environment RUSTFLAGS
+and external Cargo-home configuration remain outside this check. Contents of the
+two native boundaries remain a human-review responsibility. Outside hf-sys a
+conservative text screen strips comments and literals before rejecting unsafe
+forms and lint relaxations; it is defence in depth, not a whole-program proof.
 
 The metadata guard enforces the exact member inventory, approved normal dependency edges (including tooling syn), no dev/build dependencies, inherited workspace lints (hf-sys excepted, as above) and all crates/tools Rust file sizes. Clippy enforces 80 code lines per function.
 
