@@ -1,0 +1,7 @@
+{"type": "system", "subtype": "init", "session_id": "s1", "tools": ["Read", "Bash"], "mcp_servers": [{"name": "x", "status": "connected"}], "model": "claude-x", "claude_code_version": "2.1.310"}
+{"type": "system", "subtype": "task_started", "session_id": "s1", "task_id": "b1", "is_backgrounded": true, "description": "long job"}
+{"type": "system", "subtype": "task_started", "session_id": "s1", "task_id": "f1", "is_backgrounded": false}
+{"type": "system", "subtype": "task_updated", "session_id": "s1", "task_id": "u1", "patch": {"is_backgrounded": true}}
+{"type": "system", "subtype": "task_updated", "session_id": "s1", "task_id": "u1", "patch": {"status": "weird"}}
+{"type": "system", "subtype": "task_notification", "session_id": "s1", "task_id": "b1", "status": "completed"}
+{"type": "result", "subtype": "success", "is_error": false, "session_id": "s1", "result": "done", "num_turns": 1, "total_cost_usd": 0.0123, "usage": {"input_tokens": 3, "output_tokens": 4, "service_tier": "standard"}}

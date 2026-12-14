@@ -1,0 +1,27 @@
+{
+ "commit": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+ "consumer": "crates/hf-interfaces/tests/claude_stream_oracle.rs",
+ "files": [
+  {
+   "bytes": 25214,
+   "file": "stdout.jsonl",
+   "sha256": "768554230a9e44fe271cf0f1f5956c5c356344850d5a6e8bcaedf801773357ee",
+   "sha256sums_line": "768554230a9e44fe271cf0f1f5956c5c356344850d5a6e8bcaedf801773357ee  r07_permission_denied/stdout.jsonl"
+  },
+  {
+   "bytes": 0,
+   "file": "stderr.txt",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha256sums_line": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  r07_permission_denied/stderr.txt"
+  },
+  {
+   "bytes": 1168,
+   "file": "run.json",
+   "sha256": "86a75a890ed88191eef161ae25d3a491ed857a31a90b3852e2ee9b70a248c740",
+   "sha256sums_line": "86a75a890ed88191eef161ae25d3a491ed857a31a90b3852e2ee9b70a248c740  r07_permission_denied/run.json"
+  }
+ ],
+ "note": "Byte-identical copies; update only by re-copying from a named HarflowMCP commit.",
+ "repository": "Harflow-Dev/HarflowMCP",
+ "source_path": "conformance/claude_fake/recordings/r07_permission_denied"
+}

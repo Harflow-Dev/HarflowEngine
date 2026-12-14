@@ -1,20 +1,47 @@
 use super::Limits;
+use crate::py_json::py_truthy;
 use hf_domain::{backend::*, ownership::Id};
 use serde_json::Value;
+
+/// How strictly a line is admitted: closed fixtures, the pinned production set, or the tolerant
+/// stream reader that ignores what it does not know.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Mode {
+    Fixture,
+    Production,
+    Tolerant,
+}
 /// Dynamic bytes count every returned string occurrence, including repeated provenance.
 pub(super) fn records(
     v: &Value,
     attempt: &Id,
     limits: Limits,
-    production: bool,
+    mode: Mode,
 ) -> Result<Vec<BackendRecord>, BackendError> {
-    let session = string(v, "session_id", limits)?;
+    let production = mode != Mode::Fixture;
+    let strict = if mode == Mode::Tolerant {
+        None
+    } else {
+        Some(string(v, "session_id", limits)?)
+    };
     let parent = match v.get("parent_tool_use_id") {
         None | Some(Value::Null) => None,
         Some(Value::String(s)) if valid_string(s, limits) => Some(s.clone()),
         _ => return Err(BackendError::Shape),
     };
-    let kinds = normalize(v, limits, production)?;
+    let kinds = if mode == Mode::Tolerant {
+        tolerant(v, limits)?
+    } else {
+        normalize(v, limits, production)?
+    };
+    let session = match strict {
+        Some(session) => session,
+        None => match string(v, "session_id", limits) {
+            Ok(session) => session,
+            Err(_) if kinds == [RecordKind::Metadata] => String::new(),
+            Err(error) => return Err(error),
+        },
+    };
     if kinds.len() > limits.max_records {
         return Err(BackendError::Budget);
     }
@@ -150,4 +177,55 @@ pub(super) fn reject_effects(v: &Value) -> Result<(), BackendError> {
         _ => (),
     }
     Ok(())
+}
+
+/// Tolerant admission: only what the stream facts and correlation need is read; everything else is
+/// metadata, never a refusal.
+fn tolerant(v: &Value, limits: Limits) -> Result<Vec<RecordKind>, BackendError> {
+    let kind = match v["type"].as_str() {
+        Some("system") if v["subtype"] == "init" => RecordKind::Init,
+        Some("result") => RecordKind::Terminal {
+            failed: py_truthy(&v["is_error"]) || v["subtype"] != "success",
+        },
+        Some(t @ ("assistant" | "user")) => {
+            let records = tolerant_content(&v["message"]["content"], t == "assistant", limits)?;
+            if !records.is_empty() {
+                return Ok(records);
+            }
+            RecordKind::Metadata
+        }
+        _ => RecordKind::Metadata,
+    };
+    Ok(vec![kind])
+}
+fn tolerant_content(
+    content: &Value,
+    assistant: bool,
+    limits: Limits,
+) -> Result<Vec<RecordKind>, BackendError> {
+    let Some(items) = content.as_array() else {
+        return Ok(Vec::new());
+    };
+    let mut records = Vec::new();
+    for item in items {
+        match item["type"].as_str() {
+            Some("text") if assistant => {
+                if let Some(text) = item["text"].as_str() {
+                    records.push(RecordKind::Text(text.into()));
+                }
+            }
+            Some("tool_use") if assistant => {
+                records.push(RecordKind::ToolUse(string(item, "id", limits)?));
+            }
+            Some("tool_result") if !assistant => records.push(RecordKind::ToolResult {
+                id: string(item, "tool_use_id", limits)?,
+                is_error: py_truthy(&item["is_error"]),
+            }),
+            _ => (),
+        }
+    }
+    if records.len() > limits.max_records {
+        return Err(BackendError::Budget);
+    }
+    Ok(records)
 }
