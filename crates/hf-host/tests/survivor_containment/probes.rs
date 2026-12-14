@@ -6,7 +6,7 @@ use std::{
     io::{BufRead, BufReader, Write},
     os::unix::net::{UnixListener, UnixStream},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::{Child, Command, Stdio},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -26,6 +26,38 @@ pub fn wait_for<T>(what: &str, within: Duration, mut probe: impl FnMut() -> Opti
         assert!(Instant::now() < end, "timed out waiting for {what}");
         std::thread::sleep(Duration::from_millis(50));
     }
+}
+
+/// Starts the unrelated fake-agent copy with a sanitized descriptor table and returns its same
+/// process identity after it reaches the test-owned gate.
+pub fn spawn_stranger_at_gate(scratch: &Scratch, desc_gate: &UnixListener) -> (Child, UnixStream) {
+    let close_and_exec = "import os, resource, sys; limit = resource.getrlimit(resource.RLIMIT_NOFILE)[0]; limit = 65536 if limit < 0 else limit; os.closerange(3, limit); os.execv(sys.argv[1], sys.argv[1:])";
+    let mut stranger = Command::new("/usr/bin/python3")
+        .arg("-I")
+        .arg("-c")
+        .arg(close_and_exec)
+        .arg(scratch.bin.join("claude"))
+        .arg("--descendant")
+        .env_clear()
+        .env("HOME", &scratch.dir)
+        .env("PATH", "/usr/bin:/bin")
+        .env("FAKE_PIDFILE", scratch.dir.join("stranger.pid"))
+        .env("FAKE_GATES", &scratch.gates)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let gate = wait_for("stranger at its gate", Duration::from_secs(10), || {
+        if let Ok((stream, _)) = desc_gate.accept() {
+            return Some(stream);
+        }
+        if let Some(status) = stranger.try_wait().expect("observe stranger process") {
+            panic!("stranger exited before reaching its gate: {status}");
+        }
+        None
+    });
+    (stranger, gate)
 }
 
 pub fn field<'a>(value: &'a Json, key: &str) -> &'a Json {

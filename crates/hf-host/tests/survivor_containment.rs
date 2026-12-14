@@ -18,12 +18,7 @@ use hf_domain::process::IdentityObservation;
 use hf_platform::process::MacIdentity;
 use probe_guard::ProbeGuard;
 use probes::*;
-use std::{
-    fs,
-    io::Write,
-    process::{Command, Stdio},
-    time::Duration,
-};
+use std::{fs, io::Write, time::Duration};
 use support::{Guard, observe};
 
 const SETSID: &str = "read,init,setsid_descendant,gate:a,text,result,eofwait,exit:0";
@@ -266,34 +261,7 @@ fn unrelated_process_with_the_same_name_is_never_an_item() {
     guard.await_gate(Duration::from_secs(15));
     let registrations = oracle.wait_for(1);
     let probe = probes.record(&registrations[0], false);
-
-    // Started by this test, not by the agent: the same executable, a different lineage.
-    let close_and_exec = "import os, resource, sys; limit = resource.getrlimit(resource.RLIMIT_NOFILE)[0]; limit = 65536 if limit < 0 else limit; os.closerange(3, limit); os.execv(sys.argv[1], sys.argv[1:])";
-    let mut stranger = Command::new("/usr/bin/python3")
-        .arg("-I")
-        .arg("-c")
-        .arg(close_and_exec)
-        .arg(scratch.bin.join("claude"))
-        .arg("--descendant")
-        .env_clear()
-        .env("HOME", &scratch.dir)
-        .env("PATH", "/usr/bin:/bin")
-        .env("FAKE_PIDFILE", scratch.dir.join("stranger.pid"))
-        .env("FAKE_GATES", &scratch.gates)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
-    let mut gate = wait_for("stranger at its gate", Duration::from_secs(10), || {
-        if let Ok((stream, _)) = desc_gate.accept() {
-            return Some(stream);
-        }
-        if let Some(status) = stranger.try_wait().expect("observe stranger process") {
-            panic!("stranger exited before reaching its gate: {status}");
-        }
-        None
-    });
+    let (mut stranger, mut gate) = spawn_stranger_at_gate(scratch, &desc_gate);
     let stranger_identity = MacIdentity
         .identity(stranger.id())
         .expect("stranger identity");
