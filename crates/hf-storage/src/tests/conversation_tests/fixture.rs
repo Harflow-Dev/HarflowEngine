@@ -130,7 +130,10 @@ pub(super) fn context_key(e: &Enrollment) -> String {
 
 /// Creates an accepted source operation and returns its enrollment.
 pub(super) fn seed(store: &Store) -> Enrollment {
-    let payload = b"r06 source request".to_vec();
+    seed_with_payload(store, b"r06 source request".to_vec())
+}
+
+pub(super) fn seed_with_payload(store: &Store, payload: Vec<u8>) -> Enrollment {
     let source = PreparedRequest {
         operation: id(1),
         session: id(2),
@@ -269,6 +272,51 @@ pub(super) fn release_source(store: &Store, e: &Enrollment) {
             deadline(),
         )
         .unwrap();
+}
+
+pub(super) fn cancel_and_release_source(
+    store: &Store,
+    e: &Enrollment,
+) -> hf_domain::ownership::Snapshot {
+    let cancelled = store
+        .ownership_cancel(
+            &e.source.operation,
+            &e.source.generation,
+            e.fence.revision,
+            deadline(),
+        )
+        .unwrap();
+    let mut release_enrollment = e.clone();
+    release_enrollment.fence = cancelled.fence().unwrap();
+    release_source(store, &release_enrollment);
+    cancelled
+}
+
+pub(super) fn restore_cancelled_source_for_test(
+    fixture: &Fixture,
+    store: &Store,
+    cancelled: &hf_domain::ownership::Snapshot,
+) {
+    let raw = fixture.raw_write();
+    let changed = raw
+        .execute(
+            "UPDATE ownership_records SET phase=3,revision=?2,release_proof=NULL WHERE operation=?1",
+            rusqlite::params![
+                cancelled.request.operation.as_str(),
+                i64::try_from(cancelled.revision).unwrap()
+            ],
+        )
+        .unwrap();
+    assert_eq!(changed, 1);
+    drop(raw);
+    assert_eq!(
+        store
+            .ownership_observe(&cancelled.request.operation, deadline())
+            .unwrap()
+            .unwrap(),
+        *cancelled,
+        "rollback should restore the previously observed cancelled acceptance state"
+    );
 }
 
 /// Sends then cancels `pairs` messages through the store. Request ids start at `base`.

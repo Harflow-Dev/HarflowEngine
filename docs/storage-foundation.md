@@ -76,7 +76,16 @@ is selected or advertised. See [task-list invalidation](task-list-watch.md).
 
 ## Subsequent B2c schema
 
-B2c introduced schema4 (current fresh roots use schema 10) for the separate [private capture/completion
+B2c introduced schema4 (current fresh roots use schema 11) for the separate [private capture/completion
 foundation](capture-completion.md). The schema3 watch foundation above is its
 historical entry stage; schema3 roots now refuse without upgrade or repair.
 Watcher publication and its current writer inventory are otherwise unchanged.
+
+## Subsequent conversation ledger schema
+
+Schema 11 adds independent permanent conversation bindings and bounded HFCQ1
+ledger frames through the typed storage adapter; see the [P06 receipt](migration-receipts/P06.md).
+Schema 10 and older roots refuse without automatic conversion. The historical
+schema 10 workflow catalog remains part of the fresh layout. Fixture records
+remain separate, and no public conversation operation or production admission
+is added.

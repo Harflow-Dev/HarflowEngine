@@ -9,7 +9,7 @@ use std::time::Instant;
 /// One-shot offline fixture token, created only after a new claim commit.
 #[derive(Debug, PartialEq, Eq)]
 pub struct FreshGrant {
-    claim: Claim,
+    pub(crate) claim: Claim,
 }
 impl FreshGrant {
     pub fn claim(&self) -> &Claim {
@@ -19,7 +19,7 @@ impl FreshGrant {
         self.claim
     }
 }
-fn transaction<T>(
+pub(crate) fn transaction<T>(
     store: &Store,
     deadline: Instant,
     action: impl FnOnce(&Transaction<'_>) -> Result<T>,
@@ -112,7 +112,7 @@ impl Store {
         })
     }
 }
-fn transition(
+pub(crate) fn transition(
     ledger: &mut Ledger,
     command: Command,
 ) -> hf_domain::conversation::Result<Option<Claim>> {

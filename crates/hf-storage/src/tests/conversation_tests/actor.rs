@@ -3,7 +3,7 @@
 //! independent observer of the ledger.
 use super::fixture::{Fixture, cancel_intent, claim_intent, deadline, id, limits, send_intent};
 use crate::{Error, Store};
-use hf_application::conversation::Command;
+use hf_application::conversation::{Command, ConversationStorePort};
 use hf_domain::conversation::{ClaimIntent, Ledger};
 use std::{
     io::{BufRead, BufReader, Write},
@@ -31,6 +31,7 @@ pub(super) struct Spec {
     target: u32,
     deadline_ms: u64,
     retry: bool,
+    production: bool,
 }
 impl Spec {
     pub fn new(op: &'static str, n: u32) -> Self {
@@ -41,6 +42,7 @@ impl Spec {
             target: 30,
             deadline_ms: 8000,
             retry: false,
+            production: false,
         }
     }
     pub fn hook(mut self, hook: &'static str) -> Self {
@@ -57,6 +59,10 @@ impl Spec {
     }
     pub fn retry_busy(mut self) -> Self {
         self.retry = true;
+        self
+    }
+    pub fn production(mut self) -> Self {
+        self.production = true;
         self
     }
 }
@@ -86,6 +92,7 @@ impl Actor {
             .env("HF_R06_TARGET", spec.target.to_string())
             .env("HF_R06_DEADLINE_MS", spec.deadline_ms.to_string())
             .env("HF_R06_RETRY", u8::from(spec.retry).to_string())
+            .env("HF_R06_PRODUCTION", u8::from(spec.production).to_string())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit());
@@ -216,6 +223,54 @@ fn run(store: &Store, ledger: &Ledger, op: &str, n: u32, end: std::time::Instant
     }
 }
 
+fn run_production(
+    store: &Store,
+    ledger: &Ledger,
+    op: &str,
+    n: u32,
+    end: std::time::Instant,
+) -> String {
+    let conversation = id(7);
+    match op {
+        "send" => describe(
+            store.conversation_ledger().apply(
+                &conversation,
+                Command::Send(child_send(ledger, n)),
+                end,
+            ),
+            |_| "Ok",
+        ),
+        "claim" => describe(
+            store.conversation_ledger().apply(
+                &conversation,
+                Command::Claim(child_claim(ledger, n)),
+                end,
+            ),
+            |o| {
+                if o.grant.is_some() {
+                    "Ok:grant"
+                } else {
+                    "Ok:nogrant"
+                }
+            },
+        ),
+        "cancel" => {
+            let intent = cancel_intent(ledger, 190 + n, env("HF_R06_TARGET").parse().unwrap());
+            describe(
+                store
+                    .conversation_ledger()
+                    .apply(&conversation, Command::Cancel(intent), end),
+                |_| "Ok",
+            )
+        }
+        "observe" => describe(
+            store.conversation_ledger().observe(&conversation, end),
+            |_| "Ok",
+        ),
+        other => panic!("unknown operation {other}"),
+    }
+}
+
 #[test]
 fn conversation_actor_child() {
     let Ok(root) = std::env::var("HF_R06_ROOT") else {
@@ -228,7 +283,15 @@ fn conversation_actor_child() {
         crate::tests::lease::lease_port(),
     )
     .unwrap();
-    let ledger = store.conversation_observe(&id(7), deadline()).unwrap();
+    let production = env("HF_R06_PRODUCTION") == "1";
+    let ledger = if production {
+        store
+            .conversation_ledger()
+            .observe(&id(7), deadline())
+            .unwrap()
+    } else {
+        store.conversation_observe(&id(7), deadline()).unwrap()
+    };
     let (op, n) = (env("HF_R06_OP"), env("HF_R06_N").parse::<u32>().unwrap());
     if let Ok(hook) = std::env::var("HF_R06_HOOK") {
         crate::tests::select_stage(hook);
@@ -240,7 +303,11 @@ fn conversation_actor_child() {
     let end = Instant::now() + Duration::from_millis(env("HF_R06_DEADLINE_MS").parse().unwrap());
     let retry = env("HF_R06_RETRY") == "1";
     let outcome = loop {
-        let outcome = run(&store, &ledger, &op, n, end);
+        let outcome = if production {
+            run_production(&store, &ledger, &op, n, end)
+        } else {
+            run(&store, &ledger, &op, n, end)
+        };
         if retry && outcome == "Err:Busy" && Instant::now() < end {
             std::thread::yield_now();
             continue;

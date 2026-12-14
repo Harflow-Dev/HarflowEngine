@@ -86,7 +86,7 @@ use std::{
 pub use verify::{RECORD_BUDGET, VERIFY_PERIOD, Verification};
 pub use writer_open::{probe, probe_with_deadline};
 
-pub const SCHEMA_VERSION: u32 = 10;
+pub const SCHEMA_VERSION: u32 = 11;
 pub const APPLICATION_ID: u32 = 1_212_560_210;
 #[derive(Debug)]
 pub enum Error {
@@ -337,6 +337,10 @@ mod conversation;
 pub use conversation::FreshGrant;
 mod conversation_codec;
 mod conversation_data;
+mod conversation_ledger;
+mod conversation_rows;
+pub use conversation_ledger::ConversationLedger;
+pub use conversation_rows::MAX_BINDING_BYTES;
 
 mod fixture_events;
 mod fixture_extras;
