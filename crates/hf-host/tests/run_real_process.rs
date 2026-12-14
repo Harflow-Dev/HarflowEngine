@@ -15,6 +15,7 @@ use hf_platform::{
 use hf_storage::{Limits, Store};
 use std::{
     fs,
+    io::Write,
     os::unix::fs::PermissionsExt,
     path::Path,
     time::{Duration, Instant},
@@ -175,11 +176,21 @@ fn run_case(name: &str, steps: &str, background_requirement: Option<&str>) {
     guard.unidentified = false;
     assert_ne!(writer, owner);
     assert!(guard.recorded().iter().all(alive));
-    guard.release_gate();
+    guard.await_gate(Duration::from_secs(30));
+    let release = guard
+        .connection
+        .as_mut()
+        .expect("fake agent reached its release gate");
+    release
+        .set_write_timeout(Some(Duration::from_secs(1)))
+        .expect("set bounded fake-agent release timeout");
+    release
+        .write_all(b"1")
+        .expect("release fake agent after it reached its gate");
     let status = wait_for("a completed task", Duration::from_secs(30), || {
         let (code, text, _) = ctl(&scratch, "", &["status", &task, "--json"]);
         if code == Some(0)
-            && ["failed", "cancelled"]
+            && ["failed", "cancelled", "timed_out"]
                 .iter()
                 .any(|state| text.contains(&format!("\"status\": \"{state}\"")))
         {
