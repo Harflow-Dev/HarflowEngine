@@ -7,7 +7,7 @@ mod support;
 
 use hf_application::task_runtime::{InitialIntentValidator, InvalidIntent};
 use hf_domain::{
-    launch_options::{Freedom, ReasoningEffort, StdinShape},
+    launch_options::{ClaudePromptPolicy, Freedom, ReasoningEffort, StdinShape},
     ownership::PreparedRequest,
     task_runtime::{BackgroundRequirement::Required, LaunchIntentCreate},
 };
@@ -67,6 +67,7 @@ fn every_v2_launch_round_trips_with_its_freedom_and_policy() {
         assert_eq!(document["enforcement"]["freedom"], shape.freedom.as_str());
         assert_eq!(document["launch"]["stdin"], shape.shape.token());
         assert_eq!(document["launch"]["max_turns"], json!(shape.cap));
+        assert!(document["launch"].get("prompt_policy").is_none());
     }
 }
 
@@ -87,6 +88,32 @@ fn the_launch_members_carry_cap_effort_network_and_model() {
     );
     assert_eq!(document["model"], "claude-\u{e9}");
     assert_eq!(decode_metadata(&reencode(&document)).unwrap(), metadata);
+}
+
+#[test]
+fn linux_policy_is_serialized_inside_launch_and_positional_metadata_is_rejected() {
+    let mut launch = Shape::capped(Freedom::WriteInRepo, StdinShape::PipeOnce).launch();
+    launch.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    let linux_metadata = metadata(Some(launch));
+    let document = json_of(&linux_metadata);
+    assert_eq!(
+        document["launch"]["prompt_policy"],
+        "claude-prompt-linux-stdin-v1"
+    );
+    assert_eq!(
+        decode_metadata(&reencode(&document)).unwrap(),
+        linux_metadata
+    );
+
+    let mut positional = Shape::capped(Freedom::WriteInRepo, StdinShape::Positional).launch();
+    positional.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    assert_eq!(
+        encode_metadata(&metadata(Some(positional))),
+        Err(InvalidIntent)
+    );
+    let mut tampered = document;
+    tampered["launch"]["prompt_policy"] = "unknown-v1".into();
+    assert_eq!(decode_metadata(&reencode(&tampered)), Err(InvalidIntent));
 }
 
 #[test]
@@ -229,6 +256,15 @@ fn declared_intent(
 ) {
     declared_request(&shape.options(), shape.shape)
 }
+fn declared_intent_with_policy(
+    shape: &Shape,
+    policy: ClaudePromptPolicy,
+) -> (
+    PreparedRequest,
+    hf_domain::task_runtime::ProductionInvitation,
+) {
+    declared_request_with_policy(&shape.options(), shape.shape, policy)
+}
 fn create_for(
     v: &hf_domain::task_runtime::ProductionInvitation,
     launch: Option<hf_interfaces::task_runtime::LaunchMetadata>,
@@ -272,6 +308,59 @@ fn metadata_must_state_exactly_the_launch_the_declaration_binds() {
             Err(InvalidIntent)
         );
     }
+}
+
+#[test]
+fn validator_binds_policy_independently_of_an_identical_pipe_once_shape() {
+    let shape = Shape::capped(Freedom::WriteInRepo, StdinShape::PipeOnce);
+    let validator = LaunchValidator {
+        digest: &FakeDigest,
+    };
+
+    let (linux_request, linux_invitation) =
+        declared_intent_with_policy(&shape, ClaudePromptPolicy::LinuxStdin);
+    let mac_metadata = create_for(&linux_invitation, Some(shape.launch()));
+    assert_eq!(
+        InitialIntentValidator::validate(&validator, &linux_request, &mac_metadata),
+        Err(InvalidIntent),
+        "Linux declaration must reject RecordedMac metadata"
+    );
+
+    let (mac_request, mac_invitation) =
+        declared_intent_with_policy(&shape, ClaudePromptPolicy::RecordedMac);
+    let mut linux_launch = shape.launch();
+    linux_launch.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    let linux_metadata = create_for(&mac_invitation, Some(linux_launch));
+    assert_eq!(
+        InitialIntentValidator::validate(&validator, &mac_request, &linux_metadata),
+        Err(InvalidIntent),
+        "RecordedMac declaration must reject Linux metadata"
+    );
+}
+
+#[test]
+fn linux_policy_requires_metadata_even_for_legacy_options_and_live_shape() {
+    let shape = Shape::live(Freedom::Unrestricted);
+    let (request, invitation) = declared_intent_with_policy(&shape, ClaudePromptPolicy::LinuxStdin);
+    let validator = LaunchValidator {
+        digest: &FakeDigest,
+    };
+    let mut linux_launch = shape.launch();
+    linux_launch.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    let create = create_for(&invitation, Some(linux_launch));
+    assert!(InitialIntentValidator::validate(&validator, &request, &create).is_ok());
+    let document: Value = serde_json::from_slice(&create.metadata).unwrap();
+    assert_eq!(document["launch"]["stdin"], "live");
+    assert_eq!(
+        document["launch"]["prompt_policy"],
+        "claude-prompt-linux-stdin-v1"
+    );
+
+    let missing = create_for(&invitation, None);
+    assert_eq!(
+        InitialIntentValidator::validate(&validator, &request, &missing),
+        Err(InvalidIntent)
+    );
 }
 
 #[test]

@@ -6,7 +6,9 @@ use hf_application::backend_launch::{BackendLaunchPlanner, check_launch_options}
 use hf_application::task_launch::LiveInputCodecPort;
 use hf_backends::claude::{CLAUDE_CAPABILITIES, ClaudeLaunch};
 use hf_domain::{
-    launch_options::{CapabilityRefusal, Freedom, LaunchOptions, RawLaunchOptions, StdinShape},
+    launch_options::{
+        CapabilityRefusal, ClaudePromptPolicy, Freedom, LaunchOptions, RawLaunchOptions, StdinShape,
+    },
     py_int,
     task_launch::LaunchRefusal,
     text::py_is_blank,
@@ -79,6 +81,7 @@ fn legacy_projection_equals_the_unrestricted_disclosure() {
     let metadata = LaunchMetadata {
         options: launch,
         shape: StdinShape::Live,
+        prompt_policy: ClaudePromptPolicy::RecordedMac,
         enforcement: disclosed,
     };
     let task =

@@ -10,7 +10,11 @@ use hf_application::{
     backend_launch::{BackendLaunchPlanner, LaunchRequest, PlanRefusal},
     task_launch::{BackendPreparationPort, ClaudeDiscoveryPort, LiveInputCodecPort},
 };
-use hf_domain::{launch_options::StdinPlan, task_launch::*, text::py_is_blank};
+use hf_domain::{
+    launch_options::{ClaudePromptPolicy, StdinPlan},
+    task_launch::*,
+    text::py_is_blank,
+};
 use std::time::Instant;
 
 // Recorded CLI version, not an executable hash or test-backend selector.
@@ -20,10 +24,18 @@ pub const MAX_PROMPT_BYTES: usize = 1_048_576;
 pub struct ClaudePreparation<D, C> {
     discovery: D,
     codec: C,
+    policy: ClaudePromptPolicy,
 }
 impl<D, C> ClaudePreparation<D, C> {
     pub fn new(discovery: D, codec: C) -> Self {
-        Self { discovery, codec }
+        Self::with_policy(discovery, codec, ClaudePromptPolicy::RecordedMac)
+    }
+    pub fn with_policy(discovery: D, codec: C, policy: ClaudePromptPolicy) -> Self {
+        Self {
+            discovery,
+            codec,
+            policy,
+        }
     }
     pub fn discovery(&mut self) -> &mut D {
         &mut self.discovery
@@ -37,7 +49,13 @@ impl<D: ClaudeDiscoveryPort, C: LiveInputCodecPort> BackendPreparationPort
         spec: &LaunchSpec,
         deadline: Instant,
     ) -> Result<PreparedInvocation, LaunchRefusal> {
-        prepare_claude(spec, &mut self.discovery, &self.codec, deadline)
+        prepare_claude_with_policy(
+            spec,
+            &mut self.discovery,
+            &self.codec,
+            self.policy,
+            deadline,
+        )
     }
 }
 pub fn validate_spec(spec: &LaunchSpec) -> Result<(), LaunchRefusal> {
@@ -66,11 +84,26 @@ pub fn prepare_claude(
     codec: &impl LiveInputCodecPort,
     deadline: Instant,
 ) -> Result<PreparedInvocation, LaunchRefusal> {
+    prepare_claude_with_policy(
+        spec,
+        discovery,
+        codec,
+        ClaudePromptPolicy::RecordedMac,
+        deadline,
+    )
+}
+pub fn prepare_claude_with_policy(
+    spec: &LaunchSpec,
+    discovery: &mut impl ClaudeDiscoveryPort,
+    codec: &impl LiveInputCodecPort,
+    policy: ClaudePromptPolicy,
+    deadline: Instant,
+) -> Result<PreparedInvocation, LaunchRefusal> {
     validate_spec(spec)?;
     if Instant::now() >= deadline {
         return Err(LaunchRefusal::Deadline);
     }
-    let planner = ClaudeLaunch::new(codec);
+    let planner = ClaudeLaunch::with_policy(codec, policy);
     let request = LaunchRequest {
         session: Some(&spec.session_id),
         prompt: &spec.prompt,

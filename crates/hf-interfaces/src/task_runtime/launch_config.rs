@@ -3,7 +3,9 @@
 use super::invitation::{Reader, text};
 use hf_application::task_runtime::InvalidIntent;
 use hf_domain::{
-    launch_options::{Freedom, LaunchOptions, ReasoningEffort, StdinShape, TurnCap},
+    launch_options::{
+        ClaudePromptPolicy, Freedom, LaunchOptions, ReasoningEffort, StdinShape, TurnCap,
+    },
     task_runtime::BackgroundRequirement,
 };
 
@@ -19,6 +21,7 @@ pub struct DeclaredLaunch {
     pub requirement: BackgroundRequirement,
     pub launch: LaunchOptions,
     pub shape: StdinShape,
+    pub prompt_policy: ClaudePromptPolicy,
 }
 impl DeclaredLaunch {
     pub fn legacy(requirement: BackgroundRequirement) -> Self {
@@ -26,11 +29,14 @@ impl DeclaredLaunch {
             requirement,
             launch: LaunchOptions::legacy(),
             shape: StdinShape::Live,
+            prompt_policy: ClaudePromptPolicy::RecordedMac,
         }
     }
     /// The unrestricted, option-free, live shape of the first checkpoint.
     pub fn is_legacy(&self) -> bool {
-        self.launch.is_legacy() && self.shape.is_live()
+        self.launch.is_legacy()
+            && self.shape.is_live()
+            && self.prompt_policy == ClaudePromptPolicy::RecordedMac
     }
     /// The nested invitation's policy text (D4): the policy names the authority it grants.
     pub fn policy(&self) -> String {
@@ -46,6 +52,10 @@ impl DeclaredLaunch {
             self.launch.freedom.as_str(),
             "/",
             requirement,
+            self.prompt_policy
+                .extension()
+                .map_or("".into(), |s| format!("/{s}"))
+                .as_str(),
         ]
         .concat()
     }
@@ -69,7 +79,9 @@ pub fn declared_configuration(declared: &DeclaredLaunch) -> Result<Vec<u8>, Inva
     }
     // Capped shapes are the only ones that carry a cap, and live carries none.
     let options = &declared.launch;
-    if declared.shape.is_live() == options.max_turns.is_some() {
+    if declared.shape.is_live() == options.max_turns.is_some()
+        || !declared.prompt_policy.permits(declared.shape)
+    {
         return Err(InvalidIntent);
     }
     let mut out = V2_PREFIX.to_vec();
@@ -97,6 +109,9 @@ pub fn declared_configuration(declared: &DeclaredLaunch) -> Result<Vec<u8>, Inva
         },
     )?;
     text(&mut out, requirement_token(declared.requirement))?;
+    if let Some(token) = declared.prompt_policy.extension() {
+        text(&mut out, token)?;
+    }
     Ok(out)
 }
 
@@ -152,6 +167,11 @@ pub fn decode_declared_configuration(bytes: &[u8]) -> Result<DeclaredLaunch, Inv
         _ => return Err(InvalidIntent),
     };
     let requirement = decode_requirement(&r.text()?)?;
+    let prompt_policy = if r.at == body.len() {
+        ClaudePromptPolicy::RecordedMac
+    } else {
+        ClaudePromptPolicy::from_extension(&r.text()?).ok_or(InvalidIntent)?
+    };
     let declared = DeclaredLaunch {
         requirement,
         launch: LaunchOptions {
@@ -162,6 +182,7 @@ pub fn decode_declared_configuration(bytes: &[u8]) -> Result<DeclaredLaunch, Inv
             network,
         },
         shape,
+        prompt_policy,
     };
     if r.at != body.len() || declared_configuration(&declared)? != bytes {
         return Err(InvalidIntent);

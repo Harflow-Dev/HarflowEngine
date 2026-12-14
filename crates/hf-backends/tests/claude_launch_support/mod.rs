@@ -6,7 +6,7 @@ use hf_application::{
 };
 use hf_backends::claude::ClaudeLaunch;
 use hf_domain::{
-    launch_options::{Freedom, LaunchOptions, LaunchPlan, TurnCap},
+    launch_options::{ClaudePromptPolicy, Freedom, LaunchOptions, LaunchPlan, TurnCap},
     task_launch::{CliSessionId, LaunchRefusal},
 };
 
@@ -33,6 +33,13 @@ pub fn options(freedom: Freedom, cap: Option<u64>) -> LaunchOptions {
     }
 }
 pub fn plan_for(options: &LaunchOptions, prompt: &str) -> LaunchPlan {
+    plan_for_policy(options, prompt, ClaudePromptPolicy::RecordedMac)
+}
+pub fn plan_for_policy(
+    options: &LaunchOptions,
+    prompt: &str,
+    policy: ClaudePromptPolicy,
+) -> LaunchPlan {
     let session = session();
     let request = LaunchRequest {
         session: Some(&session),
@@ -40,7 +47,9 @@ pub fn plan_for(options: &LaunchOptions, prompt: &str) -> LaunchPlan {
         cwd: "/tmp",
         options,
     };
-    ClaudeLaunch::new(&LineCodec).plan(&request).unwrap()
+    ClaudeLaunch::with_policy(&LineCodec, policy)
+        .plan(&request)
+        .unwrap()
 }
 pub fn index_of(args: &[String], flag: &str) -> usize {
     args.iter().position(|a| a == flag).unwrap()

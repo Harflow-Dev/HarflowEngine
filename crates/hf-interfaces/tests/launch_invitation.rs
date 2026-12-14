@@ -6,7 +6,7 @@ mod support;
 
 use hf_application::task_runtime::InvalidIntent;
 use hf_domain::{
-    launch_options::{Freedom, LaunchOptions, StdinShape, TurnCap},
+    launch_options::{ClaudePromptPolicy, Freedom, LaunchOptions, StdinShape, TurnCap},
     ownership::Digest,
     task_runtime::BackgroundRequirement::{self, Incidental, Required},
 };
@@ -33,6 +33,7 @@ fn declared(
             network: None,
         },
         shape,
+        prompt_policy: ClaudePromptPolicy::RecordedMac,
     }
 }
 fn v2_invitation(
@@ -67,6 +68,27 @@ fn a_v2_invitation_round_trips_and_binds_its_digest() {
     crossed.configuration_digest = configuration_digest(&FakeDigest, &other).unwrap();
     assert_eq!(
         encode_declared_launch(&FakeDigest, &crossed, &value),
+        Err(InvalidIntent)
+    );
+}
+
+#[test]
+fn linux_transport_policy_is_bound_by_the_invitation_digest_and_nested_policy() {
+    let mut value = declared(Freedom::WriteInRepo, StdinShape::PipeOnce, Required);
+    value.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    let (inv, bytes) = v2_invitation(&value);
+    let decoded = decode_production_invitation_with(&FakeDigest, &bytes).unwrap();
+    assert_eq!(decoded.invitation, inv);
+    assert_eq!(decoded.declared(), Some(value.clone()));
+    assert!(parts(&bytes).1.ends_with(b"/claude-prompt-linux-stdin-v1"));
+    assert!(value.policy().ends_with("/claude-prompt-linux-stdin-v1"));
+
+    let mut mac = value;
+    mac.prompt_policy = ClaudePromptPolicy::RecordedMac;
+    let mut crossed = inv;
+    crossed.configuration_digest = configuration_digest(&FakeDigest, &mac).unwrap();
+    assert_eq!(
+        encode_declared_launch(&FakeDigest, &crossed, &decoded.declared().unwrap()),
         Err(InvalidIntent)
     );
 }

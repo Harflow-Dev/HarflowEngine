@@ -35,6 +35,12 @@ impl Admission {
     }
     /// The launch options and stdin shape this admission binds; legacy and fixtures are the
     /// first checkpoint's unrestricted live shape.
+    pub(super) fn prompt_policy(&self) -> hf_domain::launch_options::ClaudePromptPolicy {
+        match self {
+            Self::Declared(declared) => declared.prompt_policy,
+            _ => hf_domain::launch_options::ClaudePromptPolicy::RecordedMac,
+        }
+    }
     pub(super) fn launch(&self) -> (LaunchOptions, StdinShape) {
         match self {
             Self::Declared(declared) => (declared.launch.clone(), declared.shape),

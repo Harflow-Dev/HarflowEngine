@@ -4,7 +4,7 @@ use super::invitation::{Reader, decode_with_policy, encode_with_policy, number};
 use super::launch_config::{DeclaredLaunch, declared_configuration, decode_declared_configuration};
 use hf_application::{owner_runtime::DigestPort, task_runtime::InvalidIntent};
 use hf_domain::{
-    launch_options::{LaunchOptions, StdinShape},
+    launch_options::{ClaudePromptPolicy, LaunchOptions, StdinShape},
     ownership::Digest,
     task_runtime::{BackgroundRequirement, ProductionInvitation},
 };
@@ -15,6 +15,7 @@ pub struct DecodedInvitation {
     /// Legacy (unrestricted, no options) for historical v2 and legacy-shape declarations.
     pub launch: LaunchOptions,
     pub shape: StdinShape,
+    pub prompt_policy: ClaudePromptPolicy,
 }
 impl DecodedInvitation {
     pub fn declared(&self) -> Option<DeclaredLaunch> {
@@ -22,6 +23,7 @@ impl DecodedInvitation {
             requirement: self.requirement?,
             launch: self.launch.clone(),
             shape: self.shape,
+            prompt_policy: self.prompt_policy,
         })
     }
 }
@@ -138,6 +140,7 @@ fn decode_unchecked(bytes: &[u8]) -> Result<DecodedInvitation, InvalidIntent> {
             requirement: None,
             launch: LaunchOptions::legacy(),
             shape: StdinShape::Live,
+            prompt_policy: ClaudePromptPolicy::RecordedMac,
         });
     }
     if bytes.len() > 16384 {
@@ -159,5 +162,6 @@ fn decode_unchecked(bytes: &[u8]) -> Result<DecodedInvitation, InvalidIntent> {
         requirement: Some(declared.requirement),
         launch: declared.launch,
         shape: declared.shape,
+        prompt_policy: declared.prompt_policy,
     })
 }

@@ -12,6 +12,7 @@ use hf_platform::{
 use std::{path::PathBuf, time::Duration};
 pub(super) struct Runtime {
     pub(super) entry: OwnerEntry,
+    pub(super) prompt_policy: hf_domain::launch_options::ClaudePromptPolicy,
     pub(super) writer: Option<WriterSlot>,
     pub(super) agent: Option<RetainedOwnedChild>,
     pub(super) reader: Option<CaptureReader>,
@@ -38,7 +39,15 @@ impl Runtime {
         Self::with_startup(entry, io::startup_deadline())
     }
     pub(super) fn with_startup(entry: OwnerEntry, startup: std::time::Instant) -> Self {
+        Self::with_policy(entry, startup, crate::prompt_policy::selected())
+    }
+    pub(super) fn with_policy(
+        entry: OwnerEntry,
+        startup: std::time::Instant,
+        prompt_policy: hf_domain::launch_options::ClaudePromptPolicy,
+    ) -> Self {
         Self {
+            prompt_policy,
             startup,
             entry,
             writer: None,
