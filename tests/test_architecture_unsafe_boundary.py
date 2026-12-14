@@ -8,12 +8,12 @@ FIXTURE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(FIXTURE)
 validate = FIXTURE.validate
 
-MACOS = 'cfg(target_os = "macos")'
+MACOS_LINUX_GNU = 'cfg(any(target_os = "macos", all(target_os = "linux", target_env = "gnu")))'
 LIBC = {
     "name": "libc", "kind": None, "req": "=0.2.191",
     "source": "registry+https://github.com/rust-lang/crates.io-index",
     "uses_default_features": False, "features": [],
-    "optional": False, "target": MACOS, "rename": None,
+    "optional": False, "target": MACOS_LINUX_GNU, "rename": None,
 }
 
 
@@ -32,7 +32,7 @@ class UnsafeBoundaryTests(unittest.TestCase):
             "name": "hf-sys", "kind": None, "req": "*", "source": None,
             "path": str(self.root / "crates/hf-sys"),
             "uses_default_features": True, "features": [],
-            "optional": False, "target": MACOS, "rename": None,
+            "optional": False, "target": MACOS_LINUX_GNU, "rename": None,
         }
         return {**edge, **change}
 
@@ -80,7 +80,7 @@ class UnsafeBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "forbid unsafe_code"):
             validate(self.metadata, self.root)
 
-    def test_libc_is_exact_registry_macos_and_owned_by_hf_sys(self):
+    def test_libc_is_exact_registry_macos_linux_gnu_and_owned_by_hf_sys(self):
         self.accepted_edges()
         self.package("hf-platform")["dependencies"].append(dict(LIBC))
         with self.assertRaisesRegex(ValueError, "Forbidden dependency"):
@@ -177,7 +177,7 @@ class UnsafeBoundaryTests(unittest.TestCase):
         read_into = self.root / "crates/hf-sys/src/read_into.rs"
         accepted = read_into.read_text(encoding="utf-8")
         statement = '#[expect(unsafe_code, reason = "reviewed")]\n'
-        count = "exactly one unsafe_code token"
+        count = "unsafe_code expectation count drifted"
         anchor = "directly on the unsafe let statement"
         for label, text, pattern in (
             ("string slashes hiding a second expectation", accepted + HIDING_LINE + "\n", count),
@@ -241,6 +241,26 @@ class UnsafeBoundaryTests(unittest.TestCase):
             validate(self.metadata, self.root)
         toolchain.write_text(accepted_toolchain, encoding="utf-8")
         validate(self.metadata, self.root)
+
+    def test_an_unreviewed_third_unsafe_boundary_is_rejected(self):
+        self.accepted_edges()
+        self.write(
+            "crates/hf-sys/src/extra.rs",
+            '#[expect(unsafe_code, reason = "unreviewed")]\nlet x = unsafe { call() };\n',
+        )
+        with self.assertRaisesRegex(ValueError, "expectation count drifted"):
+            validate(self.metadata, self.root)
+
+    def test_linux_spawn_is_the_only_new_hf_sys_caller(self):
+        self.accepted_edges()
+        allowed = "crates/hf-platform/src/process/linux_spawn.rs"
+        self.write(allowed, "use hf_sys::spawn;\n")
+        validate(self.metadata, self.root)
+
+        outsider = "crates/hf-platform/src/process/other.rs"
+        self.write(outsider, "use hf_sys::spawn;\n")
+        with self.assertRaisesRegex(ValueError, "outside its allowed readers"):
+            validate(self.metadata, self.root)
 
     def test_hf_sys_references_are_limited_to_the_kernel_reader_and_its_test(self):
         self.accepted_edges()

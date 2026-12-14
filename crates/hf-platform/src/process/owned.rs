@@ -176,52 +176,6 @@ impl RetainedOwnedChild {
             deadline,
         )
     }
-    /// Private fixed-helper handoff. Failure after FD transfer is classified as
-    /// pipe loss; no capture retry or fabricated EOF is permitted.
-    pub fn start_private_fixture_capture_reader(
-        &mut self,
-        origin: super::CaptureOrigin,
-        deadline: Instant,
-    ) -> io::Result<super::PrivateFixtureCaptureReader> {
-        let (out, err) = self.transfer_capture_pipes(&origin, Some(deadline))?;
-        startup_loss(super::reader_loop::start(origin, out, err, deadline))
-    }
-    /// Production drainage has no foreground lifetime or cumulative byte cutoff.
-    pub fn start_capture_reader(
-        &mut self,
-        origin: super::CaptureOrigin,
-        policy: super::ReaderPolicy,
-    ) -> io::Result<super::PrivateFixtureCaptureReader> {
-        let (out, err) = self.transfer_capture_pipes(&origin, None)?;
-        startup_loss(super::reader_loop::start_production(
-            origin, out, err, policy,
-        ))
-    }
-    fn transfer_capture_pipes(
-        &mut self,
-        origin: &super::CaptureOrigin,
-        deadline: Option<Instant>,
-    ) -> io::Result<(File, File)> {
-        if self.registered.as_ref() != Some(&origin.child)
-            || self.initialization != SpawnInitialization::Ready
-            || self.capture != Capture::default()
-            || self.stdout.is_none()
-            || self.stderr.is_none()
-            || deadline.is_some_and(|end| Instant::now() >= end)
-        {
-            return Err(io::Error::other("capture handoff refused before transfer"));
-        }
-        let out = self
-            .stdout
-            .take()
-            .ok_or_else(|| io::Error::other("stdout absent"))?;
-        let err = self
-            .stderr
-            .take()
-            .ok_or_else(|| io::Error::other("stderr absent"))?;
-        self.capture_transferred = true;
-        Ok((out, err))
-    }
     /// Exit-only observation after independent pipe ownership transfer.
     pub fn wait_exit_until(
         &mut self,
@@ -296,6 +250,7 @@ impl RetainedOwnedChild {
         }
         Ok(self.exit)
     }
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     pub(crate) fn settlement_state(&self) -> Option<(ProcessIdentity, ProcessExit, u64)> {
         if !self.reaped
             || self.authority_unknown
@@ -307,6 +262,7 @@ impl RetainedOwnedChild {
         }
         Some((self.registered.clone()?, self.exit, self.stdin_written))
     }
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     pub(crate) fn settled_probe_identity(&self) -> Option<(ProcessIdentity, ProcessExit)> {
         let c = &self.capture;
         if !self.reaped
@@ -391,9 +347,13 @@ impl RetainedOwnedChild {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
 #[path = "owned/tests.rs"]
 mod tests;
+
+#[cfg(all(test, target_os = "linux", target_env = "gnu"))]
+#[path = "owned/linux_tests.rs"]
+mod linux_tests;
 
 fn check_spawn_deadline(deadline: Instant) -> io::Result<()> {
     if Instant::now() >= deadline {
@@ -406,11 +366,10 @@ fn check_spawn_deadline(deadline: Instant) -> io::Result<()> {
     }
 }
 
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 #[path = "owned/transport.rs"]
 mod transport;
 
-fn startup_loss(
-    result: io::Result<super::PrivateFixtureCaptureReader>,
-) -> io::Result<super::PrivateFixtureCaptureReader> {
-    result.map_err(|error| io::Error::other(format!("private capture startup pipe loss: {error}")))
-}
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[path = "owned/capture_reader.rs"]
+mod capture_reader;

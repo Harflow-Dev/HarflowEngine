@@ -58,7 +58,7 @@ HOST_STORAGE_ALLOWED = {
 HOST_STORAGE_PATH = re.compile(r"\bhf_storage\b(?:\s*::\s*\w+)?")
 
 # rustc enforces the unsafe boundary: `forbid` in every other crate, `deny` in hf-sys. The script
-# pins hf-sys's single `unsafe_code` expectation, as an outer attribute on one `let ... = unsafe {`
+# pins each reviewed hf-sys `unsafe_code` expectation as an outer attribute on its `let ... = unsafe {`
 # statement, by counting the token in the raw text, and rejects macro definitions in hf-sys and
 # in-repo Cargo/rustc configuration that could lower lint levels (with a stable toolchain pin).
 # Environment RUSTFLAGS and the caller's own Cargo home config are outside the guard. What the
@@ -66,6 +66,7 @@ HOST_STORAGE_PATH = re.compile(r"\bhf_storage\b(?:\s*::\s*\w+)?")
 SYS = "hf-sys"
 SYS_SRC = "crates/hf-sys/src"
 MACOS = 'cfg(target_os = "macos")'
+MACOS_LINUX_GNU = 'cfg(any(target_os = "macos", all(target_os = "linux", target_env = "gnu")))'
 MACOS_LINUX = 'cfg(any(target_os = "macos", target_os = "linux"))'
 LIBC_REQ = "=0.2.191"
 CRATES_IO = "registry+https://github.com/rust-lang/crates.io-index"
@@ -94,6 +95,7 @@ UNSAFE_LINT_RELAX = re.compile(r"\b(allow|warn|expect)\s*\([^)]*\bunsafe_code")
 SYS_USERS = {
     "crates/hf-platform/src/task_runtime/caller/kernel_reader.rs",
     "crates/hf-platform/tests/caller_system_reader.rs",
+    "crates/hf-platform/src/process/linux_spawn.rs",
 }
 SYS_TOKEN = re.compile(r"\bhf_sys\b")
 SYS_PUB = re.compile(r"\bpub\b(?:\s*\([^)]*\))?\s*(?:use|extern)\b")
@@ -153,10 +155,10 @@ def check_sys_dependencies(packages, root):
                 or dependency.get("uses_default_features") is not False
                 or dependency.get("features") != []
                 or dependency.get("optional") is not False
-                or dependency.get("target") != MACOS
+                or dependency.get("target") != MACOS_LINUX_GNU
                 or dependency.get("rename") is not None
             ):
-                raise ValueError("libc requires hf-sys-only exact registry macOS policy")
+                raise ValueError("libc requires hf-sys-only exact registry macOS/Linux GNU policy")
             if dependency["name"] == SYS and (
                 package["name"] != "hf-platform"
                 or dependency.get("source") is not None
@@ -166,10 +168,10 @@ def check_sys_dependencies(packages, root):
                 or dependency.get("uses_default_features") is not True
                 or dependency.get("features") != []
                 or dependency.get("optional") is not False
-                or dependency.get("target") != MACOS
+                or dependency.get("target") != MACOS_LINUX_GNU
                 or dependency.get("rename") is not None
             ):
-                raise ValueError("hf-sys requires platform-only macOS path dependency policy")
+                raise ValueError("hf-sys requires platform-only macOS/Linux GNU path dependency policy")
 
 def check_sys_package(package, parsed, clippy):
     if parsed.get("lints") != {"rust": {"unsafe_code": "deny"}, "clippy": clippy}:
@@ -188,13 +190,13 @@ def check_sys_package(package, parsed, clippy):
 def strip_noise(text):
     return SOURCE_NOISE.sub(lambda match: '""' if match.group("string") is not None else "", text)
 
-def check_sys_text(text):
+def check_sys_text(text, expected=1):
     if CTL_REDIRECT.search(text):
         raise ValueError("Module redirection and file inclusion are forbidden in hf-sys")
     if MACRO_RULES.search(text):
         raise ValueError("Macro definitions are forbidden in hf-sys")
-    if len(UNSAFE_CODE_TOKEN.findall(text)) != 1:
-        raise ValueError("hf-sys must contain exactly one unsafe_code token")
+    if len(UNSAFE_CODE_TOKEN.findall(text)) != expected:
+        raise ValueError("hf-sys unsafe_code expectation count drifted")
     if SYS_EXPECT_STATEMENT.search(text) is None:
         raise ValueError("hf-sys requires the unsafe_code expectation directly on the unsafe let statement")
 
@@ -221,16 +223,25 @@ def check_rustc_config(root):
 def check_unsafe_sources(root):
     sys_src = (root / SYS_SRC).resolve()
     sys_text = ""
+    sys_boundaries = {}
     for folder in [root / "crates", root / "tools"]:
         for path in folder.rglob("*.rs"):
             raw = path.read_text(encoding="utf-8")
             if path.resolve().is_relative_to(sys_src):
                 sys_text += raw + "\n"
+                if UNSAFE_CODE_TOKEN.search(raw) or UNSAFE_BLOCK.search(strip_noise(raw)):
+                    sys_boundaries[path.relative_to(root).as_posix()] = raw
                 continue
             text = strip_noise(raw)
             if UNSAFE_BLOCK.search(text) or UNSAFE_OTHER.search(text) or UNSAFE_LINT_RELAX.search(text):
                 raise ValueError(f"unsafe code or an unsafe_code lint relaxation outside hf-sys: {path}")
-    check_sys_text(sys_text)
+    check_sys_text(sys_text, 2)
+    if set(sys_boundaries) != {"crates/hf-sys/src/read_into.rs", "crates/hf-sys/src/linux_spawn.rs"}:
+        raise ValueError("hf-sys unsafe boundary files drifted")
+    for boundary in sys_boundaries.values():
+        check_sys_text(boundary)
+        if len(UNSAFE_BLOCK.findall(strip_noise(boundary))) != 1 or UNSAFE_OTHER.search(strip_noise(boundary)):
+            raise ValueError("hf-sys requires exactly one unsafe block per pinned boundary")
 
 def check_sys_references(root):
     sys_crate = (root / SYS_SRC).resolve().parent

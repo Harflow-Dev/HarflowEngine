@@ -12,8 +12,10 @@ workspace = true
 hf-application = { path = "../hf-application" }
 hf-domain = { path = "../hf-domain" }
 
-[target.'cfg(target_os = "macos")'.dependencies]
+[target.'cfg(any(target_os = "macos", all(target_os = "linux", target_env = "gnu")))'.dependencies]
 hf-sys = { path = "../hf-sys" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
 libproc = { version = "=0.14.11", default-features = false }
 sysctl = { version = "=0.7.1", default-features = false }
 
