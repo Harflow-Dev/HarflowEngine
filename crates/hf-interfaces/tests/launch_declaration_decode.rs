@@ -3,7 +3,7 @@
 //! Strict decoding of the declared launch configuration: each single break is refused.
 use hf_application::task_runtime::InvalidIntent;
 use hf_domain::{
-    launch_options::{Freedom, LaunchOptions, StdinShape, TurnCap},
+    launch_options::{ClaudePromptPolicy, Freedom, LaunchOptions, StdinShape, TurnCap},
     task_runtime::BackgroundRequirement::{self, Required},
 };
 use hf_interfaces::task_runtime::{
@@ -27,11 +27,42 @@ fn declared(
             network: None,
         },
         shape,
+        prompt_policy: ClaudePromptPolicy::RecordedMac,
     }
 }
 fn text(out: &mut Vec<u8>, value: &str) {
     out.extend_from_slice(&(value.len() as u32).to_be_bytes());
     out.extend_from_slice(value.as_bytes());
+}
+
+#[test]
+fn unknown_or_duplicate_prompt_policy_extensions_are_refused() {
+    let good = declared_configuration(&declared(
+        Freedom::WriteInRepo,
+        StdinShape::PipeOnce,
+        Required,
+    ))
+    .unwrap();
+    for token in ["claude-prompt-linux-stdin-v2", "unknown-v1"] {
+        let mut malformed = good.clone();
+        text(&mut malformed, token);
+        assert_eq!(
+            decode_declared_configuration(&malformed),
+            Err(InvalidIntent)
+        );
+    }
+    let mut duplicate = declared_configuration(&declared(
+        Freedom::WriteInRepo,
+        StdinShape::PipeOnce,
+        Required,
+    ))
+    .unwrap();
+    text(&mut duplicate, "claude-prompt-linux-stdin-v1");
+    text(&mut duplicate, "claude-prompt-linux-stdin-v1");
+    assert_eq!(
+        decode_declared_configuration(&duplicate),
+        Err(InvalidIntent)
+    );
 }
 /// A v2 configuration assembled field by field, so a test can break exactly one of them.
 /// One edit of the good fields.

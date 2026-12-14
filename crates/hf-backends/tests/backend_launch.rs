@@ -3,10 +3,12 @@
 //! Normal Claude invocation preparation: bounded inputs, measured executable identity,
 //! and a live stdin protocol with the user prompt kept out of argv.
 use hf_application::task_launch::{ClaudeDiscoveryPort, LiveInputCodecPort};
-use hf_backends::backend_launch::{CLAUDE_VERSION, MAX_PROMPT_BYTES, prepare_claude};
+use hf_backends::backend_launch::{
+    CLAUDE_VERSION, MAX_PROMPT_BYTES, prepare_claude, prepare_claude_with_policy,
+};
 use hf_domain::{
     capture::FileIdentity,
-    launch_options::LaunchOptions,
+    launch_options::{ClaudePromptPolicy, LaunchOptions, TurnCap},
     ownership::Digest,
     prepared_launch::{BinaryMetadata, BinaryPin},
     task_launch::{CliSessionId, DiscoveredClaude, LaunchRefusal, LaunchSpec, PreparedStdin},
@@ -130,6 +132,29 @@ fn invocation_uses_the_measured_binary_and_fixed_live_protocol_without_prompt_ar
 }
 
 #[test]
+fn linux_preparation_pipes_a_small_capped_prompt_byte_for_byte() {
+    let prompt = "--option-shaped 😀 日";
+    let mut spec = spec();
+    spec.prompt = prompt.into();
+    spec.launch.max_turns = TurnCap::new(3);
+    let (mut discovery, codec) = ports(Vec::new());
+    let prepared = prepare_claude_with_policy(
+        &spec,
+        &mut discovery,
+        &codec,
+        ClaudePromptPolicy::LinuxStdin,
+        deadline(),
+    )
+    .unwrap();
+    assert_eq!(prepared.stdin, PreparedStdin::PipeOnce);
+    assert_eq!(prepared.initial_input, prompt.as_bytes());
+    assert!(!prepared.args.iter().any(|arg| arg.contains(prompt)));
+    assert!(!prepared.args.iter().any(|arg| arg == "--"));
+    assert_eq!(discovery.calls.get(), 1);
+    assert_eq!(codec.calls.get(), 0);
+}
+
+#[test]
 fn prompt_and_directory_refuse_before_external_ports() {
     let (mut discovery, codec) = ports(b"prompt\n".to_vec());
     let cases = [
@@ -162,6 +187,26 @@ fn prompt_and_directory_refuse_before_external_ports() {
         );
     }
     assert_eq!((codec.calls.get(), discovery.calls.get()), (0, 0));
+
+    let (mut linux_discovery, linux_codec) = ports(b"prompt\n".to_vec());
+    let invalid = LaunchSpec {
+        prompt: " \n".into(),
+        ..spec()
+    };
+    assert_eq!(
+        prepare_claude_with_policy(
+            &invalid,
+            &mut linux_discovery,
+            &linux_codec,
+            ClaudePromptPolicy::LinuxStdin,
+            deadline(),
+        ),
+        Err(LaunchRefusal::InvalidPrompt)
+    );
+    assert_eq!(
+        (linux_codec.calls.get(), linux_discovery.calls.get()),
+        (0, 0)
+    );
 }
 
 #[test]

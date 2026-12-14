@@ -14,7 +14,7 @@ use hf_application::{
 };
 use hf_domain::{
     backend_capabilities::{BackendCapabilities, Enforcement},
-    launch_options::{CapabilityRefusal, LaunchOptions, LaunchPlan, StdinPlan},
+    launch_options::{CapabilityRefusal, ClaudePromptPolicy, LaunchOptions, LaunchPlan, StdinPlan},
     text::py_is_blank,
 };
 pub use stream::ClaudeStreamPolicy;
@@ -22,10 +22,14 @@ pub use stream::ClaudeStreamPolicy;
 /// The Claude planner. Each instance owns the canonical live-input encoder it plans with.
 pub struct ClaudeLaunch<'a> {
     codec: &'a dyn LiveInputCodecPort,
+    policy: ClaudePromptPolicy,
 }
 impl<'a> ClaudeLaunch<'a> {
     pub fn new(codec: &'a dyn LiveInputCodecPort) -> Self {
-        Self { codec }
+        Self::with_policy(codec, ClaudePromptPolicy::RecordedMac)
+    }
+    pub fn with_policy(codec: &'a dyn LiveInputCodecPort, policy: ClaudePromptPolicy) -> Self {
+        Self { codec, policy }
     }
 }
 
@@ -48,7 +52,10 @@ impl BackendLaunchPlanner for ClaudeLaunch<'_> {
         let mut args = common(options);
         let mut prompt_arg = None;
         let stdin = match options.max_turns {
-            Some(_) if request.prompt.len() > CAPPED_POSITIONAL_MAX => {
+            Some(_)
+                if self.policy == ClaudePromptPolicy::LinuxStdin
+                    || request.prompt.len() > CAPPED_POSITIONAL_MAX =>
+            {
                 args.extend(["--input-format".into(), "text".into()]);
                 args.extend(["--session-id".into(), session.as_str().into()]);
                 StdinPlan::PipeOnce(request.prompt.as_bytes().to_vec())
@@ -74,7 +81,7 @@ impl BackendLaunchPlanner for ClaudeLaunch<'_> {
         })
     }
     fn verify(&self, request: &LaunchRequest<'_>, plan: &LaunchPlan) -> Result<(), PlanRefusal> {
-        verify::verify(self.codec, request, plan)
+        verify::verify(self.codec, self.policy, request, plan)
     }
     fn enforcement(
         &self,

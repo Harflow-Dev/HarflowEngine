@@ -6,7 +6,9 @@
 mod support;
 
 use hf_domain::{
-    launch_options::{Freedom, LaunchOptions, ReasoningEffort, StdinShape, TurnCap},
+    launch_options::{
+        ClaudePromptPolicy, Freedom, LaunchOptions, ReasoningEffort, StdinShape, TurnCap,
+    },
     task_runtime::BackgroundRequirement::{self, Incidental, Required},
 };
 use hf_interfaces::task_runtime::{
@@ -39,6 +41,7 @@ fn declared(
             network: None,
         },
         shape,
+        prompt_policy: ClaudePromptPolicy::RecordedMac,
     }
 }
 #[test]
@@ -132,11 +135,29 @@ fn every_v2_declaration_round_trips_through_its_bytes() {
             network: Some(true),
         },
         shape: StdinShape::PipeOnce,
+        prompt_policy: ClaudePromptPolicy::RecordedMac,
     };
     assert_eq!(
         decode_declared_configuration(&declared_configuration(&full).unwrap()).unwrap(),
         full
     );
+}
+
+#[test]
+fn linux_policy_is_an_explicit_canonical_declaration_extension() {
+    let mut value = declared(Freedom::WriteInRepo, StdinShape::PipeOnce, Required);
+    value.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    let bytes = declared_configuration(&value).unwrap();
+    assert!(bytes.ends_with(b"\0\0\0\x1cclaude-prompt-linux-stdin-v1"));
+    assert_eq!(decode_declared_configuration(&bytes).unwrap(), value);
+    assert_eq!(
+        value.policy(),
+        "public-task-v2/write_in_repo/required/claude-prompt-linux-stdin-v1"
+    );
+
+    let mut positional = declared(Freedom::WriteInRepo, StdinShape::Positional, Required);
+    positional.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    assert!(declared_configuration(&positional).is_err());
 }
 
 #[test]
