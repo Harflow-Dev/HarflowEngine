@@ -268,7 +268,7 @@ pub fn dispatch(argv: &[String], services: &dyn CtlServices) -> Outcome {
     };
     let help_requested = has_flag(argv, &["--help", "-h"]);
     if !help_requested
-        && !cli::is_settle_invocation(argv)
+        && !cli::is_refusal_invocation(argv)
         && !matches!(
             argv.first().map(String::as_str),
             Some("run" | "cancel" | "resume")
@@ -293,7 +293,26 @@ pub fn dispatch(argv: &[String], services: &dyn CtlServices) -> Outcome {
 }
 fn run(parsed: Parsed, services: &dyn CtlServices, format: &str, json_requested: bool) -> Outcome {
     match parsed {
-        Parsed::LaunchSettle { json, .. } => super::settle_dispatch::run(services, json),
+        Parsed::LaunchSettle { json, .. } => super::settle_dispatch::run(
+            services,
+            json,
+            "settle an uncertain launch",
+            "Launch settlement is unavailable.",
+        ),
+        Parsed::Cleanup { json, scratch } => {
+            let (verb, unavailable) = if scratch {
+                (
+                    "clean a shared scratch folder",
+                    "Scratch cleanup is unavailable.",
+                )
+            } else {
+                (
+                    "remove a task or workflow worktree",
+                    "Worktree removal is unavailable.",
+                )
+            };
+            super::settle_dispatch::run(services, json, verb, unavailable)
+        }
         Parsed::Run { json, request } => super::run_dispatch::run(services, &request, json),
         Parsed::Cancel { json, task_id } => {
             super::control_dispatch::cancel(services, &task_id, json)

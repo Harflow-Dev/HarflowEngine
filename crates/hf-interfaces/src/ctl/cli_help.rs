@@ -16,6 +16,9 @@ pub fn help_text(command: Option<&str>) -> String {
     if let Some(text) = command.and_then(super::cli_workflow::help) {
         return text;
     }
+    if let Some(text) = command.and_then(super::cli_cleanup::help) {
+        return text.to_string();
+    }
     match command {
         Some("run") => "usage: harflow-ctl run --backend claude [--freedom read_only|write_in_repo|publish|unrestricted] --repo ABS --prompt TEXT [--model MODEL] [--max-turns N] [--reasoning-effort low|medium|high|xhigh] [--network true|false] [--background-requirement required|incidental] [--json]\n".into(),
         Some("cancel") => "usage: harflow-ctl cancel TASK [--json]\n".into(),

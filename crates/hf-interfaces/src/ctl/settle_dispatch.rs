@@ -10,7 +10,6 @@ use hf_domain::ctl::{
 };
 use serde_json::json;
 
-const PREFIX: &str = "Only a verified human may settle an uncertain launch: ";
 const MARKER: &str = "HARFLOW_TASK_ID, PB_TASK_ID or a worker depth is set; unset stale HARFLOW_TASK_ID, PB_TASK_ID, HARFLOW_DEPTH and PB_DEPTH in a human shell";
 
 fn refusal(code: &str, message: &str, json_mode: bool) -> Outcome {
@@ -28,9 +27,15 @@ fn refusal(code: &str, message: &str, json_mode: bool) -> Outcome {
     }
 }
 
-pub(super) fn run(services: &dyn CtlServices, json: bool) -> Outcome {
+pub(super) fn run(
+    services: &dyn CtlServices,
+    json: bool,
+    verb: &str,
+    unavailable: &str,
+) -> Outcome {
+    let prefix = format!("Only a verified human may {verb}: ");
     if marker_refusal(GatePath::DirectOnly, services.caller_markers()).is_some() {
-        return refusal("agent_caller", &format!("{PREFIX}{MARKER}"), json);
+        return refusal("agent_caller", &format!("{prefix}{MARKER}"), json);
     }
     let result = services.resolve_state_root().ok().and_then(|root| {
         services
@@ -38,7 +43,7 @@ pub(super) fn run(services: &dyn CtlServices, json: bool) -> Outcome {
             .map(|reads| settlement_caller_gate(&reads, &root, &services.pending_limits()))
     });
     match result {
-        Some(Ok(())) => refusal("invalid_params", "Launch settlement is unavailable.", json),
+        Some(Ok(())) => refusal("invalid_params", unavailable, json),
         Some(Err(
             ReadError::Refused(RefusalKind::Agent)
             | ReadError::Pending(PendingFailure::Check {
@@ -47,12 +52,12 @@ pub(super) fn run(services: &dyn CtlServices, json: bool) -> Outcome {
             }),
         )) => refusal(
             "agent_caller",
-            &format!("{PREFIX}an agent caller was detected"),
+            &format!("{prefix}an agent caller was detected"),
             json,
         ),
         _ => refusal(
             "caller_undecidable",
-            &format!("{PREFIX}it could not be established that no agent is running this"),
+            &format!("{prefix}it could not be established that no agent is running this"),
             json,
         ),
     }

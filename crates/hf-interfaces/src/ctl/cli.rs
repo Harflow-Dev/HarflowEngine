@@ -51,6 +51,10 @@ pub enum Parsed {
         json: bool,
         task_id: String,
     },
+    Cleanup {
+        json: bool,
+        scratch: bool,
+    },
     StateRecover {
         json: bool,
         operation_id: String,
@@ -252,8 +256,8 @@ pub(super) fn is_watch_invocation(argv: &[String]) -> bool {
     matches!(split_command(argv), Ok(Some((_, command, _))) if command == "task-list-watch")
 }
 
-pub(super) fn is_settle_invocation(argv: &[String]) -> bool {
-    matches!(split_command(argv), Ok(Some((_, command, _))) if command == "launch-settle")
+pub(super) fn is_refusal_invocation(argv: &[String]) -> bool {
+    matches!(split_command(argv), Ok(Some((_, command, _))) if matches!(command.as_str(), "launch-settle" | "worktree-remove" | "scratch"))
 }
 
 fn command_options(name: &str) -> Vec<Opt> {
@@ -261,6 +265,7 @@ fn command_options(name: &str) -> Vec<Opt> {
         name if super::cli_workflow::is_workflow(name) => super::cli_workflow::options(name),
         "state-recover" => super::cli_recover::OPTIONS.to_vec(),
         "launch-settle" => super::cli_settle::OPTIONS.to_vec(),
+        "worktree-remove" => super::cli_cleanup::WORKTREE_OPTIONS.to_vec(),
         "mcp-allowlist" => super::cli_mcp::OPTIONS.to_vec(),
         "status" => vec![OBSERVER, BRIEF],
         "task-events" => EVENT_OPTIONS.to_vec(),
@@ -288,6 +293,7 @@ fn build(name: &str, program: &str, parsed: &Scan) -> Result<(Parsed, usize), Us
         "state-inspect" => both(Parsed::StateInspect { json: parsed.json }),
         "state-recover" => both(super::cli_recover::parse(program, parsed)?),
         "launch-settle" => both(super::cli_settle::parse(program, parsed)?),
+        "worktree-remove" => both(super::cli_cleanup::worktree(program, parsed)?),
         "mcp-allowlist" => both(super::cli_mcp::parse(program, parsed)?),
         "list" => both(parse_list(parsed)?),
         "status" => {
@@ -346,8 +352,15 @@ pub fn parse_ctl_flags(argv: &[String], flags: CtlFlags) -> Result<Parsed, Usage
         return Ok(Parsed::Help(None));
     };
     let choices = super::cli_choices::choices(flags);
-    let Some(name) = (if command == "launch-settle" {
-        Some("launch-settle")
+    let Some(name) = (if matches!(
+        command.as_str(),
+        "launch-settle" | "worktree-remove" | "scratch"
+    ) {
+        Some(match command.as_str() {
+            "worktree-remove" => "worktree-remove",
+            "scratch" => "scratch",
+            _ => "launch-settle",
+        })
     } else {
         choices
             .iter()
@@ -368,6 +381,9 @@ pub fn parse_ctl_flags(argv: &[String], flags: CtlFlags) -> Result<Parsed, Usage
     } else {
         format!("{PROGRAM} {name}")
     };
+    if name == "scratch" {
+        return super::cli_cleanup::scratch(rest, extras);
+    }
     if name == "task-list-watch" {
         return super::cli_watch::parse(&program, rest, extras);
     }

@@ -151,6 +151,24 @@ fn scan_mode(
             if watch && option.flag == "--wait-seconds" {
                 int_option(program, option.flag, &value)?;
             }
+            if program == "harflow-ctl scratch clean"
+                && matches!(option.flag, "--group" | "--chain")
+            {
+                let other = if option.flag == "--group" {
+                    "--chain"
+                } else {
+                    "--group"
+                };
+                if result.value(other).is_some() {
+                    return Err(error(
+                        program,
+                        format!(
+                            "argument {}: not allowed with argument {other}",
+                            option.flag
+                        ),
+                    ));
+                }
+            }
             result.values.push((option.flag, value));
         } else {
             result.extras.push(token.clone());
