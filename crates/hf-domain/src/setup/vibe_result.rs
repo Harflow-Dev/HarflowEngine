@@ -204,7 +204,7 @@ pub fn after_readd(
     }
 }
 
-/// The outcome of `vibe mcp remove` for uninstall, with the backup note beneath every outcome.
+/// The outcome of a decoded `vibe mcp remove` for uninstall, with the backup note if present.
 pub fn removal(steps: Vec<String>, removed: &Observed, kept: Vec<String>) -> ClientResult {
     let mut result = remove_row(KIND, steps, removed);
     result.diagnostics.extend(kept);

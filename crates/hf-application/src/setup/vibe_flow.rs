@@ -54,7 +54,7 @@ fn replace(ctx: &Ctx, add: &[String], first: Vec<String>) -> Result<ClientResult
 }
 
 /// Backs the config up first (only when it exists; a failed backup fails the row before vibe is
-/// run), then removes. The backup note is kept beneath every outcome.
+/// run), then removes. Decoding failures escape before the backup note is attached.
 pub(super) fn remove(ctx: &Ctx) -> Result<ClientResult, Fault> {
     let path = config_path(ctx)?;
     let kept: Vec<String> = back_up(ctx, &path)?

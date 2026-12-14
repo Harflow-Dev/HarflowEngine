@@ -133,7 +133,8 @@ although it never runs `opencode`.
   because `vibe mcp remove` rewrites the file and drops its comments. The backup is made on every uninstall, even when
   nothing is registered, and not at all when the config does not exist. A backup that fails fails the row and vibe is
   not run. The row names the backup (`backed up PATH to BACKUP first (vibe mcp remove strips comments)`) beneath every
-  outcome. Exit 0 with the removed line is `removed`, with the not-configured line `not_installed`, anything else at
+  decoded outcome. If Vibe's output is not UTF-8, the row fails without the backup note even if a backup was made, as
+  in Python. Exit 0 with the removed line is `removed`, with the not-configured line `not_installed`, anything else at
   exit 0 `unknown`; a failing exit is `failed`.
 - **Dry-run** previews `would run: COMMAND` for each client, runs no command and writes nothing, even when the client
   is absent (then with a `note:` line). With `--json`, the post-action inspection still runs (`codex mcp list --json`); Vibe and Opencode inspections only read files, so a dry run starts nothing and makes no backup.
@@ -145,7 +146,7 @@ although it never runs `opencode`.
 - **Undecodable output** (not UTF-8) fails the row with Python's decode text, as in Python; in the middle of Claude
   Code's replacement the row also carries the restore command (P28C1-4; Vibe's replacement likewise, P28C2-3).
 
-The Mac client allows 90 s per call. One Claude Code replacement can run three 60 s commands, so a slow client can
+The Mac client allows 90 s per call. One Claude Code or Vibe replacement can run three 60 s commands plus inspection, so a slow client can
 exceed it, in which case the Mac discards the output, including the restore guidance (inherited from Python; P28C1-6).
 
 ### Output
