@@ -245,35 +245,6 @@ fn foreign_stdout_rate_limit_does_not_set_quota_status() {
 
 #[test]
 #[ignore = "run in a fresh process by the cancellation owner test runner"]
-fn post_result_nonrejection_rate_limit_keeps_strict_refusal() {
-    require_case(
-        "task_runtime::tests::writer_quota_cases::post_result_nonrejection_rate_limit_keeps_strict_refusal",
-    );
-    let _serial = serial_case();
-    let (ctx, seed) = seeded("stdout-quota-nonrejection-after-result");
-    let mut driver = Driver::start(&ctx, &seed, &WriterConfig::default());
-    driver.spawn_child();
-    driver.capture(&[init_line(), result_line("\"done\"")].concat());
-    driver.capture(&rate_limit_status("1760000000", SESSION, None, "allowed"));
-    assert!(
-        driver
-            .finish(ProcessExit::Code(0), CaptureLoss::None)
-            .terminal
-    );
-    let evidence = seed.evidence();
-    assert!(evidence.observation.observation_gap);
-    assert_eq!(status(&seed).as_deref(), Some("completed"));
-    assert!(
-        !seed
-            .status_text()
-            .unwrap()
-            .contains("\"failure_diagnostic\":{")
-    );
-    seed.assert_never_accepted();
-}
-
-#[test]
-#[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn stdout_quota_publication_failure_does_not_promote_shared_diagnostic() {
     require_case(
         "task_runtime::tests::writer_quota_cases::stdout_quota_publication_failure_does_not_promote_shared_diagnostic",

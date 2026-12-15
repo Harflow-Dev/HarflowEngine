@@ -1,5 +1,7 @@
 //! Strict line decoding before record normalization.
-use super::{Decoder, Outcome, background, diagnostics, inventory, json, normalize, stop};
+use super::{
+    Decoder, Outcome, background, diagnostics, inert_metadata, inventory, json, normalize, stop,
+};
 use hf_domain::backend::BackendError;
 impl Decoder {
     pub(super) fn decode_line(&self) -> Result<Outcome, BackendError> {
@@ -12,6 +14,23 @@ impl Decoder {
                     diagnostic,
                     session,
                 });
+            }
+            if self.production
+                && self.background_session.is_none()
+                && inert_metadata::task_summary(&v, self.limits)?
+            {
+                let session = v["session_id"].as_str().ok_or(BackendError::Shape)?;
+                if session.len().saturating_add(self.attempt.as_str().len())
+                    > self.limits.max_event_bytes
+                {
+                    return Err(BackendError::Budget);
+                }
+                return Ok(Outcome::Event(vec![hf_domain::backend::BackendRecord {
+                    cli_session: session.into(),
+                    attempt: self.attempt.clone(),
+                    parent: None,
+                    kind: hf_domain::backend::RecordKind::Metadata,
+                }]));
             }
             if self.background_session.is_some()
                 && let Some(request) = stop::response(&v, self.limits)?

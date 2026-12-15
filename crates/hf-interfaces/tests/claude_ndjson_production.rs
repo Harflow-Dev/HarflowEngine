@@ -92,6 +92,66 @@ fn production_mode_does_not_turn_unknown_top_level_events_into_metadata() {
 }
 
 #[test]
+fn root_task_summary_is_production_only_and_background_refuses_it() {
+    let summary = line(
+        r#"{"type":"system","subtype":"task_summary","session_id":"fake-session","parent_tool_use_id":null,"detail":"Reading note.txt","uuid":"00000000-0000-4000-8000-000000000001"}"#,
+    );
+    let attempt = || Id::new(ATTEMPT.to_owned()).unwrap();
+
+    let mut fixture = Decoder::new(attempt(), Limits::default()).unwrap();
+    assert!(matches!(fixture.feed(&summary).outcome, Outcome::Fault(_)));
+
+    let mut background =
+        Decoder::new_production_background(attempt(), Limits::default(), "fake-session").unwrap();
+    assert!(matches!(
+        background.feed(&summary).outcome,
+        Outcome::Fault(_)
+    ));
+
+    let mut ordinary = Decoder::new_production(attempt(), Limits::default()).unwrap();
+    let init = line(r#"{"type":"system","subtype":"init","session_id":"fake-session","tools":[]}"#);
+    assert!(matches!(ordinary.feed(&init).outcome, Outcome::Event(_)));
+    let Outcome::Event(records) = ordinary.feed(&summary).outcome else {
+        panic!("ordinary matching root summary must be admitted")
+    };
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].kind, RecordKind::Metadata);
+    assert_eq!(records[0].cli_session, "fake-session");
+    assert_eq!(records[0].attempt.as_str(), ATTEMPT);
+    assert_eq!(records[0].parent, None);
+}
+
+#[test]
+fn root_task_summary_identifier_budget_counts_attempt_and_session_utf8_bytes() {
+    let limits = Limits {
+        max_event_bytes: 40,
+        ..Limits::default()
+    };
+    assert_eq!(ATTEMPT.len() + "éééé".len(), limits.max_event_bytes);
+    assert_eq!(ATTEMPT.len() + "ééééx".len(), limits.max_event_bytes + 1);
+    let decoder = || Decoder::new_production(Id::new(ATTEMPT.to_owned()).unwrap(), limits).unwrap();
+    let line_for = |session: &str| {
+        line(&format!(
+            "{{\"type\":\"system\",\"subtype\":\"task_summary\",\"session_id\":\"{session}\"}}"
+        ))
+    };
+
+    let exact = line_for("éééé");
+    let mut accepted = decoder();
+    assert!(matches!(
+        accepted.feed(&exact).outcome,
+        Outcome::Event(records) if records.len() == 1 && records[0].kind == RecordKind::Metadata
+    ));
+
+    let one_byte_over = line_for("ééééx");
+    let mut refused = decoder();
+    assert_eq!(
+        refused.feed(&one_byte_over).outcome,
+        Outcome::Fault(BackendError::Budget)
+    );
+}
+
+#[test]
 fn blank_tail_finalization_is_exact_production_only_and_strict_fallback_remains() {
     let attempt = || Id::new(ATTEMPT.into()).unwrap();
     let mut production = Decoder::new_production(attempt(), Limits::default()).unwrap();

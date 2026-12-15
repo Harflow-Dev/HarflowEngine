@@ -22,16 +22,21 @@ impl Stream {
             return Ok(());
         }
         self.boundary()?;
-        let quota = (self.background.is_none()
+        let root_metadata = self.background.is_none()
             && records.len() == 1
             && records[0].kind == RecordKind::Metadata
             && records[0].parent.is_none()
             && records[0].cli_session == self.session
-            && records[0].attempt == self.attempt)
+            && records[0].attempt == self.attempt;
+        let quota = root_metadata
             .then(|| hf_interfaces::claude_ndjson::root_rate_limit_diagnostic(&self.line))
             .flatten();
+        let inert_metadata = self.terminal
+            && self.initialized
+            && root_metadata
+            && hf_interfaces::claude_ndjson::root_inert_metadata(&self.line);
         for record in records {
-            self.record(record, quota.is_some())?;
+            self.record(record, quota.is_some() || inert_metadata)?;
         }
         let at = super::timestamp()?;
         let mut projected_bytes = events.iter().map(|e| e.raw_len + 1).sum::<u64>();
@@ -182,10 +187,10 @@ impl Stream {
         }
         Ok(())
     }
-    fn record(&mut self, r: BackendRecord, quota: bool) -> Result<(), Fault> {
+    fn record(&mut self, r: BackendRecord, admitted_tail: bool) -> Result<(), Fault> {
         if r.cli_session != self.session
             || r.attempt != self.attempt
-            || (self.terminal && self.background.is_none() && !quota)
+            || (self.terminal && self.background.is_none() && !admitted_tail)
             || self.staged.terminal
         {
             return Err(Fault::Malformed);

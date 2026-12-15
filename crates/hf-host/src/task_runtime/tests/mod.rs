@@ -66,6 +66,8 @@ mod writer_blank_eof_cases;
 mod writer_cases;
 mod writer_config;
 mod writer_error_cases;
+mod writer_metadata_cases;
+mod writer_metadata_quota_cases;
 mod writer_owner_loss;
 mod writer_quota_cases;
 mod writer_stderr_cases;
