@@ -106,12 +106,16 @@ class LimitTests(FeedsCase):
 
     def test_exactly_10000_sources_are_projected(self):
         self.many(10_000)
-        page = self.stats("--limit", "100")
-        self.assertEqual(page["state"], "ready")
+        budget = {"HARFLOW_STATISTICS_BUDGET_MS": "4500"}
+        page = self.stats("--limit", "100", env=budget)
+        self.assertEqual(page["state"], "ready", page["diagnostics"])
         self.assertEqual(page["accounting_coverage"]["eligible_executions"], 10_000)
         self.assertEqual((len(page["items"]), page["has_more"]), (100, True))
         last = stats_cursor(self.state, WIDE, page["generation"], 10_000)
-        self.assertEqual(self.stats("--cursor", last)["items"], [])
+        tail = self.stats("--cursor", last, env=budget)
+        self.assertEqual(tail["state"], "ready", tail["diagnostics"])
+        self.assertEqual(tail["generation"], page["generation"])
+        self.assertEqual((tail["items"], tail["has_more"], tail["next_cursor"]), ([], False, None))
 
     def test_10001_sources_are_unavailable_or_expire_a_walk(self):
         self.many(10_001)
