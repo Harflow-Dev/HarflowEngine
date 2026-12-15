@@ -391,6 +391,7 @@ pub use task_lifecycle::LifecycleEventPublication;
 
 mod lifecycle_invariants;
 
+mod spawn_initial;
 mod task_runtime;
 pub use task_runtime::SpawnPublication;
 

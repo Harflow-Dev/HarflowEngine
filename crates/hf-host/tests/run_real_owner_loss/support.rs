@@ -24,6 +24,37 @@ pub fn wait_for<T>(what: &str, within: Duration, mut probe: impl FnMut() -> Opti
     }
 }
 
+/// Wait for the last scripted stdout text, independently of engine-owned events.
+pub fn wait_for_agent_lines(scratch: &Scratch, task: &str) {
+    wait_for(
+        "agent stdout events committed",
+        Duration::from_secs(15),
+        || {
+            let (code, stdout, _) =
+                ctl(scratch, "", &["task-events", task, "--all-kinds", "--json"]);
+            if code != Some(0) {
+                return None;
+            }
+            let page = hf_interfaces::workflow::json_text::parse(&stdout).ok()?;
+            let events = page
+                .as_object()?
+                .get("result")?
+                .as_object()?
+                .get("events")?
+                .as_array()?;
+            events
+                .iter()
+                .any(|event| {
+                    event.as_object().is_some_and(|fields| {
+                        fields.get("kind").and_then(|v| v.as_str()) == Some("assistant_text")
+                            && fields.get("message_id").and_then(|v| v.as_str()) == Some("m1")
+                    })
+                })
+                .then_some(())
+        },
+    );
+}
+
 fn recorded(root: &Path) -> Vec<ProcessIdentity> {
     retry_busy(|cutoff| {
         Store::open_with(

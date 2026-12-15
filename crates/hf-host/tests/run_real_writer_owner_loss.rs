@@ -94,25 +94,6 @@ fn settle_writer(writer: &ProcessIdentity, on_retained: impl FnOnce()) -> Writer
     WriterEnd::Retained
 }
 
-/// Events the scripted task commits before it reaches its gate: `task_started` (the init
-/// line) and the two `assistant_text` events of `start_held`'s script.
-const AGENT_LINES: usize = 3;
-
-/// Waits until `task-events` shows every agent stdout line committed. The owner is killed
-/// only after that, so the writer is idle when it loses its owner.
-fn wait_for_agent_lines(scratch: &Scratch, task: &str) {
-    owner_support::wait_for(
-        "agent stdout events committed",
-        Duration::from_secs(15),
-        || {
-            let (code, stdout, _) =
-                ctl(scratch, "", &["task-events", task, "--all-kinds", "--json"]);
-            // `"seq"` is the key of an event; `first_seq`, `last_seq` and `final_seq` do not match.
-            (code == Some(0) && stdout.matches("\"seq\"").count() >= AGENT_LINES).then_some(())
-        },
-    );
-}
-
 /// Owner death with the writer idle. Exactly one outcome is accepted:
 ///
 /// (a) the writer exits by itself (the healthy EOF boundary); or
@@ -135,7 +116,7 @@ fn owner_death_at_a_quiet_boundary_leaves_no_writer_survivor() {
     let mut guard = Guard::new(&scratch, &gate);
     let (task, owner, agent) = start_held(&scratch, &mut guard);
     let writer = writer_identity(&guard, &owner, &agent);
-    wait_for_agent_lines(&scratch, &task);
+    owner_support::wait_for_agent_lines(&scratch, &task);
     let before = status(&scratch, &task);
     assert!(alive(&owner) && alive(&agent) && alive(&writer));
     assert_eq!(

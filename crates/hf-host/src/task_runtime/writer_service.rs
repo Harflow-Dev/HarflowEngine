@@ -275,6 +275,16 @@ impl Runtime {
         let task = task_projection::create(&metadata, self.intent.prompt.clone(), &child, at)?;
         let deadline = self.deadline();
         self.entry.writer().publish_spawn(&task, &child, deadline)?;
+        if self
+            .entry
+            .writer()
+            .evidence()
+            .observation
+            .normalized_event_bytes
+            > 0
+        {
+            self.stream.next_seq = 2;
+        }
         self.raw = Some(self.prepared.take().ok_or(Error::Refused)?.bind(child));
         self.raw.as_mut().ok_or(Error::Refused)?.view(deadline)?;
         self.task = Some(task);

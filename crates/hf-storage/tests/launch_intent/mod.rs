@@ -1,6 +1,7 @@
 mod acceptance;
 mod cancel_request;
 mod dispatch_binding;
+mod initial_user_message;
 mod refusal;
 mod runtime_inventory;
 mod support;

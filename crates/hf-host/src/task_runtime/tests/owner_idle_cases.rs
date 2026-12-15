@@ -59,6 +59,11 @@ fn run_fixture(
     assert_eq!(outcome, Outcome::Settled(0));
     assert!(matches!(reply, Some(Ok(Reply::Started(task))) if task == seed.binding.task.as_str()));
     assert_eq!(ctx.fake.starts(), 1);
+    assert!(
+        super::launch_support::events(&seed)
+            .iter()
+            .all(|event| event.kind.as_deref() != Some("user_message"))
+    );
     let observation = seed.evidence().observation;
     let (stdout, stderr) = ctx.fake.emitted();
     assert_eq!(observation.stdout_end, stdout.len() as u64);

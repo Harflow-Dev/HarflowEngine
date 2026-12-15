@@ -2,7 +2,7 @@
 use super::{
     cancel_subprocess::require_case,
     driver::{Driver, SESSION},
-    harness::{WriterConfig, deadline},
+    harness::{Ctx, WriterConfig, deadline},
     serial_case,
     writer_cases::{seeded, status},
 };
@@ -54,9 +54,15 @@ fn pinned_result_discloses_only_bounded_identity() {
         hf_storage::Sha256Digest.digest_parts(&[R07]).as_str(),
         "768554230a9e44fe271cf0f1f5956c5c356344850d5a6e8bcaedf801773357ee"
     );
-    let (ctx, seed) = seeded("denial-r07");
+    let ctx = Ctx::new("denial-r07-long-prompt");
+    let seed = ctx.seed_prompt(
+        "read",
+        hf_backends::backend_launch::CLAUDE_VERSION,
+        &"🦀".repeat(2001),
+    );
     let mut driver = Driver::start(&ctx, &seed, &WriterConfig::default());
     driver.spawn_child();
+    assert!(seed.evidence().observation.event_projection_truncated);
     let init = recorded_line(1);
     let result = recorded_line(67);
     capture(&mut driver, &init);
@@ -77,6 +83,7 @@ fn pinned_result_discloses_only_bounded_identity() {
             .terminal
     );
     let finished = seed.evidence().observation;
+    assert!(finished.event_projection_truncated);
     assert_eq!(finished.result, accepted.result);
     assert_eq!(status(&seed).as_deref(), Some("completed"));
     let projection = seed.status_text().unwrap();

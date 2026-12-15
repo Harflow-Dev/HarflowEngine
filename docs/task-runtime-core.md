@@ -16,6 +16,29 @@ materializes the immutable prompt and metadata. Public task/header/prompt/proces
 rows, ownership SpawnObserved, launch state and task watch become visible in one
 commit. The direct ChildRecorded legacy delta refuses production private intents.
 
+For an ordinary Claude launch with exact live stdin, T2 also appends the initial
+`user_message` at sequence 1. This covers legacy launches and declared `Required`
+launches, including the default public run policy and live launch options. It
+excludes positional and pipe-once stdin, declared `Incidental`, isolated idle
+fixtures and pre-spawn refusals. Live incidental input remains a P-P05B-6 deviation
+pending joint review of its input and background-event ordering.
+
+The trusted projection uses the digest-checked stored prompt and existing Spawn
+timestamp, `source=initial`, null `source_ts` and null `raw_offset`, with the v1
+envelope and scalar-safe preview bounds. It records accepted launch input intent
+before stdin delivery; it does not acknowledge delivery or backend acceptance.
+The fresh event stream, task rows, normalized bytes including LF, projection
+truncation and lifecycle/ownership/watch revisions commit together. Each revision
+advances once. A late failure rolls back the complete publication; uncertain
+writer outcomes retain the existing fail-closed handling without retry.
+
+Only positively committed Spawn evidence advances the ordinary decoder sequence
+to 2. The next actual stdout init still produces `task_started`; later backend,
+EOF usage and terminal events share the same contiguous sequence. With no stdout,
+the terminal event uses sequence 2. Raw capture offsets and startup acceptance
+remain independent and unchanged, including when initial input is interrupted
+after Spawn commits.
+
 `record_launch_acceptance` separately persists the endpoint/source binding and
 AcceptanceRecorded after trusted read-only admission of the child, listener and
 raw sources. A path string alone grants no authority. Endpoint syntax is bounded

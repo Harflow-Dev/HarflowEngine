@@ -248,6 +248,7 @@ fn owner_death_is_read_time_evidence_and_does_not_write_the_root() {
     let gate = scratch.gate("a");
     let mut guard = Guard::new(&scratch, &gate);
     let (task, owner, agent) = start_held(&scratch, &mut guard);
+    owner_support::wait_for_agent_lines(&scratch, &task);
     let read_session = ReadSession::open(
         &scratch.root,
         Limits::default(),

@@ -177,6 +177,7 @@ pub(super) const CASES: &[&str] = &[
     "task_runtime::tests::io_lock_opens::t0_waits_for_a_busy_io_lock_only_until_its_cutoff_and_records_nothing_before_it_succeeds",
     "task_runtime::tests::io_lock_opens::the_owner_validation_and_task_writer_opens_wait_out_a_briefly_held_io_lock",
     "task_runtime::tests::launch_cases::a_positional_run_starts_with_the_prompt_in_argv_and_stdin_on_dev_null",
+    "task_runtime::tests::launch_cases::a_live_run_without_stdout_still_closes_the_initial_event_stream",
     "task_runtime::tests::launch_cases::a_piped_once_run_delivers_exactly_the_prompt_and_then_end_of_file",
     "task_runtime::tests::linux_prompt_cases::an_injected_linux_policy_pipes_a_small_capped_prompt_to_the_fake_child_and_closes_stdin",
     "task_runtime::tests::launch_cases::a_live_run_of_a_restricted_freedom_keeps_its_pipe_and_discloses_its_freedom",

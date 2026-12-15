@@ -2,7 +2,9 @@
 mod environment;
 mod event_bounds;
 mod events;
+mod initial_message;
 pub use events::{NormalizedEvent, backend_events};
+pub use initial_message::initial_user_message;
 mod protocol;
 mod protocol_finish;
 mod protocol_refusal;

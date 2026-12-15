@@ -25,6 +25,33 @@ struct Outcome {
     status: String,
 }
 
+fn assert_initial_event(events: &str, prompt: &str) {
+    let page = hf_interfaces::workflow::json_text::parse(events).unwrap();
+    let events = page
+        .as_object()
+        .unwrap()
+        .get("result")
+        .unwrap()
+        .as_object()
+        .unwrap()
+        .get("events")
+        .unwrap()
+        .as_array()
+        .unwrap();
+    let initial = events[0].as_object().unwrap();
+    assert_eq!(
+        initial.get("kind").and_then(|v| v.as_str()),
+        Some("user_message")
+    );
+    assert_eq!(
+        initial.get("source").and_then(|v| v.as_str()),
+        Some("initial")
+    );
+    assert_eq!(initial.get("text").and_then(|v| v.as_str()), Some(prompt));
+    assert!(initial.get("raw_offset").is_none());
+    assert!(initial.get("source_ts").is_none());
+}
+
 /// The one refusal a host that cannot qualify the caller chain gives to every run.
 const HOST_LIMIT: &str = "Standalone launch admission refused or incomplete.";
 
@@ -38,6 +65,7 @@ fn host_can_run() -> bool {
             &["--freedom", "unrestricted"],
             "Run the scripted task.",
             "read,init,text,result,eofwait,exit:0",
+            true,
         ) {
             Ok(_) => true,
             Err(refusal) if refusal.contains(HOST_LIMIT) => {
@@ -56,11 +84,17 @@ fn run_shape(name: &str, flags: &[&str], prompt: &str, steps: &str) -> Option<Ou
     if !host_can_run() {
         return None;
     }
-    Some(launch(name, flags, prompt, steps).unwrap_or_else(|failure| panic!("{failure}")))
+    Some(launch(name, flags, prompt, steps, false).unwrap_or_else(|failure| panic!("{failure}")))
 }
 
 /// One launch; `Err` carries the refusal output of a run that was not accepted.
-fn launch(name: &str, flags: &[&str], prompt: &str, steps: &str) -> Result<Outcome, String> {
+fn launch(
+    name: &str,
+    flags: &[&str],
+    prompt: &str,
+    steps: &str,
+    verify_initial: bool,
+) -> Result<Outcome, String> {
     let _serial = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let scratch = Scratch::new(name);
     let gate = scratch.gate("a");
@@ -114,6 +148,15 @@ fn launch(name: &str, flags: &[&str], prompt: &str, steps: &str) -> Result<Outco
         );
         std::thread::sleep(Duration::from_millis(50));
     };
+    if verify_initial {
+        let (code, events, stderr) = ctl(
+            &scratch,
+            "",
+            &["task-events", &task, "--all-kinds", "--json"],
+        );
+        assert_eq!(code, Some(0), "{events}{stderr}");
+        assert_initial_event(&events, prompt);
+    }
     let outcome = Outcome {
         argv: fs::read_to_string(scratch.dir.join("argv.json")).unwrap(),
         stdin: fs::read(scratch.dir.join("argv.json.stdin")).unwrap_or_default(),
@@ -127,14 +170,22 @@ fn launch(name: &str, flags: &[&str], prompt: &str, steps: &str) -> Result<Outco
 
 #[test]
 fn read_only_runs_live_with_plan_mode_and_deny_patterns() {
-    let Some(run) = run_shape(
+    if !host_can_run() {
+        return;
+    }
+    let run = launch(
         "launch-ro",
-        &["--freedom", "read_only"],
+        &[
+            "--freedom",
+            "read_only",
+            "--background-requirement",
+            "required",
+        ],
         "Inspect the tree.",
         "read,init,text,result,eofwait,exit:0",
-    ) else {
-        return;
-    };
+        true,
+    )
+    .unwrap();
     assert!(
         run.argv.contains("\"stdin_kind\": \"pipe\""),
         "{}",

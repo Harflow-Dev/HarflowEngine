@@ -2,7 +2,7 @@
 use super::{
     cancel_subprocess::require_case,
     driver::{Driver, SESSION, init_line, result_line},
-    harness::{WriterConfig, deadline},
+    harness::{Ctx, Seed, WriterConfig, deadline},
     serial_case,
     writer_cases::{seeded, status},
 };
@@ -43,12 +43,30 @@ fn fixture(path: &str, original_session: &str, remove_lf: bool) -> Vec<u8> {
     bytes
 }
 
+fn replay_seed(remove_lf: bool) -> (Ctx, Seed) {
+    if remove_lf {
+        let ctx = Ctx::new("eof-result-long-prompt");
+        let seed = ctx.seed_prompt(
+            "read",
+            hf_backends::backend_launch::CLAUDE_VERSION,
+            &"🦀".repeat(2001),
+        );
+        (ctx, seed)
+    } else {
+        seeded("eof-result")
+    }
+}
+
 fn replay(path: &str, session: &str, remove_lf: bool) {
     let bytes = fixture(path, session, remove_lf);
     let start = bytes.iter().rposition(|&b| b == b'\n').unwrap() + 1;
-    let (ctx, seed) = seeded("eof-result");
+    let (ctx, seed) = replay_seed(remove_lf);
     let mut driver = Driver::start(&ctx, &seed, &WriterConfig::default());
     driver.spawn_child();
+    assert_eq!(
+        seed.evidence().observation.event_projection_truncated,
+        remove_lf
+    );
     driver.capture(&bytes[..start]);
     let middle = start + (bytes.len() - start) / 2;
     driver.capture(&bytes[start..middle]);

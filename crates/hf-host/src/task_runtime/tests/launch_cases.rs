@@ -2,17 +2,17 @@
 //! started with, how its stdin is fed and closed, and how short or absent delivery settles.
 use super::{
     ack_loss::{failure_of, is_unknown, retain_with},
-    harness::{Act, Ctx, Outcome, Script, Seed, WriterConfig, drive_case, start_owner, with_case},
+    harness::{Act, Ctx, Outcome, Script, Seed, WriterConfig, start_owner, with_case},
     launch_seed::{Tamper, build, prepare, record},
+    launch_support::{assert_sequence, events, run},
     owner_cases::started,
     serial_case,
 };
-use crate::task_runtime::{
-    binding::LiveCodec, dispatch_child::Reply, seams::OwnerPoint, writer_slot::WriterSlot,
-};
+use crate::task_runtime::{binding::LiveCodec, seams::OwnerPoint, writer_slot::WriterSlot};
 use hf_application::backend_launch::{BackendLaunchPlanner, LaunchRequest};
 use hf_backends::claude::ClaudeLaunch;
 use hf_domain::{
+    event_read::{EventFilter, EventQuery},
     launch_options::{Freedom, LaunchOptions, TurnCap},
     ownership::Phase,
 };
@@ -44,34 +44,6 @@ fn planned_args(seed: &Seed, prompt: &str, options: &LaunchOptions) -> Vec<Strin
     };
     ClaudeLaunch::new(&codec).plan(&request).unwrap().args
 }
-struct Ran {
-    ctx: Ctx,
-    seed: Seed,
-    outcome: Outcome,
-    input_bytes: u64,
-    input_closed: bool,
-    reply: Option<Result<Reply, crate::task_runtime::Error>>,
-}
-fn run(name: &str, steps: &str, options: &LaunchOptions, prompt: &str) -> Ran {
-    let ctx = Ctx::new(name);
-    let seed = build(&ctx, steps, options, prompt, &Tamper::default());
-    prepare(&seed).expect("T0");
-    let script = Rc::new(Script::default());
-    let case = start_owner(&ctx, &seed, &WriterConfig::default(), &script, None);
-    let ((outcome, input_bytes, input_closed), reply) = with_case(&ctx, case, |case| {
-        let outcome = drive_case(&mut case.runtime);
-        (outcome, case.runtime.input_bytes, case.runtime.input_closed)
-    });
-    Ran {
-        ctx,
-        seed,
-        outcome,
-        input_bytes,
-        input_closed,
-        reply,
-    }
-}
-
 #[test]
 #[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn a_positional_run_starts_with_the_prompt_in_argv_and_stdin_on_dev_null() {
@@ -91,6 +63,10 @@ fn a_positional_run_starts_with_the_prompt_in_argv_and_stdin_on_dev_null() {
     // Nothing is written, and the input is closed from the start.
     assert_eq!((ran.input_bytes, ran.input_closed), (0, true));
     assert_eq!(ran.seed.task_status().as_deref(), Some("completed"));
+    assert_sequence(
+        &ran.seed,
+        &["task_started", "assistant_text", "usage", "task_finished"],
+    );
     ran.seed.assert_never_accepted();
 }
 
@@ -119,6 +95,10 @@ fn a_piped_once_run_delivers_exactly_the_prompt_and_then_end_of_file() {
         (prompt.len() as u64, true)
     );
     assert_eq!(ran.seed.task_status().as_deref(), Some("completed"));
+    assert_sequence(
+        &ran.seed,
+        &["task_started", "assistant_text", "usage", "task_finished"],
+    );
 }
 
 #[test]
@@ -144,6 +124,60 @@ fn a_live_run_of_a_restricted_freedom_keeps_its_pipe_and_discloses_its_freedom()
     let status = ran.seed.status_text().unwrap();
     assert!(status.contains("\"freedom\":\"read_only\""), "{status}");
     assert!(status.contains("\"live_input\":true"), "{status}");
+    assert_sequence(
+        &ran.seed,
+        &[
+            "user_message",
+            "task_started",
+            "assistant_text",
+            "usage",
+            "task_finished",
+        ],
+    );
+    let initial = &events(&ran.seed)[0];
+    let body = std::str::from_utf8(&initial.body).unwrap();
+    assert!(body.contains("\"source\":\"initial\""));
+    assert!(body.contains("\"raw_offset\":null"));
+    assert!(body.contains(PROMPT));
+}
+
+#[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
+fn a_live_run_without_stdout_still_closes_the_initial_event_stream() {
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::launch_cases::a_live_run_without_stdout_still_closes_the_initial_event_stream",
+    );
+    let _serial = serial_case();
+    let ran = run(
+        "launch-live-no-stdout",
+        "read,exit:0",
+        &launch(Freedom::ReadOnly, None),
+        PROMPT,
+    );
+    assert_eq!(ran.outcome, Outcome::Settled(0));
+    assert_eq!(
+        ran.input_bytes,
+        hf_interfaces::task_runtime::encode_live_message(PROMPT)
+            .unwrap()
+            .len() as u64
+    );
+    assert_sequence(&ran.seed, &["user_message", "task_finished"]);
+    let page = ran
+        .seed
+        .store()
+        .event_read(
+            &EventQuery {
+                task: ran.seed.binding.task.clone(),
+                limit: 10,
+                filter: EventFilter::All,
+                from_oldest: true,
+                cursor: None,
+            },
+            super::harness::deadline(),
+        )
+        .unwrap();
+    assert_eq!(page.facts.unwrap().eof_finished_seq, Some(2));
+    assert_eq!(ran.seed.evidence().observation.stdout_end, 0);
 }
 
 #[test]

@@ -163,6 +163,22 @@ impl InitialIntentValidator for Admission {
     }
 }
 impl SpawnProjectionValidator for Admission {
+    fn initial_user_message(
+        &self,
+        intent: &LaunchIntent,
+        facts: &SpawnProjectionFacts<'_>,
+    ) -> Result<Option<InitialUserMessage>, InvalidIntent> {
+        if self.idle_policy().is_some() || self.launch().1 != StdinShape::Live {
+            return Ok(None);
+        }
+        initial_user_message(
+            &intent.binding.task,
+            &intent.create.prompt,
+            facts.initial.started_at,
+        )
+        .map(Some)
+    }
+
     fn validate(
         &self,
         intent: &LaunchIntent,

@@ -146,6 +146,11 @@ fn declared_incidental_run_uses_writer_stop_once_and_keeps_original_success() {
     });
     assert_eq!(outcome, Outcome::Settled(0));
     assert!(
+        super::launch_support::events(&seed)
+            .iter()
+            .all(|event| event.kind.as_deref() != Some("user_message"))
+    );
+    assert!(
         matches!(reply, Some(Ok(crate::task_runtime::dispatch_child::Reply::Started(task))) if task == seed.binding.task.as_str())
     );
     let frame = std::fs::read(ctx.fake.gates.join("stop-frame")).unwrap();

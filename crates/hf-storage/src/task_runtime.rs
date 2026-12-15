@@ -109,8 +109,9 @@ impl Store {
                     return Err(Error::OwnershipConflict);
                 }
                 let intent = load(self, tx, binding)?.ok_or(Error::InvalidOwnership)?;
-                validate_spawn(&intent, task, child, validator)?;
+                let initial = validate_spawn(&intent, task, child, validator)?;
                 task_writer::create_in(tx, task)?;
+                crate::spawn_initial::append(tx, &mut current, initial, deadline)?;
                 current.ownership.child = Some(child.clone());
                 current.ownership.phase = Phase::SpawnObserved;
                 ownership_codec::next(&mut current.ownership)?;
@@ -121,8 +122,12 @@ impl Store {
                     .filter(|v| *v <= i64::MAX as u64)
                     .ok_or(Error::LimitExceeded)?;
                 tx.execute(
-                    "UPDATE lifecycle_records SET revision=?2 WHERE task=?1",
-                    params![binding.task.as_str(), current.revision as i64],
+                    "UPDATE lifecycle_records SET revision=?2,observation=?3 WHERE task=?1",
+                    params![
+                        binding.task.as_str(),
+                        current.revision as i64,
+                        crate::lifecycle_codec::encode(&current.observation)
+                    ],
                 )?;
                 tx.execute(
                     "UPDATE launch_attempts SET state='spawned' WHERE name=?1",
@@ -138,7 +143,7 @@ fn validate_spawn(
     task: &crate::TaskCreate,
     child: &ProcessIdentity,
     validator: &dyn SpawnProjectionValidator,
-) -> Result<()> {
+) -> Result<Option<hf_application::task_runtime::InitialUserMessage>> {
     let f = &task.facts;
     if hf_domain::timestamp::parse_micros(&f.started_at) != Some(f.started_at_us)
         || f.id != intent.binding.task
@@ -155,28 +160,26 @@ fn validate_spawn(
     {
         return Err(Error::InvalidOwnership);
     }
+    let facts = SpawnProjectionFacts {
+        initial: hf_application::task_lifecycle::InitialProjectionFacts {
+            task: &f.id,
+            backend: &f.backend,
+            repo_path: &f.repo_path,
+            session_id: &f.session_id,
+            status: &f.status,
+            started_at: &f.started_at,
+            title: f.title.as_deref(),
+            model: f.model.as_deref(),
+            continuation_of: f.continuation_of.as_ref(),
+            chain_root: f.chain_root.as_deref(),
+        },
+        child,
+    };
     validator
-        .validate(
-            intent,
-            &SpawnProjectionFacts {
-                initial: hf_application::task_lifecycle::InitialProjectionFacts {
-                    task: &f.id,
-                    backend: &f.backend,
-                    repo_path: &f.repo_path,
-                    session_id: &f.session_id,
-                    status: &f.status,
-                    started_at: &f.started_at,
-                    title: f.title.as_deref(),
-                    model: f.model.as_deref(),
-                    continuation_of: f.continuation_of.as_ref(),
-                    chain_root: f.chain_root.as_deref(),
-                },
-                child,
-            },
-            &task.header,
-            &task.status,
-            &task.prompt,
-        )
+        .validate(intent, &facts, &task.header, &task.status, &task.prompt)
+        .map_err(|_| Error::InvalidOwnership)?;
+    validator
+        .initial_user_message(intent, &facts)
         .map_err(|_| Error::InvalidOwnership)
 }
 pub(crate) fn load(

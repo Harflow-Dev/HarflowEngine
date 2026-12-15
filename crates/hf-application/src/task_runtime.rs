@@ -18,7 +18,21 @@ pub struct SpawnProjectionFacts<'a> {
     pub initial: InitialProjectionFacts<'a>,
     pub child: &'a ProcessIdentity,
 }
+/// Canonical bridge event for the stored initial live-input intent.
+pub struct InitialUserMessage {
+    pub body: Vec<u8>,
+    pub truncated: bool,
+}
 pub trait SpawnProjectionValidator {
+    /// Optional trusted projection after the canonical Spawn validation succeeds.
+    fn initial_user_message(
+        &self,
+        _intent: &LaunchIntent,
+        _facts: &SpawnProjectionFacts<'_>,
+    ) -> Result<Option<InitialUserMessage>, InvalidIntent> {
+        Ok(None)
+    }
+
     fn validate(
         &self,
         intent: &LaunchIntent,
