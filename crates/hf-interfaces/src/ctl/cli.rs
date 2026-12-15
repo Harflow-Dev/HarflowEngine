@@ -51,6 +51,9 @@ pub enum Parsed {
         json: bool,
         task_id: String,
     },
+    ResourcesRelease {
+        json: bool,
+    },
     ResourcesRepair {
         json: bool,
     },
@@ -268,6 +271,7 @@ fn command_options(name: &str) -> Vec<Opt> {
         name if super::cli_workflow::is_workflow(name) => super::cli_workflow::options(name),
         "state-recover" => super::cli_recover::OPTIONS.to_vec(),
         "launch-settle" => super::cli_settle::OPTIONS.to_vec(),
+        "resources-release" => super::cli_settle::RELEASE_OPTIONS.to_vec(),
         "worktree-remove" => super::cli_cleanup::WORKTREE_OPTIONS.to_vec(),
         "mcp-allowlist" => super::cli_mcp::OPTIONS.to_vec(),
         "status" => vec![OBSERVER, BRIEF],
@@ -297,6 +301,7 @@ fn build(name: &str, program: &str, parsed: &Scan) -> Result<(Parsed, usize), Us
         "resources-repair" => both(Parsed::ResourcesRepair { json: parsed.json }),
         "state-recover" => both(super::cli_recover::parse(program, parsed)?),
         "launch-settle" => both(super::cli_settle::parse(program, parsed)?),
+        "resources-release" => both(super::cli_settle::release(program, parsed)?),
         "worktree-remove" => both(super::cli_cleanup::worktree(program, parsed)?),
         "mcp-allowlist" => both(super::cli_mcp::parse(program, parsed)?),
         "list" => both(parse_list(parsed)?),

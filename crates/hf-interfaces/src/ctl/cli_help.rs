@@ -24,6 +24,7 @@ pub fn help_text(command: Option<&str>) -> String {
         Some("cancel") => "usage: harflow-ctl cancel TASK [--json]\n".into(),
         Some("resume") => "usage: harflow-ctl resume TASK [TEXT] [--json]\n".into(),
         Some("resources-repair") => resources_repair_help(),
+        Some("resources-release") => resources_release_help(),
         Some("launch-settle") => "usage: harflow-ctl launch-settle [-h] --task-id TASK_ID --confirm-uncertain [--json]\n".to_string(),
         Some("state-recover") => "usage: harflow-ctl state-recover [-h] --operation-id OPERATION_ID\n                                 --confirmation-token CONFIRMATION_TOKEN [--json]\n".to_string(),
         Some("version-info") => "usage: harflow-ctl version-info [-h] [--json]\n".to_string(),
@@ -87,6 +88,20 @@ fn resources_repair_help() -> String {
         "usage: harflow-ctl resources-repair [-h] [--json]\n\n",
         "Resource ledger repair is unavailable.\n\noptions:\n",
         "  -h, --help  show this help message and exit\n",
+        "  --json\n"
+    )
+    .to_string()
+}
+
+fn resources_release_help() -> String {
+    concat!(
+        "usage: harflow-ctl resources-release [-h] --reservation-id RESERVATION_ID\n",
+        "                                     --confirm-uncertain [--also-release-session] [--json]\n\n",
+        "Resource reservation release is unavailable.\n\noptions:\n",
+        "  -h, --help  show this help message and exit\n",
+        "  --reservation-id RESERVATION_ID\n",
+        "  --confirm-uncertain\n",
+        "  --also-release-session\n",
         "  --json\n"
     )
     .to_string()

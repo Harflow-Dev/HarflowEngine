@@ -145,3 +145,132 @@ fn help_and_bad_syntax_precede_marker_and_root_checks() {
     assert!(!invalid.stderr.contains("verified human"));
     assert_eq!(services.root_reads.get(), 0);
 }
+
+#[test]
+fn release_markers_and_missing_read_ports_ignore_the_session_flag_and_target_shape() {
+    let marker = MARKER.replace(
+        "repair the resource ledger",
+        "release a resource reservation",
+    );
+    let undecidable = UNDECIDABLE.replace(
+        "repair the resource ledger",
+        "release a resource reservation",
+    );
+    for target in [
+        "--reservation-id",
+        "--reservation-id=",
+        "--reservation-id=malformed",
+    ] {
+        for session in [false, true] {
+            for json in [false, true] {
+                let mut args = vec!["resources-release", target];
+                if target == "--reservation-id" {
+                    args.push("malformed");
+                }
+                args.push("--confirm-uncertain");
+                if session {
+                    args.push("--also-release-session");
+                }
+                if json {
+                    args.push("--json");
+                }
+                let marked = Services::new(
+                    EnvMarkers {
+                        present: true,
+                        non_empty: false,
+                    },
+                    true,
+                );
+                assert_refusal(&invoke(&marked, &args), json, "agent_caller", &marker);
+                assert_eq!(marked.root_reads.get(), 0);
+
+                let unmarked = Services::new(EnvMarkers::default(), false);
+                assert_refusal(
+                    &invoke(&unmarked, &args),
+                    json,
+                    "caller_undecidable",
+                    &undecidable,
+                );
+                assert_eq!(unmarked.root_reads.get(), 1);
+            }
+        }
+    }
+}
+
+#[test]
+fn release_help_and_required_options_precede_authority() {
+    let services = Services::new(
+        EnvMarkers {
+            present: true,
+            non_empty: false,
+        },
+        true,
+    );
+    let help = invoke(&services, &["resources-release", "--help"]);
+    assert_eq!(help.code, 0, "{help:?}");
+    for expected in [
+        "usage: harflow-ctl resources-release",
+        "--reservation-id",
+        "--confirm-uncertain",
+        "--also-release-session",
+        "--json",
+        "unavailable",
+    ] {
+        assert!(help.stdout.contains(expected), "{help:?}");
+    }
+    assert!(help.stderr.is_empty());
+    let cases: &[(&[&str], &str)] = &[
+        (
+            &["resources-release", "--json"],
+            "the following arguments are required: --reservation-id, --confirm-uncertain",
+        ),
+        (
+            &["resources-release", "--reservation-id", "x", "--json"],
+            "the following arguments are required: --confirm-uncertain",
+        ),
+        (
+            &["resources-release", "--confirm-uncertain", "--json"],
+            "the following arguments are required: --reservation-id",
+        ),
+        (
+            &["resources-release", "--reservation-id", "--json"],
+            "argument --reservation-id: expected one argument",
+        ),
+    ];
+    for (args, message) in cases {
+        let result = invoke(&services, args);
+        assert_eq!(result.code, 2, "{result:?}");
+        let document: Value = serde_json::from_str(&result.stdout).unwrap();
+        assert_eq!(document["error"]["code"], "usage");
+        assert_eq!(document["error"]["message"], *message, "{result:?}");
+        assert_eq!(
+            result.stderr,
+            format!("harflow-ctl resources-release: error: {message}\n")
+        );
+    }
+    for args in [
+        &[
+            "resources-release",
+            "--reservation-id",
+            "x",
+            "--confirm-uncertain",
+            "extra",
+            "--json",
+        ][..],
+        &[
+            "resources-release",
+            "--reservation-id",
+            "x",
+            "--confirm-uncertain",
+            "--unknown",
+            "--json",
+        ][..],
+    ] {
+        let result = invoke(&services, args);
+        assert_eq!(result.code, 2, "{result:?}");
+        let document: Value = serde_json::from_str(&result.stdout).unwrap();
+        assert_eq!(document["error"]["code"], "usage");
+        assert!(!result.stderr.contains("verified human"));
+    }
+    assert_eq!(services.root_reads.get(), 0);
+}

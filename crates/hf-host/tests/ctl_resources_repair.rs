@@ -110,3 +110,143 @@ fn marker_refusals_leave_initialized_state_untouched() {
         }
     }
 }
+
+const RELEASE_VERB: &str = "release a resource reservation";
+const RELEASE_UNAVAILABLE: &str = "Resource reservation release is unavailable.";
+
+fn seed_reservation(scratch: &Scratch) {
+    use hf_domain::{
+        ownership::Id,
+        resource_ledger::{Binding, ResourceNames, State},
+    };
+    let _lease = ctl_reads_store_support::exclusive();
+    let store = hf_storage::Store::open(
+        scratch.root(),
+        hf_storage::Limits::default(),
+        ctl_reads_store_support::later(),
+        hf_platform::lease::shared(),
+    )
+    .unwrap();
+    let id = |value| Id::new(format!("{value:032x}")).unwrap();
+    let binding = Binding {
+        reservation: id(1_u64),
+        owner: id(2_u64),
+        root: Id::new(store.identity().generation.clone()).unwrap(),
+        attempt: id(3_u64),
+    };
+    let names = ResourceNames::new(vec!["fixture".into()]).unwrap();
+    let reservation = store
+        .resource_acquire(&binding, &names, ctl_reads_store_support::later())
+        .unwrap();
+    assert_eq!(reservation.state, State::Held);
+    assert_eq!(reservation.fence.binding, binding);
+}
+
+#[test]
+fn direct_release_refusal_preserves_the_held_reservation_with_and_without_session_flag() {
+    let scratch = Scratch::new("release-direct");
+    initialized_store(&scratch);
+    seed_reservation(&scratch);
+    let before = store_snapshot(&scratch);
+    for target in ["00000000000000000000000000000001", "malformed", ""] {
+        for session in [false, true] {
+            let mut args = vec![
+                "resources-release",
+                "--reservation-id",
+                target,
+                "--confirm-uncertain",
+            ];
+            if session {
+                args.push("--also-release-session");
+            }
+            assert_refusal(
+                &run_json(&scratch, &args),
+                "invalid_params",
+                RELEASE_UNAVAILABLE,
+            );
+            assert_store_read_only(&scratch, &before);
+            let plain = run(&scratch, &args, &[]);
+            assert_eq!(plain.code, 1, "{plain:?}");
+            assert!(plain.stdout.is_empty(), "{plain:?}");
+            assert_eq!(
+                plain.stderr,
+                format!("harflow-ctl: error: {RELEASE_UNAVAILABLE}\n")
+            );
+            assert_store_read_only(&scratch, &before);
+        }
+    }
+}
+
+#[test]
+fn release_agent_and_unknown_caller_refusals_preserve_the_held_reservation() {
+    for (identity, code, detail, label) in [
+        (
+            true,
+            "agent_caller",
+            "an agent caller was detected",
+            "known",
+        ),
+        (
+            false,
+            "caller_undecidable",
+            "it could not be established that no agent is running this",
+            "unknown",
+        ),
+    ] {
+        let scratch = Scratch::new(&format!("release-caller-{label}"));
+        add_related_caller(&scratch, identity);
+        seed_reservation(&scratch);
+        let before = store_snapshot(&scratch);
+        for session in [false, true] {
+            let mut args = vec![
+                "resources-release",
+                "--reservation-id=malformed",
+                "--confirm-uncertain",
+            ];
+            if session {
+                args.push("--also-release-session");
+            }
+            assert_refusal(
+                &run_json(&scratch, &args),
+                code,
+                &format!("Only a verified human may {RELEASE_VERB}: {detail}"),
+            );
+            assert_store_read_only(&scratch, &before);
+        }
+    }
+}
+
+#[test]
+fn release_missing_and_invalid_roots_refuse_without_creation() {
+    let scratch = Scratch::new("release-missing");
+    let args = [
+        "resources-release",
+        "--reservation-id=",
+        "--confirm-uncertain",
+        "--also-release-session",
+        "--json",
+    ];
+    let undecidable = format!(
+        "Only a verified human may {RELEASE_VERB}: it could not be established that no agent is running this"
+    );
+    assert_refusal(
+        &run(&scratch, &args, &[]),
+        "caller_undecidable",
+        &undecidable,
+    );
+    assert_refusal(
+        &run(&scratch, &args, &[("HARFLOW_STATE_ROOT", "relative")]),
+        "caller_undecidable",
+        &undecidable,
+    );
+    assert_refusal(
+        &run(
+            &scratch,
+            &args,
+            &[("HARFLOW_STATE_ROOT", "relative"), ("HARFLOW_TASK_ID", "")],
+        ),
+        "agent_caller",
+        &marker_message(RELEASE_VERB),
+    );
+    assert!(!scratch.root().exists());
+}

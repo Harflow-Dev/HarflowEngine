@@ -299,6 +299,12 @@ fn run(parsed: Parsed, services: &dyn CtlServices, format: &str, json_requested:
             "settle an uncertain launch",
             "Launch settlement is unavailable.",
         ),
+        Parsed::ResourcesRelease { json } => super::settle_dispatch::run(
+            services,
+            json,
+            "release a resource reservation",
+            "Resource reservation release is unavailable.",
+        ),
         Parsed::ResourcesRepair { json } => super::settle_dispatch::run(
             services,
             json,

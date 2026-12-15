@@ -69,6 +69,7 @@ pub(super) fn refusal_command(command: &str) -> Option<&'static str> {
         "worktree-remove" => "worktree-remove",
         "scratch" => "scratch",
         "resources-repair" => "resources-repair",
+        "resources-release" => "resources-release",
         _ => return None,
     })
 }
