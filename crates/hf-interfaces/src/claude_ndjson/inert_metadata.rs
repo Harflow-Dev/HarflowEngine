@@ -94,7 +94,7 @@ fn root_session(value: &Value, limits: Limits) -> bool {
         && value.get("parent_tool_use_id").is_none_or(Value::is_null)
 }
 
-fn dashed_uuid(uuid: &str) -> bool {
+pub(super) fn dashed_uuid(uuid: &str) -> bool {
     uuid.len() == 36
         && uuid.bytes().enumerate().all(|(index, byte)| {
             if matches!(index, 8 | 13 | 18 | 23) {

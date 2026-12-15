@@ -19,7 +19,8 @@ impl Decoder {
                 && self.background_session.is_none()
                 && (inert_metadata::task_summary(&v, self.limits)?
                     || inert_metadata::thinking_tokens(&v, self.limits)?
-                    || inert_metadata::signed_thinking(&v, self.limits)?)
+                    || inert_metadata::signed_thinking(&v, self.limits)?
+                    || super::permission_frame::tool_id(&v, self.limits)?.is_some())
             {
                 let session = v["session_id"].as_str().ok_or(BackendError::Shape)?;
                 if session.len().saturating_add(self.attempt.as_str().len())

@@ -26,9 +26,10 @@ or replaces the stored note, so it cannot serve as the omission carrier.
 
 The controlled r07 comparison uses its accepted init and exact adapted root
 result. It compares identity, category, remedy and observed version after
-excluding tool input. Full r07 remains a negative control: its unsupported
-system frame creates a gap before the result. No full recording admission,
-qualified denial categories, permission routing, continuation, public schema,
+excluding tool input. The later [ordinary permission-frame slice](P05b-ordinary-permission-frame.md)
+admits the measured correlated r07 system frame; an invalid replacement frame
+retains the full-recording negative control. No qualified denial categories,
+permission routing, continuation, public schema,
 capability, transaction or D15 policy change is introduced.
 
 The isolated scope passed 94 Rust tests, pinned formatting, Clippy,

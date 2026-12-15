@@ -185,7 +185,22 @@ fn loss_quota_cancel_and_full_recording_do_not_disclose() {
         let mut driver = Driver::start(&ctx, &seed, &WriterConfig::default());
         driver.spawn_child();
         if mode == "full" {
-            let text = std::str::from_utf8(R07).unwrap().replace(ORIGINAL, SESSION);
+            // Keep the full recording as a negative control by changing only the
+            // permission frame's tool ID. The outstanding root call remains unchanged.
+            let text = std::str::from_utf8(R07)
+                .unwrap()
+                .lines()
+                .enumerate()
+                .map(|(index, line)| {
+                    let line = line.replace(ORIGINAL, SESSION);
+                    let line = if index == 18 {
+                        line.replace("toolu_SCRUBBED0002", "toolu_FOREIGN")
+                    } else {
+                        line
+                    };
+                    format!("{line}\n")
+                })
+                .collect::<String>();
             capture(&mut driver, text.as_bytes());
         } else {
             capture(&mut driver, &recorded_line(1));

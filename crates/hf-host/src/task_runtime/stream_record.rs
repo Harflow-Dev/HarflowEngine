@@ -161,6 +161,23 @@ impl Stream {
     }
     fn boundary(&mut self) -> Result<(), Fault> {
         let boundary = line_boundary(&self.line).map_err(|_| Fault::Malformed)?;
+        if let Boundary::PermissionDenied(id) = &boundary {
+            return if self.initialized
+                && self.background.is_none()
+                && !self.terminal
+                && !self.staged.terminal
+                && !self.turn_open
+                && self.blocks.is_empty()
+                && self
+                    .tools
+                    .iter()
+                    .any(|(parent, tool)| parent.is_none() && tool == id)
+            {
+                Ok(())
+            } else {
+                Err(Fault::Malformed)
+            };
+        }
         if boundary == Boundary::SignedThinking {
             return if self.background.is_none() && self.turn_open && self.blocks.len() == 1 {
                 Ok(())

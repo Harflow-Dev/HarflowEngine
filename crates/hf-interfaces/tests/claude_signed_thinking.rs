@@ -86,10 +86,10 @@ fn recorded_envelopes_are_ordinary_metadata_only() {
         serde_json::from_str::<Value>(lines[28]).unwrap()["session_id"],
         session
     );
-    assert!(matches!(
+    metadata(
         ordinary(lines[18], Limits::default()),
-        Outcome::Fault(_)
-    ));
+        "00000000-0000-4000-8000-000000000001",
+    );
 }
 
 #[test]

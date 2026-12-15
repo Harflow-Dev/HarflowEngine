@@ -11,6 +11,7 @@ pub enum Boundary {
     Delta(u64),
     MessageDelta,
     SignedThinking,
+    PermissionDenied(String),
 }
 pub(super) fn production_boundary(v: &Value) -> Result<Boundary, BackendError> {
     if v["type"] != "stream_event" {
@@ -40,6 +41,9 @@ pub fn line_boundary(bytes: &[u8]) -> Result<Boundary, BackendError> {
     let v: Value = serde_json::from_slice(bytes).map_err(|_| BackendError::Shape)?;
     if super::inert_metadata::signed_thinking(&v, super::Limits::default())? {
         return Ok(Boundary::SignedThinking);
+    }
+    if let Some(id) = super::permission_frame::tool_id(&v, super::Limits::default())? {
+        return Ok(Boundary::PermissionDenied(id.to_owned()));
     }
     production_boundary(&v)
 }

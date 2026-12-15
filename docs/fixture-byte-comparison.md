@@ -124,6 +124,16 @@ The controlled r07 init/result replay compares the reduced denial identity,
 unclassified category, existing remedy and observed Claude Code version with
 the pinned Python oracle, excluding tool input. Stored header/status and
 finished-event byte budgets are asserted independently. This result-only
-comparison does not admit the full recording or evaluate refusal text.
+comparison does not evaluate refusal text.
 See [the bounded result receipt](migration-receipts/P05b-ordinary-result-denials.md).
 Validation and exact commit remain subject to the integrated gate evidence.
+
+The [ordinary permission-frame slice](migration-receipts/P05b-ordinary-permission-frame.md)
+adds full r07 replay with and without its 432-byte line 19, substituting only
+the session. The comparison checks unchanged result digest, summary, denial
+values and event kinds/sequences without observed timestamps. Init and tool-call
+offsets remain equal; later tool-result, assistant-text and usage offsets,
+result source end and stdout end differ by exactly 432 bytes. Whole and split
+arrival use the same expectations. The frame itself supplies no denial facts;
+classification remains the bounded result path's unclassified display.
+Integrated validation is recorded separately by the owning migration handoff.

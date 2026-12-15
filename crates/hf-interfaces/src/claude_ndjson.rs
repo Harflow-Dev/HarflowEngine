@@ -18,6 +18,7 @@ pub use inert_metadata::root_inert_metadata;
 mod json;
 mod limits;
 mod normalize;
+mod permission_frame;
 mod production;
 mod project;
 mod stop;

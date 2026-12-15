@@ -16,6 +16,9 @@ const HELPERS: [&str; 3] = [
 const PREFIX: &str = "task_runtime::tests::";
 
 pub(super) const CASES: &[&str] = &[
+    "task_runtime::tests::writer_permission_cases::pinned_permission_replay_preserves_result_and_events",
+    "task_runtime::tests::writer_permission_boundary_cases::permission_requires_a_closed_turn_and_outstanding_root_tool",
+    "task_runtime::tests::writer_permission_boundary_cases::permission_frame_cannot_complete_a_tool_or_supply_denial_authority",
     "task_runtime::tests::writer_denial_cases::strict_result_scope_and_array_limit",
     "task_runtime::tests::writer_denial_cases::pinned_result_discloses_only_bounded_identity",
     "task_runtime::tests::writer_denial_cases::denial_without_summary_and_late_gap",

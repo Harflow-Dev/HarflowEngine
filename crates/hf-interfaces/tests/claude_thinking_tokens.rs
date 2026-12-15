@@ -62,10 +62,10 @@ fn pinned_thinking_records_keep_background_and_fixture_boundaries() {
             Outcome::Fault(_)
         ));
     }
-    assert!(matches!(
+    metadata(
         ordinary(lines[18], Limits::default()),
-        Outcome::Fault(_)
-    ));
+        "00000000-0000-4000-8000-000000000001",
+    );
 }
 
 #[test]
