@@ -244,7 +244,7 @@ fn last_end(tx: &Transaction<'_>, id: &TaskId) -> Result<u64> {
 /// The seq of the task's last valid record, read backwards along the start index. It walks
 /// back over any trailing non-valid records, so it is one lookup for a log ending in a valid
 /// event and, at worst, every record of the task when none is valid (an all-oversized log).
-fn last_valid_seq(tx: &Transaction<'_>, id: &TaskId) -> Result<Option<u64>> {
+pub(crate) fn last_valid_seq(tx: &Transaction<'_>, id: &TaskId) -> Result<Option<u64>> {
     let seq: Option<Option<i64>> = tx
         .query_row(
             "SELECT seq FROM event_records INDEXED BY event_starts WHERE task=?1 AND class=0 ORDER BY start DESC LIMIT 1",

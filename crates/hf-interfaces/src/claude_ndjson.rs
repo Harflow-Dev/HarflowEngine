@@ -158,6 +158,38 @@ impl Decoder {
         self.closed = true;
         true
     }
+    /// Immutable strict ordinary decoding of an exact final successful result fragment.
+    pub fn peek_eof_result(&self, expected: &[u8]) -> Option<Vec<BackendRecord>> {
+        if !self.production
+            || self.background_session.is_some()
+            || self.closed
+            || self.fault.is_some()
+            || self.pending.is_empty()
+            || self.pending.len() > self.limits.max_line_bytes
+            || self.pending != expected
+        {
+            return None;
+        }
+        let Outcome::Event(records) = self.decode_line().ok()? else {
+            return None;
+        };
+        if records.len() != 1
+            || records[0].parent.is_some()
+            || records[0].kind != (hf_domain::backend::RecordKind::Terminal { failed: false })
+        {
+            return None;
+        }
+        Some(records)
+    }
+    /// Closes a previously admitted exact EOF fragment after confirmed publication.
+    pub fn close_eof_result(&mut self, expected: &[u8]) -> bool {
+        if self.peek_eof_result(expected).is_none() {
+            return false;
+        }
+        self.pending.clear();
+        self.closed = true;
+        true
+    }
     /// Clean physical EOF is permitted without a terminal observation.
     pub fn finish(&mut self) -> Result<(), BackendError> {
         if let Some(error) = self.fault {

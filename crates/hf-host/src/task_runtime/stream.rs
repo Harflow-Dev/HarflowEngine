@@ -29,7 +29,7 @@ pub(super) struct Staged {
     pub(super) terminal: bool,
 }
 pub struct Stream {
-    decoder: Decoder,
+    pub(super) decoder: Decoder,
     pub(super) pending_diagnostic: Option<hf_interfaces::task_runtime::CapturedQuotaDiagnostic>,
     pub(super) stop: Option<super::stream_stop::PendingStop>,
     pub(super) background: Option<super::stream_background::BackgroundState>,
@@ -46,7 +46,7 @@ pub struct Stream {
     pub(super) next_seq: u64,
     pub(super) turn_open: bool,
     pub(super) blocks: Vec<u64>,
-    summary: Option<(String, ResultWitness)>,
+    pub(super) summary: Option<(String, ResultWitness)>,
     malformed: bool,
     pub(super) quota_error_seen: bool,
     pub(super) staged: Staged,

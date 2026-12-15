@@ -272,6 +272,24 @@ impl Writer {
         );
         self.committed(result)
     }
+    pub(super) fn finish_eof_result(
+        &mut self,
+        publication: &TerminalPublication<'_>,
+        eof: &hf_storage::EofResultPublication<'_>,
+        deadline: Instant,
+    ) -> Result<(), Error> {
+        self.begin()?;
+        let fence = self.evidence.ownership.fence().ok_or(Error::Refused)?;
+        let result = self.store.publish_task_terminal_eof_result(
+            &self.evidence.binding,
+            &fence,
+            self.evidence.revision,
+            publication,
+            eof,
+            deadline,
+        );
+        self.committed(result)
+    }
     pub(super) fn finish_incidental(
         &mut self,
         publication: &TerminalPublication<'_>,

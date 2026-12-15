@@ -55,7 +55,7 @@ impl Store {
         p: &TerminalPublication<'_>,
         deadline: Instant,
     ) -> Result<LifecycleEvidence> {
-        self.publish_terminal(binding, fence, expected_revision, p, None, deadline)?
+        self.publish_terminal(binding, fence, expected_revision, p, (None, None), deadline)?
             .ok_or(Error::InvalidOwnership)
     }
     pub fn publish_task_terminal_incidental(
@@ -72,7 +72,7 @@ impl Store {
             fence,
             expected_revision,
             p,
-            Some(TerminalCorrection::Stop(incidental)),
+            (Some(TerminalCorrection::Stop(incidental)), None),
             deadline,
         )
     }
@@ -90,9 +90,28 @@ impl Store {
             fence,
             expected_revision,
             p,
-            Some(TerminalCorrection::Natural(natural)),
+            (Some(TerminalCorrection::Natural(natural)), None),
             deadline,
         )
+    }
+    pub fn publish_task_terminal_eof_result(
+        &self,
+        binding: &LifecycleBinding,
+        fence: &Fence,
+        expected_revision: u64,
+        p: &TerminalPublication<'_>,
+        eof: &crate::runtime_eof_result::EofResultPublication<'_>,
+        deadline: Instant,
+    ) -> Result<LifecycleEvidence> {
+        self.publish_terminal(
+            binding,
+            fence,
+            expected_revision,
+            p,
+            (None, Some(eof)),
+            deadline,
+        )?
+        .ok_or(Error::InvalidOwnership)
     }
     fn publish_terminal(
         &self,
@@ -100,9 +119,13 @@ impl Store {
         fence: &Fence,
         expected_revision: u64,
         p: &TerminalPublication<'_>,
-        correction: Option<TerminalCorrection<'_>>,
+        admissions: (
+            Option<TerminalCorrection<'_>>,
+            Option<&crate::runtime_eof_result::EofResultPublication<'_>>,
+        ),
         deadline: Instant,
     ) -> Result<Option<LifecycleEvidence>> {
+        let (correction, eof) = admissions;
         ownership_write::generation(self, &binding.generation)?;
         crate::event_writer::check_event(p.event)?;
         if p.event.kind != "task_finished"
@@ -120,9 +143,12 @@ impl Store {
                 admission.admit(&current,p.observation)?;
                 if crate::cancel_request::load(tx,binding)?.is_some() { return Ok(None); }
             }
+            if let Some(eof) = eof {
+                crate::runtime_eof_result::validate(tx, &current, p, eof)?;
+            }
             // The stored launch metadata decides the launch-dependent members of the projection.
             let intent=crate::task_runtime::load(self,tx,binding)?.ok_or(Error::InvalidOwnership)?;
-            validate(&current,p,&intent.create.metadata,correction.is_some(),matches!(correction,Some(TerminalCorrection::Natural(_))))?;
+            validate(&current,p,&intent.create.metadata,correction.is_some(),eof.is_some() || matches!(correction,Some(TerminalCorrection::Natural(_))))?;
             let progress=|o:&ExecutionObservation|CaptureProgress {stdout_end:o.stdout_end,stderr_end:o.stderr_end,known_loss:o.capture_known_loss};
             p.capture.admit(&DurableCaptureRequest {binding,child:current.ownership.child.as_ref().ok_or(Error::InvalidOwnership)?,previous:progress(&current.observation),next:progress(p.observation)}).map_err(|_|Error::InvalidOwnership)?;
             p.settlement.admit(&current,p.observation).map_err(|_|Error::InvalidOwnership)?;
@@ -133,12 +159,15 @@ impl Store {
 
             let existing:(String,String,String,String,i64)=tx.query_row("SELECT backend,repo_path,session_id,started_at,started_at_us FROM task_facts WHERE id=?1 AND valid=1 AND status='running'",[binding.task.as_str()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?;
             if existing!=(f.backend.clone(),f.repo_path.clone(),f.session_id.clone(),f.started_at.clone(),f.started_at_us) {return Err(Error::InvalidOwnership);}
+            if let Some(eof) = eof {
+                crate::event_writer::append_in(tx,&binding.task,std::slice::from_ref(eof.usage),&hf_domain::event_read::LogFacts {task_status:Some(f.status.clone()),available:true,capture:hf_domain::event_read::CaptureState::ObservedTerminal,output_drained:Some(true),eof_finished_seq:None,within_grace:false},deadline)?;
+            }
             crate::event_writer::append_in(tx,&binding.task,std::slice::from_ref(p.event),&hf_domain::event_read::LogFacts {task_status:Some(f.status.clone()),available:true,capture:hf_domain::event_read::CaptureState::ObservedTerminal,output_drained:Some(true),eof_finished_seq:Some(p.event.seq),within_grace:false},deadline)?;
             tx.execute("UPDATE event_streams SET task_status=?2,capture=2,drained=1,eof_seq=?3,grace=0 WHERE task=?1",params![binding.task.as_str(),f.status,p.event.seq as i64])?;
             tx.execute("UPDATE task_facts SET status=?2,exit_code=?3,finished_at=?4,finished_at_us=?5,output_drained=1 WHERE id=?1",params![binding.task.as_str(),f.status,f.exit_code,f.finished_at,f.finished_at_us])?;
             tx.execute("UPDATE task_headers SET active=0,recorded_status=?2,exited=1,drained=1,header=?3,status=?4 WHERE id=?1",params![binding.task.as_str(),f.status,p.task.header,p.task.status])?;
             current.observation=p.observation.clone();
-            current.observation.normalized_event_bytes=current.observation.normalized_event_bytes.checked_add(p.event.raw_len+1).filter(|n|*n<=64*1024*1024-65_536).ok_or(Error::LimitExceeded)?;
+            current.observation.normalized_event_bytes=current.observation.normalized_event_bytes.checked_add(p.event.raw_len+1+eof.map_or(0, |e| e.usage.raw_len+1)).filter(|n|*n<=64*1024*1024-65_536).ok_or(Error::LimitExceeded)?;
             current.revision=current.revision.checked_add(1).filter(|n|*n<=i64::MAX as u64).ok_or(Error::LimitExceeded)?;
             tx.execute("UPDATE lifecycle_records SET revision=?2,observation=?3 WHERE task=?1",params![binding.task.as_str(),current.revision as i64,crate::lifecycle_codec::encode(&current.observation)])?;
             Ok(Some(current))
@@ -150,7 +179,7 @@ fn validate(
     p: &TerminalPublication<'_>,
     metadata: &[u8],
     incidental: bool,
-    natural: bool,
+    project_proposed: bool,
 ) -> Result<()> {
     if incidental {
         crate::lifecycle_invariants::validate_shape(&current.observation, p.observation)?;
@@ -186,7 +215,7 @@ fn validate(
     {
         return Err(Error::InvalidOwnership);
     }
-    if natural {
+    if project_proposed {
         let mut projected = current.clone();
         projected.observation = p.observation.clone();
         validate_projection(&projected, p, metadata, exit)

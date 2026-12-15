@@ -21,12 +21,16 @@ mod stream_background;
 #[cfg(test)]
 mod stream_background_tests;
 mod stream_blank_eof;
+mod stream_eof_result;
+#[cfg(test)]
+mod stream_eof_result_tests;
 mod stream_record;
 mod stream_settlement;
 mod stream_stop;
 #[cfg(test)]
 mod stream_tests;
 mod task_projection;
+mod writer_eof_result;
 mod writer_stop;
 pub use environment::EnvironmentSender;
 mod idle_maintenance;

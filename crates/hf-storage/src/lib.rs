@@ -396,7 +396,9 @@ pub use task_runtime::SpawnPublication;
 
 mod runtime_acceptance;
 
+mod runtime_eof_result;
 mod runtime_terminal;
+pub use runtime_eof_result::EofResultPublication;
 pub use runtime_terminal::TerminalPublication;
 
 mod runtime_callers;

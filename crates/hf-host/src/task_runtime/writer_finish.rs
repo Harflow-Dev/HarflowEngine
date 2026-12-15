@@ -47,7 +47,7 @@ impl Runtime {
         Ok(())
     }
     /// Validates the settlement and returns the synced capture view it covers. A capture
-    /// loss is recorded durably first; otherwise strict EOF applies unless an ordinary blank tail qualifies.
+    /// loss is recorded durably first; parser finalization follows immutable EOF selection.
     fn settled_view(&mut self, proof: &SettlementAttestation) -> Result<SyncedCaptureView, Error> {
         self.validate_settlement(proof)?;
         let raw = self.raw.as_mut().ok_or(Error::Refused)?;
@@ -60,12 +60,9 @@ impl Runtime {
             return Err(Error::Refused);
         }
         let view = raw.view(io::deadline())?;
-        if !proof.capture_loss.is_loss() && !self.finish_blank_tail(proof) {
-            self.stream.finish();
-        }
         Ok(view)
     }
-    fn final_observation(
+    pub(super) fn final_observation(
         &self,
         proof: &SettlementAttestation,
         previous: &ExecutionObservation,
@@ -93,6 +90,17 @@ impl Runtime {
     }
     pub(super) fn finish(&mut self, proof: SettlementAttestation, at: &str) -> Result<(), Error> {
         let view = self.settled_view(&proof)?;
+        if self.finish_eof_result(&proof, at, &view)? {
+            self.raw
+                .as_mut()
+                .ok_or(Error::Refused)?
+                .acknowledge(&view)?;
+            self.terminal = true;
+            return Ok(());
+        }
+        if !proof.capture_loss.is_loss() && !self.finish_blank_tail(&proof) {
+            self.stream.finish();
+        }
         let evidence = self.entry.writer().evidence().clone();
         let observation = self.final_observation(&proof, &evidence.observation);
         if self.stream.background.is_none()
@@ -290,7 +298,7 @@ fn terminal_status(code: i64, observation: &ExecutionObservation, cancelled: boo
         "failed"
     }
 }
-fn terminal_event(
+pub(super) fn terminal_event(
     facts: &TerminalProjectionFacts<'_>,
     seq: u64,
     observation: &ExecutionObservation,
@@ -305,14 +313,14 @@ fn terminal_event(
 }
 // Constructed only after a qualified, strictly fenced command from the retained original
 // owner. The owner creates Finish exclusively after platform settlement qualification.
-struct OwnerAttestation<'a> {
-    binding: hf_domain::task_lifecycle::LifecycleBinding,
-    owner: hf_domain::ownership::OwnerClaim,
-    previous: &'a ExecutionObservation,
-    next: &'a ExecutionObservation,
-    revision: u64,
-    child: hf_domain::process::ProcessIdentity,
-    declaration: Option<super::idle_admission::Admission>,
+pub(super) struct OwnerAttestation<'a> {
+    pub(super) binding: hf_domain::task_lifecycle::LifecycleBinding,
+    pub(super) owner: hf_domain::ownership::OwnerClaim,
+    pub(super) previous: &'a ExecutionObservation,
+    pub(super) next: &'a ExecutionObservation,
+    pub(super) revision: u64,
+    pub(super) child: hf_domain::process::ProcessIdentity,
+    pub(super) declaration: Option<super::idle_admission::Admission>,
 }
 impl TerminalAdmission for OwnerAttestation<'_> {
     fn admit(&self, e: &LifecycleEvidence, o: &ExecutionObservation) -> Result<(), InvalidIntent> {

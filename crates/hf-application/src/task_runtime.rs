@@ -101,3 +101,22 @@ pub trait NaturalResultAdmission {
         observation: &hf_domain::task_lifecycle::ExecutionObservation,
     ) -> Result<(), InvalidIntent>;
 }
+
+/// Original-writer proof of one canonical usage event and an exact successful EOF witness.
+/// Implementations perform bounded validation without I/O or storage access.
+pub trait EofResultAdmission {
+    fn admit(
+        &self,
+        evidence: &hf_domain::task_lifecycle::LifecycleEvidence,
+        observation: &hf_domain::task_lifecycle::ExecutionObservation,
+        usage: EofResultUsage<'_>,
+    ) -> Result<(), InvalidIntent>;
+}
+/// Plain event values supplied independently by the storage transaction.
+pub struct EofResultUsage<'a> {
+    pub kind: &'a str,
+    pub seq: u64,
+    pub body: &'a [u8],
+    pub raw_len: u64,
+    pub truncated: bool,
+}

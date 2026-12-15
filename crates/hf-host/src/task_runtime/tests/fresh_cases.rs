@@ -16,6 +16,11 @@ const HELPERS: [&str; 3] = [
 const PREFIX: &str = "task_runtime::tests::";
 
 pub(super) const CASES: &[&str] = &[
+    "task_runtime::tests::writer_eof_result_cases::adopted_cancel_refuses_unterminated_success",
+    "task_runtime::tests::writer_eof_result_cases::eof_store_refusal_poisons_writer_without_fallback_or_ack",
+    "task_runtime::tests::writer_eof_result_cases::nested_usage_truncation_keeps_clean_eof_result",
+    "task_runtime::tests::writer_eof_result_cases::pinned_success_and_recorded_r01_publish_at_eof",
+    "task_runtime::tests::writer_eof_result_cases::stderr_quota_and_unadopted_cancel_at_result_eof",
     "task_runtime::tests::writer_error_cases::pinned_positive_error_envelopes_fail_without_gaps_and_keep_the_result_witness",
     "task_runtime::tests::writer_error_cases::quota_error_without_result_closes_input_then_settles_failed",
     "task_runtime::tests::writer_error_cases::negative_error_envelopes_keep_strict_gap_and_prior_result_behavior",
