@@ -72,6 +72,28 @@ impl Stream {
         self.commit(observation);
         Ok(())
     }
+    pub(super) fn quota_error(
+        &mut self,
+        diagnostic: hf_domain::stream_observation::FailureDiagnostic,
+        session: Option<String>,
+    ) -> Result<(), Fault> {
+        if !self.initialized
+            || self.background.is_some()
+            || session.as_ref().is_some_and(|s| s != &self.session)
+        {
+            return Err(Fault::Malformed);
+        }
+        if self.pending_diagnostic.is_none() {
+            self.pending_diagnostic = Some(hf_interfaces::task_runtime::CapturedQuotaDiagnostic {
+                diagnostic,
+                start: self.offset - self.line.len() as u64,
+                end: self.offset,
+            });
+        }
+        self.quota_error_seen = true;
+        self.line.clear();
+        Ok(())
+    }
     fn suppress_repeat_init(&mut self, records: &[BackendRecord]) -> Result<bool, Fault> {
         if self.background.is_none()
             || !self.initialized

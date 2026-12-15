@@ -18,6 +18,7 @@ mod normalize;
 mod production;
 mod project;
 mod stop;
+mod strict_line;
 pub use background::{BackgroundFrame, BackgroundKind, decode_background_frame};
 pub use denials::{
     DenialEvidence, MEASURED_DENIAL_VERSIONS, categories, classify as classify_denials,
@@ -35,6 +36,10 @@ pub use production::{Boundary, line_boundary};
 pub enum Outcome {
     NeedMore,
     Event(Vec<BackendRecord>),
+    QuotaError {
+        diagnostic: hf_domain::stream_observation::FailureDiagnostic,
+        session: Option<String>,
+    },
     Background(BackgroundFrame),
     BackgroundInventory,
     StopResponse(String),
@@ -105,52 +110,7 @@ impl Decoder {
         }
         for (index, byte) in input.iter().take(4096).enumerate() {
             if *byte == b'\n' {
-                let result = json::parse(&self.pending, self.limits).and_then(|v| {
-                    if self.background_session.is_some()
-                        && let Some(request) = stop::response(&v, self.limits)?
-                    {
-                        let body = self.pending.strip_suffix(b"\r").unwrap_or(&self.pending);
-                        if body.contains(&b'\r') {
-                            return Err(BackendError::Shape);
-                        }
-                        return Ok(Outcome::StopResponse(request));
-                    }
-                    if let Some(session) = &self.background_session
-                        && stop::thinking(&v, session, self.limits)?
-                    {
-                        return Ok(Outcome::BackgroundInventory);
-                    }
-                    if let Some(session) = &self.background_session
-                        && inventory::classify(&v, session, self.limits)?
-                    {
-                        let body = self.pending.strip_suffix(b"\r").unwrap_or(&self.pending);
-                        if body.contains(&b'\r') {
-                            return Err(BackendError::Shape);
-                        }
-                        return Ok(Outcome::BackgroundInventory);
-                    }
-                    if let Some(session) = &self.background_session
-                        && let Some(frame) =
-                            background::classify_background_value(&v, session, self.limits)?
-                    {
-                        let body = self.pending.strip_suffix(b"\r").unwrap_or(&self.pending);
-                        if body.contains(&b'\r') {
-                            return Err(BackendError::Shape);
-                        }
-                        return Ok(Outcome::Background(frame));
-                    }
-                    normalize::records(
-                        &v,
-                        &self.attempt,
-                        self.limits,
-                        if self.production {
-                            normalize::Mode::Production
-                        } else {
-                            normalize::Mode::Fixture
-                        },
-                    )
-                    .map(Outcome::Event)
-                });
+                let result = self.decode_line();
                 self.pending.clear();
                 return match result {
                     Ok(outcome) => Feed {

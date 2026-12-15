@@ -50,7 +50,7 @@ fn supported(d: &FailureDiagnostic) -> bool {
         && d.reason == USAGE_LIMIT_REASON
         && match d.source {
             DiagnosticSource::Stderr => d.reset_at.is_none(),
-            DiagnosticSource::Stream("stream:rate_limit_event") => {
+            DiagnosticSource::Stream("stream:rate_limit_event" | "stream:error") => {
                 d.reset_at.as_ref().is_none_or(|r| reset_value(r).is_some())
             }
             _ => false,
@@ -59,7 +59,7 @@ fn supported(d: &FailureDiagnostic) -> bool {
 fn source_range(d: &CapturedQuotaDiagnostic, s: &QuotaSettlementFacts<'_>) -> bool {
     let (limit, end) = match d.diagnostic.source {
         DiagnosticSource::Stderr => (STDERR_LINE_LIMIT as u64 + 1, s.stderr_end),
-        DiagnosticSource::Stream("stream:rate_limit_event") => (
+        DiagnosticSource::Stream("stream:rate_limit_event" | "stream:error") => (
             crate::claude_ndjson::STRICT_WIRE_LINE_LIMIT as u64,
             s.stdout_end,
         ),

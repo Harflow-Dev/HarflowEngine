@@ -30,6 +30,7 @@ struct Facts<'a> {
     projection: TerminalProjectionFacts<'a>,
     previous: ExecutionObservation,
     final_observation: ExecutionObservation,
+    stderr_end: u64,
     evidence: LifecycleEvidence,
     diagnostic: CapturedQuotaDiagnostic,
     header: Vec<u8>,
@@ -46,7 +47,7 @@ impl Facts<'_> {
                 previous: &self.previous,
                 final_observation: &self.final_observation,
                 stdout_end,
-                stderr_end: 18,
+                stderr_end: self.stderr_end,
             },
         }
         .validate(
@@ -131,12 +132,36 @@ fn fixture(task: &hf_domain::task_read::TaskId) -> Facts<'_> {
         projection,
         previous: previous.clone(),
         final_observation,
+        stderr_end: 18,
         evidence: evidence(task, previous),
         diagnostic,
         header,
         status,
         event,
     }
+}
+
+#[test]
+fn stream_error_validator_uses_stdout_range_even_when_stderr_reaches_farther() {
+    let task = task_id();
+    let mut facts = fixture(&task);
+    facts.diagnostic.diagnostic.source = DiagnosticSource::Stream("stream:error");
+    facts.diagnostic.diagnostic.reset_at = Some(ResetAt::Text("2026-12-14T10:00:00+07:00".into()));
+    (facts.header, facts.status) =
+        terminal_projection_with_quota(&facts.projection, &facts.diagnostic).unwrap();
+    assert_eq!(facts.validate(18), Ok(()));
+
+    facts.diagnostic.end = 19;
+    facts.stderr_end = 19;
+    facts.previous.stderr_end = 19;
+    facts.final_observation.stderr_end = 19;
+    facts.evidence = evidence(&task, facts.previous.clone());
+    (facts.header, facts.status) =
+        terminal_projection_with_quota(&facts.projection, &facts.diagnostic).unwrap();
+    assert!(
+        facts.validate(18).is_err(),
+        "stderr endpoint 19 cannot authorize a stream:error range ending at 19 when stdout ends at 18"
+    );
 }
 
 #[test]

@@ -48,6 +48,7 @@ pub struct Stream {
     pub(super) blocks: Vec<u64>,
     summary: Option<(String, ResultWitness)>,
     malformed: bool,
+    pub(super) quota_error_seen: bool,
     pub(super) staged: Staged,
 }
 impl Stream {
@@ -92,6 +93,7 @@ impl Stream {
             blocks: Vec::new(),
             summary: None,
             malformed: false,
+            quota_error_seen: false,
             staged: Staged::default(),
         })
     }
@@ -159,53 +161,69 @@ impl Stream {
                 } else {
                     None
                 };
-            match feed.outcome {
-                Outcome::Event(records) => {
-                    self.line_records(records, observation, events, &mut retention_full)?;
-                }
-                Outcome::StopResponse(request) => {
-                    if !self.initialized {
-                        return Err(Fault::Malformed);
-                    }
-                    let start = self.offset.saturating_sub(self.line.len() as u64);
-                    self.stop
-                        .as_mut()
-                        .ok_or(Fault::Malformed)?
-                        .acknowledge(&request, start)?;
-                    self.line.clear();
-                }
-                Outcome::Background(frame) => {
-                    if !self.initialized {
-                        return Err(Fault::Malformed);
-                    }
-                    if let Some(stop) = &mut self.stop {
-                        let start = self.offset.saturating_sub(self.line.len() as u64);
-                        stop.observe(&frame, start)?;
-                    }
-                    self.background
-                        .as_mut()
-                        .ok_or(Fault::Malformed)?
-                        .observe(frame)?;
-                    if let Some(stop) = &mut self.stop {
-                        stop.invalid |= self
-                            .background
-                            .as_ref()
-                            .is_none_or(|b| !b.stop_bindings_valid());
-                    }
-                    self.line.clear();
-                }
-                Outcome::BackgroundInventory => {
-                    if !self.initialized || self.background.is_none() {
-                        return Err(Fault::Malformed);
-                    }
-                    self.line.clear();
-                }
-                Outcome::NeedMore => (),
-                _ => return Err(Fault::Malformed),
-            }
+            self.line_outcome(feed.outcome, observation, events, &mut retention_full)?;
             if self.line.is_empty() && provenance.is_some() {
                 self.provenance = provenance;
             }
+        }
+        Ok(())
+    }
+    fn line_outcome(
+        &mut self,
+        outcome: Outcome,
+        observation: &mut ExecutionObservation,
+        events: &mut Vec<hf_storage::EventAppend>,
+        retention_full: &mut bool,
+    ) -> Result<(), Fault> {
+        match outcome {
+            Outcome::QuotaError {
+                diagnostic,
+                session,
+            } => {
+                self.quota_error(diagnostic, session)?;
+            }
+            Outcome::Event(records) => {
+                self.line_records(records, observation, events, retention_full)?;
+            }
+            Outcome::StopResponse(request) => {
+                if !self.initialized {
+                    return Err(Fault::Malformed);
+                }
+                let start = self.offset.saturating_sub(self.line.len() as u64);
+                self.stop
+                    .as_mut()
+                    .ok_or(Fault::Malformed)?
+                    .acknowledge(&request, start)?;
+                self.line.clear();
+            }
+            Outcome::Background(frame) => {
+                if !self.initialized {
+                    return Err(Fault::Malformed);
+                }
+                if let Some(stop) = &mut self.stop {
+                    let start = self.offset.saturating_sub(self.line.len() as u64);
+                    stop.observe(&frame, start)?;
+                }
+                self.background
+                    .as_mut()
+                    .ok_or(Fault::Malformed)?
+                    .observe(frame)?;
+                if let Some(stop) = &mut self.stop {
+                    stop.invalid |= self
+                        .background
+                        .as_ref()
+                        .is_none_or(|b| !b.stop_bindings_valid());
+                }
+                self.line.clear();
+            }
+            Outcome::BackgroundInventory => {
+                if !self.initialized || self.background.is_none() {
+                    return Err(Fault::Malformed);
+                }
+                self.line.clear();
+            }
+            Outcome::NeedMore => (),
+            _ => return Err(Fault::Malformed),
         }
         Ok(())
     }
@@ -283,6 +301,7 @@ impl Stream {
     /// Closing the agent's input follows a completed turn or any malformed output.
     pub fn close_input(&self) -> bool {
         self.malformed
+            || self.quota_error_seen
             || (self.terminal && self.tools.is_empty() && !self.turn_open && self.blocks.is_empty())
     }
     pub fn malformed(&self) -> bool {

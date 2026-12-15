@@ -90,3 +90,27 @@ pub fn root_rate_limit_diagnostic(raw: &[u8]) -> Option<FailureDiagnostic> {
     }
     usage_limit(&value)
 }
+
+/// Positive-only ordinary production exception; absent and explicit null sessions differ.
+pub(super) fn root_quota_error(
+    value: &Value,
+    limits: super::Limits,
+) -> Result<Option<(FailureDiagnostic, Option<String>)>, hf_domain::backend::BackendError> {
+    use hf_domain::backend::BackendError;
+    if value["type"] != "error" {
+        return Ok(None);
+    }
+    super::normalize::reject_effects(value)?;
+    if value
+        .get("parent_tool_use_id")
+        .is_some_and(|p| !p.is_null())
+    {
+        return Err(BackendError::Shape);
+    }
+    let session = match value.get("session_id") {
+        None => None,
+        Some(Value::String(s)) if super::normalize::valid_string(s, limits) => Some(s.clone()),
+        _ => return Err(BackendError::Shape),
+    };
+    Ok(usage_limit(value).map(|diagnostic| (diagnostic, session)))
+}

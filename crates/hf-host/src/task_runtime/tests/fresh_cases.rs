@@ -16,6 +16,9 @@ const HELPERS: [&str; 3] = [
 const PREFIX: &str = "task_runtime::tests::";
 
 pub(super) const CASES: &[&str] = &[
+    "task_runtime::tests::writer_error_cases::pinned_positive_error_envelopes_fail_without_gaps_and_keep_the_result_witness",
+    "task_runtime::tests::writer_error_cases::quota_error_without_result_closes_input_then_settles_failed",
+    "task_runtime::tests::writer_error_cases::negative_error_envelopes_keep_strict_gap_and_prior_result_behavior",
     "task_runtime::tests::writer_quota_cases::stdout_rate_limit_after_result_preserves_first_integer_reset",
     "task_runtime::tests::writer_quota_cases::stdout_rate_limit_preserves_float_reset_and_omits_invalid_reset",
     "task_runtime::tests::writer_quota_cases::stdout_rate_limit_latches_first_and_nested_metadata_has_no_authority",
