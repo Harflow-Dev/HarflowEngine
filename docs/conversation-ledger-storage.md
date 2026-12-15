@@ -1,6 +1,6 @@
 # Typed conversation ledger storage
 
-Fresh roots use schema 12, retaining the conversation layout introduced in schema 11. Older and newer layouts refuse through the existing
+Fresh roots use schema 13, retaining the conversation layout introduced in schema 11. Older and newer layouts refuse through the existing
 marker/database version gate before writes; no upgrade, fixture promotion or
 mixed writer protocol is provided. Historical schema descriptions retain their
 own stage versions.

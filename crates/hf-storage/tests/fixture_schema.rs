@@ -1,7 +1,7 @@
 #![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-//! Schema 12: version pins, the resource ledger tables, existing CHECK constraints and the
+//! Schema 13: version pins, the resource ledger tables, existing CHECK constraints and the
 //! refusal of an older root.
 mod common;
 mod fixture_support;
@@ -23,15 +23,15 @@ fn names(w: &World, kind: &str) -> Vec<String> {
 }
 
 #[test]
-fn the_schema_is_version_twelve_in_the_constant_the_marker_and_the_database() {
-    assert_eq!(SCHEMA_VERSION, 12);
+fn the_schema_is_version_thirteen_in_the_constant_the_marker_and_the_database() {
+    assert_eq!(SCHEMA_VERSION, 13);
     let w = world();
     let version: i64 = one(&w.db(), "PRAGMA user_version", []);
-    assert_eq!(version, 12);
+    assert_eq!(version, 13);
     let marker = fs::read_to_string(w.root.join("store.identity")).unwrap();
     let lines: Vec<&str> = marker.lines().collect();
-    assert_eq!((lines[0], lines[1]), ("harflow-storage-2", "12"));
-    assert_eq!(w.store.identity().schema_version, 12);
+    assert_eq!((lines[0], lines[1]), ("harflow-storage-2", "13"));
+    assert_eq!(w.store.identity().schema_version, 13);
     let sequence: Vec<u8> = one(
         &w.db(),
         "SELECT next_sequence FROM resource_sequence WHERE singleton=1",
@@ -63,6 +63,7 @@ fn initialization_adds_lifecycle_evidence_and_the_fact_tables_to_the_older_ones(
         "conversation_ledgers",
         "resource_sequence",
         "resource_reservations",
+        "private_quota_captures",
         "event_dataset",
         "event_streams",
         "event_records",
@@ -82,8 +83,8 @@ fn initialization_adds_lifecycle_evidence_and_the_fact_tables_to_the_older_ones(
 }
 
 #[test]
-fn schema_eleven_and_older_roots_are_refused_by_the_writer_and_reader() {
-    for old_version in [11, 10] {
+fn older_schema_roots_are_refused_by_the_writer_and_reader() {
+    for old_version in [12, 11, 10] {
         assert_old_schema_refused(old_version);
     }
 }
@@ -101,6 +102,9 @@ fn assert_old_schema_refused(old_version: u32) {
     )
     .unwrap();
     let db = Connection::open(root.join(MAIN)).unwrap();
+    // A genuine schema-12 layout has no private quota capture table.
+    db.execute_batch("DROP TABLE private_quota_captures")
+        .unwrap();
     db.pragma_update(None, "user_version", old_version).unwrap();
     drop(db);
     let _ = fs::remove_file(root.join("store.sqlite3-shm"));

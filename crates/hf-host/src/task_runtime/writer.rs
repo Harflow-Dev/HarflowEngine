@@ -197,6 +197,7 @@ impl Writer {
         observation: &hf_domain::task_lifecycle::ExecutionObservation,
         events: &[hf_storage::EventAppend],
         admission: &dyn DurableCaptureAdmission,
+        quota: Option<&dyn hf_application::quota_capture::QuotaCaptureAdmission>,
         deadline: Instant,
     ) -> Result<(), Error> {
         self.begin()?;
@@ -204,6 +205,7 @@ impl Writer {
         let publication = LifecycleEventPublication {
             events,
             capture: admission,
+            quota,
         };
         let result = self.store.apply_lifecycle_events(
             &self.evidence.binding,

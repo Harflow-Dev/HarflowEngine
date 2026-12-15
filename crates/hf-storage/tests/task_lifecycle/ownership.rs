@@ -179,6 +179,7 @@ fn observations_cannot_claim_complete_obligations_or_fabricate_terminal_event() 
     };
     let capture = CaptureGate::new(false);
     let publication = LifecycleEventPublication {
+        quota: None,
         events: &[event],
         capture: &capture,
     };

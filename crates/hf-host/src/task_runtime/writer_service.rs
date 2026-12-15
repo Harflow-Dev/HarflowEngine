@@ -4,6 +4,8 @@ use hf_domain::task_runtime::*;
 use hf_interfaces::task_runtime::*;
 use hf_platform::task_runtime::raw::{PreparedRawCapture, RawCapture};
 use hf_storage::TaskCreate;
+#[path = "writer_quota_capture.rs"]
+mod quota_capture;
 pub(super) struct Runtime {
     pub(super) entry: WriterEntry,
     pub(super) intent: LaunchIntentCreate,
@@ -303,10 +305,11 @@ impl Runtime {
         {
             return Err(Error::Refused);
         }
+        let append_deadline = io::deadline();
         let view = raw.append(
             if stderr { &[] } else { bytes },
             if stderr { bytes } else { &[] },
-            io::deadline(),
+            append_deadline,
         )?;
         let mut observation = self.entry.writer().evidence().observation.clone();
         let progress = raw.progress();
@@ -318,20 +321,48 @@ impl Runtime {
             Vec::new()
         };
         let stdout_diagnostic = self.stream.pending_diagnostic.take();
-        self.entry
-            .writer()
-            .publish_capture(&observation, &events, &view, io::deadline())?;
-        raw.acknowledge(&view)?;
-        if self.stream.background.is_none() {
-            let candidate = if stderr {
-                self.stderr_scanner.feed(offset, bytes);
-                self.stderr_scanner.diagnostic().cloned()
+        let stdout_digest = self.stream.pending_quota_digest.take();
+        let mut scanner =
+            (stderr && self.stream.background.is_none()).then(|| self.stderr_scanner.clone());
+        let candidate = if self.stream.background.is_none() {
+            if let Some(scanner) = scanner.as_mut() {
+                scanner.feed(offset, bytes);
+                scanner.diagnostic().cloned().zip(scanner.digest().cloned())
             } else {
-                stdout_diagnostic
-            };
-            if self.diagnostic.is_none() {
-                self.diagnostic = candidate;
+                stdout_diagnostic.zip(stdout_digest)
             }
+        } else {
+            None
+        };
+        let candidate = candidate.filter(|_| self.diagnostic.is_none());
+        let proof = candidate
+            .as_ref()
+            .map(|(diagnostic, digest)| {
+                quota_capture::verify(
+                    raw,
+                    &view,
+                    &self.entry.writer().evidence().binding,
+                    diagnostic,
+                    digest,
+                    append_deadline,
+                )
+            })
+            .transpose()?;
+        self.entry.writer().publish_capture(
+            &observation,
+            &events,
+            &view,
+            proof
+                .as_ref()
+                .map(|p| p as &dyn hf_application::quota_capture::QuotaCaptureAdmission),
+            io::deadline(),
+        )?;
+        raw.acknowledge(&view)?;
+        if let Some(scanner) = scanner {
+            self.stderr_scanner = scanner;
+        }
+        if let Some((diagnostic, _)) = candidate {
+            self.diagnostic = Some(diagnostic);
         }
         Ok(())
     }

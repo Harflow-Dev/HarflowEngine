@@ -73,6 +73,9 @@ impl Stream {
                     },
                 );
         }
+        if self.pending_quota_digest.is_none() && self.pending_diagnostic.is_some() {
+            self.pending_quota_digest = Some(hf_storage::Sha256Digest.digest_parts(&[&self.line]));
+        }
         self.line.clear();
         self.commit(observation);
         Ok(())
@@ -89,6 +92,7 @@ impl Stream {
             return Err(Fault::Malformed);
         }
         if self.pending_diagnostic.is_none() {
+            self.pending_quota_digest = Some(hf_storage::Sha256Digest.digest_parts(&[&self.line]));
             self.pending_diagnostic = Some(hf_interfaces::task_runtime::CapturedQuotaDiagnostic {
                 diagnostic,
                 start: self.offset - self.line.len() as u64,

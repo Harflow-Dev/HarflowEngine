@@ -64,16 +64,7 @@ pub(super) fn source_binding(
     v: &hf_domain::task_runtime::ProductionInvitation,
 ) -> Digest {
     let (out, err) = raw.source_identities();
-    hf_storage::Sha256Digest.digest_parts(&[
-        v.binding.task.as_str().as_bytes(),
-        v.binding.operation.as_str().as_bytes(),
-        v.binding.attempt.as_str().as_bytes(),
-        v.binding.generation.as_str().as_bytes(),
-        &out.device.to_be_bytes(),
-        &out.inode.to_be_bytes(),
-        &err.device.to_be_bytes(),
-        &err.inode.to_be_bytes(),
-    ])
+    hf_application::quota_capture::source_binding(&hf_storage::Sha256Digest, &v.binding, &out, &err)
 }
 
 /// The bytes the dispatcher and the owner bind as the argument vector of a launch.

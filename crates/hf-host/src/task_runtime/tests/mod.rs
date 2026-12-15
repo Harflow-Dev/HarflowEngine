@@ -74,6 +74,7 @@ mod writer_metadata_quota_cases;
 mod writer_owner_loss;
 mod writer_permission_boundary_cases;
 mod writer_permission_cases;
+mod writer_quota_capture_cases;
 mod writer_quota_cases;
 mod writer_signed_thinking_cases;
 mod writer_stderr_cases;

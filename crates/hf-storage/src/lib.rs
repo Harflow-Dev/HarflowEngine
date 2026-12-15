@@ -86,7 +86,7 @@ use std::{
 pub use verify::{RECORD_BUDGET, VERIFY_PERIOD, Verification};
 pub use writer_open::{probe, probe_with_deadline};
 
-pub const SCHEMA_VERSION: u32 = 12;
+pub const SCHEMA_VERSION: u32 = 13;
 pub const APPLICATION_ID: u32 = 1_212_560_210;
 #[derive(Debug)]
 pub enum Error {
@@ -409,3 +409,5 @@ mod runtime_refusal;
 mod resource_ledger;
 mod resource_rows;
 mod resource_schema;
+
+mod quota_capture;

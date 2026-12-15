@@ -26,6 +26,7 @@ fn events_cannot_commit_before_child_and_source_progress() {
     };
     let capture = CaptureGate::new(false);
     let publication = LifecycleEventPublication {
+        quota: None,
         events: &[event],
         capture: &capture,
     };
@@ -86,6 +87,7 @@ fn event_append_rolls_back_when_lifecycle_evidence_cannot_commit() {
     };
     let capture = CaptureGate::new(false);
     let publication = LifecycleEventPublication {
+        quota: None,
         events: std::slice::from_ref(&event),
         capture: &capture,
     };
@@ -141,6 +143,7 @@ fn refused_capture_admission_rolls_back_events_and_offsets_with_exact_child_bind
     };
     let capture = CaptureGate::new(true);
     let publication = LifecycleEventPublication {
+        quota: None,
         events: &[event],
         capture: &capture,
     };
@@ -219,6 +222,7 @@ fn committed_events_and_sticky_gap_offsets_advance_together() {
     assert!(matches!(without_capture, Error::InvalidOwnership));
     let capture = CaptureGate::new(false);
     let publication = LifecycleEventPublication {
+        quota: None,
         events: std::slice::from_ref(&event),
         capture: &capture,
     };

@@ -156,6 +156,7 @@ fn lifecycle_writers_are_allowed_false_positives_once_the_task_exists() {
             evidence.revision,
             &LifecycleDelta::ObservationCommitted(progressed),
             &crate::LifecycleEventPublication {
+                quota: None,
                 events: std::slice::from_ref(&event),
                 capture: &Open,
             },

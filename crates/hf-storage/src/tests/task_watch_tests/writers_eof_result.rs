@@ -127,6 +127,7 @@ fn eof_result_refusals_leave_both_events_and_witness_absent_then_publish_once() 
             spawned.revision,
             &LifecycleDelta::ObservationCommitted(prior.clone()),
             &crate::LifecycleEventPublication {
+                quota: None,
                 events: &[],
                 capture: &Open,
             },
@@ -216,6 +217,7 @@ fn eof_result_cut_child() {
             spawned.revision,
             &LifecycleDelta::ObservationCommitted(prior.clone()),
             &crate::LifecycleEventPublication {
+                quota: None,
                 events: &[],
                 capture: &Open,
             },

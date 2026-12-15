@@ -1,6 +1,6 @@
 # Private resource ledger storage
 
-Fresh schema 12 adds `resource_sequence` and `resource_reservations`. Older layouts
+Fresh roots use schema 13, retaining `resource_sequence` and `resource_reservations` introduced in schema 12. Older layouts
 refuse without conversion. This is an internal capacity-one adapter; no public
 CLI, host execution, configured capacity, phase or borrowing behavior is added.
 

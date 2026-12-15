@@ -2,7 +2,7 @@
 use hf_domain::usage_limit::claude_stderr_diagnostic;
 use hf_interfaces::task_runtime::{CapturedQuotaDiagnostic, STDERR_LINE_LIMIT};
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct StderrScanner {
     line: Vec<u8>,
     offset: u64,
@@ -10,6 +10,7 @@ pub(super) struct StderrScanner {
     discard: bool,
     invalid: bool,
     diagnostic: Option<CapturedQuotaDiagnostic>,
+    digest: Option<hf_domain::ownership::Digest>,
 }
 impl StderrScanner {
     pub(super) fn feed(&mut self, offset: u64, bytes: &[u8]) {
@@ -20,7 +21,7 @@ impl StderrScanner {
         for &byte in bytes {
             self.offset = self.offset.saturating_add(1);
             if byte == b'\n' {
-                self.inspect();
+                self.inspect(true);
                 self.line.clear();
                 self.discard = false;
                 self.start = self.offset;
@@ -34,11 +35,14 @@ impl StderrScanner {
             }
         }
     }
-    fn inspect(&mut self) {
+    fn inspect(&mut self, terminated: bool) {
         if self.invalid || self.discard || self.diagnostic.is_some() || self.line.is_empty() {
             return;
         }
         if let Some(diagnostic) = claude_stderr_diagnostic(&String::from_utf8_lossy(&self.line)) {
+            use hf_application::digest::DigestPort;
+            self.digest =
+                terminated.then(|| hf_storage::Sha256Digest.digest_parts(&[&self.line, b"\n"]));
             self.diagnostic = Some(CapturedQuotaDiagnostic {
                 diagnostic,
                 start: self.start,
@@ -49,10 +53,13 @@ impl StderrScanner {
     /// Caller supplies only an exactly matched, clean, drained final endpoint.
     pub(super) fn finish(&mut self, end: u64) {
         if end == self.offset {
-            self.inspect();
+            self.inspect(false);
         } else {
             self.invalid = true;
         }
+    }
+    pub(super) fn digest(&self) -> Option<&hf_domain::ownership::Digest> {
+        self.digest.as_ref()
     }
     pub(super) fn diagnostic(&self) -> Option<&CapturedQuotaDiagnostic> {
         (!self.invalid)

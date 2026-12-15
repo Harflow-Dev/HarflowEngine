@@ -241,6 +241,12 @@ impl RawFile {
         std::os::unix::fs::FileExt::read_exact_at(&self.file, &mut bytes, 0)?;
         Ok(bytes)
     }
+    /// Bounded caller-validated extent through the original descriptor.
+    pub fn read_range(&self, start: u64, length: usize) -> io::Result<Vec<u8>> {
+        let mut bytes = vec![0; length];
+        std::os::unix::fs::FileExt::read_exact_at(&self.file, &mut bytes, start)?;
+        Ok(bytes)
+    }
     pub fn write_unflushed(&mut self, bytes: &[u8]) -> io::Result<()> {
         self.file.write_all(bytes)
     }

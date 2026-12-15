@@ -13,6 +13,7 @@ use std::time::Instant;
 /// Event publication requires a trusted capture capability; there is no default adapter.
 pub struct LifecycleEventPublication<'a> {
     pub events: &'a [crate::EventAppend],
+    pub quota: Option<&'a dyn hf_application::quota_capture::QuotaCaptureAdmission>,
     pub capture: &'a dyn hf_application::task_lifecycle::DurableCaptureAdmission,
 }
 impl Store {
@@ -121,7 +122,9 @@ impl Store {
     ) -> Result<LifecycleEvidence> {
         let events = publication.map_or(&[][..], |p| p.events);
         ownership::generation(self, &binding.generation)?;
-        if !events.is_empty() && !matches!(delta, LifecycleDelta::ObservationCommitted(_)) {
+        if (!events.is_empty() || publication.is_some_and(|p| p.quota.is_some()))
+            && !matches!(delta, LifecycleDelta::ObservationCommitted(_))
+        {
             return Err(Error::InvalidEventQuery);
         }
         if events.len() > 64 {
@@ -150,6 +153,7 @@ impl Store {
             let previous=current.observation.clone();
             apply(&mut current,fence,delta)?;
             admit_capture(&current,&previous,publication)?;
+            if let Some(quota)=publication.and_then(|p|p.quota) { crate::quota_capture::insert(tx,&current,&previous,quota)?; }
             let appended=events.iter().try_fold(0u64,|sum,event|sum.checked_add(event.raw_len+1).ok_or(Error::LimitExceeded))?;
             current.observation.normalized_event_bytes=current.observation.normalized_event_bytes.checked_add(appended).filter(|v|*v<=64*1024*1024-65_536).ok_or(Error::LimitExceeded)?;
             if !events.is_empty(){
@@ -246,7 +250,9 @@ fn admit_capture(
         stderr_end: o.stderr_end,
         known_loss: o.capture_known_loss,
     };
-    if progress(previous) == progress(next) && publication.is_none_or(|p| p.events.is_empty()) {
+    if progress(previous) == progress(next)
+        && publication.is_none_or(|p| p.events.is_empty() && p.quota.is_none())
+    {
         return Ok(());
     }
     let admission = publication.ok_or(Error::InvalidOwnership)?;

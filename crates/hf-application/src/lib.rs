@@ -70,3 +70,5 @@ pub mod backend_launch;
 pub mod backend_stream;
 
 pub mod resource_ledger;
+
+pub mod quota_capture;

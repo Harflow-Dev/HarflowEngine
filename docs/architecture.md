@@ -59,7 +59,7 @@ detached owner, public execution capability or descendant-containment guarantee.
 
 The [durable ownership foundation](ownership-foundation.md) adds isolated internal
 intent/reservation/claim transactions and fenced observations. The original B1 stage selected
-schema2; current fresh roots use schema 12 as described in the storage history below. No automatic upgrade,
+schema2; current fresh roots use schema 13 as described in the storage history below. No automatic upgrade,
 detached runtime or public execution API is added.
 
 The [private fixture owner handoff](owner-handoff.md) composes B1 with actual owned
@@ -148,6 +148,11 @@ records. It adds no delivery transport, public capability or production evidence
 adapter. Every other route refuses before port I/O.
 
 Store schema 11 adds independent permanent conversation bindings and bounded HFCQ1 ledger frames through the typed storage adapter; see the [P06 receipt](migration-receipts/P06.md). Schema 10 and older roots refuse without automatic conversion. Fixture records remain separate, and no public conversation operation or production admission is added.
+
+Fresh schema 13 also retains one bounded private Claude quota fact in the same
+fenced capture transaction as raw progress and normalized events. The retained
+source proof verifies the exact LF extent and digest before SQLite; terminal
+status and disclosure remain separate. See [private quota capture](private-quota-capture.md).
 
 Store schema 12 adds a private [capacity-one resource ledger](resource-ledger-storage.md).
 Its typed adapter plans bounded acquire, grant, final queue withdrawal and qualified

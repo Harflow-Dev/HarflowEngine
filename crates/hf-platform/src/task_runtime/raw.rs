@@ -1,5 +1,7 @@
 //! Original writer-owned raw source. Uncertain writes poison permanently; never reopen.
 pub mod cause;
+mod quota;
+pub use quota::VerifiedQuotaCapture;
 pub(crate) mod files;
 pub mod loss;
 pub use files::{PrivateRoot, PrivateRootError, open_private_root, private_root_error};

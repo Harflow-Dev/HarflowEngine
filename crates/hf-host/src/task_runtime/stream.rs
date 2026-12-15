@@ -35,6 +35,7 @@ pub(super) struct Staged {
 }
 pub struct Stream {
     pub(super) decoder: Decoder,
+    pub(super) pending_quota_digest: Option<hf_domain::ownership::Digest>,
     pub(super) pending_diagnostic: Option<hf_interfaces::task_runtime::CapturedQuotaDiagnostic>,
     pub(super) stop: Option<super::stream_stop::PendingStop>,
     pub(super) background: Option<super::stream_background::BackgroundState>,
@@ -86,6 +87,7 @@ impl Stream {
         Ok(Self {
             decoder,
             pending_diagnostic: None,
+            pending_quota_digest: None,
             stop: None,
             background: background.then(Default::default),
             session: v.session.as_str().into(),
@@ -129,6 +131,7 @@ impl Stream {
         observation: &mut ExecutionObservation,
     ) -> Result<Vec<hf_storage::EventAppend>, Error> {
         self.pending_diagnostic = None;
+        self.pending_quota_digest = None;
         let mut events = Vec::new();
         if self.background.is_some() && observation.observation_gap {
             self.malformed = true;

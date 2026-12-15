@@ -72,6 +72,7 @@ fn prepare(
             spawned.revision,
             &LifecycleDelta::ObservationCommitted(prior.clone()),
             &crate::LifecycleEventPublication {
+                quota: None,
                 events: &[],
                 capture: &Open,
             },
