@@ -138,6 +138,24 @@ impl Decoder {
             outcome: Outcome::Fault(error),
         }
     }
+    /// Closes an ordinary production decoder on an attested blank final fragment.
+    /// Refusal leaves the decoder unchanged; the caller owns EOF authority.
+    pub fn finish_blank_tail(&mut self, expected: &[u8]) -> bool {
+        if !self.production
+            || self.background_session.is_some()
+            || self.closed
+            || self.fault.is_some()
+            || self.pending.is_empty()
+            || self.pending.len() > self.limits.max_line_bytes
+            || self.pending != expected
+            || !std::str::from_utf8(&self.pending).is_ok_and(hf_domain::text::py_is_blank)
+        {
+            return false;
+        }
+        self.pending.clear();
+        self.closed = true;
+        true
+    }
     /// Clean physical EOF is permitted without a terminal observation.
     pub fn finish(&mut self) -> Result<(), BackendError> {
         if let Some(error) = self.fault {

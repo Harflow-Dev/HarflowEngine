@@ -47,12 +47,9 @@ impl Runtime {
         Ok(())
     }
     /// Validates the settlement and returns the synced capture view it covers. A capture
-    /// loss is recorded durably first; otherwise the stream must end on a line boundary.
+    /// loss is recorded durably first; otherwise strict EOF applies unless an ordinary blank tail qualifies.
     fn settled_view(&mut self, proof: &SettlementAttestation) -> Result<SyncedCaptureView, Error> {
         self.validate_settlement(proof)?;
-        if !proof.capture_loss.is_loss() {
-            self.stream.finish();
-        }
         let raw = self.raw.as_mut().ok_or(Error::Refused)?;
         if proof.capture_loss.is_loss() {
             raw.record_known_loss(proof.capture_loss, io::deadline())?;
@@ -62,7 +59,11 @@ impl Runtime {
         {
             return Err(Error::Refused);
         }
-        Ok(raw.view(io::deadline())?)
+        let view = raw.view(io::deadline())?;
+        if !proof.capture_loss.is_loss() && !self.finish_blank_tail(proof) {
+            self.stream.finish();
+        }
+        Ok(view)
     }
     fn final_observation(
         &self,

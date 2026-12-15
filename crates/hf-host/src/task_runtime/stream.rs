@@ -307,6 +307,19 @@ impl Stream {
     pub fn malformed(&self) -> bool {
         self.malformed
     }
+    /// Consumes only an ordinary initialized blank tail at its proved stdout endpoint.
+    pub(super) fn finish_blank_tail(&mut self, stdout_end: u64) -> bool {
+        if self.background.is_some()
+            || !self.initialized
+            || self.malformed
+            || self.offset != stdout_end
+            || !self.decoder.finish_blank_tail(&self.line)
+        {
+            return false;
+        }
+        self.line.clear();
+        true
+    }
     /// A partial last line at exit counts as malformed. Returns whether the stream is
     /// malformed.
     pub fn finish(&mut self) -> bool {

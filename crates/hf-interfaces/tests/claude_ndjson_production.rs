@@ -90,3 +90,35 @@ fn production_mode_does_not_turn_unknown_top_level_events_into_metadata() {
     };
     assert_eq!(records[0].kind, RecordKind::Terminal { failed: false });
 }
+
+#[test]
+fn blank_tail_finalization_is_exact_production_only_and_strict_fallback_remains() {
+    let attempt = || Id::new(ATTEMPT.into()).unwrap();
+    let mut production = Decoder::new_production(attempt(), Limits::default()).unwrap();
+    assert_eq!(production.feed(b"\x1c").consumed, 1);
+    assert_eq!(production.feed(b" ").consumed, 1);
+    assert!(!production.finish_blank_tail(b" \x1c"));
+    assert_eq!(production.pending_bytes(), 2);
+    assert!(production.finish_blank_tail(b"\x1c "));
+    assert_eq!(production.pending_bytes(), 0);
+    assert!(matches!(production.feed(b" ").outcome, Outcome::Closed));
+
+    let mut background =
+        Decoder::new_production_background(attempt(), Limits::default(), "s1").unwrap();
+    background.feed(b" ");
+    assert!(!background.finish_blank_tail(b" "));
+    assert_eq!(background.pending_bytes(), 1);
+    assert!(matches!(background.finish(), Err(BackendError::Truncated)));
+
+    let mut fixture = Decoder::new(attempt(), Limits::default()).unwrap();
+    fixture.feed(b" ");
+    assert!(!fixture.finish_blank_tail(b" "));
+    assert_eq!(fixture.pending_bytes(), 1);
+    assert!(matches!(fixture.finish(), Err(BackendError::Truncated)));
+
+    let mut invalid = Decoder::new_production(attempt(), Limits::default()).unwrap();
+    assert_eq!(invalid.feed(&[0xe2, 0x80]).consumed, 2);
+    assert!(!invalid.finish_blank_tail(&[0xe2, 0x80]));
+    assert_eq!(invalid.pending_bytes(), 2);
+    assert!(matches!(invalid.finish(), Err(BackendError::Truncated)));
+}

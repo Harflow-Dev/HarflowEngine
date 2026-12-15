@@ -62,6 +62,7 @@ mod survivor_reads;
 mod survivor_rig;
 pub(super) mod thread_writer;
 mod workflow_authority;
+mod writer_blank_eof_cases;
 mod writer_cases;
 mod writer_config;
 mod writer_error_cases;

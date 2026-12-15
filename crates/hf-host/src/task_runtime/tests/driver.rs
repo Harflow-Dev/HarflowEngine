@@ -205,6 +205,32 @@ impl Driver {
         let operation = self.finish_operation(exit, loss);
         self.send(operation);
     }
+    pub(super) fn send_finish_with_stdout_end(
+        &mut self,
+        exit: ProcessExit,
+        loss: CaptureLoss,
+        stdout_end: u64,
+    ) {
+        let mut operation = self.finish_operation(exit, loss);
+        let WriterOperation::Finish { proof, .. } = &mut operation else {
+            unreachable!();
+        };
+        proof.stdout_end = stdout_end;
+        self.send(operation);
+    }
+    pub(super) fn send_finish_with_stderr_end(
+        &mut self,
+        exit: ProcessExit,
+        loss: CaptureLoss,
+        stderr_end: u64,
+    ) {
+        let mut operation = self.finish_operation(exit, loss);
+        let WriterOperation::Finish { proof, .. } = &mut operation else {
+            unreachable!();
+        };
+        proof.stderr_end = stderr_end;
+        self.send(operation);
+    }
     /// Waits for the writer thread to leave its service loop normally.
     pub(super) fn wait_finished(&mut self) -> ProcessExit {
         thread_writer_exit(&mut self.writer, Duration::from_secs(10))

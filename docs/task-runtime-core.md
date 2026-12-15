@@ -261,7 +261,12 @@ at exit) stops decoding, records an observation gap and closes the agent's input
 are still appended raw and committed. A result line accepted earlier, in the same batch or an
 earlier one, stands and storage decides the status; without one the task ends `failed` with
 its real exit code. The summary is never published after malformed output. Local failures
-(timestamps, counters) still poison.
+(timestamps, counters) still poison. An initialized ordinary capture may close on a nonempty,
+bounded, valid UTF-8 Python-blank stdout fragment only after valid settlement, fully published
+raw capture, exact proof/raw/committed endpoints on both pipes, matching decoder and retained
+pending bytes, and no prior loss, gap or adopted cancellation. This clears both pending buffers
+without changing raw bytes, offsets, result witnesses or normalized events. Other tails and
+background captures retain strict EOF handling; invalid settlement publishes no terminal.
 
 The capture reader holds one pending batch (at most 16384 bytes per stream) in front of its
 four-batch queue. A full queue keeps the batch pending and the reader keeps reading the streams
