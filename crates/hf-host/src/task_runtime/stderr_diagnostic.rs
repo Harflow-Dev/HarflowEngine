@@ -1,0 +1,62 @@
+//! Bounded diagnostics from positively published and acknowledged stderr bytes.
+use hf_domain::usage_limit::claude_stderr_diagnostic;
+use hf_interfaces::task_runtime::{STDERR_LINE_LIMIT, StderrDiagnostic};
+
+#[derive(Default)]
+pub(super) struct StderrScanner {
+    line: Vec<u8>,
+    offset: u64,
+    start: u64,
+    discard: bool,
+    invalid: bool,
+    diagnostic: Option<StderrDiagnostic>,
+}
+impl StderrScanner {
+    pub(super) fn feed(&mut self, offset: u64, bytes: &[u8]) {
+        if offset != self.offset {
+            self.invalid = true;
+            self.line.clear();
+        }
+        for &byte in bytes {
+            self.offset = self.offset.saturating_add(1);
+            if byte == b'\n' {
+                self.inspect();
+                self.line.clear();
+                self.discard = false;
+                self.start = self.offset;
+            } else if !self.discard && !self.invalid && self.diagnostic.is_none() {
+                if self.line.len() == STDERR_LINE_LIMIT {
+                    self.line.clear();
+                    self.discard = true;
+                } else {
+                    self.line.push(byte);
+                }
+            }
+        }
+    }
+    fn inspect(&mut self) {
+        if self.invalid || self.discard || self.diagnostic.is_some() || self.line.is_empty() {
+            return;
+        }
+        if let Some(diagnostic) = claude_stderr_diagnostic(&String::from_utf8_lossy(&self.line)) {
+            self.diagnostic = Some(StderrDiagnostic {
+                diagnostic,
+                start: self.start,
+                end: self.offset,
+            });
+        }
+    }
+    /// Caller supplies only an exactly matched, clean, drained final endpoint.
+    pub(super) fn finish(&mut self, end: u64) {
+        if end == self.offset {
+            self.inspect();
+        } else {
+            self.invalid = true;
+        }
+    }
+    pub(super) fn diagnostic(&self) -> Option<&StderrDiagnostic> {
+        (!self.invalid)
+            .then_some(self.diagnostic.as_ref())
+            .flatten()
+    }
+}

@@ -16,6 +16,10 @@ const HELPERS: [&str; 3] = [
 const PREFIX: &str = "task_runtime::tests::";
 
 pub(super) const CASES: &[&str] = &[
+    "task_runtime::tests::writer_stderr_cases::quota_stderr_overrides_successful_result_only_after_clean_capture",
+    "task_runtime::tests::writer_stderr_cases::unsupported_or_oversized_stderr_keeps_legacy_completion",
+    "task_runtime::tests::writer_stderr_cases::loss_first_attested_at_finish_keeps_legacy_completion",
+    "task_runtime::tests::writer_stderr_cases::adopted_cancel_precedes_stderr_quota_diagnostic",
     "task_runtime::tests::cancel_owner_cases::empty_cancel_poll_keeps_the_cached_envelope_valid_for_later_capture_and_finish",
     "task_runtime::tests::cancel_owner_cases::adopted_request_signals_the_original_child_once_and_finishes_cancelled",
     "task_runtime::tests::cancel_owner_cases::kill_escalation_uses_five_second_boundary_and_occurs_once",

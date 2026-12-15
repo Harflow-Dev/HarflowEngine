@@ -86,3 +86,9 @@ pub use writer_prepared::{
     decode_writer_bootstrap_prepared, decode_writer_bootstrap_prepared_with,
     encode_writer_bootstrap_prepared, encode_writer_bootstrap_prepared_with,
 };
+
+mod stderr;
+pub use stderr::{
+    CanonicalStderrTerminalProjection, STDERR_LINE_LIMIT, StderrDiagnostic, StderrSettlementFacts,
+    stderr_terminal_status, terminal_projection_with_stderr,
+};

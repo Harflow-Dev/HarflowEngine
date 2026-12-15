@@ -31,6 +31,7 @@ pub use environment::EnvironmentSender;
 mod idle_maintenance;
 mod not_started;
 mod owner_idle;
+mod stderr_diagnostic;
 pub mod store_options;
 mod writer_finish;
 mod writer_idle;

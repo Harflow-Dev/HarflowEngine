@@ -51,6 +51,7 @@ mod startup_owner;
 mod startup_refusal;
 mod startup_rig;
 mod startup_writer;
+mod stderr_diagnostic_cases;
 mod survivor_cancel_cases;
 mod survivor_control_cases;
 mod survivor_marker_cases;
@@ -63,6 +64,7 @@ mod workflow_authority;
 mod writer_cases;
 mod writer_config;
 mod writer_owner_loss;
+mod writer_stderr_cases;
 mod writer_terminal_cases;
 
 pub(in crate::task_runtime) use crate::test_lock::serial_case;

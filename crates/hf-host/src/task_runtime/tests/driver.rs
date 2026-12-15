@@ -167,6 +167,14 @@ impl Driver {
             bytes: bytes.to_vec(),
         })
     }
+    pub(super) fn capture_stderr(&mut self, bytes: &[u8]) -> WriterAcknowledgement {
+        let offset = self.err;
+        self.command(WriterOperation::Capture {
+            stderr: true,
+            offset,
+            bytes: bytes.to_vec(),
+        })
+    }
     pub(super) fn send_capture(&mut self, bytes: &[u8]) {
         let offset = self.out;
         self.send(WriterOperation::Capture {

@@ -11,6 +11,7 @@ pub(super) struct Runtime {
     prepared: Option<PreparedRawCapture>,
     pub(super) task: Option<TaskCreate>,
     pub(super) stream: Stream,
+    pub(super) stderr_scanner: super::stderr_diagnostic::StderrScanner,
     pub(super) terminal: bool,
     pub(super) not_started: bool,
     pub(super) failure_tag: Option<&'static str>,
@@ -60,6 +61,7 @@ impl Runtime {
             prepared,
             task,
             stream,
+            stderr_scanner: _,
             terminal: _,
             not_started: _,
             failure_tag: _,
@@ -101,6 +103,7 @@ impl Runtime {
             prepared: Some(prepared),
             task: None,
             stream,
+            stderr_scanner: Default::default(),
             terminal: false,
             not_started: false,
             failure_tag: None,
@@ -305,6 +308,9 @@ impl Runtime {
             .writer()
             .publish_capture(&observation, &events, &view, io::deadline())?;
         raw.acknowledge(&view)?;
+        if stderr && self.stream.background.is_none() {
+            self.stderr_scanner.feed(offset, bytes);
+        }
         Ok(())
     }
 }

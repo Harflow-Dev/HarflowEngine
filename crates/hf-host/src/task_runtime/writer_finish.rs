@@ -94,6 +94,12 @@ impl Runtime {
         let view = self.settled_view(&proof)?;
         let evidence = self.entry.writer().evidence().clone();
         let observation = self.final_observation(&proof, &evidence.observation);
+        if self.stream.background.is_none()
+            && evidence.cancel.is_none()
+            && clean_diagnostic_observation(&evidence.observation, &observation)
+        {
+            self.stderr_scanner.finish(proof.stderr_end);
+        }
         let (qualified, mode) = if evidence.cancel.is_none() {
             let admission = self.entry.writer().admission.clone();
             match self
@@ -132,6 +138,42 @@ impl Runtime {
         self.terminal = true;
         Ok(())
     }
+    fn final_diagnostic(
+        &self,
+        evidence: &LifecycleEvidence,
+        observation: &ExecutionObservation,
+        mode: TerminalMode,
+    ) -> Option<StderrDiagnostic> {
+        (mode == TerminalMode::Ordinary
+            && self.stream.background.is_none()
+            && evidence.cancel.is_none()
+            && clean_diagnostic_observation(&evidence.observation, observation))
+        .then(|| self.stderr_scanner.diagnostic().cloned())
+        .flatten()
+    }
+    fn commit_final(
+        entry: &mut super::WriterEntry,
+        publication: &TerminalPublication<'_>,
+        admission: &OwnerAttestation<'_>,
+        mode: TerminalMode,
+    ) -> Result<bool, Error> {
+        Ok(match mode {
+            TerminalMode::IncidentalStop => {
+                entry
+                    .writer()
+                    .finish_incidental(publication, admission, io::deadline())?
+            }
+            TerminalMode::Natural => {
+                entry
+                    .writer()
+                    .finish_natural(publication, admission, io::deadline())?
+            }
+            TerminalMode::Ordinary => {
+                entry.writer().finish(publication, io::deadline())?;
+                true
+            }
+        })
+    }
     fn publish_final(
         &mut self,
         proof: &SettlementAttestation,
@@ -142,7 +184,16 @@ impl Runtime {
         mode: TerminalMode,
     ) -> Result<bool, Error> {
         let code = exit_code(proof.exit)?;
-        let status = terminal_status(code, observation, evidence.cancel.is_some());
+        let diagnostic = self.final_diagnostic(evidence, observation, mode);
+        let status = match &diagnostic {
+            Some(d) => stderr_terminal_status(
+                &hf_backends::claude::ClaudeStreamPolicy,
+                d,
+                observation.exit,
+            )
+            .map_err(|_| Error::Refused)?,
+            None => terminal_status(code, observation, evidence.cancel.is_some()),
+        };
         let declaration =
             (mode != TerminalMode::Ordinary).then_some(self.entry.writer().admission.clone());
         let mut task = self.task.as_ref().ok_or(Error::Refused)?.clone();
@@ -157,23 +208,33 @@ impl Runtime {
             &self.intent.metadata,
         )?;
         let facts = task_projection::terminal_facts(&task, code, at, &self.intent.metadata);
+        if let Some(diagnostic) = &diagnostic {
+            let (header, status) =
+                terminal_projection_with_stderr(&facts, diagnostic).map_err(|_| Error::Refused)?;
+            task.header = header;
+            task.status = status;
+        }
+        let facts = task_projection::terminal_facts(&task, code, at, &self.intent.metadata);
         let seq = self.stream.next_seq();
         let event = terminal_event(&facts, seq, observation)?;
         let admission = OwnerAttestation {
             binding: evidence.binding.clone(),
             owner: self.entry.bootstrap().owner.clone(),
-            previous: evidence.observation.clone(),
-            next: observation.clone(),
+            previous: &evidence.observation,
+            next: observation,
             revision: evidence.revision,
             child: proof.child.clone(),
             declaration,
         };
         let summary_projection =
             summary.map(|(summary, result)| CanonicalTerminalSummaryProjection { summary, result });
+        let stderr_projection =
+            stderr_projection(diagnostic.as_ref(), evidence, observation, proof);
         let projection: &dyn hf_application::task_runtime::TerminalProjectionValidator =
-            match &summary_projection {
-                Some(projection) => projection,
-                None => &CanonicalTerminalProjection,
+            match (&stderr_projection, &summary_projection) {
+                (Some(projection), _) => projection,
+                (_, Some(projection)) => projection,
+                _ => &CanonicalTerminalProjection,
             };
         let publication = TerminalPublication {
             task: &task,
@@ -183,27 +244,40 @@ impl Runtime {
             settlement: &admission,
             projection,
         };
-        let committed = match mode {
-            TerminalMode::IncidentalStop => {
-                self.entry
-                    .writer()
-                    .finish_incidental(&publication, &admission, io::deadline())?
-            }
-            TerminalMode::Natural => {
-                self.entry
-                    .writer()
-                    .finish_natural(&publication, &admission, io::deadline())?
-            }
-            TerminalMode::Ordinary => {
-                self.entry.writer().finish(&publication, io::deadline())?;
-                true
-            }
-        };
+        let committed = Self::commit_final(&mut self.entry, &publication, &admission, mode)?;
         if committed {
             self.task = Some(task);
         }
         Ok(committed)
     }
+}
+fn stderr_projection<'a>(
+    diagnostic: Option<&'a StderrDiagnostic>,
+    evidence: &'a LifecycleEvidence,
+    observation: &'a ExecutionObservation,
+    proof: &SettlementAttestation,
+) -> Option<CanonicalStderrTerminalProjection<'a>> {
+    diagnostic.map(|diagnostic| CanonicalStderrTerminalProjection {
+        policy: &hf_backends::claude::ClaudeStreamPolicy,
+        diagnostic,
+        settlement: StderrSettlementFacts {
+            previous: &evidence.observation,
+            final_observation: observation,
+            stdout_end: proof.stdout_end,
+            stderr_end: proof.stderr_end,
+        },
+    })
+}
+fn clean_diagnostic_observation(
+    previous: &ExecutionObservation,
+    next: &ExecutionObservation,
+) -> bool {
+    !previous.capture_known_loss
+        && !previous.observation_gap
+        && !next.capture_known_loss
+        && !next.observation_gap
+        && next.drained
+        && next.input_closed
 }
 fn final_summary<'a>(
     stream: &'a super::stream::Stream,
@@ -261,21 +335,21 @@ fn terminal_event(
 }
 // Constructed only after a qualified, strictly fenced command from the retained original
 // owner. The owner creates Finish exclusively after platform settlement qualification.
-struct OwnerAttestation {
+struct OwnerAttestation<'a> {
     binding: hf_domain::task_lifecycle::LifecycleBinding,
     owner: hf_domain::ownership::OwnerClaim,
-    previous: ExecutionObservation,
-    next: ExecutionObservation,
+    previous: &'a ExecutionObservation,
+    next: &'a ExecutionObservation,
     revision: u64,
     child: hf_domain::process::ProcessIdentity,
     declaration: Option<super::idle_admission::Admission>,
 }
-impl TerminalAdmission for OwnerAttestation {
+impl TerminalAdmission for OwnerAttestation<'_> {
     fn admit(&self, e: &LifecycleEvidence, o: &ExecutionObservation) -> Result<(), InvalidIntent> {
         if e.binding != self.binding
             || e.ownership.owner.as_ref() != Some(&self.owner)
-            || e.observation != self.previous
-            || o != &self.next
+            || &e.observation != self.previous
+            || o != self.next
             || e.revision != self.revision
             || e.ownership.child.as_ref() != Some(&self.child)
         {
@@ -285,7 +359,7 @@ impl TerminalAdmission for OwnerAttestation {
     }
 }
 
-impl hf_application::task_runtime::IncidentalStopAdmission for OwnerAttestation {
+impl hf_application::task_runtime::IncidentalStopAdmission for OwnerAttestation<'_> {
     fn admit(&self, e: &LifecycleEvidence, o: &ExecutionObservation) -> Result<(), InvalidIntent> {
         let declaration = self.declaration.as_ref().ok_or(InvalidIntent)?;
         if declaration
@@ -304,7 +378,7 @@ impl hf_application::task_runtime::IncidentalStopAdmission for OwnerAttestation 
     }
 }
 
-impl hf_application::task_runtime::NaturalResultAdmission for OwnerAttestation {
+impl hf_application::task_runtime::NaturalResultAdmission for OwnerAttestation<'_> {
     fn admit(&self, e: &LifecycleEvidence, o: &ExecutionObservation) -> Result<(), InvalidIntent> {
         let declaration = self.declaration.as_ref().ok_or(InvalidIntent)?;
         if !declaration.incidental() {
