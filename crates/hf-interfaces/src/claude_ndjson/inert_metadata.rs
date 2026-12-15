@@ -55,6 +55,31 @@ pub(super) fn thinking_tokens(value: &Value, limits: Limits) -> Result<bool, Bac
     Ok(true)
 }
 
+pub(super) fn signed_thinking(value: &Value, limits: Limits) -> Result<bool, BackendError> {
+    if value["type"] != "assistant" {
+        return Ok(false);
+    }
+    let Some(items) = value["message"]["content"].as_array() else {
+        return Ok(false);
+    };
+    if items.len() != 1 || items[0]["type"] != "thinking" {
+        return Ok(false);
+    }
+    normalize::reject_effects(value)?;
+    let item = items[0].as_object().ok_or(BackendError::Shape)?;
+    if !root_session(value, limits)
+        || item.len() != 3
+        || item
+            .keys()
+            .any(|key| !matches!(key.as_str(), "type" | "thinking" | "signature"))
+        || items[0]["thinking"].as_str() != Some("")
+        || items[0]["signature"].as_str().is_none_or(str::is_empty)
+    {
+        return Err(BackendError::Shape);
+    }
+    Ok(true)
+}
+
 fn root_envelope(value: &Value, limits: Limits) -> bool {
     root_session(value, limits)
         && value

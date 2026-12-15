@@ -161,6 +161,13 @@ impl Stream {
     }
     fn boundary(&mut self) -> Result<(), Fault> {
         let boundary = line_boundary(&self.line).map_err(|_| Fault::Malformed)?;
+        if boundary == Boundary::SignedThinking {
+            return if self.background.is_none() && self.turn_open && self.blocks.len() == 1 {
+                Ok(())
+            } else {
+                Err(Fault::Malformed)
+            };
+        }
         if boundary != Boundary::None
             && let Some(background) = &mut self.background
         {

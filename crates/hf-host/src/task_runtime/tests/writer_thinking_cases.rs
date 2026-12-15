@@ -16,10 +16,11 @@ const R07: &str = include_str!(
 );
 const ORIGINAL_SESSION: &str = "00000000-0000-4000-8000-000000000001";
 
-fn recording(include: bool) -> Vec<u8> {
+fn recording(include: bool, signed: bool) -> Vec<u8> {
     R07.lines()
         .enumerate()
-        .filter(|(index, _)| matches!(index + 1, 1 | 22..=28 | 30..=67))
+        .filter(|(index, _)| matches!(index + 1, 1 | 22..=67))
+        .filter(|(index, _)| signed || index + 1 != 29)
         .filter(|(index, _)| include || !matches!(index + 1, 24 | 27))
         .map(|(_, line)| format!("{}\n", line.replace(ORIGINAL_SESSION, SESSION)))
         .collect::<String>()
@@ -52,7 +53,7 @@ fn check_events(
         let text = std::str::from_utf8(line).unwrap();
         let kind = if text.starts_with(r#"{"type":"system","subtype":"init""#) {
             Some("task_started")
-        } else if text.starts_with(r#"{"type":"assistant""#) {
+        } else if text.starts_with(r#"{"type":"assistant""#) && text.contains(r#""type":"text""#) {
             Some("assistant_text")
         } else if text.contains(r#""type":"result""#) {
             Some("usage")
@@ -85,16 +86,20 @@ fn check_events(
         .collect()
 }
 
-struct Replay {
-    digest: String,
-    summary: String,
-    kinds: Vec<String>,
-    endpoint: u64,
+pub(super) struct Replay {
+    pub(super) digest: String,
+    pub(super) summary: String,
+    pub(super) kinds: Vec<String>,
+    pub(super) endpoint: u64,
 }
 
 fn replay(name: &str, include: bool, split: bool) -> Replay {
+    replay_with_signed(name, include, false, split)
+}
+
+pub(super) fn replay_with_signed(name: &str, include: bool, signed: bool, split: bool) -> Replay {
     let (ctx, seed) = seeded(name);
-    let raw = recording(include);
+    let raw = recording(include, signed);
     let mut stream = Stream::new(&seed.invitation).unwrap();
     let mut observation = ExecutionObservation::default();
     let kinds = check_events(&mut stream, &mut observation, &raw, split);
@@ -106,9 +111,7 @@ fn replay(name: &str, include: bool, split: bool) -> Replay {
 
     let mut driver = Driver::start(&ctx, &seed, &WriterConfig::default());
     driver.spawn_child();
-    for part in raw.chunks(if split { 127 } else { 8192 }) {
-        driver.capture(part);
-    }
+    capture_recording(&mut driver, &raw, signed, split);
     assert_eq!(driver.out, raw.len() as u64);
     assert_eq!(std::fs::read(driver.raw_file("stdout.raw")).unwrap(), raw);
     let captured = seed.evidence().observation;
@@ -141,6 +144,33 @@ fn replay(name: &str, include: bool, split: bool) -> Replay {
     }
 }
 
+fn capture_recording(driver: &mut Driver, raw: &[u8], signed: bool, split: bool) {
+    if !signed {
+        for part in raw.chunks(if split { 127 } else { 8192 }) {
+            driver.capture(part);
+        }
+        return;
+    }
+    let mut offset = 0;
+    for line in raw.split_inclusive(|byte| *byte == b'\n') {
+        let text = std::str::from_utf8(line).unwrap();
+        if text.starts_with(r#"{"type":"assistant""#) && text.contains(r#""type":"thinking""#) {
+            for part in raw[..offset].chunks(8192) {
+                driver.capture(part);
+            }
+            for part in line.chunks(if split { 127 } else { line.len() }) {
+                driver.capture(part);
+            }
+            for part in raw[offset + line.len()..].chunks(8192) {
+                driver.capture(part);
+            }
+            return;
+        }
+        offset += line.len();
+    }
+    panic!("signed snapshot missing");
+}
+
 #[test]
 #[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn pinned_thinking_replay_preserves_result_and_event_projection() {
@@ -148,7 +178,10 @@ fn pinned_thinking_replay_preserves_result_and_event_projection() {
         "task_runtime::tests::writer_thinking_cases::pinned_thinking_replay_preserves_result_and_event_projection",
     );
     let _serial = serial_case();
-    assert_eq!(recording(true).len() - recording(false).len(), 384);
+    assert_eq!(
+        recording(true, false).len() - recording(false, false).len(),
+        384
+    );
     for split in [false, true] {
         let included = replay(&format!("thinking-included-{split}"), true, split);
         let omitted = replay(&format!("thinking-omitted-{split}"), false, split);

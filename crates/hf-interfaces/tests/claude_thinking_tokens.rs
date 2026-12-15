@@ -62,12 +62,10 @@ fn pinned_thinking_records_keep_background_and_fixture_boundaries() {
             Outcome::Fault(_)
         ));
     }
-    for index in [18, 28] {
-        assert!(matches!(
-            ordinary(lines[index], Limits::default()),
-            Outcome::Fault(_)
-        ));
-    }
+    assert!(matches!(
+        ordinary(lines[18], Limits::default()),
+        Outcome::Fault(_)
+    ));
 }
 
 #[test]

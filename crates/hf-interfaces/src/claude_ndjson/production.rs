@@ -10,6 +10,7 @@ pub enum Boundary {
     BlockStop(u64),
     Delta(u64),
     MessageDelta,
+    SignedThinking,
 }
 pub(super) fn production_boundary(v: &Value) -> Result<Boundary, BackendError> {
     if v["type"] != "stream_event" {
@@ -37,6 +38,9 @@ pub(super) fn production_boundary(v: &Value) -> Result<Boundary, BackendError> {
 }
 pub fn line_boundary(bytes: &[u8]) -> Result<Boundary, BackendError> {
     let v: Value = serde_json::from_slice(bytes).map_err(|_| BackendError::Shape)?;
+    if super::inert_metadata::signed_thinking(&v, super::Limits::default())? {
+        return Ok(Boundary::SignedThinking);
+    }
     production_boundary(&v)
 }
 /// Tolerant boundary: a subagent's stream and unknown inner event types change nothing.

@@ -71,6 +71,7 @@ mod writer_metadata_cases;
 mod writer_metadata_quota_cases;
 mod writer_owner_loss;
 mod writer_quota_cases;
+mod writer_signed_thinking_cases;
 mod writer_stderr_cases;
 mod writer_terminal_cases;
 mod writer_thinking_cases;
