@@ -12,6 +12,7 @@ mod cancel_subprocess;
 mod cleanup;
 mod control_busy;
 mod ctx;
+mod ctx_scratch_cases;
 mod dispatch_environment;
 mod driver;
 mod empty_root_run;

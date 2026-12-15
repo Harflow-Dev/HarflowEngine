@@ -24,8 +24,18 @@ use hf_interfaces::task_runtime::{
 use hf_platform::backend_launch::{observe_binary_pin, observe_selection};
 use hf_storage::{Limits, RootHold, Store};
 use std::{
-    cell::RefCell, ffi::OsString, os::unix::fs::MetadataExt, path::PathBuf, rc::Rc, sync::Arc,
+    cell::RefCell,
+    ffi::OsString,
+    os::unix::fs::MetadataExt,
+    path::PathBuf,
+    rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
 };
+
+static NEXT_SCRATCH: AtomicU64 = AtomicU64::new(0);
 
 struct Scratch(PathBuf);
 impl Drop for Scratch {
@@ -44,10 +54,14 @@ pub(super) struct Ctx {
 }
 impl Ctx {
     pub(super) fn new(name: &str) -> Self {
-        let parent = std::env::temp_dir().join(format!("hf-s2-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&parent);
-        std::fs::create_dir(&parent).unwrap();
-        let dir = std::fs::canonicalize(&parent).unwrap();
+        let mut scratch = create_scratch(name);
+        let dir = std::fs::canonicalize(&scratch.0).unwrap_or_else(|error| {
+            panic!(
+                "failed to canonicalize scratch for {name:?} at {}: {error}",
+                scratch.0.display()
+            )
+        });
+        scratch.0 = dir.clone();
         let scripted = Scripted::new(std::fs::metadata(&dir).unwrap().uid());
         let fake = Fake::install(&dir);
         let gates = Gates::new(&fake, &["a", "b", "c", "desc"]);
@@ -59,7 +73,7 @@ impl Ctx {
             chain: scripted.chain(),
             scripted,
             fake,
-            _scratch: Scratch(dir.clone()),
+            _scratch: scratch,
             dir,
         }
     }
@@ -249,4 +263,21 @@ impl Ctx {
             owner: self.chain.parent.clone(),
         }
     }
+}
+
+fn create_scratch(name: &str) -> Scratch {
+    for _ in 0..16 {
+        let sequence = NEXT_SCRATCH.fetch_add(1, Ordering::Relaxed);
+        let path =
+            std::env::temp_dir().join(format!("hf-s2-{:x}-{:x}", std::process::id(), sequence));
+        match std::fs::create_dir(&path) {
+            Ok(()) => return Scratch(path),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => panic!(
+                "failed to create scratch for {name:?} at {}: {error}",
+                path.display()
+            ),
+        }
+    }
+    panic!("failed to create scratch for {name:?} after 16 unique path attempts")
 }
