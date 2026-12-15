@@ -4,6 +4,7 @@ use hf_domain::resource_ledger::{ResourceNames, State};
 
 #[test]
 fn store_generation_is_required_for_empty_and_populated_ledgers() {
+    let _guard = crate::tests::fixture_guard();
     let (first_fixture, first_store) = Fixture::create();
     let mut foreign = binding(&first_store, 1, 11, 21);
     foreign.root = id(9876);
@@ -54,6 +55,7 @@ fn store_generation_is_required_for_empty_and_populated_ledgers() {
 
 #[test]
 fn malformed_encoded_names_and_overlong_payload_refuse_without_repair() {
+    let _guard = crate::tests::fixture_guard();
     let (fixture, store) = Fixture::create();
     let binding = binding(&store, 1, 11, 21);
     store
@@ -88,6 +90,7 @@ fn malformed_encoded_names_and_overlong_payload_refuse_without_repair() {
 
 #[test]
 fn the_longest_valid_multi_name_request_fits_the_pinned_encoding_bound() {
+    let _guard = crate::tests::fixture_guard();
     let (fixture, store) = Fixture::create();
     let binding = binding(&store, 1, 11, 21);
     let names = (0..16)

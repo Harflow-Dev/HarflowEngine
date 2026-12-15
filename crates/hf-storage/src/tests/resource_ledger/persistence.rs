@@ -5,6 +5,7 @@ use hf_domain::resource_ledger::{Outcome, State};
 
 #[test]
 fn queue_sequence_and_exact_lookup_survive_reopen() {
+    let _guard = crate::tests::fixture_guard();
     let (fixture, store) = Fixture::create();
     let holder = binding(&store, 1, 11, 21);
     let wide_waiter = binding(&store, 2, 12, 22);
@@ -71,6 +72,7 @@ fn queue_sequence_and_exact_lookup_survive_reopen() {
 
 #[test]
 fn release_requires_an_exact_fence_and_unknown_or_false_evidence_retains() {
+    let _guard = crate::tests::fixture_guard();
     let (_fixture, store) = Fixture::create();
     let holder = binding(&store, 1, 11, 21);
     let first = store
@@ -136,6 +138,7 @@ fn release_requires_an_exact_fence_and_unknown_or_false_evidence_retains() {
 
 #[test]
 fn release_grants_the_earliest_overlapping_multiname_waiter_as_a_unit() {
+    let _guard = crate::tests::fixture_guard();
     let (_fixture, store) = Fixture::create();
     let holder = binding(&store, 1, 11, 21);
     let wide_waiter = binding(&store, 2, 12, 22);
@@ -186,6 +189,7 @@ fn release_grants_the_earliest_overlapping_multiname_waiter_as_a_unit() {
 
 #[test]
 fn final_withdrawal_poll_retains_a_waiter_granted_by_the_pre_poll_pass() {
+    let _guard = crate::tests::fixture_guard();
     let (_fixture, store) = Fixture::create();
     let holder = binding(&store, 1, 11, 21);
     let waiter = binding(&store, 2, 12, 22);
