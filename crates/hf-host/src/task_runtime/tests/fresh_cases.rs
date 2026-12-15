@@ -16,6 +16,15 @@ const HELPERS: [&str; 3] = [
 const PREFIX: &str = "task_runtime::tests::";
 
 pub(super) const CASES: &[&str] = &[
+    "task_runtime::tests::writer_quota_cases::stdout_rate_limit_after_result_preserves_first_integer_reset",
+    "task_runtime::tests::writer_quota_cases::stdout_rate_limit_preserves_float_reset_and_omits_invalid_reset",
+    "task_runtime::tests::writer_quota_cases::stdout_rate_limit_latches_first_and_nested_metadata_has_no_authority",
+    "task_runtime::tests::writer_quota_cases::stdout_rate_limit_is_disqualified_by_later_capture_gap",
+    "task_runtime::tests::writer_quota_cases::first_diagnostic_wins_across_acknowledged_output_pipes",
+    "task_runtime::tests::writer_quota_cases::foreign_stdout_rate_limit_does_not_set_quota_status",
+    "task_runtime::tests::writer_quota_cases::post_result_nonrejection_rate_limit_keeps_strict_refusal",
+    "task_runtime::tests::writer_quota_cases::stdout_quota_publication_failure_does_not_promote_shared_diagnostic",
+    "task_runtime::tests::writer_quota_cases::stdout_diagnostic_wins_over_unterminated_stderr_tail",
     "task_runtime::tests::writer_stderr_cases::quota_stderr_overrides_successful_result_only_after_clean_capture",
     "task_runtime::tests::writer_stderr_cases::unsupported_or_oversized_stderr_keeps_legacy_completion",
     "task_runtime::tests::writer_stderr_cases::loss_first_attested_at_finish_keeps_legacy_completion",

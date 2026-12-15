@@ -74,3 +74,19 @@ pub(super) fn usage_limit(event: &Value) -> Option<FailureDiagnostic> {
         .or_else(|| data.and_then(|d| d.get("reset_at")));
     Some(diagnostic("stream:error", reset.and_then(reset_at)))
 }
+
+/// Recognizes a positive root quota on a line already admitted by the strict host.
+pub fn root_rate_limit_diagnostic(raw: &[u8]) -> Option<FailureDiagnostic> {
+    if raw.len() > super::STRICT_WIRE_LINE_LIMIT {
+        return None;
+    }
+    let value = super::json::parse(raw, super::Limits::default()).ok()?;
+    if value["type"] != "rate_limit_event"
+        || value
+            .get("parent_tool_use_id")
+            .is_some_and(|p| !p.is_null())
+    {
+        return None;
+    }
+    usage_limit(&value)
+}

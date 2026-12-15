@@ -3,6 +3,9 @@ use super::{Error, io, owner_retain::RetainCause, owner_runtime::Runtime};
 use hf_domain::{process::ProcessExit, task_runtime::WriterOperation};
 use hf_platform::{process::CaptureReader, task_runtime::settlement::OwnerSettlement};
 use std::time::Duration;
+#[cfg(test)]
+#[path = "owner_loop_tests.rs"]
+mod tests;
 impl Runtime {
     pub(super) fn tick(&mut self) -> Result<bool, Error> {
         let reader = self.reader.as_ref().ok_or(Error::Refused)?;
@@ -43,21 +46,9 @@ impl Runtime {
         if Some(&batch.origin) != self.origin.as_ref() {
             return Err(Error::Refused);
         }
-        if !batch.stdout.is_empty() {
-            self.exchange(WriterOperation::Capture {
-                stderr: false,
-                offset: self.stdout_end,
-                bytes: batch.stdout,
-            })?;
-        }
-        if !batch.stderr.is_empty() {
-            self.exchange(WriterOperation::Capture {
-                stderr: true,
-                offset: self.stderr_end,
-                bytes: batch.stderr,
-            })?;
-        }
-        Ok(())
+        exchange_capture_batch(batch, self.stdout_end, self.stderr_end, |operation| {
+            self.exchange(operation).map(|_| ())
+        })
     }
     /// The agent exited and the reader finished: publish the settlement when every
     /// delivered byte is committed. Returns true when the terminal was acknowledged.
@@ -156,4 +147,28 @@ impl Runtime {
             std::thread::sleep(Duration::from_millis(1));
         }
     }
+}
+
+/// Exchanges each nonempty pipe in the owner's serialized same-batch order.
+fn exchange_capture_batch(
+    batch: hf_platform::process::CaptureBatch,
+    stdout_end: u64,
+    stderr_end: u64,
+    mut exchange: impl FnMut(WriterOperation) -> Result<(), Error>,
+) -> Result<(), Error> {
+    if !batch.stdout.is_empty() {
+        exchange(WriterOperation::Capture {
+            stderr: false,
+            offset: stdout_end,
+            bytes: batch.stdout,
+        })?;
+    }
+    if !batch.stderr.is_empty() {
+        exchange(WriterOperation::Capture {
+            stderr: true,
+            offset: stderr_end,
+            bytes: batch.stderr,
+        })?;
+    }
+    Ok(())
 }

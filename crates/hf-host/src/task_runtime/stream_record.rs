@@ -22,8 +22,16 @@ impl Stream {
             return Ok(());
         }
         self.boundary()?;
+        let quota = (self.background.is_none()
+            && records.len() == 1
+            && records[0].kind == RecordKind::Metadata
+            && records[0].parent.is_none()
+            && records[0].cli_session == self.session
+            && records[0].attempt == self.attempt)
+            .then(|| hf_interfaces::claude_ndjson::root_rate_limit_diagnostic(&self.line))
+            .flatten();
         for record in records {
-            self.record(record)?;
+            self.record(record, quota.is_some())?;
         }
         let at = super::timestamp()?;
         let mut projected_bytes = events.iter().map(|e| e.raw_len + 1).sum::<u64>();
@@ -49,6 +57,16 @@ impl Stream {
         // observation loss. Bounded preview truncation alone is not evidence loss.
         if self.background.is_some() && observation.observation_gap {
             return Err(Fault::Malformed);
+        }
+        if self.pending_diagnostic.is_none() {
+            self.pending_diagnostic =
+                quota.map(
+                    |diagnostic| hf_interfaces::task_runtime::CapturedQuotaDiagnostic {
+                        diagnostic,
+                        start,
+                        end: self.offset,
+                    },
+                );
         }
         self.line.clear();
         self.commit(observation);
@@ -142,10 +160,10 @@ impl Stream {
         }
         Ok(())
     }
-    fn record(&mut self, r: BackendRecord) -> Result<(), Fault> {
+    fn record(&mut self, r: BackendRecord, quota: bool) -> Result<(), Fault> {
         if r.cli_session != self.session
             || r.attempt != self.attempt
-            || (self.terminal && self.background.is_none())
+            || (self.terminal && self.background.is_none() && !quota)
             || self.staged.terminal
         {
             return Err(Fault::Malformed);

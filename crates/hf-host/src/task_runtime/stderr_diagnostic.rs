@@ -1,6 +1,6 @@
 //! Bounded diagnostics from positively published and acknowledged stderr bytes.
 use hf_domain::usage_limit::claude_stderr_diagnostic;
-use hf_interfaces::task_runtime::{STDERR_LINE_LIMIT, StderrDiagnostic};
+use hf_interfaces::task_runtime::{CapturedQuotaDiagnostic, STDERR_LINE_LIMIT};
 
 #[derive(Default)]
 pub(super) struct StderrScanner {
@@ -9,7 +9,7 @@ pub(super) struct StderrScanner {
     start: u64,
     discard: bool,
     invalid: bool,
-    diagnostic: Option<StderrDiagnostic>,
+    diagnostic: Option<CapturedQuotaDiagnostic>,
 }
 impl StderrScanner {
     pub(super) fn feed(&mut self, offset: u64, bytes: &[u8]) {
@@ -39,7 +39,7 @@ impl StderrScanner {
             return;
         }
         if let Some(diagnostic) = claude_stderr_diagnostic(&String::from_utf8_lossy(&self.line)) {
-            self.diagnostic = Some(StderrDiagnostic {
+            self.diagnostic = Some(CapturedQuotaDiagnostic {
                 diagnostic,
                 start: self.start,
                 end: self.offset,
@@ -54,7 +54,7 @@ impl StderrScanner {
             self.invalid = true;
         }
     }
-    pub(super) fn diagnostic(&self) -> Option<&StderrDiagnostic> {
+    pub(super) fn diagnostic(&self) -> Option<&CapturedQuotaDiagnostic> {
         (!self.invalid)
             .then_some(self.diagnostic.as_ref())
             .flatten()

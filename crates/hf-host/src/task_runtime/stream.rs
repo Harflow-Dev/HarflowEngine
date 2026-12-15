@@ -30,6 +30,7 @@ pub(super) struct Staged {
 }
 pub struct Stream {
     decoder: Decoder,
+    pub(super) pending_diagnostic: Option<hf_interfaces::task_runtime::CapturedQuotaDiagnostic>,
     pub(super) stop: Option<super::stream_stop::PendingStop>,
     pub(super) background: Option<super::stream_background::BackgroundState>,
     pub(super) session: String,
@@ -73,6 +74,7 @@ impl Stream {
         .map_err(|_| Error::Refused)?;
         Ok(Self {
             decoder,
+            pending_diagnostic: None,
             stop: None,
             background: background.then(Default::default),
             session: v.session.as_str().into(),
@@ -112,6 +114,7 @@ impl Stream {
         bytes: &[u8],
         observation: &mut ExecutionObservation,
     ) -> Result<Vec<hf_storage::EventAppend>, Error> {
+        self.pending_diagnostic = None;
         let mut events = Vec::new();
         if self.background.is_some() && observation.observation_gap {
             self.malformed = true;
@@ -145,7 +148,7 @@ impl Stream {
                 return Err(Fault::Malformed);
             }
             self.line.extend_from_slice(&bytes[at..at + feed.consumed]);
-            if self.line.len() > 1_048_577 {
+            if self.line.len() > hf_interfaces::claude_ndjson::STRICT_WIRE_LINE_LIMIT {
                 return Err(Fault::Malformed);
             }
             at += feed.consumed;

@@ -87,8 +87,8 @@ pub use writer_prepared::{
     encode_writer_bootstrap_prepared, encode_writer_bootstrap_prepared_with,
 };
 
-mod stderr;
-pub use stderr::{
-    CanonicalStderrTerminalProjection, STDERR_LINE_LIMIT, StderrDiagnostic, StderrSettlementFacts,
-    stderr_terminal_status, terminal_projection_with_stderr,
+mod quota;
+pub use quota::{
+    CanonicalQuotaTerminalProjection, CapturedQuotaDiagnostic, QuotaSettlementFacts,
+    STDERR_LINE_LIMIT, quota_terminal_status, terminal_projection_with_quota,
 };

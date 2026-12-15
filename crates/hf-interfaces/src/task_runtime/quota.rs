@@ -1,44 +1,75 @@
-//! Host-attested stderr diagnostics; validation does not re-read raw capture.
+//! Host-attested captured quota diagnostics; validation does not re-read raw capture.
 use hf_application::{
     backend_stream::{BackendStreamPolicy, settle_status},
     task_runtime::{InvalidIntent, TerminalProjectionFacts, TerminalProjectionValidator},
 };
 use hf_domain::{
     process::ProcessExit,
-    stream_observation::{DiagnosticSource, ExitObservation, FailureDiagnostic, StreamAccumulator},
+    stream_observation::{
+        DiagnosticSource, ExitObservation, FailureDiagnostic, ResetAt, StreamAccumulator,
+    },
     task_lifecycle::{ExecutionObservation, LifecycleEvidence},
-    usage_limit::USAGE_LIMIT_REASON,
+    usage_limit::{USAGE_LIMIT_REASON, valid_reset_text},
 };
 use serde_json::{Value, json};
 
 pub const STDERR_LINE_LIMIT: usize = 64 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StderrDiagnostic {
+pub struct CapturedQuotaDiagnostic {
     pub diagnostic: FailureDiagnostic,
     pub start: u64,
     pub end: u64,
 }
-pub struct StderrSettlementFacts<'a> {
+pub struct QuotaSettlementFacts<'a> {
     pub previous: &'a ExecutionObservation,
     pub final_observation: &'a ExecutionObservation,
     pub stdout_end: u64,
     pub stderr_end: u64,
 }
-pub struct CanonicalStderrTerminalProjection<'a> {
+pub struct CanonicalQuotaTerminalProjection<'a> {
     pub policy: &'a dyn BackendStreamPolicy,
-    pub diagnostic: &'a StderrDiagnostic,
-    pub settlement: StderrSettlementFacts<'a>,
+    pub diagnostic: &'a CapturedQuotaDiagnostic,
+    pub settlement: QuotaSettlementFacts<'a>,
+}
+fn reset_value(reset: &ResetAt) -> Option<Value> {
+    match reset {
+        ResetAt::Number(raw) => {
+            let value: Value = serde_json::from_str(&raw.0).ok()?;
+            match value {
+                Value::Number(ref n) if n.as_f64().is_some_and(f64::is_finite) => Some(value),
+                _ => None,
+            }
+        }
+        ResetAt::Text(text) if valid_reset_text(text) => Some(Value::String(text.clone())),
+        _ => None,
+    }
 }
 fn supported(d: &FailureDiagnostic) -> bool {
     d.category == "usage_limit"
         && d.reason == USAGE_LIMIT_REASON
-        && d.source == DiagnosticSource::Stderr
-        && d.reset_at.is_none()
+        && match d.source {
+            DiagnosticSource::Stderr => d.reset_at.is_none(),
+            DiagnosticSource::Stream("stream:rate_limit_event") => {
+                d.reset_at.as_ref().is_none_or(|r| reset_value(r).is_some())
+            }
+            _ => false,
+        }
 }
-pub fn stderr_terminal_status(
+fn source_range(d: &CapturedQuotaDiagnostic, s: &QuotaSettlementFacts<'_>) -> bool {
+    let (limit, end) = match d.diagnostic.source {
+        DiagnosticSource::Stderr => (STDERR_LINE_LIMIT as u64 + 1, s.stderr_end),
+        DiagnosticSource::Stream("stream:rate_limit_event") => (
+            crate::claude_ndjson::STRICT_WIRE_LINE_LIMIT as u64,
+            s.stdout_end,
+        ),
+        _ => return false,
+    };
+    d.start < d.end && d.end - d.start <= limit && d.end <= end
+}
+pub fn quota_terminal_status(
     policy: &dyn BackendStreamPolicy,
-    diagnostic: &StderrDiagnostic,
+    diagnostic: &CapturedQuotaDiagnostic,
     exit: ProcessExit,
 ) -> Result<&'static str, InvalidIntent> {
     if !supported(&diagnostic.diagnostic) {
@@ -55,9 +86,9 @@ pub fn stderr_terminal_status(
     };
     Ok(settle_status(policy, &acc, exit, false, false).as_str())
 }
-pub fn terminal_projection_with_stderr(
+pub fn terminal_projection_with_quota(
     facts: &TerminalProjectionFacts<'_>,
-    diagnostic: &StderrDiagnostic,
+    diagnostic: &CapturedQuotaDiagnostic,
 ) -> Result<(Vec<u8>, Vec<u8>), InvalidIntent> {
     if facts.initial.backend != "claude"
         || facts.initial.status != "failed"
@@ -67,15 +98,23 @@ pub fn terminal_projection_with_stderr(
     }
     let baseline = super::terminal_projection_with_intent(facts, None, None)?;
     let mut value: Value = serde_json::from_slice(&baseline.0).map_err(|_| InvalidIntent)?;
-    value["failure_diagnostic"] = json!({"category":diagnostic.diagnostic.category,
-        "reason":diagnostic.diagnostic.reason,"source":"stderr"});
+    let d = &diagnostic.diagnostic;
+    let source = match d.source {
+        DiagnosticSource::Stderr => "stderr",
+        DiagnosticSource::Stream(source) => source,
+    };
+    let mut projected = json!({"category":d.category,"reason":d.reason,"source":source});
+    if let Some(reset) = &d.reset_at {
+        projected["reset_at"] = reset_value(reset).ok_or(InvalidIntent)?;
+    }
+    value["failure_diagnostic"] = projected;
     let bytes = serde_json::to_vec(&value).map_err(|_| InvalidIntent)?;
     if bytes.len() > 16_384 {
         return Ok(baseline);
     }
     Ok((bytes.clone(), bytes))
 }
-impl TerminalProjectionValidator for CanonicalStderrTerminalProjection<'_> {
+impl TerminalProjectionValidator for CanonicalQuotaTerminalProjection<'_> {
     fn validate(
         &self,
         evidence: &LifecycleEvidence,
@@ -104,14 +143,12 @@ impl TerminalProjectionValidator for CanonicalStderrTerminalProjection<'_> {
             || o.observation_gap
             || !o.drained
             || !o.input_closed
-            || self.diagnostic.start >= self.diagnostic.end
-            || self.diagnostic.end - self.diagnostic.start > STDERR_LINE_LIMIT as u64 + 1
-            || self.diagnostic.end > s.stderr_end
+            || !source_range(self.diagnostic, s)
             || facts.exit_code != code
             || !facts.output_drained
             || facts.initial.backend != "claude"
             || facts.initial.status != "failed"
-            || stderr_terminal_status(self.policy, self.diagnostic, o.exit)? != facts.initial.status
+            || quota_terminal_status(self.policy, self.diagnostic, o.exit)? != facts.initial.status
         {
             return Err(InvalidIntent);
         }
@@ -122,7 +159,7 @@ impl TerminalProjectionValidator for CanonicalStderrTerminalProjection<'_> {
         if reconstructed != *o {
             return Err(InvalidIntent);
         }
-        let (h, s) = terminal_projection_with_stderr(facts, self.diagnostic)?;
+        let (h, s) = terminal_projection_with_quota(facts, self.diagnostic)?;
         if h != header || s != status || super::task_finished_observed(facts, seq, o)? != event_body
         {
             return Err(InvalidIntent);

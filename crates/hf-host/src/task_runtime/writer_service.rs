@@ -12,6 +12,7 @@ pub(super) struct Runtime {
     pub(super) task: Option<TaskCreate>,
     pub(super) stream: Stream,
     pub(super) stderr_scanner: super::stderr_diagnostic::StderrScanner,
+    pub(super) diagnostic: Option<CapturedQuotaDiagnostic>,
     pub(super) terminal: bool,
     pub(super) not_started: bool,
     pub(super) failure_tag: Option<&'static str>,
@@ -62,6 +63,7 @@ impl Runtime {
             task,
             stream,
             stderr_scanner: _,
+            diagnostic: _,
             terminal: _,
             not_started: _,
             failure_tag: _,
@@ -104,6 +106,7 @@ impl Runtime {
             task: None,
             stream,
             stderr_scanner: Default::default(),
+            diagnostic: None,
             terminal: false,
             not_started: false,
             failure_tag: None,
@@ -304,12 +307,21 @@ impl Runtime {
         } else {
             Vec::new()
         };
+        let stdout_diagnostic = self.stream.pending_diagnostic.take();
         self.entry
             .writer()
             .publish_capture(&observation, &events, &view, io::deadline())?;
         raw.acknowledge(&view)?;
-        if stderr && self.stream.background.is_none() {
-            self.stderr_scanner.feed(offset, bytes);
+        if self.stream.background.is_none() {
+            let candidate = if stderr {
+                self.stderr_scanner.feed(offset, bytes);
+                self.stderr_scanner.diagnostic().cloned()
+            } else {
+                stdout_diagnostic
+            };
+            if self.diagnostic.is_none() {
+                self.diagnostic = candidate;
+            }
         }
         Ok(())
     }

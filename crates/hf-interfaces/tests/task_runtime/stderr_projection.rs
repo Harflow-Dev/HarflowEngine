@@ -10,8 +10,8 @@ use hf_domain::{
     },
 };
 use hf_interfaces::task_runtime::{
-    StderrDiagnostic, stderr_terminal_status, terminal_projection_with_intent,
-    terminal_projection_with_stderr,
+    CapturedQuotaDiagnostic, quota_terminal_status, terminal_projection_with_intent,
+    terminal_projection_with_quota,
 };
 
 struct FixedStreamPolicy;
@@ -25,8 +25,8 @@ impl BackendStreamPolicy for FixedStreamPolicy {
     }
 }
 
-fn quota_diagnostic(start: u64, end: u64) -> StderrDiagnostic {
-    StderrDiagnostic {
+fn quota_diagnostic(start: u64, end: u64) -> CapturedQuotaDiagnostic {
+    CapturedQuotaDiagnostic {
         diagnostic: FailureDiagnostic {
             category: "usage_limit",
             reason: hf_domain::usage_limit::USAGE_LIMIT_REASON,
@@ -66,10 +66,10 @@ fn stderr_quota_projection_is_canonical_and_omits_diagnostic_when_over_budget() 
     };
     let diagnostic = quota_diagnostic(3, 18);
     assert_eq!(
-        stderr_terminal_status(&FixedStreamPolicy, &diagnostic, ProcessExit::Code(1)).unwrap(),
+        quota_terminal_status(&FixedStreamPolicy, &diagnostic, ProcessExit::Code(1)).unwrap(),
         "failed"
     );
-    let (header, status) = terminal_projection_with_stderr(&facts, &diagnostic).unwrap();
+    let (header, status) = terminal_projection_with_quota(&facts, &diagnostic).unwrap();
     assert_eq!(header, status);
     let value: serde_json::Value = serde_json::from_slice(&header).unwrap();
     assert_eq!(value["failure_diagnostic"]["category"], "usage_limit");
@@ -98,6 +98,6 @@ fn stderr_quota_projection_is_canonical_and_omits_diagnostic_when_over_budget() 
         "baseline is near but within the byte limit"
     );
     let large = near_limit_facts(&task, &title);
-    let bounded = terminal_projection_with_stderr(&large, &diagnostic).unwrap();
+    let bounded = terminal_projection_with_quota(&large, &diagnostic).unwrap();
     assert_eq!(bounded, baseline, "over-budget overlay falls back exactly");
 }

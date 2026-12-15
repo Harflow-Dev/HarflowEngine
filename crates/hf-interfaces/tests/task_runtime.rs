@@ -358,6 +358,8 @@ fn spawn_validator_binds_intent_and_requires_exact_task_facts() {
 mod contracts;
 #[path = "task_runtime/declaration.rs"]
 mod declaration;
+#[path = "task_runtime/quota_source_contracts.rs"]
+mod quota_source_contracts;
 #[path = "task_runtime/stderr_contracts.rs"]
 mod stderr_contracts;
 #[path = "task_runtime/stderr_projection.rs"]

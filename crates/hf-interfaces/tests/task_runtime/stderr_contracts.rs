@@ -14,8 +14,8 @@ use hf_domain::{
     task_lifecycle::{CancelIntent, ExecutionObservation, LifecycleBinding, LifecycleEvidence},
 };
 use hf_interfaces::task_runtime::{
-    CanonicalStderrTerminalProjection, StderrDiagnostic, StderrSettlementFacts,
-    task_finished_observed, terminal_projection_with_intent, terminal_projection_with_stderr,
+    CanonicalQuotaTerminalProjection, CapturedQuotaDiagnostic, QuotaSettlementFacts,
+    task_finished_observed, terminal_projection_with_intent, terminal_projection_with_quota,
 };
 
 struct FixedStreamPolicy;
@@ -34,7 +34,7 @@ struct Fixture<'a> {
     previous: ExecutionObservation,
     final_observation: ExecutionObservation,
     evidence: LifecycleEvidence,
-    diagnostic: StderrDiagnostic,
+    diagnostic: CapturedQuotaDiagnostic,
     header: Vec<u8>,
     status: Vec<u8>,
     event: Vec<u8>,
@@ -46,17 +46,17 @@ struct Candidate<'f, 'data> {
     previous: &'f ExecutionObservation,
     final_observation: &'f ExecutionObservation,
     evidence: &'f LifecycleEvidence,
-    diagnostic: &'f StderrDiagnostic,
+    diagnostic: &'f CapturedQuotaDiagnostic,
     header: &'f [u8],
     status: &'f [u8],
     event: &'f [u8],
 }
 impl Candidate<'_, '_> {
     fn validate(self) -> Result<(), InvalidIntent> {
-        CanonicalStderrTerminalProjection {
+        CanonicalQuotaTerminalProjection {
             policy: &FixedStreamPolicy,
             diagnostic: self.diagnostic,
-            settlement: StderrSettlementFacts {
+            settlement: QuotaSettlementFacts {
                 previous: self.previous,
                 final_observation: self.final_observation,
                 stdout_end: self.final_observation.stdout_end,
@@ -74,8 +74,8 @@ impl Candidate<'_, '_> {
     }
 }
 
-fn diagnostic(start: u64, end: u64) -> StderrDiagnostic {
-    StderrDiagnostic {
+fn diagnostic(start: u64, end: u64) -> CapturedQuotaDiagnostic {
+    CapturedQuotaDiagnostic {
         diagnostic: FailureDiagnostic {
             category: "usage_limit",
             reason: hf_domain::usage_limit::USAGE_LIMIT_REASON,
@@ -146,7 +146,7 @@ fn fixture<'a>(task: &'a hf_domain::task_read::TaskId) -> Fixture<'a> {
     };
     let evidence = make_evidence(task, previous.clone(), None);
     let diagnostic = diagnostic(3, 18);
-    let (header, status) = terminal_projection_with_stderr(&facts, &diagnostic).unwrap();
+    let (header, status) = terminal_projection_with_quota(&facts, &diagnostic).unwrap();
     let event = task_finished_observed(&facts, 7, &final_observation).unwrap();
     Fixture {
         facts,
@@ -202,7 +202,7 @@ fn stderr_validator_accepts_normal_and_near_limit_fallback_projections() {
     let baseline = terminal_projection_with_intent(&facts, None, None).unwrap();
     assert!((target..=16_384).contains(&baseline.0.len()));
     let diagnostic = diagnostic(3, 18);
-    let bounded = terminal_projection_with_stderr(&facts, &diagnostic).unwrap();
+    let bounded = terminal_projection_with_quota(&facts, &diagnostic).unwrap();
     assert_eq!(
         bounded, baseline,
         "diagnostic overlay crosses the byte limit"
@@ -349,7 +349,7 @@ fn stderr_validator_rejects_loss_gaps_incomplete_drain_cancellation_and_exit_mis
 fn stderr_validator_rejects_unsupported_diagnostic_and_altered_projection_bytes() {
     let task = task_id();
     let f = fixture(&task);
-    let unsupported = StderrDiagnostic {
+    let unsupported = CapturedQuotaDiagnostic {
         diagnostic: FailureDiagnostic {
             category: "service_unavailable",
             ..f.diagnostic.diagnostic.clone()

@@ -64,6 +64,7 @@ mod workflow_authority;
 mod writer_cases;
 mod writer_config;
 mod writer_owner_loss;
+mod writer_quota_cases;
 mod writer_stderr_cases;
 mod writer_terminal_cases;
 

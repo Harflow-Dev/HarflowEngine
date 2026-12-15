@@ -7,6 +7,7 @@ mod denials;
 #[path = "claude_ndjson/denials_tests.rs"]
 mod denials_tests;
 mod diagnostics;
+pub use diagnostics::root_rate_limit_diagnostic;
 mod evidence_store;
 mod facts;
 mod ingest;
@@ -26,7 +27,7 @@ use hf_domain::{
     ownership::Id,
 };
 pub use ingest::{ClaudeStreamDecoder, Decoded};
-pub use limits::Limits;
+pub use limits::{Limits, STRICT_WIRE_LINE_LIMIT};
 use production::production_boundary;
 pub use production::{Boundary, line_boundary};
 

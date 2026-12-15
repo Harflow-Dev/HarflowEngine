@@ -11,7 +11,7 @@ use hf_interfaces::task_runtime::*;
 use hf_platform::task_runtime::raw::SyncedCaptureView;
 use hf_storage::{EventAppend, TerminalPublication};
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum TerminalMode {
+pub(super) enum TerminalMode {
     Ordinary,
     IncidentalStop,
     Natural,
@@ -96,9 +96,15 @@ impl Runtime {
         let observation = self.final_observation(&proof, &evidence.observation);
         if self.stream.background.is_none()
             && evidence.cancel.is_none()
-            && clean_diagnostic_observation(&evidence.observation, &observation)
+            && super::terminal_diagnostic::clean_diagnostic_observation(
+                &evidence.observation,
+                &observation,
+            )
         {
             self.stderr_scanner.finish(proof.stderr_end);
+            if self.diagnostic.is_none() {
+                self.diagnostic = self.stderr_scanner.diagnostic().cloned();
+            }
         }
         let (qualified, mode) = if evidence.cancel.is_none() {
             let admission = self.entry.writer().admission.clone();
@@ -138,19 +144,6 @@ impl Runtime {
         self.terminal = true;
         Ok(())
     }
-    fn final_diagnostic(
-        &self,
-        evidence: &LifecycleEvidence,
-        observation: &ExecutionObservation,
-        mode: TerminalMode,
-    ) -> Option<StderrDiagnostic> {
-        (mode == TerminalMode::Ordinary
-            && self.stream.background.is_none()
-            && evidence.cancel.is_none()
-            && clean_diagnostic_observation(&evidence.observation, observation))
-        .then(|| self.stderr_scanner.diagnostic().cloned())
-        .flatten()
-    }
     fn commit_final(
         entry: &mut super::WriterEntry,
         publication: &TerminalPublication<'_>,
@@ -186,7 +179,7 @@ impl Runtime {
         let code = exit_code(proof.exit)?;
         let diagnostic = self.final_diagnostic(evidence, observation, mode);
         let status = match &diagnostic {
-            Some(d) => stderr_terminal_status(
+            Some(d) => quota_terminal_status(
                 &hf_backends::claude::ClaudeStreamPolicy,
                 d,
                 observation.exit,
@@ -210,7 +203,7 @@ impl Runtime {
         let facts = task_projection::terminal_facts(&task, code, at, &self.intent.metadata);
         if let Some(diagnostic) = &diagnostic {
             let (header, status) =
-                terminal_projection_with_stderr(&facts, diagnostic).map_err(|_| Error::Refused)?;
+                terminal_projection_with_quota(&facts, diagnostic).map_err(|_| Error::Refused)?;
             task.header = header;
             task.status = status;
         }
@@ -228,10 +221,14 @@ impl Runtime {
         };
         let summary_projection =
             summary.map(|(summary, result)| CanonicalTerminalSummaryProjection { summary, result });
-        let stderr_projection =
-            stderr_projection(diagnostic.as_ref(), evidence, observation, proof);
+        let quota_projection = super::terminal_diagnostic::quota_projection(
+            diagnostic.as_ref(),
+            evidence,
+            observation,
+            proof,
+        );
         let projection: &dyn hf_application::task_runtime::TerminalProjectionValidator =
-            match (&stderr_projection, &summary_projection) {
+            match (&quota_projection, &summary_projection) {
                 (Some(projection), _) => projection,
                 (_, Some(projection)) => projection,
                 _ => &CanonicalTerminalProjection,
@@ -250,34 +247,6 @@ impl Runtime {
         }
         Ok(committed)
     }
-}
-fn stderr_projection<'a>(
-    diagnostic: Option<&'a StderrDiagnostic>,
-    evidence: &'a LifecycleEvidence,
-    observation: &'a ExecutionObservation,
-    proof: &SettlementAttestation,
-) -> Option<CanonicalStderrTerminalProjection<'a>> {
-    diagnostic.map(|diagnostic| CanonicalStderrTerminalProjection {
-        policy: &hf_backends::claude::ClaudeStreamPolicy,
-        diagnostic,
-        settlement: StderrSettlementFacts {
-            previous: &evidence.observation,
-            final_observation: observation,
-            stdout_end: proof.stdout_end,
-            stderr_end: proof.stderr_end,
-        },
-    })
-}
-fn clean_diagnostic_observation(
-    previous: &ExecutionObservation,
-    next: &ExecutionObservation,
-) -> bool {
-    !previous.capture_known_loss
-        && !previous.observation_gap
-        && !next.capture_known_loss
-        && !next.observation_gap
-        && next.drained
-        && next.input_closed
 }
 fn final_summary<'a>(
     stream: &'a super::stream::Stream,

@@ -1,4 +1,9 @@
 use hf_domain::backend::BackendError;
+
+const STRICT_LINE_BYTES: usize = 1 << 20;
+/// Maximum strict host record extent, including its terminating LF.
+pub const STRICT_WIRE_LINE_LIMIT: usize = STRICT_LINE_BYTES + 1;
+
 /// Provisional internal admission limits, not a qualified vendor production envelope.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
@@ -13,7 +18,7 @@ pub struct Limits {
 impl Default for Limits {
     fn default() -> Self {
         Self {
-            max_line_bytes: 1 << 20,
+            max_line_bytes: STRICT_LINE_BYTES,
             max_event_bytes: 1 << 20,
             max_records: 128,
             max_depth: 16,
