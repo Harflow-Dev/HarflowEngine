@@ -360,5 +360,7 @@ mod contracts;
 mod declaration;
 #[path = "task_runtime/stderr_contracts.rs"]
 mod stderr_contracts;
+#[path = "task_runtime/stderr_projection.rs"]
+mod stderr_projection;
 #[path = "task_runtime/writer_codecs.rs"]
 mod writer;
