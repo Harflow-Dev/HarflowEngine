@@ -51,6 +51,9 @@ pub enum Parsed {
         json: bool,
         task_id: String,
     },
+    ResourcesRepair {
+        json: bool,
+    },
     Cleanup {
         json: bool,
         scratch: bool,
@@ -257,7 +260,7 @@ pub(super) fn is_watch_invocation(argv: &[String]) -> bool {
 }
 
 pub(super) fn is_refusal_invocation(argv: &[String]) -> bool {
-    matches!(split_command(argv), Ok(Some((_, command, _))) if matches!(command.as_str(), "launch-settle" | "worktree-remove" | "scratch"))
+    matches!(split_command(argv), Ok(Some((_, command, _))) if super::cli_choices::refusal_command(command).is_some())
 }
 
 fn command_options(name: &str) -> Vec<Opt> {
@@ -291,6 +294,7 @@ fn build(name: &str, program: &str, parsed: &Scan) -> Result<(Parsed, usize), Us
         }
         "version-info" => both(Parsed::VersionInfo { json: parsed.json }),
         "state-inspect" => both(Parsed::StateInspect { json: parsed.json }),
+        "resources-repair" => both(Parsed::ResourcesRepair { json: parsed.json }),
         "state-recover" => both(super::cli_recover::parse(program, parsed)?),
         "launch-settle" => both(super::cli_settle::parse(program, parsed)?),
         "worktree-remove" => both(super::cli_cleanup::worktree(program, parsed)?),
@@ -352,16 +356,7 @@ pub fn parse_ctl_flags(argv: &[String], flags: CtlFlags) -> Result<Parsed, Usage
         return Ok(Parsed::Help(None));
     };
     let choices = super::cli_choices::choices(flags);
-    let Some(name) = (if matches!(
-        command.as_str(),
-        "launch-settle" | "worktree-remove" | "scratch"
-    ) {
-        Some(match command.as_str() {
-            "worktree-remove" => "worktree-remove",
-            "scratch" => "scratch",
-            _ => "launch-settle",
-        })
-    } else {
+    let Some(name) = super::cli_choices::refusal_command(command).or_else(|| {
         choices
             .iter()
             .copied()

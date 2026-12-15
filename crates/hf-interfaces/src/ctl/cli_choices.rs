@@ -61,3 +61,14 @@ pub fn choices(flags: CtlFlags) -> Vec<&'static str> {
     choices.extend(cli_workflow::WRITE_COMMANDS);
     choices
 }
+
+/// Refusal-only spellings parse independently of platform capabilities.
+pub(super) fn refusal_command(command: &str) -> Option<&'static str> {
+    Some(match command {
+        "launch-settle" => "launch-settle",
+        "worktree-remove" => "worktree-remove",
+        "scratch" => "scratch",
+        "resources-repair" => "resources-repair",
+        _ => return None,
+    })
+}

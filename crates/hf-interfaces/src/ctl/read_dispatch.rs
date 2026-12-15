@@ -244,6 +244,7 @@ fn command_name(parsed: &Parsed) -> &'static str {
         Parsed::StateInspect { .. } => "state-inspect",
         Parsed::StateRecover { .. } => "state-recover",
         Parsed::LaunchSettle { .. } => "launch-settle",
+        Parsed::ResourcesRepair { .. } => "resources-repair",
         Parsed::Cleanup { scratch: true, .. } => "scratch clean",
         Parsed::Cleanup { scratch: false, .. } => "worktree-remove",
         Parsed::VersionInfo { .. } => "version-info",

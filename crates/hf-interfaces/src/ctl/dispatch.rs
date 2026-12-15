@@ -299,6 +299,12 @@ fn run(parsed: Parsed, services: &dyn CtlServices, format: &str, json_requested:
             "settle an uncertain launch",
             "Launch settlement is unavailable.",
         ),
+        Parsed::ResourcesRepair { json } => super::settle_dispatch::run(
+            services,
+            json,
+            "repair the resource ledger",
+            "Resource ledger repair is unavailable.",
+        ),
         Parsed::Cleanup { json, scratch } => {
             let (verb, unavailable) = if scratch {
                 (
