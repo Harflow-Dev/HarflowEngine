@@ -34,6 +34,14 @@ impl WriterSlot {
             entry, claim, child, startup,
         ))))
     }
+    /// Whether attachment already faulted before waiting for Ready.
+    pub(super) fn is_uncertain(&self) -> bool {
+        match self {
+            Self::Link(link) => link.is_uncertain(),
+            #[cfg(test)]
+            Self::Thread(_) => false,
+        }
+    }
     pub(super) fn step(&mut self, deadline: Instant) -> Result<Option<WriterReady>, Error> {
         match self {
             Self::Link(link) => link.step(deadline),

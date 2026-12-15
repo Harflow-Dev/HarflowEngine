@@ -82,7 +82,7 @@ fn post_t1_failure_records_retained_cause() {
         .expect("the record exists before retention");
     assert_eq!(
         String::from_utf8(bytes).unwrap(),
-        "harflow-owner-retained-cause v1\nphase: start\nkind: io\nerrno: -\nsource: -\nend\n"
+        "harflow-owner-retained-cause v2\nphase: start\nkind: io\nerrno: -\nsource: -\nstartup_step: backend_preparation\nend\n"
     );
     let meta = std::fs::metadata(cause_path(&seed)).unwrap();
     assert_eq!(meta.mode() & 0o777, 0o600);
@@ -109,6 +109,7 @@ fn writer_start_refusal_records_writer_source_tag() {
     let text = std::fs::read_to_string(cause_path(&found.seed)).unwrap();
     assert!(text.contains("phase: start\n"), "{text}");
     assert!(text.contains("source: raw_capture_prepare\n"), "{text}");
+    assert!(text.contains("startup_step: raw_ready\n"), "{text}");
     assert!(text.ends_with("end\n"));
     assert!(!String::from_utf8_lossy(&found.diag.borrow()).contains("not recorded"));
 }

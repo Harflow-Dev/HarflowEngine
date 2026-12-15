@@ -1,7 +1,7 @@
 //! The owner's retained cause: a private, structured record written once before retention.
 //!
 //! The record holds the phase, the error kind, the OS error number and the writer's source
-//! tag, nothing else: no prompt, output, environment or path. It is written synchronously
+//! tag, plus a typed startup step when known: no prompt, output, environment or path. It is written synchronously
 //! on the owner thread, best effort, without a retry. A failure only prints one fixed
 //! diagnostic line; retention proceeds either way.
 use super::{Error, owner_runtime::Runtime, writer_cause::diag};
@@ -28,12 +28,43 @@ impl Phase {
         }
     }
 }
+/// The owner's in-flight startup operation; this is not a durable progress claim.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum StartupStep {
+    WriterAttach,
+    WriterReady,
+    IntentUpload,
+    RawReady,
+    BackendPreparation,
+    ChildSpawn,
+    NotStarted,
+    SpawnPublication,
+    InitialInput,
+    StartedReply,
+}
+impl StartupStep {
+    fn name(self) -> &'static str {
+        match self {
+            Self::WriterAttach => "writer_attach",
+            Self::WriterReady => "writer_ready",
+            Self::IntentUpload => "intent_upload",
+            Self::RawReady => "raw_ready",
+            Self::BackendPreparation => "backend_preparation",
+            Self::ChildSpawn => "child_spawn",
+            Self::NotStarted => "not_started",
+            Self::SpawnPublication => "spawn_publication",
+            Self::InitialInput => "initial_input",
+            Self::StartedReply => "started_reply",
+        }
+    }
+}
 /// Why the owner retained: the phase and the failure that ended it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) struct RetainCause {
     phase: Phase,
     kind: &'static str,
     errno: Option<i32>,
+    startup_step: Option<StartupStep>,
 }
 impl RetainCause {
     pub(super) fn new(phase: Phase, error: &Error) -> Self {
@@ -45,13 +76,30 @@ impl RetainCause {
             Error::Storage(_) => ("storage", None),
             Error::Io(error) => ("io", error.raw_os_error()),
         };
-        Self { phase, kind, errno }
+        Self {
+            phase,
+            kind,
+            errno,
+            startup_step: None,
+        }
+    }
+    pub(super) fn with_startup_step(mut self, step: Option<StartupStep>) -> Self {
+        if self.phase == Phase::Start {
+            self.startup_step = step;
+        }
+        self
     }
     /// The complete record, ending with the `end` line.
     fn record(self, source: Option<&str>) -> Vec<u8> {
         let errno = self.errno.map_or("-".to_owned(), |n| n.to_string());
+        let (version, step) = match self.startup_step {
+            Some(step) if self.phase == Phase::Start => {
+                ("v2", format!("startup_step: {}\n", step.name()))
+            }
+            _ => ("v1", String::new()),
+        };
         format!(
-            "harflow-owner-retained-cause v1\nphase: {}\nkind: {}\nerrno: {}\nsource: {}\nend\n",
+            "harflow-owner-retained-cause {version}\nphase: {}\nkind: {}\nerrno: {}\nsource: {}\n{step}end\n",
             self.phase.name(),
             self.kind,
             errno,

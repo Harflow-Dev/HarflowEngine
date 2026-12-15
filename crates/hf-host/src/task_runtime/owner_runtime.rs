@@ -1,7 +1,7 @@
 //! Detached original owner: one child waiter, independent reader and original writer.
 use super::{
     Error, OwnerEntry, io,
-    owner_retain::{Phase, RetainCause},
+    owner_retain::{Phase, RetainCause, StartupStep},
     writer_slot::WriterSlot,
 };
 use hf_domain::task_runtime::*;
@@ -28,6 +28,7 @@ pub(super) struct Runtime {
     pub(super) idle: super::owner_idle::IdleState,
     pub(super) source_binding: Option<hf_domain::ownership::Digest>,
     pub(super) cause_attempted: bool,
+    pub(super) startup_step: Option<StartupStep>,
     pub(super) survivors: super::owner_survivors::Survivors,
     pub(super) cancel: super::owner_cancel::CancelState,
     /// The shared startup deadline: every step up to the Started send is bounded by it.
@@ -65,6 +66,7 @@ impl Runtime {
             idle: super::owner_idle::IdleState::default(),
             source_binding: None,
             cause_attempted: false,
+            startup_step: None,
             survivors: super::owner_survivors::Survivors::default(),
             cancel: super::owner_cancel::CancelState::new(std::time::Instant::now()),
         }
@@ -86,7 +88,9 @@ pub(super) fn drive(runtime: &mut Runtime) -> i32 {
     match runtime.initialize() {
         Ok(()) => (),
         Err(Error::NotStarted(_)) => return 0,
-        Err(error) => runtime.retain_uncertain(RetainCause::new(Phase::Start, &error)),
+        Err(error) => runtime.retain_uncertain(
+            RetainCause::new(Phase::Start, &error).with_startup_step(runtime.startup_step),
+        ),
     }
     loop {
         match runtime.tick() {

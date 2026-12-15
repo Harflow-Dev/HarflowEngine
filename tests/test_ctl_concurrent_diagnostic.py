@@ -164,6 +164,54 @@ class DiagnosticTests(unittest.TestCase):
                 self.assertIn(read(), ("unrecognized", "unavailable"))
             self.assertEqual(diagnostic.retained_cause(root, "../generation", "task", "attempt"), "unavailable")
 
+    def test_startup_causes_require_a_known_step_and_preserve_writer_source(self):
+        steps = {
+            "writer_attach", "writer_ready", "intent_upload", "raw_ready",
+            "backend_preparation", "child_spawn", "not_started", "spawn_publication",
+            "initial_input", "started_reply",
+        }
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "private-payload" / "generation" / "task" / "attempt"
+            path.mkdir(parents=True)
+            cause = path / "owner-retained.cause"
+            read = lambda: diagnostic.retained_cause(root, "generation", "task", "attempt")
+            base = "phase: start\nkind: poisoned\nerrno: -\nsource: ack_send\n"
+            for step in steps:
+                cause.write_text(
+                    f"harflow-owner-retained-cause v2\n{base}startup_step: {step}\nend\n",
+                    encoding="ascii",
+                )
+                self.assertEqual(read(), {
+                    "phase": "start", "kind": "poisoned", "errno": "-",
+                    "source": "ack_send", "startup_step": step,
+                })
+
+    def test_retained_cause_rejects_mixed_versions_and_untrusted_fields(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "private-payload" / "generation" / "task" / "attempt"
+            path.mkdir(parents=True)
+            cause = path / "owner-retained.cause"
+            read = lambda: diagnostic.retained_cause(root, "generation", "task", "attempt")
+            base = "phase: start\nkind: io\nerrno: -\nsource: -\n"
+            v1 = "harflow-owner-retained-cause v1\n"
+            v2 = "harflow-owner-retained-cause v2\n"
+            step = "startup_step: raw_ready\n"
+            for record in (
+                v1 + base + step + "end\n",
+                v2 + base + "end\n",
+                v2 + base + "startup_step: private_prompt\nend\n",
+                v2 + base.replace("start", "tick") + step + "end\n",
+                v2 + base.replace("start", "settle_writer") + step + "end\n",
+                v2 + base + step + step + "end\n",
+                v2 + base.replace("source: -", "source: private_output") + step + "end\n",
+                v2 + base.replace("errno: -", "errno: 12345678901") + step + "end\n",
+                v2 + base + step + "end\n" + "x" * 513,
+            ):
+                cause.write_text(record, encoding="ascii")
+                self.assertIn(read(), ("unrecognized", "unavailable"))
+            cause.write_bytes(v2.encode("ascii") + base.encode("ascii") + b"\xff\nend\n")
+            self.assertIn(read(), ("unrecognized", "unavailable"))
+
     def test_output_truncation_prioritizes_nonbaseline_records(self):
         evidence = {"point_in_time": True, "records": [
             {"cohort": "baseline", "task": "b" * 150},

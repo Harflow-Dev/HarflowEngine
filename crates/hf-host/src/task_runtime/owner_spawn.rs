@@ -1,4 +1,5 @@
 //! Agent spawn, capture-reader start, T2 publication and the Started reply.
+use super::owner_retain::StartupStep;
 use super::{Error, io, owner_runtime::Runtime};
 use hf_domain::{ownership::Fence, process::ProcessIdentity, task_launch::*, task_runtime::*};
 use hf_interfaces::task_runtime::*;
@@ -21,13 +22,17 @@ impl Runtime {
             environment,
             capture_limit: 0,
         };
+        self.startup_step = Some(StartupStep::ChildSpawn);
         let child = self.spawn_and_capture(spec, stdin)?;
+        self.startup_step = Some(StartupStep::SpawnPublication);
         let envelope = self.publish_spawn(&child)?;
         #[cfg(test)]
         super::seams::owner_hit(super::seams::OwnerPoint::AfterT2, self)?;
+        self.startup_step = Some(StartupStep::InitialInput);
         self.write_initial_input(&input, stdin)?;
         #[cfg(test)]
         super::seams::owner_hit(super::seams::OwnerPoint::BeforeStarted, self)?;
+        self.startup_step = Some(StartupStep::StartedReply);
         self.send_started(envelope, child)
     }
     fn spawn_and_capture(

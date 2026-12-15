@@ -24,6 +24,10 @@ CAUSE_VALUES = {
                "owner_lost", "owner_lost_buffered", "ack_send", "partial_frame", "poisoned",
                "uncertain_commit"},
 }
+STARTUP_STEPS = {
+    "writer_attach", "writer_ready", "intent_upload", "raw_ready", "backend_preparation",
+    "child_spawn", "not_started", "spawn_publication", "initial_input", "started_reply",
+}
 SQL = """
 SELECT l.task,l.attempt,l.operation,l.generation,l.revision,
        a.state,o.phase,o.revision,o.owner,o.owner_process,o.child,
@@ -164,11 +168,18 @@ def retained_cause(root, generation, task, attempt):
         lines = data.decode("ascii").splitlines()
         if lines == ["harflow-owner: retained cause not recorded"]:
             return "none recorded"
-        if len(lines) == 6 and lines[0] == "harflow-owner-retained-cause v1" and lines[-1] == "end":
-            values = dict(line.split(": ", 1) for line in lines[1:5])
-            if (set(values) == {"phase", "kind", "errno", "source"}
+        version = lines[0] if lines else ""
+        expected = {"phase", "kind", "errno", "source"}
+        if version == "harflow-owner-retained-cause v2":
+            expected.add("startup_step")
+        if (version in {"harflow-owner-retained-cause v1", "harflow-owner-retained-cause v2"}
+                and len(lines) == len(expected) + 2 and lines[-1] == "end"):
+            values = dict(line.split(": ", 1) for line in lines[1:-1])
+            if (set(values) == expected
                     and all(values[key] in allowed for key, allowed in CAUSE_VALUES.items())
-                    and re.fullmatch(r"-|-?\d{1,10}", values["errno"])):
+                    and re.fullmatch(r"-|-?\d{1,10}", values["errno"])
+                    and ("startup_step" not in expected
+                         or (values["phase"] == "start" and values["startup_step"] in STARTUP_STEPS))):
                 return values
         return "unrecognized"
     except FileNotFoundError:

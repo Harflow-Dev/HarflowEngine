@@ -345,7 +345,15 @@ directories are created 0700 and their parent flushed), holds at most 4096 bytes
 an `end` line, and is flushed with its parent. Its fields are the owner phase (`start`, `tick`
 or `settle_writer`), the error kind, the OS error number or `-`, and the writer's source tag
 (`raw_capture_prepare`, `claim`, `ready_flush`, `service`, `finish`, or `-`); it never holds a
-prompt, output, environment or path. The writer prints its tag line
+prompt, output, environment or path. Existing and non-startup records use v1. A startup
+failure with a known owner operation uses v2 and adds `startup_step`: `writer_attach`,
+`writer_ready`, `intent_upload`, `raw_ready`, `backend_preparation`, `child_spawn`,
+`not_started`, `spawn_publication`, `initial_input` or `started_reply`. The step names
+only the owner's in-flight operation, not a durable transition or child-presence claim.
+`writer_attach` means the link was already uncertain immediately after custody; later
+Ready errors use `writer_ready`. Raw readiness may include a writer that has not read
+the uploaded intent yet. Both sides of Spawn publication use `spawn_publication`.
+The writer prints its tag line
 (`harflow-writer-cause: <tag>`) on stderr before it retains; the owner recognises only an exact
 line within the first 4096 bytes of that stream. A failed write is not retried and only prints
 `harflow-owner: retained cause not recorded`; diagnostic lines are one non-blocking write that

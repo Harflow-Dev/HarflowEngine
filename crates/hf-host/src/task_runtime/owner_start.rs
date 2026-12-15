@@ -1,4 +1,5 @@
 //! Owner start phase: intent and invitation admission, writer start, launch preparation.
+use super::owner_retain::StartupStep;
 use super::{
     Error, IntentReceiver, IntentSender, io, owner_runtime::Runtime, writer_slot::WriterSlot,
 };
@@ -18,6 +19,7 @@ impl Runtime {
         self.intent = Some(intent.clone());
         let environment = self.admit_environment(&intent)?;
         self.start_writer(&intent)?;
+        self.startup_step = Some(StartupStep::BackendPreparation);
         // T1 and raw readiness are positively acknowledged before any effectful probe.
         #[cfg(test)]
         super::seams::owner_hit(super::seams::OwnerPoint::AfterT1, self)?;
@@ -143,6 +145,13 @@ impl Runtime {
             process: self.entry.identity().clone(),
         };
         self.writer = Some(WriterSlot::start(&self.entry, claim, self.startup)?);
+        self.startup_step = Some(
+            if self.writer.as_ref().is_some_and(WriterSlot::is_uncertain) {
+                StartupStep::WriterAttach
+            } else {
+                StartupStep::WriterReady
+            },
+        );
         let deadline = self.startup;
         let ready = loop {
             if let Some(ready) = self.writer.as_mut().ok_or(Error::Refused)?.step(deadline)? {
@@ -158,6 +167,7 @@ impl Runtime {
             ownership_revision: ready.ownership_revision,
         });
         let startup = self.startup;
+        self.startup_step = Some(StartupStep::IntentUpload);
         let mut sender = IntentSender::new(intent.clone())?;
         while let Some(frame) = sender.next_frame()? {
             io::send(self.writer_channel()?, frame, startup)?;
@@ -167,6 +177,7 @@ impl Runtime {
             io::frame(b"HFTI-END\x01".to_vec()),
             startup,
         )?;
+        self.startup_step = Some(StartupStep::RawReady);
         let ack = self.receive_ack(startup)?;
         if ack.envelope != *self.envelope.as_ref().ok_or(Error::Refused)?
             || ack.outcome != WriterOutcome::Plain

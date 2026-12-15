@@ -61,6 +61,7 @@ impl PreAgentRefusalAdmission for RemoteRefusal {
     }
 }
 pub(super) fn owner(runtime: &mut Runtime) -> Result<(), Error> {
+    runtime.startup_step = Some(super::owner_retain::StartupStep::NotStarted);
     if runtime.agent.is_some() || runtime.reader.is_some() || runtime.origin.is_some() {
         return Err(Error::Refused);
     }
