@@ -123,6 +123,7 @@ fn main_bytes(root: &std::path::Path) -> Vec<u8> {
 
 #[test]
 fn fallback_runs_no_copy_during_long_backoff() {
+    let _guard = crate::tests::fixture_guard();
     let (_scratch, root, store) = backlog("fallback-backoff");
     let main = main_bytes(&root);
     {
@@ -147,6 +148,7 @@ fn fallback_runs_no_copy_during_long_backoff() {
 
 #[test]
 fn fallback_is_skipped_when_a_maintenance_attempt_started_within_the_ack_window() {
+    let _guard = crate::tests::fixture_guard();
     let (_scratch, root, store) = backlog("fallback-window");
     let main = main_bytes(&root);
     store
