@@ -3,6 +3,7 @@ mod background;
 mod bounded;
 mod denial_store;
 mod denials;
+pub(crate) use denials::result_only_unclassified;
 #[cfg(test)]
 #[path = "claude_ndjson/denials_tests.rs"]
 mod denials_tests;

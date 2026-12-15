@@ -27,6 +27,11 @@ pub(super) struct Staged {
     pub(super) result: Option<ResultWitness>,
     pub(super) summary: Option<(String, ResultWitness)>,
     pub(super) terminal: bool,
+    pub(super) denials: Option<(
+        hf_interfaces::task_runtime::ResultDenialReport,
+        ResultWitness,
+    )>,
+    pub(super) version: Option<String>,
 }
 pub struct Stream {
     pub(super) decoder: Decoder,
@@ -47,6 +52,11 @@ pub struct Stream {
     pub(super) turn_open: bool,
     pub(super) blocks: Vec<u64>,
     pub(super) summary: Option<(String, ResultWitness)>,
+    pub(super) denials: Option<(
+        hf_interfaces::task_runtime::ResultDenialReport,
+        ResultWitness,
+    )>,
+    pub(super) version: Option<String>,
     malformed: bool,
     pub(super) quota_error_seen: bool,
     pub(super) staged: Staged,
@@ -92,6 +102,8 @@ impl Stream {
             turn_open: false,
             blocks: Vec::new(),
             summary: None,
+            denials: None,
+            version: None,
             malformed: false,
             quota_error_seen: false,
             staged: Staged::default(),
@@ -259,6 +271,12 @@ impl Stream {
                 background.result(result, staged.summary.map(|(text, _)| text));
             }
             return;
+        }
+        if staged.version.is_some() {
+            self.version = staged.version;
+        }
+        if staged.denials.is_some() {
+            self.denials = staged.denials;
         }
         self.terminal |= staged.terminal;
         if staged.result.is_some() {

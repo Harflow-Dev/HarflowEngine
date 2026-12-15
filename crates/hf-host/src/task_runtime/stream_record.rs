@@ -207,6 +207,8 @@ impl Stream {
                 return Err(Fault::Malformed);
             }
             self.initialized = true;
+            self.staged.version = hf_interfaces::task_runtime::accepted_init_version(&self.line)
+                .map_err(|_| Fault::Malformed)?;
         } else if r.kind == RecordKind::Init {
             return Err(Fault::Malformed);
         }
@@ -263,6 +265,16 @@ impl Stream {
                 .map_err(|_| Fault::Malformed)?
         {
             self.staged.summary = Some((text, witness.clone()));
+        }
+        if !failed && self.background.is_none() {
+            let report = hf_interfaces::task_runtime::ResultDenialReport::from_result_line(
+                &self.line,
+                self.version.as_deref(),
+            )
+            .map_err(|_| Fault::Malformed)?;
+            if report.display_needed() {
+                self.staged.denials = Some((report, witness.clone()));
+            }
         }
         self.staged.terminal = true;
         self.staged.result = Some(witness);

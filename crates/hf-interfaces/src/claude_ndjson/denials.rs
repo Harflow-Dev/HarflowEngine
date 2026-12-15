@@ -244,3 +244,13 @@ pub(super) fn evidence_limit_summary() -> Value {
     out.insert("reason".into(), json!("denial_evidence_limit"));
     Value::Object(out)
 }
+
+/// Result-only display classification; no refusal text or policy attribution is evaluated.
+pub(crate) fn result_only_unclassified(version: Option<&str>) -> Map<String, Value> {
+    let reason = match version {
+        None => "unknown_version",
+        Some(v) if MEASURED_DENIAL_VERSIONS.contains(&v) => "denial_evidence_limit",
+        Some(_) => "unmeasured_version",
+    };
+    unclassified(reason, version)
+}

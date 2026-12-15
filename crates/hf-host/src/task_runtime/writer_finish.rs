@@ -1,5 +1,5 @@
 //! Writer terminal publication: settlement validation and the finished-task commit.
-use super::{Error, io, task_projection, writer_service::Runtime};
+use super::{Error, io, writer_service::Runtime};
 use hf_application::task_runtime::{InvalidIntent, TerminalAdmission, TerminalProjectionFacts};
 use hf_domain::{
     launch_options::StdinShape,
@@ -153,7 +153,7 @@ impl Runtime {
         self.terminal = true;
         Ok(())
     }
-    fn commit_final(
+    pub(super) fn commit_final(
         entry: &mut super::WriterEntry,
         publication: &TerminalPublication<'_>,
         admission: &OwnerAttestation<'_>,
@@ -176,88 +176,8 @@ impl Runtime {
             }
         })
     }
-    fn publish_final(
-        &mut self,
-        proof: &SettlementAttestation,
-        at: &str,
-        view: &SyncedCaptureView,
-        evidence: &LifecycleEvidence,
-        observation: &ExecutionObservation,
-        mode: TerminalMode,
-    ) -> Result<bool, Error> {
-        let code = exit_code(proof.exit)?;
-        let diagnostic = self.final_diagnostic(evidence, observation, mode);
-        let status = match &diagnostic {
-            Some(d) => quota_terminal_status(
-                &hf_backends::claude::ClaudeStreamPolicy,
-                d,
-                observation.exit,
-            )
-            .map_err(|_| Error::Refused)?,
-            None => terminal_status(code, observation, evidence.cancel.is_some()),
-        };
-        let declaration =
-            (mode != TerminalMode::Ordinary).then_some(self.entry.writer().admission.clone());
-        let mut task = self.task.as_ref().ok_or(Error::Refused)?.clone();
-        let summary = final_summary(&self.stream, observation, evidence, status, mode);
-        task_projection::finish(
-            &mut task,
-            status,
-            code,
-            at,
-            summary.map(|(text, _)| text),
-            evidence.cancel.as_ref(),
-            &self.intent.metadata,
-        )?;
-        let facts = task_projection::terminal_facts(&task, code, at, &self.intent.metadata);
-        if let Some(diagnostic) = &diagnostic {
-            let (header, status) =
-                terminal_projection_with_quota(&facts, diagnostic).map_err(|_| Error::Refused)?;
-            task.header = header;
-            task.status = status;
-        }
-        let facts = task_projection::terminal_facts(&task, code, at, &self.intent.metadata);
-        let seq = self.stream.next_seq();
-        let event = terminal_event(&facts, seq, observation)?;
-        let admission = OwnerAttestation {
-            binding: evidence.binding.clone(),
-            owner: self.entry.bootstrap().owner.clone(),
-            previous: &evidence.observation,
-            next: observation,
-            revision: evidence.revision,
-            child: proof.child.clone(),
-            declaration,
-        };
-        let summary_projection =
-            summary.map(|(summary, result)| CanonicalTerminalSummaryProjection { summary, result });
-        let quota_projection = super::terminal_diagnostic::quota_projection(
-            diagnostic.as_ref(),
-            evidence,
-            observation,
-            proof,
-        );
-        let projection: &dyn hf_application::task_runtime::TerminalProjectionValidator =
-            match (&quota_projection, &summary_projection) {
-                (Some(projection), _) => projection,
-                (_, Some(projection)) => projection,
-                _ => &CanonicalTerminalProjection,
-            };
-        let publication = TerminalPublication {
-            task: &task,
-            observation,
-            event: &event,
-            capture: view,
-            settlement: &admission,
-            projection,
-        };
-        let committed = Self::commit_final(&mut self.entry, &publication, &admission, mode)?;
-        if committed {
-            self.task = Some(task);
-        }
-        Ok(committed)
-    }
 }
-fn final_summary<'a>(
+pub(super) fn final_summary<'a>(
     stream: &'a super::stream::Stream,
     observation: &ExecutionObservation,
     evidence: &LifecycleEvidence,
@@ -282,14 +202,18 @@ fn final_summary<'a>(
             }) == Some(*result)
     })
 }
-fn exit_code(exit: ProcessExit) -> Result<i64, Error> {
+pub(super) fn exit_code(exit: ProcessExit) -> Result<i64, Error> {
     match exit {
         ProcessExit::Code(n) => Ok(i64::from(n)),
         ProcessExit::Signal(n) => Ok(-i64::from(n)),
         ProcessExit::Unobserved => Err(Error::Refused),
     }
 }
-fn terminal_status(code: i64, observation: &ExecutionObservation, cancelled: bool) -> &'static str {
+pub(super) fn terminal_status(
+    code: i64,
+    observation: &ExecutionObservation,
+    cancelled: bool,
+) -> &'static str {
     if cancelled {
         "cancelled"
     } else if code == 0 && observation.result.as_ref().is_some_and(|r| r.success) {

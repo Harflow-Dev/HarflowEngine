@@ -92,3 +92,10 @@ pub use quota::{
     CanonicalQuotaTerminalProjection, CapturedQuotaDiagnostic, QuotaSettlementFacts,
     STDERR_LINE_LIMIT, quota_terminal_status, terminal_projection_with_quota,
 };
+
+mod denial_projection;
+mod denial_validator;
+mod result_denials;
+pub use denial_projection::{task_finished_with_denials, terminal_projection_with_denials};
+pub use denial_validator::CanonicalTerminalDenialProjection;
+pub use result_denials::{ResultDenialReport, accepted_init_version};

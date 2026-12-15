@@ -65,6 +65,7 @@ mod workflow_authority;
 mod writer_blank_eof_cases;
 mod writer_cases;
 mod writer_config;
+mod writer_denial_cases;
 mod writer_eof_result_cases;
 mod writer_error_cases;
 mod writer_metadata_cases;

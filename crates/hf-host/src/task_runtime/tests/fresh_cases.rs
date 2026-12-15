@@ -16,6 +16,10 @@ const HELPERS: [&str; 3] = [
 const PREFIX: &str = "task_runtime::tests::";
 
 pub(super) const CASES: &[&str] = &[
+    "task_runtime::tests::writer_denial_cases::strict_result_scope_and_array_limit",
+    "task_runtime::tests::writer_denial_cases::pinned_result_discloses_only_bounded_identity",
+    "task_runtime::tests::writer_denial_cases::denial_without_summary_and_late_gap",
+    "task_runtime::tests::writer_denial_cases::loss_quota_cancel_and_full_recording_do_not_disclose",
     "task_runtime::tests::writer_eof_result_cases::adopted_cancel_refuses_unterminated_success",
     "task_runtime::tests::writer_eof_result_cases::eof_store_refusal_poisons_writer_without_fallback_or_ack",
     "task_runtime::tests::writer_eof_result_cases::nested_usage_truncation_keeps_clean_eof_result",

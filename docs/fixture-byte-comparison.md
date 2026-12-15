@@ -117,3 +117,13 @@ Real projection differences, for the owner:
 | `ctl-task-status-batch-continuation-stop.json` | `product_version`, `observed_at`, `responding_server`, `status_subset`, `session_id` | partial (`tasks[0]` on the key intersection; `errors` exact) |
 
 The fixture ids, stamps and strings the seeds reproduce are in `tests/bytes_pending.py`, `tests/bytes_artifacts.py` and `tests/bytes_stop.py`. The pending cursor's follow-up request and the artifact cursor's follow-up request prove that each original cursor resumes the walk.
+
+## Ordinary completed result denials
+
+The controlled r07 init/result replay compares the reduced denial identity,
+unclassified category, existing remedy and observed Claude Code version with
+the pinned Python oracle, excluding tool input. Stored header/status and
+finished-event byte budgets are asserted independently. This result-only
+comparison does not admit the full recording or evaluate refusal text.
+See [the bounded result receipt](migration-receipts/P05b-ordinary-result-denials.md).
+Validation and exact commit remain subject to the integrated gate evidence.

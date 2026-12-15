@@ -43,6 +43,7 @@ mod writer_finish;
 mod writer_idle;
 mod writer_runtime;
 mod writer_service;
+mod writer_terminal;
 pub use writer_runtime::run_writer;
 mod artifact_register;
 mod artifact_register_write;
