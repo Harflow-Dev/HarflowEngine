@@ -14,7 +14,7 @@ pub(super) fn task_summary(value: &Value, limits: Limits) -> Result<bool, Backen
             key.as_str(),
             "type" | "subtype" | "session_id" | "parent_tool_use_id" | "detail" | "uuid"
         )
-    }) || !root_session(value, limits)
+    }) || !root_envelope(value, limits)
     {
         return Err(BackendError::Shape);
     }
@@ -23,12 +23,43 @@ pub(super) fn task_summary(value: &Value, limits: Limits) -> Result<bool, Backen
         Some(Value::String(text)) if text.len() <= 4096 => (),
         _ => return Err(BackendError::Shape),
     }
-    if let Some(uuid) = value.get("uuid")
-        && !uuid.as_str().is_some_and(dashed_uuid)
+    Ok(true)
+}
+
+pub(super) fn thinking_tokens(value: &Value, limits: Limits) -> Result<bool, BackendError> {
+    if value["type"] != "system" || value["subtype"] != "thinking_tokens" {
+        return Ok(false);
+    }
+    normalize::reject_effects(value)?;
+    let fields = value.as_object().ok_or(BackendError::Shape)?;
+    if fields.keys().any(|key| {
+        !matches!(
+            key.as_str(),
+            "type"
+                | "subtype"
+                | "session_id"
+                | "parent_tool_use_id"
+                | "estimated_tokens"
+                | "estimated_tokens_delta"
+                | "uuid"
+        )
+    }) || !root_envelope(value, limits)
     {
         return Err(BackendError::Shape);
     }
+    for name in ["estimated_tokens", "estimated_tokens_delta"] {
+        if value[name].as_u64().is_none_or(|n| n > 1_000_000_000) {
+            return Err(BackendError::Budget);
+        }
+    }
     Ok(true)
+}
+
+fn root_envelope(value: &Value, limits: Limits) -> bool {
+    root_session(value, limits)
+        && value
+            .get("uuid")
+            .is_none_or(|uuid| uuid.as_str().is_some_and(dashed_uuid))
 }
 
 fn root_session(value: &Value, limits: Limits) -> bool {
