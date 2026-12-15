@@ -325,6 +325,8 @@ fn passive_bounded(
         entered();
         #[cfg(test)]
         hooks::entered();
+        #[cfg(test)]
+        hooks::inject_interrupt()?;
         db.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |row| {
             Ok((
                 row.get::<_, u32>(0)?,
@@ -362,10 +364,49 @@ pub(crate) fn passive_for_test(
 #[cfg(test)]
 pub(crate) mod hooks {
     use std::cell::{Cell, RefCell};
+    use std::{marker::PhantomData, rc::Rc};
 
     thread_local! {
         static ENTERED: Cell<usize> = const { Cell::new(0) };
         static AFTER_IO: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
+        static INTERRUPTS: Cell<usize> = const { Cell::new(0) };
+        static INJECTION_ACTIVE: Cell<bool> = const { Cell::new(false) };
+    }
+
+    /// Scoped classifier fixture; its thread-local state cannot move to another thread.
+    pub(crate) struct InterruptInjection(PhantomData<Rc<()>>);
+
+    impl InterruptInjection {
+        pub(crate) fn remaining(&self) -> usize {
+            INTERRUPTS.with(Cell::get)
+        }
+    }
+
+    impl Drop for InterruptInjection {
+        fn drop(&mut self) {
+            INTERRUPTS.with(|count| count.set(0));
+            INJECTION_ACTIVE.with(|active| active.set(false));
+        }
+    }
+
+    /// Injects exactly `count` entered-statement outcomes, resetting on scope exit.
+    pub(crate) fn interrupt_next(count: usize) -> InterruptInjection {
+        INJECTION_ACTIVE.with(|active| assert!(!active.replace(true)));
+        INTERRUPTS.with(|remaining| remaining.set(count));
+        InterruptInjection(PhantomData)
+    }
+
+    pub(super) fn inject_interrupt() -> rusqlite::Result<()> {
+        INTERRUPTS.with(|remaining| {
+            if remaining.get() == 0 {
+                return Ok(());
+            }
+            remaining.set(remaining.get() - 1);
+            Err(rusqlite::Error::SqliteFailure(
+                rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_INTERRUPT),
+                None,
+            ))
+        })
     }
 
     pub(crate) fn entered() {

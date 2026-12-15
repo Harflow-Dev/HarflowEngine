@@ -102,13 +102,6 @@ pub fn value(store: &Store, key: &str) -> Vec<u8> {
         .value
 }
 
-/// A handle with `owner_idle()` and the given copy budget.
-pub fn idle_with(root: &Path, budget: std::time::Duration) -> Store {
-    let mut options = WriterOptions::owner_idle();
-    options.passive_budget = budget;
-    open(root, options)
-}
-
 pub fn owner_idle(root: &Path) -> Store {
     open(root, WriterOptions::owner_idle())
 }
@@ -145,32 +138,3 @@ pub const DONE: WalMaintenance = WalMaintenance::Checkpointed {
     complete: true,
     shrink_commit_landed: false,
 };
-
-/// `batches` Suppressed commits of 64 distinct 1 MB values each (about `64 * batches` MiB of
-/// distinct pages): a backlog whose copy time grows with its size, unlike repeated updates
-/// of one key, which a checkpoint copies once.
-pub fn distinct_fill(root: &Path, batches: u8) {
-    let limits = hf_storage::Limits {
-        max_rows: 128,
-        max_bytes: 70_000_000,
-    };
-    let store = Store::open_with(
-        root,
-        limits,
-        deadline(),
-        common::lease::lease_port(),
-        WriterOptions::suppressed(),
-    )
-    .unwrap();
-    for batch in 0..batches {
-        let mutations: Vec<_> = (0..64u8)
-            .map(|row| Mutation::Put {
-                key: format!("distinct-{batch}-{row}"),
-                value: vec![row; 1_000_000],
-            })
-            .collect();
-        store
-            .apply_batch(&mutations, deadline() + std::time::Duration::from_secs(60))
-            .unwrap();
-    }
-}

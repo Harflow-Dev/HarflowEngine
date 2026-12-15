@@ -63,6 +63,7 @@ mod survey_tests;
 mod task_read_snapshot_tests;
 mod task_watch_atomicity_tests;
 mod task_watch_tests;
+mod wal_idle_interrupt_tests;
 mod wal_idle_tests;
 mod wal_owner_tests;
 mod watermark_tests;

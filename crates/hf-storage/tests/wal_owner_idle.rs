@@ -9,13 +9,10 @@ mod common;
 mod wal_owner_support;
 use common::{Fixture, deadline};
 use hf_storage::{JOURNAL_SIZE_LIMIT, PASSIVE_AFTER, WalMaintenance, WriterOptions};
-use std::time::Duration;
 use wal_owner_support::{
-    BULK, DONE, MAIN, ONE_COMMIT, SHRUNK, bulk, bytes, distinct_fill, idle_with, initialized, noop,
-    open, owner_idle, pin, put, release, suppressed_fill, value, wal_len,
+    BULK, DONE, MAIN, ONE_COMMIT, SHRUNK, bulk, bytes, initialized, noop, open, owner_idle, pin,
+    put, release, suppressed_fill, value, wal_len,
 };
-
-const SHORT: Duration = Duration::from_millis(10);
 
 #[test]
 fn owner_idle_commits_below_hard_bound_leave_maintenance_to_the_holder() {
@@ -145,60 +142,6 @@ fn fully_checkpointed_log_is_not_recopied_until_it_restarts() {
 }
 
 #[test]
-fn backlog_inside_envelope_completes_after_earlier_interruptions() {
-    let scratch = Fixture::new();
-    let root = initialized(&scratch);
-    distinct_fill(&root, 1);
-    let store = idle_with(&root, SHORT);
-    for _ in 0..2 {
-        assert_eq!(
-            store.maintain_wal(deadline()).unwrap(),
-            WalMaintenance::Interrupted
-        );
-    }
-    assert!(!store.wal_envelope_exceeded());
-    let (frames, copied) = noop(&root);
-    assert!(frames > 0 && copied == 0, "no progress was published");
-    let result = store
-        .maintain_wal_with(deadline(), Duration::from_millis(1500))
-        .unwrap();
-    assert!(
-        matches!(result, WalMaintenance::Checkpointed { complete: true, .. }),
-        "{result:?}"
-    );
-    assert!(
-        !store.wal_envelope_exceeded(),
-        "a complete copy resets the state"
-    );
-    assert_eq!(value(&store, "distinct-0-63")[..4], [63u8; 4]);
-}
-
-#[test]
-fn backlog_beyond_envelope_enters_long_backoff_and_reports() {
-    let scratch = Fixture::new();
-    let root = initialized(&scratch);
-    distinct_fill(&root, 2);
-    let store = idle_with(&root, SHORT);
-    for _ in 0..3 {
-        assert_eq!(
-            store.maintain_wal(deadline()).unwrap(),
-            WalMaintenance::Interrupted
-        );
-    }
-    assert!(store.wal_envelope_exceeded(), "the condition is recorded");
-    let main = bytes(&root, MAIN);
-    assert_eq!(
-        store
-            .maintain_wal_with(deadline(), Duration::from_millis(1500))
-            .unwrap(),
-        WalMaintenance::Skipped,
-        "idle maintenance pauses for the backoff"
-    );
-    assert_eq!(bytes(&root, MAIN), main);
-    assert_eq!(value(&store, "distinct-1-63")[..4], [63u8; 4]);
-}
-
-#[test]
 fn idle_owner_beside_suppressed_writer_and_reader_keeps_data_and_reports_truthfully() {
     let scratch = Fixture::new();
     let root = initialized(&scratch);
@@ -252,22 +195,4 @@ fn skipped_shrink_is_retried_by_a_later_idle_call_without_new_writes() {
         WalMaintenance::Idle
     );
     assert_eq!(value(&store, "bulk"), vec![17; BULK]);
-}
-
-#[test]
-fn an_interruption_at_a_shortened_budget_does_not_enter_the_backoff() {
-    let scratch = Fixture::new();
-    let root = initialized(&scratch);
-    distinct_fill(&root, 2);
-    let store = owner_idle(&root);
-    for _ in 0..4 {
-        assert_eq!(
-            store.maintain_wal_with(deadline(), SHORT).unwrap(),
-            WalMaintenance::Interrupted
-        );
-    }
-    assert!(
-        !store.wal_envelope_exceeded(),
-        "short budgets say nothing about the envelope"
-    );
 }

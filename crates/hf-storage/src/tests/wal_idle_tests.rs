@@ -79,14 +79,14 @@ fn the_fallback_waits_out_the_ack_window_but_the_tick_does_not() {
     );
 }
 
-struct Scratch(PathBuf);
+pub(super) struct Scratch(PathBuf);
 impl Drop for Scratch {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
 
-fn deadline() -> Instant {
+pub(super) fn deadline() -> Instant {
     Instant::now() + Duration::from_secs(5)
 }
 
@@ -191,7 +191,7 @@ fn an_interruption_at_a_shortened_budget_does_not_count_toward_the_backoff() {
     assert!(state.exceeded(), "a cut neither counts nor breaks the run");
 }
 
-fn scratch_root(name: &str) -> (Scratch, PathBuf) {
+pub(super) fn scratch_root(name: &str) -> (Scratch, PathBuf) {
     let parent = std::env::temp_dir().join(format!("hf-storage-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&parent);
     fs::create_dir(&parent).unwrap();
@@ -203,7 +203,7 @@ fn scratch_root(name: &str) -> (Scratch, PathBuf) {
 }
 
 /// `batches` commits of 64 distinct 1 MB values through a Suppressed handle.
-fn distinct_fill(root: &Path, batches: u8) {
+pub(super) fn distinct_fill(root: &Path, batches: u8) {
     let limits = Limits {
         max_rows: 128,
         max_bytes: 70_000_000,
@@ -228,13 +228,13 @@ fn distinct_fill(root: &Path, batches: u8) {
     }
 }
 
-fn idle(root: &Path, budget: Duration, lease: Arc<dyn LeasePort>) -> Store {
+pub(super) fn idle(root: &Path, budget: Duration, lease: Arc<dyn LeasePort>) -> Store {
     let mut options = WriterOptions::owner_idle();
     options.passive_budget = budget;
     Store::open_with(root, Limits::default(), deadline(), lease, options).unwrap()
 }
 
-fn noop(root: &Path) -> (i64, i64) {
+pub(super) fn noop(root: &Path) -> (i64, i64) {
     crate::tests::raw_connection(root.join("store.sqlite3"))
         .query_row("PRAGMA wal_checkpoint(NOOP)", [], |row| {
             Ok((row.get(1)?, row.get(2)?))
