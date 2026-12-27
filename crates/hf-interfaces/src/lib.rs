@@ -55,6 +55,7 @@ pub mod task_runtime;
 pub mod setup;
 pub mod survivor;
 
+pub mod codex_config;
 pub mod codex_ndjson;
 mod stream_diagnostics;
 mod stream_line;
