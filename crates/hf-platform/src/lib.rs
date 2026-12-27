@@ -30,3 +30,6 @@ pub mod task_runtime;
 
 #[cfg(unix)]
 pub mod setup;
+
+#[cfg(unix)]
+pub mod codex_settings;
