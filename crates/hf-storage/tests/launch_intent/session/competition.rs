@@ -54,9 +54,12 @@ fn concurrent_publication_and_settlement_have_one_winner() {
         let settlement = scope.spawn(|| publish_with_session(&w, &s, "completed", 0, false, None));
         (capture.join().unwrap(), settlement.join().unwrap())
     });
-    assert_ne!(
-        capture.is_ok(),
-        settlement.is_ok(),
+    assert!(
+        matches!(
+            (&capture, &settlement),
+            (Ok(_), Err(Error::StaleOwnership | Error::Busy))
+                | (Err(Error::OwnershipConflict | Error::Busy), Ok(_))
+        ),
         "{capture:?} {settlement:?}"
     );
     assert_eq!(w.watch(), watch + 1);

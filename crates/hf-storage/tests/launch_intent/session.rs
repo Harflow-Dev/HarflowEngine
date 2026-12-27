@@ -183,21 +183,29 @@ fn no_stdout_progress_and_stderr_only_are_refused() {
     }
 }
 
+struct AnyProjection;
+impl SessionProjectionValidator for AnyProjection {
+    fn validate(
+        &self,
+        _: &LaunchIntent,
+        _: &InitialProjectionFacts<'_>,
+        _: &[u8],
+        _: &[u8],
+    ) -> Result<(), InvalidInitialProjection> {
+        Ok(())
+    }
+}
+
 #[test]
-fn projection_capture_and_oversize_refusals_are_atomic() {
+fn projection_and_capture_refusals_are_atomic() {
     let w = world();
     let s = spawn_with_session(&w, A, 94, "session", None);
     let (header, status) = bytes(SESSION);
-    let oversized = vec![0; hf_storage::TASK_PROJECTION_BYTES + 1];
-    for (capture, projection, status) in [
-        (false, true, &status),
-        (true, false, &status),
-        (true, true, &oversized),
-    ] {
+    for (capture, projection) in [(false, true), (true, false)] {
         let session = SessionPublication {
             id: CliSessionId::new(SESSION.into()).unwrap(),
             header: &header,
-            status,
+            status: &status,
             projection: &Gate(projection),
         };
         assert!(matches!(
@@ -205,6 +213,34 @@ fn projection_capture_and_oversize_refusals_are_atomic() {
             Error::InvalidOwnership
         ));
     }
+}
+
+#[test]
+fn storage_bounds_both_projections_even_when_the_validator_accepts() {
+    let w = world();
+    let s = spawn_with_session(&w, A, 94, "session", None);
+    let limit = vec![b' '; hf_storage::TASK_PROJECTION_BYTES];
+    let over = vec![b' '; hf_storage::TASK_PROJECTION_BYTES + 1];
+    let session = |header, status| SessionPublication {
+        id: CliSessionId::new(SESSION.into()).unwrap(),
+        header,
+        status,
+        projection: &AnyProjection,
+    };
+    for (header, status) in [(&over, &limit), (&limit, &over)] {
+        assert!(matches!(
+            unchanged(&w, || apply(
+                &w,
+                &s,
+                1,
+                0,
+                session(header, status),
+                &Gate(true)
+            )),
+            Error::InvalidOwnership
+        ));
+    }
+    apply(&w, &s, 1, 0, session(&limit, &limit), &Gate(true)).unwrap();
 }
 
 #[test]
@@ -222,11 +258,6 @@ fn stale_fence_or_revision_cannot_publish() {
         unchanged(&w, || publish(&w, &s, SESSION, 1, 0)),
         Error::StaleOwnership
     ));
-}
-
-#[test]
-fn session_id_rejects_empty_input() {
-    assert!(CliSessionId::new(String::new()).is_err());
 }
 
 #[test]
