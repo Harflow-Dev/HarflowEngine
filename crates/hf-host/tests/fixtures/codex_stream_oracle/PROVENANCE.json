@@ -1,0 +1,29 @@
+{
+  "description": "Synthetic Codex exec stream oracle. The shape of a real turn.failed event is unconfirmed.",
+  "files": [
+    {
+      "bytes": 63355,
+      "file": "cases.json",
+      "sha256": "a92a0696233f53cce7375c1d725e85f2109a1db965f5ea4c6c17176f7da675f6"
+    }
+  ],
+  "generator": {
+    "directory": ".claude-work/engine/streams/c/p23s-corpus",
+    "scripts": [
+      {
+        "bytes": 11453,
+        "file": "gen_corpus.py",
+        "sha256": "4169be7ab287eb8d7ce044dbf0bbc32c1396c68e60d181136bb4d158cde9397f"
+      }
+    ]
+  },
+  "normalization": "Stream facts only. Summary and usage values are encoded as JSON text. Line rules expand to bytes without the optional newline delimiter.",
+  "platform": "darwin",
+  "reference": {
+    "checkout": "HarflowMCP",
+    "command": "env -i HOME=<new temp dir> PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 <python with tomlkit> -I -B <generator> <output dir>",
+    "head": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+    "python": "3.14.6",
+    "src_tree": "2b46628a21df48410801a9b0c53474401fbd724f"
+  }
+}
