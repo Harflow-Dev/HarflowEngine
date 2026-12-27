@@ -286,6 +286,10 @@ impl CtlServices for Fake {
     fn now_micros(&self) -> Option<i64> {
         self.clock.then_some(self.now_us)
     }
+    /// Bound tests check sizes, not speed: unoptimized builds can exceed the two-second budget under load.
+    fn statistics_budget(&self) -> std::time::Duration {
+        std::time::Duration::from_secs(60)
+    }
     fn pending_limits(&self) -> hf_application::ctl::task_reads::PendingLimits {
         self.pending.limits
     }
