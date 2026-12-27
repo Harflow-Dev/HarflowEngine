@@ -16,7 +16,7 @@ pub(crate) fn schema() -> String {
  task TEXT PRIMARY KEY NOT NULL REFERENCES lifecycle_records(task), operation TEXT NOT NULL,
  attempt TEXT NOT NULL, generation TEXT NOT NULL, schema_version INTEGER NOT NULL CHECK(schema_version={}),
  category TEXT NOT NULL CHECK(category='usage_limit'), reason TEXT NOT NULL,
- source TEXT NOT NULL CHECK(source IN('stderr','stream:error','stream:rate_limit_event')),
+ source TEXT NOT NULL CHECK(source IN('stderr','stream:error','stream:rate_limit_event','stream:turn.failed')),
  reset_kind TEXT, reset_value TEXT,
  start INTEGER NOT NULL CHECK(start>=0), end INTEGER NOT NULL CHECK(end>start AND end<=67108864),
  extent_digest TEXT NOT NULL CHECK(length(extent_digest)=64 AND extent_digest NOT GLOB '*[^0-9a-f]*'),

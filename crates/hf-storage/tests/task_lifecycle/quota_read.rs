@@ -204,3 +204,63 @@ fn private_quota_text_reset_round_trips() {
         Some(candidate)
     );
 }
+
+#[test]
+fn turn_failed_quota_round_trips_at_stdout_extent_limit() {
+    const MAX_EXTENT: u64 = 1_048_577;
+    for extent in [MAX_EXTENT + 1, MAX_EXTENT] {
+        let w = world();
+        let initial = w
+            .store
+            .prepare_lifecycle(
+                &request(&w.store, 125),
+                &crate::task_writer_support::running(A),
+                &ACCEPT,
+                later(5),
+            )
+            .unwrap();
+        let child = claim_child(&w, &initial.binding);
+        let mut fact = fact(&initial.binding, false);
+        fact.diagnostic.source =
+            hf_domain::stream_observation::DiagnosticSource::Stream("stream:turn.failed");
+        fact.end = fact.start + extent;
+        let gate = QuotaGate {
+            fact,
+            refuse: false,
+        };
+        let capture = CaptureGate::new(false);
+        let publication = LifecycleEventPublication {
+            session: None,
+            events: &[],
+            capture: &capture,
+            quota: Some(&gate),
+        };
+        let observation = ExecutionObservation {
+            stdout_end: gate.fact.end,
+            ..ExecutionObservation::default()
+        };
+        let result = w.store.apply_lifecycle_events(
+            &initial.binding,
+            child.ownership.fence().as_ref(),
+            child.revision,
+            &LifecycleDelta::ObservationCommitted(observation),
+            &publication,
+            later(5),
+        );
+        let read = w
+            .store
+            .read_private_quota_capture(&initial.binding, later(5))
+            .unwrap();
+        if extent == MAX_EXTENT {
+            result.unwrap();
+            assert_eq!(read, Some(gate.fact));
+        } else {
+            assert!(matches!(result, Err(hf_storage::Error::InvalidOwnership)));
+            assert_eq!(read, None);
+            assert_eq!(
+                w.store.read_lifecycle(&initial.binding, later(5)).unwrap(),
+                Some(child)
+            );
+        }
+    }
+}

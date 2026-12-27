@@ -29,7 +29,9 @@ impl QuotaCaptureFact {
         let source = matches!(
             d.source,
             DiagnosticSource::Stderr
-                | DiagnosticSource::Stream("stream:rate_limit_event" | "stream:error")
+                | DiagnosticSource::Stream(
+                    "stream:rate_limit_event" | "stream:error" | "stream:turn.failed"
+                )
         );
         let reset = match &d.reset_at {
             None => true,

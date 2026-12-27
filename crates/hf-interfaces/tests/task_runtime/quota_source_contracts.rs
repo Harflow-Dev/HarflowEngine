@@ -210,3 +210,20 @@ fn quota_classifier_refuses_invalid_typed_reset_values() {
     facts.diagnostic.diagnostic.reset_at = Some(ResetAt::Text("tomorrow".into()));
     assert!(quota_terminal_status(&Policy, &facts.diagnostic, ProcessExit::Code(1)).is_err());
 }
+
+#[test]
+fn claude_settlement_refuses_turn_failed_quota_source() {
+    let task = task_id();
+    let mut facts = fixture(&task);
+    assert_eq!(facts.validate(18), Ok(()));
+    facts.diagnostic.diagnostic.source = DiagnosticSource::Stream("stream:turn.failed");
+    assert_eq!(facts.validate(18), Err(InvalidIntent));
+    assert_eq!(
+        quota_terminal_status(&Policy, &facts.diagnostic, ProcessExit::Code(1)),
+        Err(InvalidIntent)
+    );
+    assert_eq!(
+        terminal_projection_with_quota(&facts.projection, &facts.diagnostic),
+        Err(InvalidIntent)
+    );
+}

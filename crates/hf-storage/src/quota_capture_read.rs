@@ -67,6 +67,7 @@ fn fact(row: Row, binding: &LifecycleBinding) -> Result<QuotaCaptureFact> {
     let source = match row.4.as_str() {
         "stderr" => DiagnosticSource::Stderr,
         "stream:error" => DiagnosticSource::Stream("stream:error"),
+        "stream:turn.failed" => DiagnosticSource::Stream("stream:turn.failed"),
         "stream:rate_limit_event" => DiagnosticSource::Stream("stream:rate_limit_event"),
         _ => return Err(Error::InvalidOwnership),
     };
