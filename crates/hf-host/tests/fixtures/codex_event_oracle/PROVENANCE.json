@@ -1,0 +1,34 @@
+{
+  "description": "Synthetic Codex monitor events and configured writable roots.",
+  "files": [
+    {
+      "bytes": 116333,
+      "file": "events.json",
+      "sha256": "28302d1a32c4f9cbfab06b184f49d42a3a7714b76a9665c198bcebbbd8b36685"
+    },
+    {
+      "bytes": 3455,
+      "file": "roots.json",
+      "sha256": "e99427f244b24f57dfa8d6bcf87ebf959aff5675c3b19774c169a59b299873a2"
+    }
+  ],
+  "generator": {
+    "directory": ".claude-work/engine/streams/c/p23n-corpus",
+    "scripts": [
+      {
+        "bytes": 13939,
+        "file": "gen_corpus.py",
+        "sha256": "3ea2ee2b73fff99e99435ddf4f6348d67ff07a5365b90c317c794edd023f88be"
+      }
+    ]
+  },
+  "normalization": "One entry in events per input line; null means that Python's normalizer raised.",
+  "platform": "darwin",
+  "reference": {
+    "checkout": "HarflowMCP",
+    "command": "env -i HOME=<new temp dir> PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 <python with tomlkit> -I -B <generator> <output dir>",
+    "head": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+    "python": "3.14.6",
+    "src_tree": "2b46628a21df48410801a9b0c53474401fbd724f"
+  }
+}
