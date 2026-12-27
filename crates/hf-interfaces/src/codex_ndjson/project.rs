@@ -10,7 +10,6 @@ use crate::{
 };
 use hf_domain::stream_observation::StreamAccumulator;
 use serde_json::Value;
-use std::collections::HashSet;
 
 /// The event could not be shown. The run and its stream facts are unaffected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,14 +99,10 @@ impl CodexStreamDecoder {
             return Err(Unrendered);
         }
         let mut events = Vec::new();
-        let mut completed_paths = HashSet::new();
         for change in changes {
             let Some(path) = non_empty(&change["path"]) else {
                 continue;
             };
-            if completed && !completed_paths.insert(path) {
-                continue;
-            }
             let composite = format!("{prefix}:{path}");
             let key = Key::Text(composite.clone());
             let id = Value::String(composite);
