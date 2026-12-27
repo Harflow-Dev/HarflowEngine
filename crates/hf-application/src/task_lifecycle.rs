@@ -5,7 +5,7 @@ pub struct InitialProjectionFacts<'a> {
     pub task: &'a TaskId,
     pub backend: &'a str,
     pub repo_path: &'a str,
-    pub session_id: &'a str,
+    pub session_id: Option<&'a str>,
     pub status: &'a str,
     pub started_at: &'a str,
     pub title: Option<&'a str>,

@@ -33,7 +33,7 @@ pub struct TaskFacts {
     pub id: TaskId,
     pub backend: String,
     pub repo_path: String,
-    pub session_id: String,
+    pub session_id: Option<String>,
     pub status: String,
     pub exit_code: Option<i64>,
     pub started_at: String,
@@ -135,8 +135,9 @@ fn validate(task: &NewTask<'_>) -> Result<()> {
     if task.header.len() > BLOB_LIMIT
         || task.status.len() > BLOB_LIMIT
         || facts.status.len() > 256
-        || facts.session_id.len() > 1024
-        || facts.session_id.chars().take(257).count() > 256
+        || facts.session_id.as_ref().is_some_and(|id| {
+            id.is_empty() || id.len() > 1024 || id.chars().take(257).count() > 256
+        })
         || facts.finished_at.is_some() != facts.finished_at_us.is_some()
         || task
             .process

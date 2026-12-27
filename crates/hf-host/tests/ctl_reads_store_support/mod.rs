@@ -48,7 +48,7 @@ pub fn task(n: u32, status: &str, exit: Option<i64>, header_pad: usize, repo: &s
             id: ident.clone(),
             backend: "claude".into(),
             repo_path: repo.into(),
-            session_id: "s".into(),
+            session_id: Some("s".into()),
             status: status.into(),
             exit_code: exit,
             started_at: "2026-01-01T00:00:00+00:00".into(),

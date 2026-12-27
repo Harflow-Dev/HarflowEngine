@@ -223,7 +223,7 @@ pub(super) fn task_for_spawn(
     process: &ProcessIdentity,
 ) -> TaskCreate {
     let mut task = task_writer_support::running(task);
-    task.facts.session_id = "123e4567-e89b-12d3-a456-426614174000".into();
+    task.facts.session_id = Some("123e4567-e89b-12d3-a456-426614174000".into());
     task.prompt = intent.prompt.clone();
     task.process = Some(TaskProcess {
         pid: process.pid(),

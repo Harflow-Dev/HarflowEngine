@@ -295,3 +295,45 @@ fn task_events_report_the_launch_state_and_reason() {
         "{body}"
     );
 }
+
+#[test]
+fn running_task_without_session_is_visible_and_counts_only_root_wide() {
+    let _one = exclusive();
+    let scratch = scratch("optional-session");
+    let root = scratch.0.join("store");
+    let writer = store(&root);
+    let mut running = task(1, "running", None, 1, "/r");
+    running.facts.session_id = None;
+    writer.add_task_fixture(&running, later()).unwrap();
+    writer
+        .add_task_fixture(&task(2, "completed", Some(0), 1, "/r"), later())
+        .unwrap();
+    drop(writer);
+
+    let task = id(1);
+    for args in [
+        &["list"][..],
+        &["status", task.as_str()],
+        &["status-batch", "--task-ids", task.as_str()],
+    ] {
+        let out = ctl(&root, args);
+        let body = text(&out);
+        assert_eq!(out.status.code(), Some(0), "{body}");
+        assert!(body.contains(task.as_str()), "{body}");
+        assert!(body.contains("\"session_id\":null"), "{body}");
+    }
+
+    for (filter, count) in [(&[][..], "null"), (&["--session-id", "s"][..], "0")] {
+        let mut args = vec!["task-list-page"];
+        args.extend_from_slice(filter);
+        let out = ctl(&root, &args);
+        let body = text(&out);
+        assert_eq!(out.status.code(), Some(0), "{body}");
+        assert!(body.contains("\"total_active_root_count\":1"), "{body}");
+        assert!(
+            body.contains(&format!("\"total_active_count\":{count}")),
+            "{body}"
+        );
+        assert_eq!(body.contains(task.as_str()), filter.is_empty(), "{body}");
+    }
+}

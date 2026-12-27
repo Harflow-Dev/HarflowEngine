@@ -29,7 +29,7 @@ def run(case, name):
     mode, argv = NAMES[name]
     case.seed("remove_root")
     case.init()
-    case.seed("add_task", {"spec": task(TASK, backend="claude", repo_path="/workspace/repo", session_id="",
+    case.seed("add_task", {"spec": task(TASK, backend="claude", repo_path="/workspace/repo", session_id=None,
                                         started_at=STAMP, finished_at=STAMP)})
     spec = {"chain_root": TASK, "mode": "marker" if mode == "valid" else mode}
     if mode == "valid":

@@ -156,7 +156,7 @@ pub(crate) fn initialize(
     transaction.execute_batch(crate::cancel_request::SCHEMA)?;
     transaction.execute_batch(crate::workflow_definitions::SCHEMA)?;
     transaction.execute_batch(crate::resource_schema::SCHEMA)?;
-    transaction.execute_batch(crate::quota_capture::SCHEMA)?;
+    transaction.execute_batch(&crate::quota_capture::schema())?;
     timeout(&transaction, deadline)?;
     transaction
         .commit()

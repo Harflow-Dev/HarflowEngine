@@ -66,7 +66,7 @@ pub fn facts(n: u32, status: &str, exit: Option<i64>) -> TaskFacts {
         id: task_id(n),
         backend: "claude".into(),
         repo_path: "/repo".into(),
-        session_id: "s".into(),
+        session_id: Some("s".into()),
         status: status.into(),
         exit_code: exit,
         started_at: "2026-01-01T00:00:00+00:00".into(),
@@ -260,7 +260,7 @@ pub fn real_size(view: &hf_application::ctl::task_reads::TaskView) -> usize {
     view.record.header.len()
         + view.record.status_blob.as_ref().map_or(0, Vec::len)
         + facts.repo_path.len()
-        + facts.session_id.len()
+        + facts.session_id.as_ref().map_or(0, String::len)
         + facts.started_at.len()
         + facts.title.as_ref().map_or(0, String::len)
         + facts.model.as_ref().map_or(0, String::len)

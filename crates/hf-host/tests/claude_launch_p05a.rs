@@ -90,7 +90,7 @@ fn legacy_projection_equals_the_unrestricted_disclosure() {
         task: &task,
         backend: "claude",
         repo_path: "/repo",
-        session_id: "6d1f3a52-0c9e-4b7a-a1c4-9f2e8d5b7c10",
+        session_id: Some("6d1f3a52-0c9e-4b7a-a1c4-9f2e8d5b7c10"),
         status: "running",
         started_at: "2026-01-10T10:00:00+00:00",
         title: None,

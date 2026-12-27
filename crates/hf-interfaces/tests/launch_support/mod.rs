@@ -100,7 +100,7 @@ pub fn facts<'a>(task: &'a TaskId, status: &'a str) -> InitialProjectionFacts<'a
         task,
         backend: "claude",
         repo_path: "/workspace/repo",
-        session_id: "123e4567-e89b-12d3-a456-426614174000",
+        session_id: Some("123e4567-e89b-12d3-a456-426614174000"),
         status,
         started_at: "2026-01-10T10:00:00+00:00",
         title: Some("Initial task"),

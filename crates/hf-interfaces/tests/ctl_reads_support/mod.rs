@@ -101,7 +101,7 @@ impl Fake {
                 id: TaskId::new(ID.to_string()).unwrap(),
                 backend: "claude".into(),
                 repo_path: "/r".into(),
-                session_id: "s".into(),
+                session_id: Some("s".into()),
                 status: self.status.clone(),
                 exit_code: self.exit,
                 started_at: "2026-01-01T00:00:00+00:00".into(),

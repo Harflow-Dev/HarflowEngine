@@ -19,7 +19,7 @@ fn facts<'a>(task: &'a TaskId, title: &'a str) -> TerminalProjectionFacts<'a> {
             task,
             backend: "claude",
             repo_path: "/workspace/repo",
-            session_id: "123e4567-e89b-42d3-a456-426614174000",
+            session_id: Some("123e4567-e89b-42d3-a456-426614174000"),
             status: "completed",
             started_at: "2026-01-10T10:00:00+00:00",
             title: Some(title),

@@ -88,7 +88,7 @@ pub fn facts(scratch: &Scratch, status: &str, exit: Option<i64>) -> TaskFacts {
         id: task_id(TASK),
         backend: "codex".into(),
         repo_path: scratch.repo(),
-        session_id: "session".into(),
+        session_id: Some("session".into()),
         status: status.into(),
         exit_code: exit,
         started_at: "2026-01-10T10:00:00+00:00".into(),

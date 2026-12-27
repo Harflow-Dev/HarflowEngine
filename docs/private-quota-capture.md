@@ -1,6 +1,6 @@
 # Private quota capture
 
-Fresh schema 13 adds `private_quota_captures`, a task point key holding the first
+Fresh schema 14 retains `private_quota_captures`, a task point key holding the first
 ordinary Claude quota diagnostic from an eligible LF-terminated stdout or stderr
 line. Schema 12 and older roots refuse through the existing marker/database gate
 without migration, conversion or repair. The positional execution observation

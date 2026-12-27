@@ -50,14 +50,11 @@ fn fingerprint(parts: &mut Vec<Vec<u8>>, record: &TaskRecord) {
         Some(facts.started_at_us),
         facts.finished_at_us,
     ];
-    for text in [
-        facts.id.as_str(),
-        &facts.backend,
-        &facts.repo_path,
-        &facts.session_id,
-        &facts.status,
-        &facts.started_at,
-    ] {
+    for text in [facts.id.as_str(), &facts.backend, &facts.repo_path] {
+        part(parts, text.as_bytes());
+    }
+    optional(parts, facts.session_id.as_deref());
+    for text in [&facts.status, &facts.started_at] {
         part(parts, text.as_bytes());
     }
     for number in numbers {

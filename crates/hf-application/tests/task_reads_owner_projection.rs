@@ -306,3 +306,28 @@ fn one_list_caches_each_owner_and_agent_pid_observation() {
     assert_eq!(world.record_probes(), 2);
     assert_eq!(world.observed(RESPONDER), 1);
 }
+
+#[test]
+fn a_sessionless_live_task_counts_root_wide_and_matches_no_session() {
+    let mut world = World::new();
+    let mut task = record(13, "running", None, Some(419));
+    task.facts.session_id = None;
+    world.tasks.push(task);
+    world.seen.insert(419, observation(419, 1_419));
+
+    for (session, active) in [(None, 1), (Some("s".into()), 0)] {
+        let request = PageRequest {
+            mode: PageMode::Plain,
+            limit: 10,
+            cursor: CursorArg::Absent,
+            active_only: true,
+            session,
+        };
+        let out = page_with(&world.reads(NONE_MARKERS), &root(), &request, &|_| 1).unwrap();
+        assert_eq!(out.items.len(), active);
+        let counts = out.counts.unwrap();
+        assert!(counts.complete);
+        assert_eq!(counts.active, Some(active as u64));
+        assert_eq!(counts.active_root, Some(1));
+    }
+}

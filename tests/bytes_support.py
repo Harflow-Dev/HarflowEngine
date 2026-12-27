@@ -44,9 +44,6 @@ SUBSTITUTIONS = {
     "responding_server": "Identity of the responding harflow-ctl process: a different process on every run. A "
                          "present identity must be exactly {pid, start_time} with an integer pid in 2..2^31-1 and "
                          "a UTC start time, and is replaced by the fixture's; null and missing stay distinct.",
-    "session_id": "Known difference: Rust cannot represent a null session id (the store column is NOT NULL, "
-                  "TaskFacts.session_id is a String), so a task without one reports \"\" where Python "
-                  "reports null.",
 }
 # Python task keys that are stored record data: Rust serves stored blobs verbatim, but the seed port
 # writes no value for these, so they are absent only because of the seed. Per command.
@@ -257,21 +254,17 @@ def status_subset(kind, *task_paths):
     """Compare each task body on the exact key intersection.
 
     `set(fixture) - set(rust)` must be SEED_ABSENT[kind] | RUST_UNPROJECTED[kind] and `set(rust) - set(fixture)` must be
-    RUST_ONLY, both exactly; those keys are removed and every remaining value must be equal, apart
-    from the session_id substitution.
+    RUST_ONLY, both exactly; those keys are removed and every remaining value must be equal.
     """
     def rule(case, doc, expected):
         for path in task_paths:
             got, want = at(doc, path), at(expected, path)
             case.assertEqual(set(want) - set(got), SEED_ABSENT[kind] | RUST_UNPROJECTED[kind], path)
             case.assertEqual(set(got) - set(want), RUST_ONLY, path)
-            case.assertIsNone(want["session_id"])
-            case.assertEqual(got["session_id"], "")
-            got["session_id"] = None
             put(doc, path, {key: got[key] for key in want if key in got})
             put(expected, path, {key: want[key] for key in want if key in got})
     rule.partial = True
-    return tagged(rule, "status_subset", "session_id")
+    return tagged(rule, "status_subset")
 
 
 def compare(case, name, done, rules, exit_code=None):

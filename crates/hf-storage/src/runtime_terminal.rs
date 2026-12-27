@@ -157,7 +157,7 @@ impl Store {
             let immutable:(Option<String>,Option<String>,Option<String>,Option<String>)=tx.query_row("SELECT title,model,continuation_of,chain_root FROM task_facts WHERE id=?1 AND valid=1",[binding.task.as_str()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)))?;
             if immutable!=(f.title.clone(),f.model.clone(),f.continuation_of.as_ref().map(|v|v.as_str().to_owned()),f.chain_root.clone()) {return Err(Error::InvalidOwnership);}
 
-            let existing:(String,String,String,String,i64)=tx.query_row("SELECT backend,repo_path,session_id,started_at,started_at_us FROM task_facts WHERE id=?1 AND valid=1 AND status='running'",[binding.task.as_str()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?;
+            let existing:(String,String,Option<String>,String,i64)=tx.query_row("SELECT backend,repo_path,session_id,started_at,started_at_us FROM task_facts WHERE id=?1 AND valid=1 AND status='running'",[binding.task.as_str()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?;
             if existing!=(f.backend.clone(),f.repo_path.clone(),f.session_id.clone(),f.started_at.clone(),f.started_at_us) {return Err(Error::InvalidOwnership);}
             if let Some(eof) = eof {
                 crate::event_writer::append_in(tx,&binding.task,std::slice::from_ref(eof.usage),&hf_domain::event_read::LogFacts {task_status:Some(f.status.clone()),available:true,capture:hf_domain::event_read::CaptureState::ObservedTerminal,output_drained:Some(true),eof_finished_seq:None,within_grace:false},deadline)?;
@@ -269,7 +269,7 @@ fn validate_projection(
                     task: &f.id,
                     backend: &f.backend,
                     repo_path: &f.repo_path,
-                    session_id: &f.session_id,
+                    session_id: f.session_id.as_deref(),
                     status: &f.status,
                     started_at: &f.started_at,
                     title: f.title.as_deref(),

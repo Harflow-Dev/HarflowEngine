@@ -686,7 +686,7 @@ fixture `add_task_fixture` goes through the same insert, with its prompt row sto
 | `backend`, `model`, `started_at`, `finished_at`, `chain_root` | 2048 bytes each | Rust bound |
 | `repo_path` | 4096 bytes | Rust bound (Linux `PATH_MAX`) |
 | `title` | 65,536 bytes; with a 2000-character preview (at most 8000 bytes) and a source name it stays within the default 1 MiB read budget of the prompt read (checked at compile time) | Rust bound |
-| `session_id`, `status` | 1024 bytes and 256 characters; 256 bytes | shared with the fixture writer |
+| `session_id`, `status` | null or 1–1024 bytes and at most 256 characters; 256 bytes | shared with the fixture writer |
 | Process | `pid` 2..=`i32::MAX`; an identity's `pid` equals the row's; start seconds fit a SQLite integer | Rust bound |
 | `republish_header` | production header and status blobs 16384 bytes each (fixture replacement remains 2048), `recorded_status` 256 bytes, checked before the task is looked up | Rust bound |
 

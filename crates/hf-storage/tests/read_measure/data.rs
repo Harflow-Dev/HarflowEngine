@@ -175,7 +175,7 @@ pub fn valid_tasks(count: u64, rng: &mut Rng) -> Vec<FixtureTask> {
                     id: id.clone(),
                     backend: "claude".into(),
                     repo_path: "/workspace/repo".into(),
-                    session_id: session,
+                    session_id: Some(session),
                     status: status.into(),
                     exit_code,
                     started_at: started,

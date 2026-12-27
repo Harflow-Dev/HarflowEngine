@@ -142,7 +142,7 @@ pub fn facts(id: &str, status: &str, exit_code: Option<i64>, drained: bool) -> F
         id: tid(id),
         backend: "claude".into(),
         repo_path: "/workspace/repo".into(),
-        session_id: format!("session-{}", &id[..8]),
+        session_id: Some(format!("session-{}", &id[..8])),
         status: status.into(),
         exit_code,
         started_at: "2026-01-10T10:00:00+00:00".into(),

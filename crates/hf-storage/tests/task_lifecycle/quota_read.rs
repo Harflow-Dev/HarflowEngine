@@ -141,7 +141,7 @@ fn malformed_private_quota_rows_are_refused_on_read() {
         db.execute_batch("DELETE FROM private_quota_captures")
             .unwrap();
         // Restore the original row from the valid capture fixture for the next case.
-        db.execute("INSERT INTO private_quota_captures VALUES (?1,?2,?3,?4,13,'usage_limit',?5,'stderr',NULL,NULL,2,9,?6,?7,?8,?9,?10,?11)",
+        db.execute("INSERT INTO private_quota_captures VALUES (?1,?2,?3,?4,14,'usage_limit',?5,'stderr',NULL,NULL,2,9,?6,?7,?8,?9,?10,?11)",
             rusqlite::params![initial.binding.task.as_str(), initial.binding.operation.as_str(), initial.binding.attempt.as_str(),
                 initial.binding.generation.as_str(), hf_domain::usage_limit::USAGE_LIMIT_REASON, gate.fact.digest.as_str(),
                 gate.fact.stdout_source.device.to_be_bytes().as_slice(), gate.fact.stdout_source.inode.to_be_bytes().as_slice(),

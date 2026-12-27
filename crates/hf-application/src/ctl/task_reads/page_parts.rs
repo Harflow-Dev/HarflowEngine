@@ -58,7 +58,7 @@ pub(crate) fn counts(
                 continue;
             }
             root += 1;
-            if session.is_none_or(|wanted| wanted == row.session) {
+            if session.is_none_or(|wanted| Some(wanted) == row.session.as_deref()) {
                 scoped += 1;
                 uncertain |= projection.identity_state == "uncertain";
             }

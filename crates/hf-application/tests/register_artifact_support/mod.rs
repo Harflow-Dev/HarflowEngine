@@ -52,7 +52,7 @@ pub fn facts(n: u32, parent: Option<u32>) -> TaskFacts {
         id: task(n),
         backend: "codex".into(),
         repo_path: "/repo".into(),
-        session_id: "s".into(),
+        session_id: Some("s".into()),
         status: "running".into(),
         exit_code: None,
         started_at: "2026-01-01T00:00:00+00:00".into(),

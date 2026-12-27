@@ -37,7 +37,7 @@ fn view(header: Map<String, Value>) -> TaskView {
                 id: TaskId::new(ID.to_owned()).unwrap(),
                 backend: "claude".into(),
                 repo_path: "/repo".into(),
-                session_id: "session".into(),
+                session_id: Some("session".into()),
                 status: "running".into(),
                 exit_code: None,
                 started_at: "2026-01-01T00:00:00+00:00".into(),
@@ -295,7 +295,7 @@ fn denial_fallback_notices_survive_served_status_and_batch() {
             task: &task,
             backend: "claude",
             repo_path: "/repo",
-            session_id: "session",
+            session_id: Some("session"),
             status: "completed",
             started_at: "2026-01-01T00:00:00+00:00",
             title: Some(""),
@@ -327,4 +327,19 @@ fn denial_fallback_notices_survive_served_status_and_batch() {
                 .unwrap();
         assert_served_denial(&facts, &report, notice);
     }
+}
+
+#[test]
+fn a_sessionless_task_renders_null_and_refuses_a_conflicting_blob() {
+    let mut task = view(Map::new());
+    task.record.facts.session_id = None;
+    task.record.header = br#"{"session_id":null}"#.to_vec();
+    task.record.status_blob = Some(br#"{"session_id":null}"#.to_vec());
+    let document = task_document(&task, None).unwrap();
+    assert_eq!(document.get("session_id"), Some(&Value::Null));
+    let list = super::read_docs::list_body(std::slice::from_ref(&task), None).unwrap();
+    assert_eq!(list["tasks"][0].get("session_id"), Some(&Value::Null));
+
+    task.record.status_blob = Some(br#"{"session_id":""}"#.to_vec());
+    assert!(task_document(&task, None).is_err());
 }

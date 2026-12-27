@@ -62,7 +62,7 @@ pub struct TaskFacts {
     pub id: TaskId,
     pub backend: String,
     pub repo_path: String,
-    pub session_id: String,
+    pub session_id: Option<String>,
     pub status: String,
     pub exit_code: Option<i64>,
     pub started_at: String,
@@ -119,7 +119,7 @@ pub struct WireCursor {
 pub struct UnobservedRow {
     pub id: TaskId,
     pub stamp: i64,
-    pub session: String,
+    pub session: Option<String>,
     pub status: String,
     pub exit_code: Option<i64>,
     pub process: Option<ProcessRecord>,

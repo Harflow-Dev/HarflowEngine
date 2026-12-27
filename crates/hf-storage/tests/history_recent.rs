@@ -418,3 +418,6 @@ fn the_recorded_pid_and_start_identity_are_part_of_the_token() {
         assert_ne!(token_of(&fresh), first, "{statement}");
     }
 }
+
+#[path = "history_recent/session.rs"]
+mod session;

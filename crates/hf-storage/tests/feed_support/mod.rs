@@ -23,7 +23,7 @@ pub fn task(name: &str) -> FixtureTask {
             id: id(name),
             backend: "claude".into(),
             repo_path: "/repo".into(),
-            session_id: "s".into(),
+            session_id: Some("s".into()),
             status: "completed".into(),
             exit_code: Some(0),
             started_at: "2026-01-10T10:00:00+00:00".into(),

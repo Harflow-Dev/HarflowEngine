@@ -165,7 +165,7 @@ pub(super) fn task(id: &str, status: &str, prompt: &str, child: &ProcessIdentity
             id: tid(id),
             backend: "claude".into(),
             repo_path: "/workspace/repo".into(),
-            session_id: "123e4567-e89b-12d3-a456-426614174000".into(),
+            session_id: Some("123e4567-e89b-12d3-a456-426614174000".into()),
             status: status.into(),
             exit_code: done.then_some(if status == "completed" { 0 } else { 1 }),
             started_at: "2026-01-10T10:00:00+00:00".into(),

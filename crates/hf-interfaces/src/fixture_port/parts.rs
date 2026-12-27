@@ -283,7 +283,7 @@ impl LiveCaller {
             backend: "claude".into(),
             repo_path: "/workspace/repo".into(),
             freedom: "write_in_repo".into(),
-            session_id: format!("session-{session}"),
+            session_id: Some(format!("session-{session}")),
             status: status.into(),
             exit_code,
             started_at: "2026-11-07T00:00:00+00:00".into(),

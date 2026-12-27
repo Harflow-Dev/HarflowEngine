@@ -64,7 +64,7 @@ fn initial<'a>(task: &'a TaskId, status: &'a str) -> InitialProjectionFacts<'a> 
         task,
         backend: "claude",
         repo_path: "/workspace/repo",
-        session_id: "123e4567-e89b-12d3-a456-426614174000",
+        session_id: Some("123e4567-e89b-12d3-a456-426614174000"),
         status,
         started_at: "2026-01-10T10:00:00+00:00",
         title: Some("Initial task"),
@@ -321,23 +321,25 @@ fn spawn_validator_binds_intent_and_requires_exact_task_facts() {
         )
         .is_ok()
     );
-    let mut forged = initial(&task, "running");
-    forged.session_id = "foreign-session";
-    let forged = SpawnProjectionFacts {
-        initial: forged,
-        child: &child,
-    };
-    assert_eq!(
-        SpawnProjectionValidator::validate(
-            &validator,
-            &intent,
-            &forged,
-            &header,
-            &status,
-            &intent.create.prompt
-        ),
-        Err(InvalidIntent)
-    );
+    for session in [None, Some("foreign-session")] {
+        let mut forged = initial(&task, "running");
+        forged.session_id = session;
+        let forged = SpawnProjectionFacts {
+            initial: forged,
+            child: &child,
+        };
+        assert_eq!(
+            SpawnProjectionValidator::validate(
+                &validator,
+                &intent,
+                &forged,
+                &header,
+                &status,
+                &intent.create.prompt
+            ),
+            Err(InvalidIntent)
+        );
+    }
     let extra = String::from_utf8(header)
         .unwrap()
         .replace("{", "{\"extra\":true,");

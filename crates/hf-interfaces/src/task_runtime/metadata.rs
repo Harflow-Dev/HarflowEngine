@@ -151,7 +151,7 @@ impl SpawnProjectionValidator for LegacyLaunchValidator {
         let m = decode_metadata(&intent.create.metadata)?;
         let f = &facts.initial;
         if f.task != &m.task
-            || f.session_id != m.session.as_str()
+            || f.session_id != Some(m.session.as_str())
             || f.backend != "claude"
             || f.repo_path != m.repo
             || f.title != m.title.as_deref()
@@ -195,7 +195,7 @@ fn preflight_projections(m: &InitialLaunchMetadata, metadata: &[u8]) -> Result<(
         task: &m.task,
         backend: "claude",
         repo_path: &m.repo,
-        session_id: m.session.as_str(),
+        session_id: Some(m.session.as_str()),
         status: "running",
         started_at: "9999-12-31T23:59:59.999999+00:00",
         title: m.title.as_deref(),

@@ -206,7 +206,7 @@ fn successful_root_result_preserves_exact_unicode_summary() {
             task: &task,
             backend: "claude",
             repo_path: "/workspace/repo",
-            session_id: SESSION,
+            session_id: Some(SESSION),
             status: "completed",
             started_at: "2026-01-10T10:00:00+00:00",
             title: None,

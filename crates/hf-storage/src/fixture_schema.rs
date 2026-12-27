@@ -8,7 +8,8 @@ CREATE TABLE task_facts(
   started_at TEXT, started_at_us INTEGER, finished_at TEXT, finished_at_us INTEGER,
   output_drained INTEGER CHECK(output_drained IN(0,1)),
   title TEXT, model TEXT, continuation_of TEXT, chain_root TEXT,
-  CHECK((valid=1 AND backend IS NOT NULL AND repo_path IS NOT NULL AND session_id IS NOT NULL
+  CHECK((valid=1 AND backend IS NOT NULL AND repo_path IS NOT NULL
+    AND (session_id IS NULL OR (typeof(session_id)='text' AND length(CAST(session_id AS BLOB)) BETWEEN 1 AND 1024))
          AND status IS NOT NULL AND started_at IS NOT NULL AND started_at_us IS NOT NULL
          AND output_drained IS NOT NULL
          AND (finished_at IS NULL)=(finished_at_us IS NULL))

@@ -123,7 +123,7 @@ impl TaskSnapshotPort for World {
                     && query
                         .session
                         .as_deref()
-                        .is_none_or(|session| task.facts.session_id == session)
+                        .is_none_or(|session| task.facts.session_id.as_deref() == Some(session))
                     && query
                         .since_us
                         .is_none_or(|since| task.facts.started_at_us >= since)

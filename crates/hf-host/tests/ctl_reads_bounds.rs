@@ -282,7 +282,7 @@ fn sized(n: u32, target: usize) -> FixtureTask {
     let fixed = made.header.len() + made.status.len() + 64;
     let facts = &made.facts;
     let text = facts.backend.len()
-        + facts.session_id.len()
+        + facts.session_id.as_ref().map_or(0, String::len)
         + facts.status.len()
         + facts.started_at.len()
         + facts.finished_at.as_ref().map_or(0, String::len);

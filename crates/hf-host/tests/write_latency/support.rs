@@ -181,7 +181,7 @@ pub fn task(name: &str) -> TaskCreate {
             id,
             backend: "claude".into(),
             repo_path: "/workspace/repo".into(),
-            session_id: "s1".into(),
+            session_id: Some("s1".into()),
             status: "running".into(),
             exit_code: None,
             started_at: started.into(),

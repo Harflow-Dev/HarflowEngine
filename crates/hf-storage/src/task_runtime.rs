@@ -165,7 +165,7 @@ fn validate_spawn(
             task: &f.id,
             backend: &f.backend,
             repo_path: &f.repo_path,
-            session_id: &f.session_id,
+            session_id: f.session_id.as_deref(),
             status: &f.status,
             started_at: &f.started_at,
             title: f.title.as_deref(),

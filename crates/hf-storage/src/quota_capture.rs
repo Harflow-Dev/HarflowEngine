@@ -11,9 +11,10 @@ use hf_domain::{
 use rusqlite::{Connection, OptionalExtension, params};
 #[path = "quota_capture_read.rs"]
 mod read;
-pub(crate) const SCHEMA: &str = "CREATE TABLE private_quota_captures(
+pub(crate) fn schema() -> String {
+    format!("CREATE TABLE private_quota_captures(
  task TEXT PRIMARY KEY NOT NULL REFERENCES lifecycle_records(task), operation TEXT NOT NULL,
- attempt TEXT NOT NULL, generation TEXT NOT NULL, schema_version INTEGER NOT NULL CHECK(schema_version=13),
+ attempt TEXT NOT NULL, generation TEXT NOT NULL, schema_version INTEGER NOT NULL CHECK(schema_version={}),
  category TEXT NOT NULL CHECK(category='usage_limit'), reason TEXT NOT NULL,
  source TEXT NOT NULL CHECK(source IN('stderr','stream:error','stream:rate_limit_event')),
  reset_kind TEXT, reset_value TEXT,
@@ -22,7 +23,8 @@ pub(crate) const SCHEMA: &str = "CREATE TABLE private_quota_captures(
  stdout_device BLOB NOT NULL CHECK(length(stdout_device)=8), stdout_inode BLOB NOT NULL CHECK(length(stdout_inode)=8),
  stderr_device BLOB NOT NULL CHECK(length(stderr_device)=8), stderr_inode BLOB NOT NULL CHECK(length(stderr_inode)=8),
  source_binding TEXT NOT NULL CHECK(length(source_binding)=64 AND source_binding NOT GLOB '*[^0-9a-f]*')
-);";
+);", crate::SCHEMA_VERSION)
+}
 pub(crate) fn progress(o: &ExecutionObservation) -> CaptureProgress {
     CaptureProgress {
         stdout_end: o.stdout_end,
@@ -97,10 +99,10 @@ pub(crate) fn insert(
         DiagnosticSource::Stderr => "stderr",
         DiagnosticSource::Stream(s) => s,
     };
-    db.execute("INSERT INTO private_quota_captures VALUES(?1,?2,?3,?4,13,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)", params![
+    db.execute("INSERT INTO private_quota_captures VALUES(?1,?2,?3,?4,?18,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)", params![
         current.binding.task.as_str(), current.binding.operation.as_str(), current.binding.attempt.as_str(), current.binding.generation.as_str(),
         fact.diagnostic.category, fact.diagnostic.reason, source, kind, reset, fact.start as i64, fact.end as i64, fact.digest.as_str(),
-        fact.stdout_source.device.to_be_bytes().as_slice(), fact.stdout_source.inode.to_be_bytes().as_slice(), fact.stderr_source.device.to_be_bytes().as_slice(), fact.stderr_source.inode.to_be_bytes().as_slice(), fact.source_binding.as_str()
+        fact.stdout_source.device.to_be_bytes().as_slice(), fact.stdout_source.inode.to_be_bytes().as_slice(), fact.stderr_source.device.to_be_bytes().as_slice(), fact.stderr_source.inode.to_be_bytes().as_slice(), fact.source_binding.as_str(), crate::SCHEMA_VERSION
     ])?;
     Ok(())
 }

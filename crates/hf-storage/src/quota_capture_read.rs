@@ -40,7 +40,7 @@ impl Store {
 fn load(db: &Connection, binding: &LifecycleBinding) -> Result<Option<QuotaCaptureFact>> {
     let valid: Option<bool> = db.query_row("SELECT
  typeof(operation)='text' AND length(CAST(operation AS BLOB))=32 AND typeof(attempt)='text' AND length(CAST(attempt AS BLOB))=32 AND typeof(generation)='text' AND length(CAST(generation AS BLOB))=32
- AND typeof(schema_version)='integer' AND schema_version=13 AND typeof(category)='text' AND category='usage_limit'
+ AND typeof(schema_version)='integer' AND schema_version=?2 AND typeof(category)='text' AND category='usage_limit'
  AND typeof(reason)='text' AND length(CAST(reason AS BLOB))<=128 AND typeof(source)='text' AND length(CAST(source AS BLOB))<=32
  AND ((reset_kind IS NULL AND reset_value IS NULL) OR (typeof(reset_kind)='text' AND length(CAST(reset_kind AS BLOB))<=6 AND typeof(reset_value)='text' AND length(CAST(reset_value AS BLOB))<=128))
  AND typeof(start)='integer' AND start>=0 AND typeof(end)='integer' AND end>start AND end<=67108864
@@ -48,7 +48,7 @@ fn load(db: &Connection, binding: &LifecycleBinding) -> Result<Option<QuotaCaptu
  AND typeof(source_binding)='text' AND length(CAST(source_binding AS BLOB))=64 AND source_binding NOT GLOB '*[^0-9a-f]*'
  AND typeof(stdout_device)='blob' AND length(stdout_device)=8 AND typeof(stdout_inode)='blob' AND length(stdout_inode)=8
  AND typeof(stderr_device)='blob' AND length(stderr_device)=8 AND typeof(stderr_inode)='blob' AND length(stderr_inode)=8
- FROM private_quota_captures WHERE task=?1", [binding.task.as_str()], |r|r.get(0)).optional()?;
+ FROM private_quota_captures WHERE task=?1", rusqlite::params![binding.task.as_str(), crate::SCHEMA_VERSION], |r|r.get(0)).optional()?;
     match valid {
         None => return Ok(None),
         Some(false) => return Err(Error::InvalidOwnership),
