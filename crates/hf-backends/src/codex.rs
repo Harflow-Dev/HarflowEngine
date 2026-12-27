@@ -5,6 +5,7 @@
 mod argv;
 mod capabilities;
 mod enforcement;
+mod stream;
 mod verify;
 mod walk;
 
@@ -15,6 +16,7 @@ use hf_domain::{
     launch_options::{CapabilityRefusal, LaunchOptions, LaunchPlan, StdinPlan},
     text::py_is_blank,
 };
+pub use stream::CodexStreamPolicy;
 
 /// The Codex planner. It holds one observation: the `sandbox_workspace_write.writable_roots` the
 /// caller read from the user's Codex configuration, a partial observation and never an authority
