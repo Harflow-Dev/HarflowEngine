@@ -82,6 +82,25 @@ fn resume_stdin_is_bound_to_the_prompt() {
 }
 
 #[test]
+fn only_the_builder_refuses_a_blank_positional_prompt() {
+    // As for starts and in Python: the final check compares the prompt, the builder rejects a blank one.
+    let planner = CodexLaunch::default();
+    let options = options(Freedom::ReadOnly, None);
+    let mut resume = planner
+        .plan_resume(&request(&options, CWD, PROMPT), "tid")
+        .unwrap();
+    for blank in ["", " \n"] {
+        let request = request(&options, CWD, blank);
+        *resume.args.last_mut().unwrap() = blank.into();
+        assert_eq!(
+            planner.plan_resume(&request, "tid"),
+            Err(PlanRefusal::InvalidPrompt)
+        );
+        assert_eq!(planner.verify_resume(&request, "tid", &resume), Ok(()));
+    }
+}
+
+#[test]
 fn resume_refuses_empty_thread_then_session_then_turn_cap() {
     let planner = CodexLaunch::default();
     let options = options(Freedom::ReadOnly, None);

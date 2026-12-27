@@ -62,7 +62,7 @@ impl CodexLaunch {
 }
 
 /// codex.py `build_start_argv` and `build_resume_argv` (:638-687). Python's refusals come in this
-/// order: a missing thread id or a supplied session, a turn cap, the effort (a closed enum here, so
+/// order: a missing thread id (resume) or a supplied session (start), a turn cap, the effort (a closed enum here, so
 /// it cannot be invalid), the network request, a blank prompt, then `assert_safe` over the finished
 /// invocation.
 fn build(request: &LaunchRequest<'_>, shape: Shape<'_>) -> Result<LaunchPlan, PlanRefusal> {
