@@ -10,39 +10,53 @@ use crate::{
 };
 use hf_domain::stream_observation::StreamAccumulator;
 use serde_json::Value;
+use std::collections::HashSet;
 
-/// The event could not be shown. The run and its stream facts are unaffected.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Unrendered;
+const MAX_CHANGES: usize = 1024;
+
+#[derive(Debug, Default)]
+pub struct Projected {
+    pub events: Vec<Value>,
+    pub omitted: usize,
+}
+
+impl Projected {
+    fn rendered(events: Vec<Value>) -> Self {
+        Self { events, omitted: 0 }
+    }
+
+    fn omitted(omitted: usize) -> Self {
+        Self {
+            events: Vec::new(),
+            omitted,
+        }
+    }
+}
 
 impl CodexStreamDecoder {
     /// Event fields (no envelope) for one decoded line, after its stream facts were applied to `acc`.
     /// New call ids stay staged until `commit`.
-    pub fn project(
-        &mut self,
-        decoded: &Decoded,
-        acc: &StreamAccumulator,
-    ) -> Result<Vec<Value>, Unrendered> {
+    pub fn project(&mut self, decoded: &Decoded, acc: &StreamAccumulator) -> Projected {
         let Some(event) = &decoded.value else {
-            return Ok(Vec::new());
+            return Projected::default();
         };
         let kind = event["type"].as_str().unwrap_or_default();
         let item = &event["item"];
         match kind {
             "item.started" | "item.completed" => self.project_item(item, kind == "item.completed"),
-            "turn.completed" => Ok(vec![stream_events::usage(acc, None)]),
-            kind if kind == "error" || kind.ends_with(".failed") => {
-                Ok(non_empty(&event["message"])
+            "turn.completed" => Projected::rendered(vec![stream_events::usage(acc, None)]),
+            kind if kind == "error" || kind.ends_with(".failed") => Projected::rendered(
+                non_empty(&event["message"])
                     .or_else(|| non_empty(&event["error"]["message"]))
                     .map(|text| stream_events::notice(text, None))
                     .into_iter()
-                    .collect())
-            }
-            _ => Ok(Vec::new()),
+                    .collect(),
+            ),
+            _ => Projected::default(),
         }
     }
 
-    fn project_item(&mut self, item: &Value, completed: bool) -> Result<Vec<Value>, Unrendered> {
+    fn project_item(&mut self, item: &Value, completed: bool) -> Projected {
         let event = match item["type"].as_str() {
             Some("command_execution") => return self.tool(item, completed, true),
             Some("mcp_tool_call") => return self.tool(item, completed, false),
@@ -55,18 +69,13 @@ impl CodexStreamDecoder {
             }
             _ => None,
         };
-        Ok(event.into_iter().collect())
+        Projected::rendered(event.into_iter().collect())
     }
 
-    fn tool(
-        &mut self,
-        item: &Value,
-        completed: bool,
-        shell: bool,
-    ) -> Result<Vec<Value>, Unrendered> {
+    fn tool(&mut self, item: &Value, completed: bool, shell: bool) -> Projected {
         let id = &item["id"];
         if id.is_array() || id.is_object() {
-            return Err(Unrendered);
+            return Projected::omitted(1);
         }
         let key = Key::from_scalar(id);
         let mut events = Vec::new();
@@ -82,39 +91,30 @@ impl CodexStreamDecoder {
         } else {
             self.ids.stage(Set::Started, key);
         }
-        Ok(events)
+        Projected::rendered(events)
     }
 
-    fn file_changes(&mut self, item: &Value, completed: bool) -> Result<Vec<Value>, Unrendered> {
+    fn file_changes(&mut self, item: &Value, completed: bool) -> Projected {
         let Some(changes) = item["changes"].as_array() else {
-            return Ok(Vec::new());
+            return Projected::default();
         };
         let prefix = py_str(&item["id"]);
-        // Every change repeats the item id, so a long id on many short paths would multiply memory.
-        if prefix
-            .len()
-            .checked_mul(changes.len())
-            .is_none_or(|n| n > STREAM_LINE_LIMIT)
-        {
-            return Err(Unrendered);
+        // The rendered call ids repeat the prefix once per selected change.
+        if prefix.len().saturating_mul(changes.len().min(MAX_CHANGES)) > STREAM_LINE_LIMIT {
+            return Projected::omitted(changes.len());
         }
+        let (selected, omitted) = self.select_changes(changes, &prefix, completed);
         let mut events = Vec::new();
-        for change in changes {
-            let Some(path) = non_empty(&change["path"]) else {
-                continue;
-            };
-            let composite = format!("{prefix}:{path}");
+        for change in selected {
+            let composite = format!("{prefix}:{}", change.path);
             let key = Key::Text(composite.clone());
             let id = Value::String(composite);
             if completed {
-                if self.ids.contains(Set::Completed, &key) {
-                    continue;
-                }
                 self.ids.stage(Set::Completed, key.clone());
             }
-            if !completed || !self.ids.contains(Set::Started, &key) {
+            if !completed || !change.started {
                 self.ids.stage(Set::Started, key);
-                events.push(file_call(change, &id, path));
+                events.push(file_call(change.value, &id, change.path));
             }
             if completed {
                 events.push(stream_events::tool_result(
@@ -126,8 +126,70 @@ impl CodexStreamDecoder {
                 ));
             }
         }
-        Ok(events)
+        Projected { events, omitted }
     }
+
+    fn select_changes<'a>(
+        &self,
+        changes: &'a [Value],
+        prefix: &str,
+        completed: bool,
+    ) -> (Vec<Change<'a>>, usize) {
+        let prioritize = changes.len() > MAX_CHANGES;
+        // One key per change is bounded only for short lists. Longer ones compare borrowed paths.
+        let remembered = |set| {
+            if prioritize {
+                self.ids.file_paths(set, prefix)
+            } else {
+                HashSet::new()
+            }
+        };
+        let (started_paths, done_paths) = (remembered(Set::Started), remembered(Set::Completed));
+        let known = |set, paths: &HashSet<&str>, path: &str| {
+            if prioritize {
+                paths.contains(path)
+            } else {
+                self.ids
+                    .contains(set, &Key::Text(format!("{prefix}:{path}")))
+            }
+        };
+        // Borrow paths from the bounded input line to count distinct omissions exactly.
+        let mut seen = HashSet::new();
+        let mut preferred = Vec::new();
+        let mut other = Vec::new();
+        let mut eligible = 0;
+        for value in changes {
+            let Some(path) = non_empty(&value["path"]) else {
+                continue;
+            };
+            if completed && (known(Set::Completed, &done_paths, path) || !seen.insert(path)) {
+                continue;
+            }
+            eligible += 1;
+            let started = known(Set::Started, &started_paths, path);
+            let candidates = if prioritize && started {
+                &mut preferred
+            } else {
+                &mut other
+            };
+            if candidates.len() < MAX_CHANGES {
+                candidates.push(Change {
+                    value,
+                    path,
+                    started,
+                });
+            }
+        }
+        preferred.extend(other.into_iter().take(MAX_CHANGES - preferred.len()));
+        let omitted = eligible - preferred.len();
+        (preferred, omitted)
+    }
+}
+
+struct Change<'a> {
+    value: &'a Value,
+    path: &'a str,
+    started: bool,
 }
 
 fn non_empty(value: &Value) -> Option<&str> {

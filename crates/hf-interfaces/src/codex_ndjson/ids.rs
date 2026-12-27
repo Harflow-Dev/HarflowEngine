@@ -50,6 +50,19 @@ impl Ids {
         self.staged.contains(entry) || self.committed.contains(entry)
     }
 
+    pub(super) fn file_paths(&self, set: Set, prefix: &str) -> HashSet<&str> {
+        self.committed
+            .iter()
+            .chain(&self.staged)
+            .filter_map(|(entry_set, key)| match key {
+                Key::Text(text) if *entry_set == set => text
+                    .strip_prefix(prefix)
+                    .and_then(|suffix| suffix.strip_prefix(':')),
+                _ => None,
+            })
+            .collect()
+    }
+
     pub(super) fn stage(&mut self, set: Set, key: Key) {
         let bytes = key.len();
         let entry = (set, key);

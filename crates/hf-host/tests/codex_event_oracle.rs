@@ -6,8 +6,7 @@ use hf_domain::{
     workflow::json::{Json, JsonObject},
 };
 use hf_interfaces::{
-    codex_config::configured_writable_roots,
-    codex_ndjson::{CodexStreamDecoder, Unrendered},
+    codex_config::configured_writable_roots, codex_ndjson::CodexStreamDecoder,
     workflow::json_text::parse,
 };
 use std::collections::BTreeMap;
@@ -83,16 +82,18 @@ fn replay(case: &Json) -> Json {
                 for record in decoded.stream.iter().cloned() {
                     acc.apply(record);
                 }
-                let events = decoder.project(&decoded, &acc);
+                let projected = decoder.project(&decoded, &acc);
                 decoder.commit();
-                match events {
-                    Ok(events) => Json::Array(
-                        events
+                if projected.events.is_empty() && projected.omitted > 0 {
+                    Json::Null
+                } else {
+                    Json::Array(
+                        projected
+                            .events
                             .iter()
                             .map(|event| parse(&event.to_string()).unwrap())
                             .collect(),
-                    ),
-                    Err(Unrendered) => Json::Null,
+                    )
                 }
             })
             .collect(),

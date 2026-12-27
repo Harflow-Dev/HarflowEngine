@@ -13,7 +13,7 @@ use serde_json::{Map, Value};
 mod ids;
 mod project;
 
-pub use project::Unrendered;
+pub use project::Projected;
 
 /// One decoded line: the neutral facts, and the event kept for `project`.
 #[derive(Debug)]
