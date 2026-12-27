@@ -7,13 +7,13 @@ use serde_json::Value;
 pub(crate) const STREAM_LINE_LIMIT: usize = 8 << 20;
 pub(crate) const STREAM_IDENTIFIER_BYTES: usize = 4096;
 
-/// `serde_json` refuses this many nested containers.
-const NESTING_LIMIT: usize = 128;
+/// Below the shallowest nesting at which a supported Python raises (995 levels measured).
+const ARRAY_OPENERS: usize = 512;
 
 pub(crate) enum Line {
     Blank,
     Unparsable,
-    /// Object text the parser refused, or an array that may nest past its limit.
+    /// Object text the parser refused, or array text deep enough to stop Python.
     RejectedContainer,
     Object(Value),
 }
@@ -34,12 +34,12 @@ pub(crate) fn parse(bytes: &[u8]) -> Line {
     }
 }
 
-/// Text such as `[warn] retrying` is skippable. Array text counts only with enough openers to reach
-/// the nesting limit, whichever error the parser met first; openers inside strings count too.
+/// Python skips broken or log text that starts with `[`, but raises on very deep arrays. The opener
+/// count bounds the depth, whichever error the parser met first.
 fn rejected_container(line: &str) -> bool {
     line.starts_with('{')
         || line.starts_with('[')
-            && line.bytes().filter(|b| matches!(b, b'[' | b'{')).count() >= NESTING_LIMIT
+            && line.bytes().filter(|b| matches!(b, b'[' | b'{')).count() >= ARRAY_OPENERS
 }
 
 pub(crate) fn valid_string(s: &str, max_bytes: usize) -> bool {

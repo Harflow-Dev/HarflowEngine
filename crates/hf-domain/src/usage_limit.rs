@@ -154,6 +154,8 @@ mod tests {
             "Error: usage_limit_reached\u{903}",
             "HTTP error: usage_limit_reached",
             "provider_error: insufficient_quota",
+            "AP\u{131} Error: insufficient_quota",
+            "AP\u{130} Error: insufficient_quota",
         ] {
             let d = claude_stderr_diagnostic(line).unwrap_or_else(|| panic!("accepted: {line}"));
             assert_eq!(d.category, "usage_limit");

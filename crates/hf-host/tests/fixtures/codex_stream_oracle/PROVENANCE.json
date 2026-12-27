@@ -2,18 +2,18 @@
   "description": "Synthetic Codex exec stream oracle. The shape of a real turn.failed event is unconfirmed.",
   "files": [
     {
-      "bytes": 67356,
+      "bytes": 70252,
       "file": "cases.json",
-      "sha256": "ae146f126248ba0289bdb4771b9bdff1393706999a96ae3a7d89de1881b392ea"
+      "sha256": "2cd2e3afc3122d3aff241105c7d41717edf045531ac677f5670b6e15ac1e3996"
     }
   ],
   "generator": {
     "directory": ".claude-work/engine/streams/c/p23s-corpus",
     "scripts": [
       {
-        "bytes": 12271,
+        "bytes": 12718,
         "file": "gen_corpus.py",
-        "sha256": "7ed13eea61f885ad56d86de72ade3c4a2daadba0e5619df6d3b775bc1d0125b6"
+        "sha256": "32c6f08f09783e5ce6b00e3f58038f78ee1c512d84041d1a228111e10e671ddb"
       }
     ]
   },
