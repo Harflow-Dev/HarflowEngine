@@ -132,9 +132,6 @@ pub fn prepare_claude_with_policy(
     })
 }
 fn validate_discovery(value: &DiscoveredBackend) -> Result<(), LaunchRefusal> {
-    if value.version != CLAUDE_VERSION {
-        return Err(LaunchRefusal::UnsupportedVersion);
-    }
     let binary = &value.binary;
     if !valid_path(&binary.logical_path)
         || !valid_path(&binary.physical_path)
@@ -143,6 +140,9 @@ fn validate_discovery(value: &DiscoveredBackend) -> Result<(), LaunchRefusal> {
         || binary.logical_path.rsplit('/').next() != Some("claude")
     {
         return Err(LaunchRefusal::InvalidDiscovery);
+    }
+    if value.version != CLAUDE_VERSION {
+        return Err(LaunchRefusal::UnsupportedVersion);
     }
     Ok(())
 }

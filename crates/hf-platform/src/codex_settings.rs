@@ -1,6 +1,6 @@
 //! Codex user settings file, read for observation only.
 use hf_domain::mcp_allowlist::backend::Backend;
-use nix::libc::{O_CLOEXEC, O_NONBLOCK};
+use nix::libc::{O_CLOEXEC, O_NOCTTY, O_NONBLOCK};
 use std::{
     ffi::{OsStr, OsString},
     fs::OpenOptions,
@@ -15,7 +15,8 @@ const CONFIG_LIMIT: u64 = 1024 * 1024;
 /// Any problem gives `None`: Python also treats an unusable file as naming no roots.
 pub fn read_codex_config(environment: &[(OsString, OsString)]) -> Option<String> {
     let location = Backend::Codex.location();
-    let codex_home = unique_value(environment, location.var?)?;
+    // Codex itself treats an empty CODEX_HOME as unset.
+    let codex_home = unique_value(environment, location.var?)?.filter(|value| !value.is_empty());
     let home = unique_value(environment, "HOME")?;
     let folder = match codex_home {
         Some(value) => PathBuf::from(value),
@@ -27,7 +28,7 @@ pub fn read_codex_config(environment: &[(OsString, OsString)]) -> Option<String>
 
     let file = OpenOptions::new()
         .read(true)
-        .custom_flags(O_NONBLOCK | O_CLOEXEC)
+        .custom_flags(O_NONBLOCK | O_NOCTTY | O_CLOEXEC)
         .open(folder.join(location.file))
         .ok()?;
     if !file.metadata().ok()?.is_file() {

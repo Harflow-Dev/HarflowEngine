@@ -271,16 +271,18 @@ fn expired_deadline_refuses_before_codec_or_discovery() {
 }
 
 #[test]
-fn codex_with_the_pinned_claude_version_is_invalid_discovery() {
-    let (mut discovery, codec) = ports(b"prompt\n".to_vec());
-    let mut codex = discovered(CLAUDE_VERSION);
-    codex.binary.logical_path = "/opt/homebrew/bin/codex".into();
-    codex.binary.physical_path = "/opt/homebrew/libexec/codex".into();
-    discovery.result = Ok(codex);
+fn a_discovered_codex_is_invalid_for_claude_whatever_its_version() {
+    for version in [CLAUDE_VERSION, "0.179.0"] {
+        let (mut discovery, codec) = ports(b"prompt\n".to_vec());
+        let mut codex = discovered(version);
+        codex.binary.logical_path = "/opt/homebrew/bin/codex".into();
+        codex.binary.physical_path = "/opt/homebrew/libexec/codex".into();
+        discovery.result = Ok(codex);
 
-    assert_eq!(
-        prepare_claude(&spec(), &mut discovery, &codec, deadline()),
-        Err(LaunchRefusal::InvalidDiscovery)
-    );
-    assert_eq!(discovery.calls.get(), 1);
+        assert_eq!(
+            prepare_claude(&spec(), &mut discovery, &codec, deadline()),
+            Err(LaunchRefusal::InvalidDiscovery)
+        );
+        assert_eq!(discovery.calls.get(), 1);
+    }
 }
