@@ -1,0 +1,16 @@
+# <mutation-name fragment>	<ledger row>: <reason>. Fragment matched with contains on the row id.
+missing_--skip-git-repo-check	P-P23-2: Rust requires exactly one --skip-git-repo-check (Python allows none)
+alt_-C=	P-P23-2: Rust binds -C to request.cwd (Python only requires one non-blank -C)
+alt_-m=	P-P23-2: Rust binds -m to the request model (Python only requires a non-blank value)
+missing_-m	P-P23-2: Rust requires -m when the request has a model
+missing_c-effort	P-P23-2: Rust requires the effort pair the request implies
+swap_c-effort->	P-P23-2: Rust compares the effort pair with the request effort
+effort-second	P-P23-2: an effort pair the request does not carry
+model-resume	P-P23-2: a -m the request does not carry
+model-second	P-P23-2: a -m the request does not carry
+prompt-altered	P-P23-2: Rust binds the prompt token to the request
+prompt-dash	P-P23-2: a `-` tail is accepted only with a piped prompt
+stdin-devnull-dash-tail	P-P23-2: a `-` tail with null stdin would make codex wait on stdin
+stdin-once-dash-tail	P-P23-2: Rust binds piped bytes to the request prompt
+resume-last-tid	P-P23-4: a resume argv is not a fresh launch
+resume-shape	P-P23-4: a resume argv is not a fresh launch
