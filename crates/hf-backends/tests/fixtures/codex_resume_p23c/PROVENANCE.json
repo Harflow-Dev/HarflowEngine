@@ -1,0 +1,34 @@
+{
+  "description": "Codex resume argv and assert_safe outcomes.",
+  "files": [
+    {
+      "bytes": 60512,
+      "file": "plans.txt",
+      "sha256": "ee63f69181b357b193b6126a7aea0171d08efd55e246c8f07a615ac7aa9c7c3e"
+    },
+    {
+      "bytes": 111005,
+      "file": "verdicts.txt",
+      "sha256": "a82558ee0e56d5b9e9684ac2e1262bb3df38d90d4c1723c12b5ef9f795b7b77e"
+    }
+  ],
+  "generator": {
+    "directory": ".claude-work/engine/streams/c/p23c-corpus",
+    "scripts": [
+      {
+        "bytes": 8904,
+        "file": "gen_corpus.py",
+        "sha256": "9de61a0a2f79bce3564875850567ae8748b744f1206cd578b69653448c1e43b7"
+      }
+    ]
+  },
+  "normalization": "argv without the executable. Values are hex; - is absent; r:62:N is N times that value; @prompt is the prompt. Messages end before the quoted argv.",
+  "platform": "darwin",
+  "reference": {
+    "checkout": "HarflowMCP",
+    "command": "env -i HOME=<new temp dir> PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 <python with tomlkit> -I -B <generator> <output dir>",
+    "head": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+    "python": "3.14.6",
+    "src_tree": "2b46628a21df48410801a9b0c53474401fbd724f"
+  }
+}
