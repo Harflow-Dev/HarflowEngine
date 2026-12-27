@@ -25,6 +25,8 @@ pub const READ_COMMANDS: [&str; 15] = [
 /// Which command groups a platform serves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CtlFlags {
+    /// Advisory backend inventory, independent of the store and task control.
+    pub inventory: bool,
     /// The store-backed reads.
     pub reads: bool,
     /// `state-recover`.
@@ -36,6 +38,7 @@ impl CtlFlags {
     /// Recovery and control are served exactly with the store-backed reads.
     pub const fn tied(reads: bool) -> Self {
         Self {
+            inventory: false,
             reads,
             recovery: reads,
             control: reads,
@@ -54,6 +57,9 @@ fn read_commands(flags: CtlFlags) -> impl Iterator<Item = &'static str> {
 /// Every command name the platform parses, in the order the invalid-choice text lists them.
 pub fn choices(flags: CtlFlags) -> Vec<&'static str> {
     let mut choices = COMMANDS.to_vec();
+    if flags.inventory {
+        choices.push("backends");
+    }
     choices.extend(read_commands(flags));
     if flags.reads {
         choices.extend(cli_workflow::READ_COMMANDS);

@@ -37,6 +37,18 @@ impl HostServices {
 }
 
 impl CtlServices for HostServices {
+    fn backend_inventory_supported(&self) -> bool {
+        cfg!(unix)
+    }
+    #[cfg(unix)]
+    fn backend_inventory(&self) -> Option<hf_interfaces::ctl::dispatch::BackendPresence> {
+        let descriptor = &hf_backends::claude::CLAUDE_CAPABILITIES;
+        Some(hf_interfaces::ctl::dispatch::BackendPresence {
+            name: descriptor.name,
+            installed: hf_platform::setup::search::which_env(descriptor.binary).is_some(),
+        })
+    }
+
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     fn survivor_report(
         &self,

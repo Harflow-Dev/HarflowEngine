@@ -4,7 +4,8 @@ Experimental Rust engine foundation. HarflowMCP remains the authoritative engine
 
 See [architecture](docs/architecture.md) and [development](docs/development.md) for boundaries and checks. Licensed under Apache-2.0.
 
-On Linux, `harflow-ctl` serves `version-info`, `state-inspect`, `state-recover` and the store-backed
+On Linux, `harflow-ctl` serves the offline plain `backends` command (Claude PATH presence only),
+`version-info`, `state-inspect`, `state-recover` and the store-backed
 reads (`list`, `status`, `task-events` and the other read paths); `run`, `resume`, `cancel`,
 `register-artifact`, `task-artifacts` and `workflow-save`/`workflow-delete` are macOS arm64 only
 for now. See [Linux recovery](docs/linux-recovery.md).

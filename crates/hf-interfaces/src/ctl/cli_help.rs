@@ -1,7 +1,24 @@
 //! Usage text for the implemented ctl commands.
 use super::{cli_feeds, cli_pending};
 
+pub(super) fn help_outcome(
+    command: Option<&str>,
+    services: &dyn super::dispatch::CtlServices,
+) -> super::dispatch::Outcome {
+    super::dispatch::Outcome {
+        stdout: help_text_with_inventory(command, services.backend_inventory_supported()),
+        ..Default::default()
+    }
+}
+
 pub fn help_text(command: Option<&str>) -> String {
+    help_text_with_inventory(command, false)
+}
+
+pub(super) fn help_text_with_inventory(command: Option<&str>, inventory: bool) -> String {
+    if command == Some("backends") {
+        return super::cli_backends::help();
+    }
     if command == Some("task-list-watch") {
         return super::cli_watch::help();
     }
@@ -66,9 +83,16 @@ pub fn help_text(command: Option<&str>) -> String {
         )
         .to_string(),
         Some(_) => "usage: harflow-ctl state-inspect [-h] [--json]\n".to_string(),
-        None => concat!(
+        None => root_help(inventory),
+    }
+}
+
+fn root_help(inventory: bool) -> String {
+    format!(
+        concat!(
             "usage: harflow-ctl [-h] command ...\n\n",
             "commands:\n",
+            "{}",
             "  version-info       report side-effect-free Harflow v1 compatibility\n",
             "  state-inspect      inspect state without mutation\n",
             "  workflow-validate  validate workflows\n",
@@ -78,9 +102,13 @@ pub fn help_text(command: Option<&str>) -> String {
             "  workflow-delete    delete workflows\n",
             "  mcp-allowlist      inspect or explicitly edit harness-global MCP approval rules\n\n",
             "State root: HARFLOW_STATE_ROOT, otherwise the home directory's .harflow.\n",
-        )
-        .to_string(),
-    }
+        ),
+        if inventory {
+            "  backends           report registered Claude executable presence on PATH\n"
+        } else {
+            ""
+        },
+    )
 }
 
 fn resources_repair_help() -> String {

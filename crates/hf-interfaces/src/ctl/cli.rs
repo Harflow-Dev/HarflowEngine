@@ -34,6 +34,7 @@ pub struct PageArgs {
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Parsed {
+    Backends,
     Run {
         json: bool,
         request: hf_application::ctl::task_run::RunRequest,
@@ -393,6 +394,10 @@ pub fn parse_ctl_flags(argv: &[String], flags: CtlFlags) -> Result<Parsed, Usage
             super::cli_mcp::before_help(&program, &parsed)?;
         }
         return Ok(Parsed::Help(Some(name)));
+    }
+    if name == "backends" {
+        finish(extras, &parsed, 0, Parsed::Backends)?;
+        return super::cli_backends::parse(&program, &parsed);
     }
     let (value, used) = build(name, &program, &parsed)?;
     let checked = finish(extras, &parsed, used, value)?;

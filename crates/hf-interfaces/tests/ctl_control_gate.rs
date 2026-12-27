@@ -50,6 +50,7 @@ fn combinations() -> Vec<CtlFlags> {
                     reads,
                     recovery,
                     control,
+                    inventory: false,
                 });
             }
         }
@@ -128,7 +129,8 @@ fn the_older_entry_points_tie_control_to_the_reads() {
                     CtlFlags {
                         reads,
                         recovery,
-                        control: reads
+                        control: reads,
+                        inventory: false,
                     }
                 )
             );
@@ -169,6 +171,24 @@ fn the_all_true_choice_list_keeps_its_order() {
             "workflow-save",
             "workflow-delete",
         ]
+    );
+}
+
+#[test]
+fn inventory_choice_is_inserted_after_mcp_allowlist() {
+    let mut expected = choices(CtlFlags::tied(true));
+    let index = expected
+        .iter()
+        .position(|name| name == "mcp-allowlist")
+        .unwrap()
+        + 1;
+    expected.insert(index, "backends".to_owned());
+    assert_eq!(
+        choices(CtlFlags {
+            inventory: true,
+            ..CtlFlags::tied(true)
+        }),
+        expected
     );
 }
 

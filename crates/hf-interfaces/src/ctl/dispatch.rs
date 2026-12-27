@@ -1,4 +1,5 @@
 //! Maps one parsed invocation to stdout, stderr and an exit code.
+pub use super::cli_backends::BackendPresence;
 use super::{
     cli::{self, Parsed, UsageError},
     read_dispatch, render,
@@ -25,6 +26,14 @@ fn unavailable(what: &str) -> CtlFailure {
 
 /// Everything with an effect, supplied by the composition root.
 pub trait CtlServices {
+    /// Whether advisory backend inventory is served, independent of state services.
+    fn backend_inventory_supported(&self) -> bool {
+        false
+    }
+    /// PATH presence only; no runtime capability or permission evidence.
+    fn backend_inventory(&self) -> Option<BackendPresence> {
+        None
+    }
     fn survivor_report(
         &self,
         _binding: &hf_domain::survivor::ReportingBinding,
@@ -282,6 +291,7 @@ pub fn dispatch(argv: &[String], services: &dyn CtlServices) -> Outcome {
         return usage(CTL_FORMAT, json_requested, &error);
     }
     let flags = cli::CtlFlags {
+        inventory: services.backend_inventory_supported(),
         reads: services.store_reads_supported(),
         recovery: services.recovery_supported(),
         control: services.control_supported(),
@@ -335,7 +345,8 @@ fn run(parsed: Parsed, services: &dyn CtlServices, format: &str, json_requested:
             text,
         } => super::control_dispatch::resume(services, &task_id, text.as_deref(), json),
         Parsed::Register(args) => super::register_dispatch::run(services, &args),
-        Parsed::Help(command) => Outcome::ok(cli::help_text(command)),
+        Parsed::Help(command) => super::cli_help::help_outcome(command, services),
+        Parsed::Backends => super::cli_backends::run(services, json_requested),
         Parsed::VersionInfo { json } => version_info(services, json, format, json_requested),
         Parsed::StateInspect { json } => match services.resolve_state_root() {
             Ok(root) => {

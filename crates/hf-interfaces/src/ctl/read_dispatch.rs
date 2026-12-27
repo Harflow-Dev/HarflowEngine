@@ -224,6 +224,7 @@ pub(super) fn run_read(
 
 fn command_name(parsed: &Parsed) -> &'static str {
     match parsed {
+        Parsed::Backends => "backends",
         Parsed::Run { .. } => "run",
         Parsed::Cancel { .. } => "cancel",
         Parsed::Resume { .. } => "resume",
