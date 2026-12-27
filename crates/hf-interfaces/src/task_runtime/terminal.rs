@@ -41,6 +41,12 @@ pub fn terminal_projection(
     if !matches!(i.status, "completed" | "failed" | "cancelled") || !f.output_drained {
         return Err(InvalidIntent);
     }
+    terminal_projection_bytes(f)
+}
+pub(super) fn terminal_projection_bytes(
+    f: &TerminalProjectionFacts<'_>,
+) -> Result<(Vec<u8>, Vec<u8>), InvalidIntent> {
+    let i = &f.initial;
     let bytes=serde_json::to_vec(&json!({"task_id":i.task.as_str(),"backend":i.backend,"repo_path":i.repo_path,"session_id":i.session_id,"status":i.status,"started_at":i.started_at,"title":i.title,"model":i.model,"continuation_of_task_id":i.continuation_of.map(|v|v.as_str()),"chain_root_task_id":i.chain_root,"exit_code":f.exit_code,"finished_at":f.finished_at,"output_drained":true})).map_err(|_|InvalidIntent)?;
     if bytes.len() > 16384 {
         return Err(InvalidIntent);

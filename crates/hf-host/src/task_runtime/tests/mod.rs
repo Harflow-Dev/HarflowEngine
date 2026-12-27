@@ -82,5 +82,6 @@ mod writer_signed_thinking_cases;
 mod writer_stderr_cases;
 mod writer_terminal_cases;
 mod writer_thinking_cases;
+mod writer_turn_cap_cases;
 
 pub(in crate::task_runtime) use crate::test_lock::serial_case;

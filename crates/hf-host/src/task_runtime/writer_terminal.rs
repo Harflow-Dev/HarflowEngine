@@ -1,6 +1,6 @@
 //! Canonical ordinary terminal document selection and publication.
 use super::writer_finish::{
-    OwnerAttestation, TerminalMode, exit_code, final_summary, terminal_event, terminal_status,
+    OwnerAttestation, TerminalMode, exit_code, final_summary, terminal_event,
 };
 use super::{Error, task_projection, writer_service::Runtime};
 use hf_domain::{
@@ -22,7 +22,15 @@ impl Runtime {
     ) -> Result<bool, Error> {
         let code = exit_code(proof.exit)?;
         let diagnostic = self.final_diagnostic(evidence, observation, mode);
-        let status = selected_status(code, observation, evidence, diagnostic.as_ref())?;
+        let turn_cap = self.final_turn_cap(evidence, observation, mode);
+        let status = super::terminal_turn_cap::selected_status(
+            diagnostic.as_ref(),
+            turn_cap.as_ref(),
+            observation,
+            evidence.cancel.is_some(),
+            code,
+        )?;
+        let turn_cap = turn_cap.filter(|_| status == "timed_out");
         let denial_bundle = self
             .final_denials(evidence, observation, mode, status, diagnostic.is_some())
             .cloned();
@@ -33,7 +41,10 @@ impl Runtime {
         let summary = final_summary(&self.stream, observation, evidence, status, mode);
         task_projection::finish(
             &mut task,
-            status,
+            match &turn_cap {
+                Some(cap) => task_projection::FinishProjection::TurnCap(cap.clone()),
+                None => task_projection::FinishProjection::Ordinary(status.into()),
+            },
             code,
             at,
             summary.map(|(text, _)| text),
@@ -49,8 +60,12 @@ impl Runtime {
             diagnostic.as_ref(),
         )?;
         let facts = task_projection::terminal_facts(&task, code, at, &self.intent.metadata);
-        let seq = self.stream.next_seq();
-        let event = finished_event(&facts, seq, observation, denials.map(|(r, _)| r))?;
+        let event = finished_event(
+            &facts,
+            self.stream.next_seq(),
+            observation,
+            denials.map(|(r, _)| r),
+        )?;
         let admission = owner_attestation(self, proof, evidence, observation, declaration);
         let summary_projection =
             summary.map(|(summary, result)| CanonicalTerminalSummaryProjection { summary, result });
@@ -60,19 +75,16 @@ impl Runtime {
             observation,
             proof,
         );
-        let denial_projection = denials.map(|(report, result)| CanonicalTerminalDenialProjection {
-            summary: summary.map(|(text, _)| text),
-            result,
-            report,
-            final_observation: observation,
-        });
-        let projection: &dyn hf_application::task_runtime::TerminalProjectionValidator =
-            match (&quota_projection, &denial_projection, &summary_projection) {
-                (Some(projection), _, _) => projection,
-                (_, Some(projection), _) => projection,
-                (_, _, Some(projection)) => projection,
-                _ => &CanonicalTerminalProjection,
-            };
+        let denial_projection =
+            denial_validator(denials, summary.map(|(text, _)| text), observation);
+        let turn_cap_projection =
+            super::terminal_turn_cap::projection(turn_cap.as_ref(), evidence, observation, proof);
+        let projection = projection_validator(
+            quota_projection.as_ref(),
+            turn_cap_projection.as_ref(),
+            denial_projection.as_ref(),
+            summary_projection.as_ref(),
+        );
         let publication = TerminalPublication {
             task: &task,
             observation,
@@ -112,24 +124,31 @@ impl Runtime {
     }
 }
 
-fn selected_status(
-    code: i64,
-    observation: &ExecutionObservation,
-    evidence: &LifecycleEvidence,
-    diagnostic: Option<&CapturedQuotaDiagnostic>,
-) -> Result<&'static str, Error> {
-    match diagnostic {
-        Some(d) => quota_terminal_status(
-            &hf_backends::claude::ClaudeStreamPolicy,
-            d,
-            observation.exit,
-        )
-        .map_err(|_| Error::Refused),
-        None => Ok(terminal_status(
-            code,
-            observation,
-            evidence.cancel.is_some(),
-        )),
+fn denial_validator<'a>(
+    denials: Option<&'a (ResultDenialReport, hf_domain::task_lifecycle::ResultWitness)>,
+    summary: Option<&'a str>,
+    observation: &'a ExecutionObservation,
+) -> Option<CanonicalTerminalDenialProjection<'a>> {
+    denials.map(|(report, result)| CanonicalTerminalDenialProjection {
+        summary,
+        result,
+        report,
+        final_observation: observation,
+    })
+}
+
+fn projection_validator<'a>(
+    quota: Option<&'a CanonicalQuotaTerminalProjection<'_>>,
+    turn_cap: Option<&'a CanonicalTurnCapTerminalProjection<'_>>,
+    denial: Option<&'a CanonicalTerminalDenialProjection<'_>>,
+    summary: Option<&'a CanonicalTerminalSummaryProjection<'_>>,
+) -> &'a dyn hf_application::task_runtime::TerminalProjectionValidator {
+    match (quota, turn_cap, denial, summary) {
+        (Some(projection), _, _, _) => projection,
+        (_, Some(projection), _, _) => projection,
+        (_, _, Some(projection), _) => projection,
+        (_, _, _, Some(projection)) => projection,
+        _ => &CanonicalTerminalProjection,
     }
 }
 fn apply_disclosure(

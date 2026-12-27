@@ -364,5 +364,7 @@ mod quota_source_contracts;
 mod stderr_contracts;
 #[path = "task_runtime/stderr_projection.rs"]
 mod stderr_projection;
+#[path = "task_runtime/turn_cap_contracts.rs"]
+mod turn_cap_contracts;
 #[path = "task_runtime/writer_codecs.rs"]
 mod writer;

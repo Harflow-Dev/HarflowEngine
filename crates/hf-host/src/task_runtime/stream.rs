@@ -31,11 +31,13 @@ pub(super) struct Staged {
         hf_interfaces::task_runtime::ResultDenialReport,
         ResultWitness,
     )>,
+    pub(super) turn_cap: Option<hf_interfaces::task_runtime::CapturedTurnCap>,
     pub(super) version: Option<String>,
 }
 pub struct Stream {
     pub(super) decoder: Decoder,
     pub(super) pending_quota_digest: Option<hf_domain::ownership::Digest>,
+    pub(super) turn_cap: Option<hf_interfaces::task_runtime::CapturedTurnCap>,
     pub(super) pending_diagnostic: Option<hf_interfaces::task_runtime::CapturedQuotaDiagnostic>,
     pub(super) stop: Option<super::stream_stop::PendingStop>,
     pub(super) background: Option<super::stream_background::BackgroundState>,
@@ -86,6 +88,7 @@ impl Stream {
         .map_err(|_| Error::Refused)?;
         Ok(Self {
             decoder,
+            turn_cap: None,
             pending_diagnostic: None,
             pending_quota_digest: None,
             stop: None,
@@ -280,6 +283,9 @@ impl Stream {
         }
         if staged.denials.is_some() {
             self.denials = staged.denials;
+        }
+        if staged.turn_cap.is_some() {
+            self.turn_cap = staged.turn_cap;
         }
         self.terminal |= staged.terminal;
         if staged.result.is_some() {

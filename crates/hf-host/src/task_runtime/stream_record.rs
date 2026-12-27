@@ -76,9 +76,23 @@ impl Stream {
         if self.pending_quota_digest.is_none() && self.pending_diagnostic.is_some() {
             self.pending_quota_digest = Some(hf_storage::Sha256Digest.digest_parts(&[&self.line]));
         }
+        self.stage_turn_cap(start, observation);
         self.line.clear();
         self.commit(observation);
         Ok(())
+    }
+    fn stage_turn_cap(&mut self, start: u64, observation: &ExecutionObservation) {
+        if self.background.is_none()
+            && !observation.observation_gap
+            && let Some(result) = self.staged.result.as_ref()
+            && let Some(terminal) = hf_interfaces::task_runtime::root_turn_cap(&self.line)
+        {
+            self.staged.turn_cap = Some(hf_interfaces::task_runtime::CapturedTurnCap {
+                terminal,
+                result: result.clone(),
+                start,
+            });
+        }
     }
     pub(super) fn quota_error(
         &mut self,

@@ -74,7 +74,7 @@ impl Runtime {
         let mut task = self.task.as_ref().ok_or(Error::Refused)?.clone();
         task_projection::finish(
             &mut task,
-            "completed",
+            task_projection::FinishProjection::Ordinary("completed".into()),
             0,
             at,
             candidate.summary.as_deref(),

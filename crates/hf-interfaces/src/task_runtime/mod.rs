@@ -101,3 +101,8 @@ mod result_denials;
 pub use denial_projection::{task_finished_with_denials, terminal_projection_with_denials};
 pub use denial_validator::CanonicalTerminalDenialProjection;
 pub use result_denials::{ResultDenialReport, accepted_init_version};
+mod turn_cap;
+pub use turn_cap::{
+    CanonicalTurnCapTerminalProjection, CapturedTurnCap, TurnCapSettlementFacts, root_turn_cap,
+    terminal_projection_with_turn_cap, turn_cap_terminal_status,
+};

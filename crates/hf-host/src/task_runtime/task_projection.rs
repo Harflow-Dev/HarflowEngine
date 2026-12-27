@@ -56,25 +56,39 @@ pub fn create(
         }),
     })
 }
-pub fn finish(
+pub(super) enum FinishProjection {
+    Ordinary(String),
+    TurnCap(hf_interfaces::task_runtime::CapturedTurnCap),
+}
+impl FinishProjection {
+    fn status(&self) -> &str {
+        match self {
+            Self::Ordinary(status) => status,
+            Self::TurnCap(_) => "timed_out",
+        }
+    }
+}
+pub(super) fn finish(
     task: &mut TaskCreate,
-    status: &str,
+    selection: FinishProjection,
     exit: i64,
     at: &str,
     summary: Option<&str>,
     cancel: Option<&hf_domain::task_lifecycle::CancelIntent>,
     launch_metadata: &[u8],
 ) -> Result<(), Error> {
-    task.facts.status = status.into();
+    task.facts.status = selection.status().into();
     task.facts.exit_code = Some(exit);
     task.facts.finished_at = Some(at.into());
     task.facts.finished_at_us = hf_domain::timestamp::parse_micros(at);
     task.facts.output_drained = true;
-    let (header, status) = terminal_projection_with_intent(
-        &terminal_facts(task, exit, at, launch_metadata),
-        cancel,
-        summary,
-    )
+    let facts = terminal_facts(task, exit, at, launch_metadata);
+    let (header, status) = match selection {
+        FinishProjection::Ordinary(_) => terminal_projection_with_intent(&facts, cancel, summary),
+        FinishProjection::TurnCap(cap) => {
+            hf_interfaces::task_runtime::terminal_projection_with_turn_cap(&facts, &cap)
+        }
+    }
     .map_err(|_| Error::Refused)?;
     task.header = header;
     task.status = status;
