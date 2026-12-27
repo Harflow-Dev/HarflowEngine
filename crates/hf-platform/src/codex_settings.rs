@@ -42,6 +42,7 @@ pub fn read_codex_config(environment: &[(OsString, OsString)]) -> Option<String>
     Some(text.replace("\r\n", "\n").replace('\r', "\n"))
 }
 
+/// `None` when the variable is listed twice, `Some(None)` when it is absent.
 fn unique_value<'a>(
     environment: &'a [(OsString, OsString)],
     name: &str,

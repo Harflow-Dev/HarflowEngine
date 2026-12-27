@@ -16,8 +16,11 @@ use std::{
     fs,
     os::unix::fs::{PermissionsExt, symlink},
     path::{Path, PathBuf},
-    sync::Mutex,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::{Duration, Instant},
 };
 
 static SPAWN: Mutex<()> = Mutex::new(());
@@ -25,10 +28,8 @@ static SPAWN: Mutex<()> = Mutex::new(());
 struct Scratch(PathBuf);
 impl Scratch {
     fn new() -> Self {
-        let suffix = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let suffix = NEXT.fetch_add(1, Ordering::Relaxed);
         let path = fs::canonicalize(std::env::temp_dir())
             .unwrap()
             .join(format!(
@@ -141,6 +142,11 @@ fn selects_each_named_program_and_keeps_symlink_paths() {
 
 #[test]
 fn codex_requires_a_strict_version_line() {
+    check_probe(
+        BackendProgram::Codex,
+        "printf 'codex-cli 1234567890123456789012345678.1.2\\n'",
+        Ok("1234567890123456789012345678.1.2"),
+    );
     for line in [
         "0.179.0\n",
         "codex-cli 0.179.0",
@@ -181,13 +187,9 @@ fn check_probe(program: BackendProgram, body: &str, expected: Result<&str, Launc
         expected,
         "{body:.100}"
     );
-    if matches!(expected, Ok(_) | Err(LaunchRefusal::UnsupportedVersion)) {
-        assert!(!pending);
-        assert!(discovery.settled_probe().is_some());
-    }
-    if expected == Err(LaunchRefusal::ProbeUnsettled) {
-        assert!(pending);
-    }
+    let unsettled = expected == Err(LaunchRefusal::ProbeUnsettled);
+    assert_eq!(pending, unsettled, "{body:.100}");
+    assert_eq!(discovery.settled_probe().is_some(), !unsettled);
 }
 
 #[test]
@@ -241,16 +243,13 @@ fn stalled_probe_retains_its_child() {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let scratch = Scratch::new();
-    executable(
-        &scratch.0.join("codex"),
-        b"#!/bin/sh\nwhile :; do :; done\n",
-    );
+    executable(&scratch.0.join("codex"), b"#!/bin/sh\nexec /bin/sleep 20\n");
     let mut discovery = PathBackendDiscovery::new(
         BackendProgram::Codex,
         DigestFactory,
         environment(&scratch.0),
     );
-    let result = discovery.discover(Instant::now() + Duration::from_secs(2));
+    let result = discovery.discover(Instant::now() + Duration::from_secs(5));
     let settled = discovery.settled_probe().is_some();
     let pending = settle_pending(&mut discovery);
     assert_eq!(result, Err(LaunchRefusal::ProbeUnsettled));

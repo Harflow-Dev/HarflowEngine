@@ -8,17 +8,18 @@ use std::{
     fs,
     os::unix::fs::symlink,
     path::PathBuf,
-    sync::mpsc,
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        mpsc,
+    },
+    time::Duration,
 };
 
 struct Scratch(PathBuf);
 impl Scratch {
     fn new() -> Self {
-        let suffix = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let suffix = NEXT.fetch_add(1, Ordering::Relaxed);
         let path = fs::canonicalize(std::env::temp_dir())
             .unwrap()
             .join(format!("hf-codex-settings-{}-{suffix}", std::process::id()));

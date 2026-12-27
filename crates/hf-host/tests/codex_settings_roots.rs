@@ -3,11 +3,7 @@
 
 use hf_interfaces::codex_config::configured_writable_roots;
 use hf_platform::codex_settings::read_codex_config;
-use std::{
-    fs,
-    path::PathBuf,
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::{fs, path::PathBuf};
 
 struct Scratch(PathBuf);
 impl Drop for Scratch {
@@ -18,16 +14,9 @@ impl Drop for Scratch {
 
 #[test]
 fn reads_configured_profile_roots_from_the_child_settings_file() {
-    let suffix = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
     let folder = fs::canonicalize(std::env::temp_dir())
         .unwrap()
-        .join(format!(
-            "hf-codex-settings-roots-{}-{suffix}",
-            std::process::id()
-        ));
+        .join(format!("hf-codex-settings-roots-{}", std::process::id()));
     fs::create_dir(&folder).unwrap();
     let scratch = Scratch(folder);
     fs::write(
