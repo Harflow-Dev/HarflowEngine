@@ -1,3 +1,5 @@
+//! Claude usage-limit events, on top of the shared error envelope.
+//! Evidence: HarflowMCP 3ce4b9d backends/workflow_diagnostics.py:114-150 (`usage_limit`, claude).
 use crate::stream_diagnostics::{diagnostic, error_envelope, reset_at};
 use hf_domain::stream_observation::FailureDiagnostic;
 use serde_json::Value;

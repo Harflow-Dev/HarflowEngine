@@ -26,7 +26,8 @@ pub fn contains_word(text: &str, word: &str) -> bool {
     })
 }
 fn has_error_prefix(line: &str) -> bool {
-    let lower = line.to_lowercase();
+    // Python's `re.IGNORECASE` also matches these two letters with `i`.
+    let lower = line.replace(['\u{130}', '\u{131}'], "i").to_lowercase();
     ["api", "provider", "http"].iter().any(|head| {
         lower.strip_prefix(head).is_some_and(|rest| {
             rest.strip_prefix([' ', '_'])

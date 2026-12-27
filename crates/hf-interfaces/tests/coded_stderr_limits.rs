@@ -17,6 +17,9 @@ fn coded_stderr_accepts_error_prefixes_and_codes() {
         "Provider_Error: rate_limit_error",
         "HTTP ERROR: rate_limit_exceeded",
         "RateLimitError: rate_limit_exceeded",
+        "AP\u{131} Error: insufficient_quota",
+        "AP\u{130} Error: insufficient_quota",
+        "Prov\u{131}der Error: insufficient_quota",
     ] {
         assert_eq!(coded_stderr_diagnostic(line), expected, "{line}");
     }

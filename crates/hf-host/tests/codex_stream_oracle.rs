@@ -42,7 +42,10 @@ const DIFFERENCES: &[(&str, Difference)] = &[
     ("error_surrogate", FaultAfterAnswer),
     ("error_nested", FaultAfterAnswer),
     ("truncated_object", FaultAfterAnswer),
+    ("array_128", FaultAfterAnswer),
     ("array_200", FaultAfterAnswer),
+    ("array_nan_200", FaultAfterAnswer),
+    ("object_128", FaultAfterAnswer),
     ("harmless_surrogate", FaultBeforeMessage),
     ("session_control", SessionFallsThrough),
     ("session_length", SessionFallsThrough),
@@ -283,6 +286,17 @@ fn compare_fields(id: &str, actual: &Json, expected: &Json) {
     }
 }
 
+fn python_facts(case: &Json) -> Json {
+    let mut python = field(case, "facts").clone();
+    let summary = python.as_object_mut().unwrap().get_mut("summary").unwrap();
+    // The lone surrogate has no Rust string representation. Preserve its Python text
+    // for the stale-entry check, while comparing ordinary summaries as decoded strings.
+    if let Ok(decoded) = parse(string(summary)) {
+        *summary = decoded;
+    }
+    python
+}
+
 fn check_case(case: &Json, listed: Option<Difference>) {
     let id = string(field(case, "id"));
     let (acc, drain_failed) = replay(case);
@@ -297,21 +311,14 @@ fn check_case(case: &Json, listed: Option<Difference>) {
         .collect();
     let mut expected_statuses = field(case, "statuses").as_array().unwrap().clone();
     if !field(case, "drain_exception").is_null() {
-        assert!(
-            listed.is_none(),
-            "{id}: Python drain failure compares only status"
-        );
+        assert!(listed.is_none(), "{id}: Python drain failure is listed");
+        assert!(drain_failed, "{id}: stdout drain fault");
         assert_eq!(statuses, expected_statuses, "{id}: status");
+        compare_fields(id, &facts(&acc), &python_facts(case));
         return;
     }
 
-    let mut python = field(case, "facts").clone();
-    let summary = python.as_object_mut().unwrap().get_mut("summary").unwrap();
-    // The lone surrogate has no Rust string representation. Preserve its Python text
-    // for the stale-entry check, while comparing ordinary summaries as decoded strings.
-    if let Ok(decoded) = parse(string(summary)) {
-        *summary = decoded;
-    }
+    let python = python_facts(case);
     let mut expected = python.clone();
     let expected_fault =
         listed.is_some_and(|diff| patch(diff, &mut expected, &mut expected_statuses));
