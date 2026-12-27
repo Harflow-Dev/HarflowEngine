@@ -203,6 +203,7 @@ impl Writer {
         self.begin()?;
         let fence = self.evidence.ownership.fence().ok_or(Error::Refused)?;
         let publication = LifecycleEventPublication {
+            session: None,
             events,
             capture: admission,
             quota,

@@ -19,11 +19,7 @@ impl DurableCaptureAdmission for Capture {
     fn admit(&self, request: &DurableCaptureRequest<'_>) -> Result<(), CaptureAdmissionRefused> {
         self.calls.set(self.calls.get() + 1);
         *self.child.borrow_mut() = Some(request.child.clone());
-        if request.previous.stdout_end != 0
-            || request.previous.stderr_end != 0
-            || request.next.stdout_end != 0
-            || request.next.stderr_end != 0
-        {
+        if request.previous != request.next {
             return Err(CaptureAdmissionRefused);
         }
         Ok(())
@@ -62,9 +58,27 @@ pub(super) fn publish(
     exit: i64,
     cancelled: bool,
 ) -> Result<(), Error> {
+    publish_with_session(world, spawned, status, exit, cancelled, Some(SESSION))
+}
+
+pub(super) fn publish_with_session(
+    world: &crate::fixture_support::World,
+    spawned: &SpawnedTask,
+    status: &str,
+    exit: i64,
+    cancelled: bool,
+    session: Option<&str>,
+) -> Result<(), Error> {
     let mut task = task_for_spawn(A, &spawned.intent, &spawned.child);
     finish_task(&mut task, status, exit);
-    let obs = observation(exit as i32, exit == 0);
+    task.facts.session_id = session.map(str::to_owned);
+    let session = session.map_or_else(|| "null".into(), |id| format!(r#""{id}""#));
+    task.header = format!(r#"{{"status":"{status}","session_id":{session}}}"#).into_bytes();
+    task.status = task.header.clone();
+    let mut obs = observation(exit as i32, exit == 0);
+    obs.stdout_end = spawned.evidence.observation.stdout_end;
+    obs.stderr_end = spawned.evidence.observation.stderr_end;
+    obs.normalized_event_bytes = spawned.evidence.observation.normalized_event_bytes;
     let body = format!("{{\"kind\":\"task_finished\",\"status\":\"{status}\"}}").into_bytes();
     let event = EventAppend {
         seq: 1,
@@ -108,8 +122,10 @@ pub(super) fn publish(
         &publication,
         later(5),
     );
-    assert_eq!(capture.calls.get(), 1);
-    assert_eq!(*capture.child.borrow(), Some(spawned.child.clone()));
+    if !matches!(result, Err(Error::StaleOwnership | Error::Busy)) {
+        assert_eq!(capture.calls.get(), 1);
+        assert_eq!(*capture.child.borrow(), Some(spawned.child.clone()));
+    }
     result.map(|_| ())
 }
 

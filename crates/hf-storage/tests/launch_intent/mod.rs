@@ -4,6 +4,7 @@ mod dispatch_binding;
 mod initial_user_message;
 mod refusal;
 mod runtime_inventory;
+mod session;
 mod support;
 mod t0;
 mod t2;

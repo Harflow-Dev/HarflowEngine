@@ -80,6 +80,7 @@ fn quota_rejects_non_capture_delta_and_nonadvancing_channel() {
     };
     let capture = CaptureGate::new(false);
     let publication = LifecycleEventPublication {
+        session: None,
         events: &[],
         capture: &capture,
         quota: Some(&gate),
@@ -143,6 +144,7 @@ fn quota_row_commits_with_capture_and_rejects_replay_or_another_delta() {
     };
     let capture = CaptureGate::new(false);
     let publication = LifecycleEventPublication {
+        session: None,
         events: &[],
         capture: &capture,
         quota: Some(&gate),
@@ -219,6 +221,7 @@ fn quota_refusal_and_late_sql_failure_roll_back_capture_and_private_row() {
         };
         let capture = CaptureGate::new(false);
         let publication = LifecycleEventPublication {
+            session: None,
             events: &[],
             capture: &capture,
             quota: Some(&gate),
@@ -285,6 +288,7 @@ fn quota_fact_rejects_invalid_ranges_sources_and_wrong_binding() {
         };
         let capture = CaptureGate::new(false);
         let publication = LifecycleEventPublication {
+            session: None,
             events: &[],
             capture: &capture,
             quota: Some(&gate),

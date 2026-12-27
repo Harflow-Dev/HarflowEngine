@@ -288,6 +288,18 @@ pub(super) fn spawn_task(
     operation: u8,
     prompt: &str,
 ) -> SpawnedTask {
+    spawn_with_session(world, task_id, operation, prompt, Some(SESSION))
+}
+
+pub(super) const SESSION: &str = "123e4567-e89b-12d3-a456-426614174000";
+
+pub(super) fn spawn_with_session(
+    world: &fixture_support::World,
+    task_id: &str,
+    operation: u8,
+    prompt: &str,
+    session: Option<&str>,
+) -> SpawnedTask {
     let request = request(&world.store, operation);
     let intent = create(task_id, prompt);
     let prepared = world
@@ -304,7 +316,8 @@ pub(super) fn spawn_task(
         .unwrap();
     let (revision, fence) = claim(&world.store, &prepared.binding);
     let child = child();
-    let task = task_for_spawn(task_id, &intent, &child);
+    let mut task = task_for_spawn(task_id, &intent, &child);
+    task.facts.session_id = session.map(str::to_owned);
     let spawned = world
         .store
         .publish_launch_spawn(

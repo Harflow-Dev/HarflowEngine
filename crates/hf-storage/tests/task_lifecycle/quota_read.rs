@@ -24,6 +24,7 @@ fn committed_quota_remains_readable_after_lost_ack_and_writer_close() {
     };
     let capture = CaptureGate::new(false);
     let publication = LifecycleEventPublication {
+        session: None,
         events: &[],
         capture: &capture,
         quota: Some(&gate),
@@ -101,6 +102,7 @@ fn malformed_private_quota_rows_are_refused_on_read() {
     };
     let capture = CaptureGate::new(false);
     let publication = LifecycleEventPublication {
+        session: None,
         events: &[],
         capture: &capture,
         quota: Some(&gate),
@@ -176,6 +178,7 @@ fn private_quota_text_reset_round_trips() {
     };
     let capture = CaptureGate::new(false);
     let publication = LifecycleEventPublication {
+        session: None,
         events: &[],
         capture: &capture,
         quota: Some(&gate),

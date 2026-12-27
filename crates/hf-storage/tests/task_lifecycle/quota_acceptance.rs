@@ -72,6 +72,7 @@ fn accepted_source_must_match_private_quota_source() {
             .unwrap();
         let capture = CaptureGate::new(false);
         let publication = LifecycleEventPublication {
+            session: None,
             events: &[],
             capture: &capture,
             quota: Some(&gate),

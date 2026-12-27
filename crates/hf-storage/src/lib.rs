@@ -96,6 +96,7 @@ pub enum Error {
     TaskWatchUnavailable,
     StatisticsIndexUnavailable,
     InvalidOwnership,
+    SessionAlreadyRecorded,
     OwnershipConflict,
     StaleOwnership,
     OwnershipUnavailable,
@@ -383,10 +384,12 @@ pub use workflow_definitions_write::DefinitionRows;
 mod cancel_target;
 mod lifecycle_codec;
 mod lifecycle_write;
+mod session_publication;
 mod task_lifecycle;
 
 mod lifecycle_read;
 
+pub use hf_application::task_lifecycle::SessionPublication;
 pub use task_lifecycle::LifecycleEventPublication;
 
 mod lifecycle_invariants;

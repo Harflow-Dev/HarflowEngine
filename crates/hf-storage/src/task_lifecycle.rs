@@ -12,9 +12,15 @@ use rusqlite::params;
 use std::time::Instant;
 /// Event publication requires a trusted capture capability; there is no default adapter.
 pub struct LifecycleEventPublication<'a> {
+    pub session: Option<hf_application::task_lifecycle::SessionPublication<'a>>,
     pub events: &'a [crate::EventAppend],
     pub quota: Option<&'a dyn hf_application::quota_capture::QuotaCaptureAdmission>,
     pub capture: &'a dyn hf_application::task_lifecycle::DurableCaptureAdmission,
+}
+impl LifecycleEventPublication<'_> {
+    fn publishes(&self) -> bool {
+        !self.events.is_empty() || self.quota.is_some() || self.session.is_some()
+    }
 }
 impl Store {
     /// Closed legacy foundation only; actual public launches use prepare_launch_intent.
@@ -122,7 +128,8 @@ impl Store {
     ) -> Result<LifecycleEvidence> {
         let events = publication.map_or(&[][..], |p| p.events);
         ownership::generation(self, &binding.generation)?;
-        if (!events.is_empty() || publication.is_some_and(|p| p.quota.is_some()))
+        let session = publication.and_then(|p| p.session.as_ref());
+        if publication.is_some_and(LifecycleEventPublication::publishes)
             && !matches!(delta, LifecycleDelta::ObservationCommitted(_))
         {
             return Err(Error::InvalidEventQuery);
@@ -160,6 +167,7 @@ impl Store {
                 let facts=hf_domain::event_read::LogFacts{task_status:None,available:true,capture:hf_domain::event_read::CaptureState::Live,output_drained:None,eof_finished_seq:None,within_grace:false};
                 crate::event_writer::append_in(tx,&binding.task,events,&facts,deadline)?;
             }
+            if let Some(session)=session { crate::session_publication::publish(self,tx,&current,&previous,session)?; }
             if current.ownership.revision!=ownership_read::load(self,tx,&binding.operation)?.ok_or(Error::OwnershipConflict)?.revision {
                 let prior=fence.map_or(0,|f|f.revision);ownership::persist(self,tx,&current.ownership,prior,None)?;
             }
@@ -251,7 +259,7 @@ fn admit_capture(
         known_loss: o.capture_known_loss,
     };
     if progress(previous) == progress(next)
-        && publication.is_none_or(|p| p.events.is_empty() && p.quota.is_none())
+        && !publication.is_some_and(LifecycleEventPublication::publishes)
     {
         return Ok(());
     }

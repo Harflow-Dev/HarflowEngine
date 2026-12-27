@@ -434,3 +434,14 @@ root, incompatible store, foreign store, unsupported layout, limit exceeded, una
 `refused()` text is only for `admit` and `preflight`. A refusal at these steps creates no root
 beyond the two lock files of an empty root and writes no T0 or spawn. A change seen only at the
 final observation before T0 refuses without T0 or spawn, and may leave an initialized empty root.
+
+A fenced capture may record a previously absent CLI session ID with its
+running header and status projections. The owner supplies the projections and
+a validator. The transaction commits them together with the typed session ID,
+capture progress, events, and quota evidence. Settlement repeats the recorded
+optional ID.
+
+A launch that uses this port must preflight projection size with a UUID-sized
+ID, publish the first ID once, and suppress repeated reports before sending
+another capture. A refused capture poisons the production writer. A resumed
+thread with a different reported ID fails the run.

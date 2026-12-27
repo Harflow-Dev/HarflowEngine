@@ -337,3 +337,6 @@ fn running_task_without_session_is_visible_and_counts_only_root_wide() {
         assert_eq!(body.contains(task.as_str()), filter.is_empty(), "{body}");
     }
 }
+
+#[path = "ctl_reads_store/session_publication.rs"]
+mod session_publication;

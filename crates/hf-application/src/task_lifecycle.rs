@@ -25,6 +25,27 @@ pub trait InitialProjectionValidator {
     ) -> Result<(), InvalidInitialProjection>;
 }
 
+/// Validates caller-built bytes against the stored launch intent and running facts.
+/// Runs inside the write transaction and must be bounded without reentering storage.
+pub trait SessionProjectionValidator {
+    fn validate(
+        &self,
+        intent: &hf_domain::task_runtime::LaunchIntent,
+        facts: &InitialProjectionFacts<'_>,
+        header: &[u8],
+        status: &[u8],
+    ) -> Result<(), InvalidInitialProjection>;
+}
+
+/// The id carries no source range or digest. Storage trusts the fenced owner
+/// to report the id from the admitted capture.
+pub struct SessionPublication<'a> {
+    pub id: hf_domain::task_launch::CliSessionId,
+    pub header: &'a [u8],
+    pub status: &'a [u8],
+    pub projection: &'a dyn SessionProjectionValidator,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CaptureProgress {
     pub stdout_end: u64,
