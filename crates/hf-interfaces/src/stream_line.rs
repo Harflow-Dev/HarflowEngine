@@ -7,13 +7,14 @@ use serde_json::Value;
 pub(crate) const STREAM_LINE_LIMIT: usize = 8 << 20;
 pub(crate) const STREAM_IDENTIFIER_BYTES: usize = 4096;
 
-/// Below the shallowest nesting at which a supported Python raises (995 levels measured).
+/// Below the shallowest nesting at which Python was measured to raise (995 levels on 3.9.6; 3.11 to
+/// 3.14 parse 900).
 const ARRAY_OPENERS: usize = 512;
 
 pub(crate) enum Line {
     Blank,
     Unparsable,
-    /// Object text the parser refused, or array text deep enough to stop Python.
+    /// Object text the parser refused, or refused `[` text with at least `ARRAY_OPENERS` openers.
     RejectedContainer,
     Object(Value),
 }
