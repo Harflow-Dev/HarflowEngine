@@ -84,6 +84,7 @@ impl StreamAccumulator {
                 self.saw_final_message = true;
             }
             StreamRecord::TurnCompleted { usage } => self.turn_completed(usage),
+            StreamRecord::ProvisionalError { subtype } => self.provisional_error(subtype),
             StreamRecord::RunFailed { subtype } => self.run_failed(subtype),
             StreamRecord::Notice(n) => {
                 if self.notices.len() < NOTICE_MAX {

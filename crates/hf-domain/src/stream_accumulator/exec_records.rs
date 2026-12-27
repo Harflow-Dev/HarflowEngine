@@ -17,6 +17,10 @@ impl StreamAccumulator {
 
     pub(super) fn run_failed(&mut self, subtype: String) {
         self.is_error = Some(true);
+        self.provisional_error(subtype);
+    }
+
+    pub(super) fn provisional_error(&mut self, subtype: String) {
         self.terminal = Some(TerminalResult {
             subtype: subtype.chars().take(100).collect(),
             is_error: true,

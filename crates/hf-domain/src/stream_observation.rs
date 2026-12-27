@@ -79,6 +79,9 @@ pub enum StreamRecord {
     TurnCompleted {
         usage: Option<Usage>,
     },
+    ProvisionalError {
+        subtype: String,
+    },
     RunFailed {
         subtype: String,
     },

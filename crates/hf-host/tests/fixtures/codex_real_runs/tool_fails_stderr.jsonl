@@ -1,0 +1,8 @@
+{"type":"thread.started","thread_id":"00000000-0000-4000-8000-000000000012"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_0","type":"tool_call","tool":"exec"}}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"/bin/zsh -lc \"sh -c 'echo PROBE_ERR_MARK >&2; exit 7'\"","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"/bin/zsh -lc \"sh -c 'echo PROBE_ERR_MARK >&2; exit 7'\"","aggregated_output":"PROBE_ERR_MARK\n","exit_code":7,"status":"failed"}}
+{"type":"item.completed","item":{"id":"item_0","type":"tool_call","tool":"exec"}}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"ok","phase":"final_answer"}}
+{"type":"turn.completed","usage":{"input_tokens":40620,"cached_input_tokens":40368,"cache_write_input_tokens":0,"output_tokens":47,"reasoning_output_tokens":0}}

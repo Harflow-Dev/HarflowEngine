@@ -85,7 +85,13 @@ fn records(event: &Value) -> Result<Vec<StreamRecord>, LineFault> {
             usage: event["usage"].as_object().map(usage),
         }),
         "item.completed" => out.extend(item_record(&event["item"])),
-        kind if kind == "error" || kind.ends_with(".failed") => {
+        "error" => {
+            out.push(StreamRecord::ProvisionalError {
+                subtype: kind.to_owned(),
+            });
+            out.extend(notice(&event["message"]));
+        }
+        kind if kind.ends_with(".failed") => {
             out.push(StreamRecord::RunFailed {
                 subtype: kind.to_owned(),
             });

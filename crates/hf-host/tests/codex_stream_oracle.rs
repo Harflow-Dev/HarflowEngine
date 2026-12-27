@@ -11,6 +11,11 @@ use hf_domain::workflow::json::{Json, JsonObject};
 use hf_interfaces::{codex_ndjson::CodexStreamDecoder, workflow::json_text::parse};
 use std::collections::BTreeSet;
 
+#[path = "codex_stream_oracle/completion.rs"]
+mod completion;
+
+use completion::{RuleChanges, apply_completion_rule};
+
 const CASES: &str = include_str!("fixtures/codex_stream_oracle/cases.json");
 const EXITS: [ExitObservation; 4] = [
     ExitObservation::Code(0),
@@ -115,7 +120,9 @@ fn expand(spec: &Json) -> Vec<Vec<u8>> {
     }
 }
 
-fn replay(case: &Json) -> (StreamAccumulator, bool) {
+const COMPLETED: &[u8] = br#"{"type":"turn.completed"}"#;
+
+fn replay(case: &Json, append_completion: bool) -> (StreamAccumulator, bool) {
     let mut decoder = CodexStreamDecoder::default();
     let mut acc = StreamAccumulator::default();
     let mut drain_failed = false;
@@ -135,6 +142,12 @@ fn replay(case: &Json) -> (StreamAccumulator, bool) {
                 }
             }
         }
+    }
+    if append_completion && !drain_failed {
+        for record in decoder.line(COMPLETED).unwrap() {
+            acc.apply(record);
+        }
+        decoder.commit();
     }
     for line in field(case, "stderr").as_array().unwrap() {
         if let Some(diagnostic) = decoder.stderr_line(string(line)) {
@@ -297,9 +310,9 @@ fn python_facts(case: &Json) -> Json {
     python
 }
 
-fn check_case(case: &Json, listed: Option<Difference>) {
+fn check_case(case: &Json, listed: Option<Difference>, changes: &mut RuleChanges) {
     let id = string(field(case, "id"));
-    let (acc, drain_failed) = replay(case);
+    let (acc, drain_failed) = replay(case, false);
     let cancelled = field(case, "cancelled").as_bool().unwrap();
     let statuses: Vec<Json> = EXITS
         .iter()
@@ -329,6 +342,18 @@ fn check_case(case: &Json, listed: Option<Difference>) {
         );
     }
 
+    if !expected_fault
+        && apply_completion_rule(case, &mut expected, &mut expected_statuses, changes)
+    {
+        let (completed, fault) = replay(case, true);
+        assert!(!fault, "{id}: appended completion drain fault");
+        assert_eq!(
+            settle_status(&CodexStreamPolicy, &completed, EXITS[0], cancelled, fault).as_str(),
+            "completed",
+            "{id}: appended completion"
+        );
+    }
+
     assert_eq!(drain_failed, expected_fault, "{id}: stdout drain fault");
     assert_eq!(statuses, expected_statuses, "{id}: status");
     compare_fields(id, &facts(&acc), &expected);
@@ -346,6 +371,7 @@ fn codex_exec_stream_matches_python_oracle() {
     let corpus = parse(CASES).unwrap();
     let mut seen = BTreeSet::new();
     let mut matched = BTreeSet::new();
+    let mut changes = RuleChanges::default();
     for case in corpus.as_array().unwrap() {
         let id = string(field(case, "id"));
         assert!(seen.insert(id), "duplicate case {id}");
@@ -356,8 +382,10 @@ fn codex_exec_stream_matches_python_oracle() {
         if listed.is_some() {
             matched.insert(id);
         }
-        check_case(case, listed);
+        check_case(case, listed, &mut changes);
     }
+    assert_eq!(changes.provisional, 37);
+    assert_eq!(changes.completion_required, 27);
     assert_eq!(
         matched.len(),
         DIFFERENCES.len(),

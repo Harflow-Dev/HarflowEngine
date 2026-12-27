@@ -83,7 +83,7 @@ fn run_failure_replaces_terminal_and_error_survives_a_completed_turn() {
 fn exec_records_leave_error_result_gate_unset_without_diagnostic() {
     let mut acc = StreamAccumulator::default();
     for record in [
-        StreamRecord::RunFailed {
+        StreamRecord::ProvisionalError {
             subtype: "error".into(),
         },
         StreamRecord::TurnCompleted { usage: None },
@@ -103,4 +103,28 @@ fn notices_keep_the_first_hundred() {
         acc.apply(StreamRecord::Notice(i.to_string()));
     }
     assert_eq!(acc, expected);
+}
+
+#[test]
+fn provisional_error_and_completed_turn_replace_each_others_terminal() {
+    let mut acc = StreamAccumulator::default();
+    let error = StreamRecord::ProvisionalError {
+        subtype: "error".into(),
+    };
+    acc.apply(error.clone());
+    assert_eq!(
+        acc.terminal,
+        Some(terminal("error", true, ResultClass::Error))
+    );
+    acc.apply(StreamRecord::TurnCompleted { usage: None });
+    assert_eq!(
+        acc.terminal,
+        Some(terminal("turn.completed", false, ResultClass::Success))
+    );
+    acc.apply(error);
+    assert_eq!(
+        acc.terminal,
+        Some(terminal("error", true, ResultClass::Error))
+    );
+    assert_eq!(acc.is_error, None);
 }

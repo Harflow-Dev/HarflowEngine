@@ -1,5 +1,5 @@
 {
-  "description": "Synthetic Codex exec stream oracle. The shape of a real turn.failed event is unconfirmed.",
+  "description": "Synthetic Codex exec stream oracle. Python reference facts and statuses. The test applies the P23i completion differences. See codex_real_runs for recorded evidence.",
   "files": [
     {
       "bytes": 70252,
