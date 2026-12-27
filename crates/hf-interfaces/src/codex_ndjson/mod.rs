@@ -10,9 +10,11 @@ use hf_domain::{
 };
 use serde_json::{Map, Value};
 
+mod drain;
 mod ids;
 mod project;
 
+pub use drain::{CodexDrain, DrainedLine};
 pub use project::Projected;
 
 /// One decoded line: the neutral facts, and the event kept for `project`.
