@@ -19,7 +19,7 @@ panic = "deny"
 todo = "deny"
 too_many_lines = "deny"
 
-# A launch hashes the engine binary several times within its 30 s startup budget. Unoptimized SHA-256
-# takes most of that budget on slow or busy machines.
+# Owner and writer each re-check the engine binary, five hashes within one 30 s startup budget.
+# Unoptimized SHA-256 exhausts that budget on slow or busy machines.
 [profile.dev.package.sha2]
 opt-level = 3
