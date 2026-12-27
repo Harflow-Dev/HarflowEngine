@@ -18,8 +18,12 @@ fn shell(phase: &str, id: &str) -> Value {
 }
 
 fn file_completion(id: &str, changes: Vec<Value>) -> Value {
+    file_change("completed", id, changes)
+}
+
+fn file_change(phase: &str, id: &str, changes: Vec<Value>) -> Value {
     json!({
-        "type": "item.completed",
+        "type": format!("item.{phase}"),
         "item": {"type": "file_change", "id": id, "status": "completed", "changes": changes}
     })
 }
@@ -144,7 +148,8 @@ fn file_change_output_at_the_byte_bound_is_rendered() {
     let changes = (0..4)
         .map(|index| json!({"path": index.to_string()}))
         .collect();
-    let events = project(&mut decoder, &file_completion(&prefix, changes)).events;
+    let Projected { events, omitted } = project(&mut decoder, &file_completion(&prefix, changes));
+    assert_eq!(omitted, 0);
     assert_eq!(events.len(), 8);
     for (index, pair) in events.as_chunks::<2>().0.iter().enumerate() {
         assert_eq!(pair[0]["kind"], "tool_call");
@@ -169,13 +174,12 @@ fn file_change_output_over_the_bound_stages_no_ids() {
     let mut changes = vec![json!(0); count];
     changes[0] = path;
     let projected = project(&mut decoder, &file_completion(&prefix, changes));
-    assert!(projected.events.is_empty() && projected.omitted > 0);
+    assert!(projected.events.is_empty());
+    assert_eq!(projected.omitted, count);
 
-    let acc = StreamAccumulator::default();
-    assert_kinds(
-        decoder.project(&probe, &acc).events,
-        &["tool_call", "tool_result"],
-    );
+    let probe = decoder.project(&probe, &StreamAccumulator::default());
+    assert_eq!(probe.omitted, 0);
+    assert_kinds(probe.events, &["tool_call", "tool_result"]);
 }
 
 #[test]
@@ -201,7 +205,8 @@ fn unrendered_events_leave_stream_facts_usable() {
         acc.apply(record);
     }
     let projected = decoder.project(&decoded, &acc);
-    assert!(projected.events.is_empty() && projected.omitted > 0);
+    assert!(projected.events.is_empty());
+    assert_eq!(projected.omitted, 1);
     decoder.commit();
 
     let decoded = decoder
@@ -219,4 +224,192 @@ fn unrendered_events_leave_stream_facts_usable() {
             "kind": "usage", "usage": {"input_tokens": 7}, "total_cost_usd": null, "num_turns": 1
         })]
     );
+}
+
+fn change(path: impl ToString) -> Value {
+    json!({"path": path.to_string()})
+}
+
+fn assert_file_events(
+    projected: Projected,
+    omitted: usize,
+    expected: impl IntoIterator<Item = (String, &'static str)>,
+) {
+    assert_eq!(projected.omitted, omitted);
+    let actual: Vec<_> = projected
+        .events
+        .iter()
+        .map(|event| {
+            (
+                event["call_id"].as_str().unwrap(),
+                event["kind"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    let expected: Vec<_> = expected.into_iter().collect();
+    let expected: Vec<_> = expected
+        .iter()
+        .map(|(id, kind)| (id.as_str(), *kind))
+        .collect();
+    assert_eq!(actual, expected);
+}
+
+fn file_event(path: impl std::fmt::Display, kind: &'static str) -> (String, &'static str) {
+    (format!("file:{path}"), kind)
+}
+
+#[test]
+fn completion_preserves_list_order_at_or_below_the_limit() {
+    for count in [2, 1024] {
+        let mut decoder = CodexStreamDecoder::default();
+        let start = file_change("started", "file", vec![change(0)]);
+        assert_file_events(
+            project(&mut decoder, &start),
+            0,
+            [file_event(0, "tool_call")],
+        );
+        decoder.commit();
+
+        let completion = file_completion("file", (0..count).rev().map(change).collect());
+        let expected = (1..count)
+            .rev()
+            .flat_map(|path| {
+                [
+                    file_event(path, "tool_call"),
+                    file_event(path, "tool_result"),
+                ]
+            })
+            .chain([file_event(0, "tool_result")]);
+        assert_file_events(project(&mut decoder, &completion), 0, expected);
+    }
+}
+
+#[test]
+fn completion_prefers_remembered_starts_in_reverse_input_order() {
+    let mut decoder = CodexStreamDecoder::default();
+    let start = file_change("started", "file", (0..1025).map(change).collect());
+    assert_file_events(
+        project(&mut decoder, &start),
+        1,
+        (0..1024).map(|path| file_event(path, "tool_call")),
+    );
+    decoder.commit();
+
+    let changes = std::iter::once(change("additional"))
+        .chain((0..1024).rev().map(change))
+        .collect();
+    assert_file_events(
+        project(&mut decoder, &file_completion("file", changes)),
+        1,
+        (0..1024).rev().map(|path| file_event(path, "tool_result")),
+    );
+}
+
+fn fill_id_budget(decoder: &mut CodexStreamDecoder, remembered_bytes: usize) {
+    let filler = "x".repeat(ID_BUDGET - remembered_bytes);
+    let projected = project(decoder, &shell("started", &filler));
+    assert_eq!(projected.omitted, 0);
+    assert_kinds(projected.events, &["tool_call"]);
+    decoder.commit();
+}
+
+#[test]
+fn repeated_starts_each_use_a_slot_even_with_a_full_id_budget() {
+    for full in [false, true] {
+        let mut decoder = CodexStreamDecoder::default();
+        if full {
+            fill_id_budget(&mut decoder, 0);
+        }
+        let changes = [json!({}), change("")]
+            .into_iter()
+            .chain(std::iter::repeat_n(change("same"), 1024))
+            .chain([change("later"), change("same")])
+            .collect();
+        let start = file_change("started", "file", changes);
+        assert_file_events(
+            project(&mut decoder, &start),
+            2,
+            std::iter::repeat_n(file_event("same", "tool_call"), 1024),
+        );
+    }
+}
+
+#[test]
+fn repeated_completion_paths_use_one_slot_even_with_a_full_id_budget() {
+    for full in [false, true] {
+        let mut decoder = CodexStreamDecoder::default();
+        let start = file_change("started", "file", vec![change("same")]);
+        assert_file_events(
+            project(&mut decoder, &start),
+            0,
+            [file_event("same", "tool_call")],
+        );
+        decoder.commit();
+        if full {
+            fill_id_budget(&mut decoder, "file:same".len());
+        }
+
+        let changes = std::iter::repeat_n(change("same"), 3000)
+            .chain((0..1024).map(change))
+            .collect();
+        let completion = file_completion("file", changes);
+        let expected =
+            std::iter::once(file_event("same", "tool_result")).chain((0..1023).flat_map(|path| {
+                [
+                    file_event(path, "tool_call"),
+                    file_event(path, "tool_result"),
+                ]
+            }));
+        assert_file_events(project(&mut decoder, &completion), 1, expected);
+        decoder.commit();
+
+        let probe = file_completion("file", vec![change("same"), change(0)]);
+        if full {
+            assert_file_events(
+                project(&mut decoder, &probe),
+                0,
+                [
+                    file_event("same", "tool_result"),
+                    file_event(0, "tool_call"),
+                    file_event(0, "tool_result"),
+                ],
+            );
+        } else {
+            assert_file_events(project(&mut decoder, &probe), 0, []);
+        }
+    }
+}
+
+#[test]
+fn malformed_and_already_completed_changes_do_not_use_slots() {
+    let mut decoder = CodexStreamDecoder::default();
+    let done = file_completion("file", vec![change("done")]);
+    assert_file_events(
+        project(&mut decoder, &done),
+        0,
+        [
+            file_event("done", "tool_call"),
+            file_event("done", "tool_result"),
+        ],
+    );
+    decoder.commit();
+
+    let changes = [
+        json!(null),
+        json!({}),
+        json!({"path": 1}),
+        change(""),
+        change("done"),
+    ]
+    .into_iter()
+    .chain((0..1024).map(change))
+    .collect();
+    let completion = file_completion("file", changes);
+    let expected = (0..1024).flat_map(|path| {
+        [
+            file_event(path, "tool_call"),
+            file_event(path, "tool_result"),
+        ]
+    });
+    assert_file_events(project(&mut decoder, &completion), 0, expected);
 }
