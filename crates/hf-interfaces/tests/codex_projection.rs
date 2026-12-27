@@ -5,7 +5,9 @@ use hf_domain::stream_observation::StreamAccumulator;
 use hf_interfaces::codex_ndjson::{CodexStreamDecoder, Unrendered};
 use serde_json::{Value, json};
 
+/// `ID_BYTES` in codex_ndjson/ids.rs.
 const ID_BUDGET: usize = 1 << 20;
+/// `STREAM_LINE_LIMIT` in stream_line.rs.
 const OUTPUT_BOUND: usize = 8 << 20;
 
 fn shell(phase: &str, id: &str) -> Value {
@@ -57,6 +59,22 @@ fn rollback_forgets_both_file_ids_and_refunds_their_combined_bytes() {
         project(&mut decoder, &shell("completed", &composite)).unwrap(),
         &["tool_result"],
     );
+    assert_kinds(project(&mut decoder, &completed).unwrap(), &[]);
+}
+
+#[test]
+fn a_malformed_line_discards_uncommitted_ids_and_their_bytes() {
+    let mut decoder = CodexStreamDecoder::default();
+    let prefix = "a".repeat(ID_BUDGET / 2 - 2);
+    let completed = file_completion(&prefix, vec![json!({"path": "p"})]);
+    project(&mut decoder, &completed).unwrap();
+    assert!(decoder.decode(b"{").is_err());
+
+    assert_kinds(
+        project(&mut decoder, &completed).unwrap(),
+        &["tool_call", "tool_result"],
+    );
+    decoder.commit();
     assert_kinds(project(&mut decoder, &completed).unwrap(), &[]);
 }
 

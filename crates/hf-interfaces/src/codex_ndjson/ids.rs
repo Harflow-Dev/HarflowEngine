@@ -5,7 +5,7 @@ use std::collections::HashSet;
 /// Bound on the stored key text of both sets. An id that does not fit is not remembered.
 const ID_BYTES: usize = 1 << 20;
 
-/// Keeps `"1"`, `1` and `1.0` apart.
+/// Compared as JSON text, which keeps `"1"`, `1` and `1.0` apart.
 #[derive(Clone, Eq, Hash, PartialEq)]
 pub(super) enum Key {
     Text(String),
@@ -16,7 +16,6 @@ impl Key {
     pub(super) fn from_scalar(value: &Value) -> Self {
         match value {
             Value::String(text) => Self::Text(text.clone()),
-            Value::Number(n) if n.is_f64() && n.as_f64() == Some(0.0) => Self::Scalar("0.0".into()),
             scalar => Self::Scalar(scalar.to_string()),
         }
     }

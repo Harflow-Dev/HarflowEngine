@@ -1,7 +1,7 @@
 //! Codex user configuration. Evidence: HarflowMCP 3ce4b9d backends/codex.py:1029-1048.
 use toml::de::DeTable;
 
-/// The `writable_roots` that `config.toml` text names; a selected profile's value replaces the base one.
+/// The `writable_roots` that `config.toml` text names; a value in the selected profile wins, even an unusable one.
 /// A partial observation, never authority: unusable text or values give no roots.
 pub fn configured_writable_roots(text: &str) -> Vec<String> {
     let Ok(config) = DeTable::parse(text) else {
