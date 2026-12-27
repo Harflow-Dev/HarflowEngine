@@ -153,7 +153,7 @@ fn first_diagnostic_wins_across_stdout_and_stderr() {
 }
 
 #[test]
-fn stderr_records_denials_after_a_stdout_fault() {
+fn stderr_facts_are_kept_after_a_stdout_fault() {
     let mut drain = CodexDrain::default();
     let (used, line) = drain.feed(b"{\n");
     assert_eq!(used, 2);
@@ -162,5 +162,8 @@ fn stderr_records_denials_after_a_stdout_fault() {
     assert!(!drain.feed_stderr_line(REFUSAL));
     assert_denials(&drain, 1);
     assert_diagnostic(&drain, None);
+    assert!(drain.feed_stderr_line(STDERR_LIMIT));
+    assert!(!drain.feed_stderr_line(STDERR_LIMIT));
+    assert_diagnostic(&drain, Some(DiagnosticSource::Stderr));
     assert_eq!(drain.fault(), Some(0..2));
 }
