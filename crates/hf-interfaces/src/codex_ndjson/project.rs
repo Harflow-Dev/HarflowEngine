@@ -135,7 +135,7 @@ impl CodexStreamDecoder {
         prefix: &str,
         completed: bool,
     ) -> (Vec<Change<'a>>, usize) {
-        let prioritize = changes.len() > MAX_CHANGES;
+        let prioritize = completed && changes.len() > MAX_CHANGES;
         // One key per change is bounded only for short lists. Longer ones compare borrowed paths.
         let remembered = |set| {
             if prioritize {
@@ -166,7 +166,7 @@ impl CodexStreamDecoder {
                 continue;
             }
             eligible += 1;
-            let started = known(Set::Started, &started_paths, path);
+            let started = completed && known(Set::Started, &started_paths, path);
             let candidates = if prioritize && started {
                 &mut preferred
             } else {
