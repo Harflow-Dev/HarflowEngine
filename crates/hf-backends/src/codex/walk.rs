@@ -1,6 +1,6 @@
-//! The strict option walk (codex.py `_parse_options`, 3ce4b9d:953-1027), for fresh starts. Only
+//! The strict option walk (codex.py `_parse_options`, 3ce4b9d:953-1027), for starts and resumes. Only
 //! canonical space-separated options this adapter writes are accepted: attached forms, long
-//! aliases, `--add-dir`, a `resume` token and every `-c` literal outside the permitted set are
+//! aliases, `--add-dir` and every `-c` literal outside the permitted set are
 //! refused, because codex would honour a non-canonical form that a search would not see.
 use super::argv::{APPROVAL_PAIR, NETWORK_DISABLE_PAIR, NETWORK_ENABLE_PAIR, effort_pair};
 use hf_application::backend_launch::PlanRefusal;
@@ -22,13 +22,17 @@ fn permitted(pair: &str) -> bool {
 
 pub(super) struct Seen<'a>(Vec<(&'a str, &'a str)>);
 impl<'a> Seen<'a> {
-    pub(super) fn walk(region: &'a [String]) -> Result<Self, PlanRefusal> {
+    /// The options, and whether the region ends in the `resume` subcommand.
+    pub(super) fn walk(region: &'a [String]) -> Result<(Self, bool), PlanRefusal> {
         let mut seen = Vec::new();
         let mut index = 0;
         while let Some(token) = region.get(index).map(String::as_str) {
             if token == "resume" {
                 // Only examined at an option-start position, so `-m resume` is a model value.
-                return Err(unsafe_("resume is not a fresh launch"));
+                if index + 1 != region.len() {
+                    return Err(unsafe_("resume must be the last token before `--`"));
+                }
+                return Ok((Self(seen), true));
             } else if BOOLEAN_FLAGS.contains(&token) {
                 seen.push((token, ""));
                 index += 1;
@@ -55,7 +59,7 @@ impl<'a> Seen<'a> {
                 return Err(unsafe_("unrecognised option token"));
             }
         }
-        Ok(Self(seen))
+        Ok((Self(seen), false))
     }
     fn all(&self, flag: &str) -> Vec<&'a str> {
         self.0

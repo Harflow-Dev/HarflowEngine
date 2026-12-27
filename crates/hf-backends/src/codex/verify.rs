@@ -1,6 +1,7 @@
-//! Port of codex.py `assert_safe` (3ce4b9d:752-951) for the fresh-start shape only. The request is
-//! available, so the cwd, model, effort, prompt and stdin bytes are compared exactly: a plan can
+//! Port of codex.py `assert_safe` (3ce4b9d:752-951) for starts and resumes. The request is
+//! available, so the cwd, model, effort, thread, prompt and stdin bytes are compared exactly: a plan can
 //! differ from its request in no byte. Reasons are static: the argv is never echoed.
+use super::Shape;
 use super::argv::{
     NETWORK_DISABLE_PAIR, NETWORK_ENABLE_PAIR, effort_pair, network_pair, sandbox_mode, uses_stdin,
 };
@@ -14,9 +15,14 @@ use hf_domain::{
 
 type Check = Result<(), PlanRefusal>;
 
-/// codex.py:644-646: a codex run mints its own session id and has no turn cap. Both are refused
-/// by `plan` and `verify` themselves, not only by the neutral check.
-pub(super) fn reject_unsupported(request: &LaunchRequest<'_>) -> Check {
+/// codex.py:644-646, 672-674: a resume needs a thread id, and a codex run mints its own session id
+/// and has no turn cap. All are refused by `plan` and `verify` themselves, not only by the neutral check.
+pub(super) fn reject_unsupported(request: &LaunchRequest<'_>, shape: Shape<'_>) -> Check {
+    if matches!(shape, Shape::Resume("")) {
+        return Err(unsafe_(
+            "resuming codex needs the thread id its first run reported",
+        ));
+    }
     if request.session.is_some() {
         return Err(unsafe_("codex mints its own session id"));
     }
@@ -26,11 +32,11 @@ pub(super) fn reject_unsupported(request: &LaunchRequest<'_>) -> Check {
     Ok(())
 }
 
-pub(super) fn verify(request: &LaunchRequest<'_>, plan: &LaunchPlan) -> Check {
+pub(super) fn verify(request: &LaunchRequest<'_>, shape: Shape<'_>, plan: &LaunchPlan) -> Check {
     if !plan.env.is_empty() {
         return Err(unsafe_("codex takes no environment contribution"));
     }
-    reject_unsupported(request)?;
+    reject_unsupported(request, shape)?;
     let options = request.options;
     network(&CODEX_CAPABILITIES, options.freedom, options.network)
         .map_err(|_| PlanRefusal::Capability)?;
@@ -41,17 +47,13 @@ pub(super) fn verify(request: &LaunchRequest<'_>, plan: &LaunchPlan) -> Check {
     let Some(separator) = args.iter().position(|a| a == "--") else {
         return Err(unsafe_("no `--` separator before the prompt"));
     };
-    let region = &args[1..separator];
-    stdin_wiring(request, plan, &args[separator + 1..])?;
-    if region
-        .iter()
-        .any(|t| t == "--dangerously-bypass-approvals-and-sandbox")
-    {
-        return Err(unsafe_(
-            "--dangerously-bypass-approvals-and-sandbox discards the sandbox",
-        ));
-    }
-    let seen = Seen::walk(region)?;
+    let seen = verify_shape(
+        request,
+        shape,
+        plan,
+        &args[1..separator],
+        &args[separator + 1..],
+    )?;
     exactly_one_each(&seen, request)?;
     let (enables, disables) = (
         seen.count("-c", NETWORK_ENABLE_PAIR),
@@ -116,13 +118,52 @@ fn exactly_one_each(seen: &Seen<'_>, request: &LaunchRequest<'_>) -> Check {
     Ok(())
 }
 
-/// The stdin wiring of the shape, and the positionals after the first `--`: exactly one.
-fn stdin_wiring(request: &LaunchRequest<'_>, plan: &LaunchPlan, positionals: &[String]) -> Check {
-    let [only] = positionals else {
+/// Checks the positionals, stdin and option region against the shape the caller asked for.
+fn verify_shape<'a>(
+    request: &LaunchRequest<'_>,
+    shape: Shape<'_>,
+    plan: &LaunchPlan,
+    region: &'a [String],
+    positionals: &[String],
+) -> Result<Seen<'a>, PlanRefusal> {
+    stdin_wiring(request, plan, prompt_positional(shape, positionals)?)?;
+    if region
+        .iter()
+        .any(|t| t == "--dangerously-bypass-approvals-and-sandbox")
+    {
         return Err(unsafe_(
-            "expected exactly one positional argument after `--`",
+            "--dangerously-bypass-approvals-and-sandbox discards the sandbox",
         ));
-    };
+    }
+    let (seen, resume) = Seen::walk(region)?;
+    match (shape, resume) {
+        (Shape::Start, true) => Err(unsafe_("resume is not a fresh launch")),
+        (Shape::Resume(_), false) => Err(unsafe_("expected a resume launch")),
+        _ => Ok(seen),
+    }
+}
+
+/// The prompt after the first `--`. A resume without its prompt would make codex read the prompt as
+/// a session id and continue another conversation, so the thread id is compared, not only counted.
+fn prompt_positional<'a>(
+    shape: Shape<'_>,
+    positionals: &'a [String],
+) -> Result<&'a str, PlanRefusal> {
+    match (shape, positionals) {
+        (Shape::Start, [prompt]) => Ok(prompt),
+        (Shape::Start, _) => Err(unsafe_(
+            "expected exactly one positional argument after `--`",
+        )),
+        (Shape::Resume(thread), [actual, prompt]) if thread == actual => Ok(prompt),
+        (Shape::Resume(_), [_, _]) => Err(unsafe_("thread id differs from the request")),
+        (Shape::Resume(_), _) => Err(unsafe_(
+            "expected exactly two positional arguments after `--`",
+        )),
+    }
+}
+
+/// The stdin wiring of the prompt, given its positional.
+fn stdin_wiring(request: &LaunchRequest<'_>, plan: &LaunchPlan, only: &str) -> Check {
     let last = plan.args.len() - 1;
     match &plan.stdin {
         StdinPlan::PipeOnce(bytes) => {

@@ -55,10 +55,15 @@ fn delimiters_and_subcommands_cannot_be_confused() {
     refused(&launch, PROMPT, "resume is not a fresh launch", |p| {
         add(p, &["resume"])
     });
-    refused(&launch, PROMPT, "resume is not a fresh launch", |p| {
-        p.args.insert(1, "resume".into());
-        fix_prompt_arg(p);
-    });
+    refused(
+        &launch,
+        PROMPT,
+        "resume must be the last token before `--`",
+        |p| {
+            p.args.insert(1, "resume".into());
+            fix_prompt_arg(p);
+        },
+    );
     // The whole resume shape carries two positionals, which is refused before the walk.
     refused(
         &launch,
