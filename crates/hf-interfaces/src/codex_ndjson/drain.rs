@@ -1,5 +1,8 @@
-//! Bounded framing and projection of Codex stdout.
-use super::{CodexStreamDecoder, Projected};
+//! Bounded framing and projection of Codex stdout, and the facts of its stderr lines.
+use super::{
+    CodexStreamDecoder, Projected,
+    denials::{MAX_DENIALS, refused_escalation},
+};
 use crate::stream_line::STREAM_LINE_LIMIT;
 use hf_application::backend_stream::StreamDecoder;
 use hf_domain::stream_observation::{StreamAccumulator, StreamRecord};
@@ -56,6 +59,21 @@ impl CodexDrain {
             return None;
         }
         self.complete_line(false)
+    }
+
+    /// Observes one decoded stderr line, whose length the caller bounds, and reports whether it set the diagnostic.
+    pub fn feed_stderr_line(&mut self, line: &str) -> bool {
+        if self.facts.denials.len() < MAX_DENIALS
+            && let Some(denial) = refused_escalation(line)
+        {
+            self.facts.denials.push(denial);
+        }
+
+        let had_diagnostic = self.facts.failure_diagnostic.is_some();
+        if let Some(diagnostic) = self.decoder.stderr_line(line) {
+            self.facts.apply(StreamRecord::Diagnostic(diagnostic));
+        }
+        !had_diagnostic && self.facts.failure_diagnostic.is_some()
     }
 
     pub fn facts(&self) -> &StreamAccumulator {

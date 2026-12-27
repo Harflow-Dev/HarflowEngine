@@ -10,6 +10,7 @@ use hf_domain::{
 };
 use serde_json::{Map, Value};
 
+mod denials;
 mod drain;
 mod ids;
 mod project;
