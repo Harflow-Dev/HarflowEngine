@@ -114,6 +114,8 @@ fn assistant(v: &Value, state: &State, ts: Option<&str>, subagent: bool) -> Vec<
                     input,
                     path: path(input),
                     command: non_empty(input, "command"),
+                    cwd: None,
+                    workdir: None,
                     edit,
                     source_ts: ts,
                 }));
@@ -143,6 +145,7 @@ fn user(v: &Value, ts: Option<&str>, subagent: bool) -> Vec<Value> {
                 &block["tool_use_id"],
                 !py_truthy(&block["is_error"]),
                 &tool_result_text(&block["content"]),
+                None,
                 ts,
             )),
             Some("text") if !hidden => {

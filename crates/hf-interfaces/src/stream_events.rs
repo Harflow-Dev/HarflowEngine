@@ -60,6 +60,8 @@ pub struct ToolCall<'a> {
     pub input: &'a Value,
     pub path: Option<&'a str>,
     pub command: Option<&'a str>,
+    pub cwd: Option<&'a Value>,
+    pub workdir: Option<&'a Value>,
     pub edit: Option<(&'a str, &'a str)>,
     pub source_ts: Option<&'a str>,
 }
@@ -81,9 +83,15 @@ pub fn tool_call(call: &ToolCall) -> Value {
     if let Some(command) = call.command.filter(|c| !c.is_empty()) {
         event.insert("command".into(), json!(command));
     }
-    let directory = [&call.input["cwd"], &call.input["workdir"]]
-        .into_iter()
-        .find(|v| py_truthy(v));
+    let directory = [
+        call.cwd,
+        call.workdir,
+        call.input.get("cwd"),
+        call.input.get("workdir"),
+    ]
+    .into_iter()
+    .flatten()
+    .find(|v| py_truthy(v));
     if let Some(Value::String(dir)) = directory {
         event.insert("cwd".into(), json!(dir));
     }
@@ -95,7 +103,13 @@ pub fn tool_call(call: &ToolCall) -> Value {
     }
     with_ts(event, call.source_ts)
 }
-pub fn tool_result(call_id: &Value, ok: bool, output: &Value, source_ts: Option<&str>) -> Value {
+pub fn tool_result(
+    call_id: &Value,
+    ok: bool,
+    output: &Value,
+    exit_code: Option<&serde_json::Number>,
+    source_ts: Option<&str>,
+) -> Value {
     let text = match output {
         Value::String(s) => s.clone(),
         other if py_truthy(other) => py_dumps(other, false),
@@ -109,6 +123,9 @@ pub fn tool_result(call_id: &Value, ok: bool, output: &Value, source_ts: Option<
         "output_tail".into(),
         json!(truncate_tail(&text, OUTPUT_TAIL_BYTES)),
     );
+    if let Some(code) = exit_code.filter(|n| n.is_i64() || n.is_u64()) {
+        event.insert("exit_code".into(), json!(code));
+    }
     with_ts(event, source_ts)
 }
 fn text_event(

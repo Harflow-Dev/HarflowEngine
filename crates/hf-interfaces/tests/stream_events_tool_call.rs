@@ -14,6 +14,8 @@ fn call(input: &Value) -> Value {
         input,
         path: None,
         command: None,
+        cwd: None,
+        workdir: None,
         edit: None,
         source_ts: None,
     })
@@ -125,6 +127,8 @@ fn tool_call_category_falls_back_to_other() {
             input: &json!({}),
             path: None,
             command: None,
+            cwd: None,
+            workdir: None,
             edit: None,
             source_ts: None,
         });
@@ -138,6 +142,8 @@ fn tool_call_category_falls_back_to_other() {
             input: &json!({}),
             path: None,
             command: None,
+            cwd: None,
+            workdir: None,
             edit: None,
             source_ts: None,
         });
@@ -154,6 +160,8 @@ fn tool_call_ids_are_coerced_like_python_str() {
             input: &json!({}),
             path: None,
             command: None,
+            cwd: None,
+            workdir: None,
             edit: None,
             source_ts: None,
         })
@@ -189,6 +197,8 @@ fn tool_call_path_and_command_only_when_non_empty() {
             input: &json!({}),
             path,
             command,
+            cwd: None,
+            workdir: None,
             edit: None,
             source_ts: None,
         })
@@ -246,6 +256,8 @@ fn tool_call_edit_heads_are_capped_independently() {
         input: &json!({}),
         path: None,
         command: None,
+        cwd: None,
+        workdir: None,
         edit: Some((&big, &straddle)),
         source_ts: None,
     });
@@ -258,6 +270,8 @@ fn tool_call_edit_heads_are_capped_independently() {
         input: &json!({}),
         path: None,
         command: None,
+        cwd: None,
+        workdir: None,
         edit: Some(("", "n")),
         source_ts: None,
     });
@@ -272,6 +286,8 @@ fn tool_call_source_ts_and_key_set() {
         input: &json!({"cwd": "/w"}),
         path: Some("/p"),
         command: Some("ls"),
+        cwd: None,
+        workdir: None,
         edit: Some(("a", "b")),
         source_ts: Some("2026-01-01T00:00:00Z"),
     });

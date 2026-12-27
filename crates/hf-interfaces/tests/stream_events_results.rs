@@ -10,12 +10,12 @@ use serde_json::{Value, json};
 
 #[test]
 fn tool_result_ok_and_string_output() {
-    let event = tool_result(&json!("c1"), true, &json!("out"), None);
+    let event = tool_result(&json!("c1"), true, &json!("out"), None, None);
     assert_eq!(
         event,
         json!({"kind": "tool_result", "call_id": "c1", "ok": true, "output_tail": "out"})
     );
-    let failed = tool_result(&json!(3), false, &json!(""), Some("ts"));
+    let failed = tool_result(&json!(3), false, &json!(""), None, Some("ts"));
     assert_eq!(
         failed,
         json!({"kind": "tool_result", "call_id": "3", "ok": false, "output_tail": "", "source_ts": "ts"})
@@ -24,18 +24,18 @@ fn tool_result_ok_and_string_output() {
 #[test]
 fn tool_result_keeps_the_tail_of_long_output() {
     let long = format!("{}END", "x".repeat(10_000));
-    let event = tool_result(&json!("c"), true, &json!(long), None);
+    let event = tool_result(&json!("c"), true, &json!(long), None, None);
     let tail = event["output_tail"].as_str().unwrap();
     assert_eq!(tail.len(), 4096);
     assert!(tail.ends_with("END"));
     let exact = "y".repeat(4096);
     assert_eq!(
-        tool_result(&json!("c"), true, &json!(exact), None)["output_tail"],
+        tool_result(&json!("c"), true, &json!(exact), None, None)["output_tail"],
         exact
     );
     let straddle = format!("é{}", "z".repeat(4095));
     assert_eq!(
-        tool_result(&json!("c"), true, &json!(straddle), None)["output_tail"],
+        tool_result(&json!("c"), true, &json!(straddle), None, None)["output_tail"],
         "z".repeat(4095)
     );
 }
@@ -49,7 +49,7 @@ fn tool_result_non_string_output() {
         json!([]),
         json!({}),
     ] {
-        let event = tool_result(&json!("c"), true, &falsy, None);
+        let event = tool_result(&json!("c"), true, &falsy, None, None);
         assert_eq!(event["output_tail"], "", "{falsy}");
     }
     let rows = [
@@ -60,13 +60,13 @@ fn tool_result_non_string_output() {
     ];
     for (value, expected) in rows {
         assert_eq!(
-            tool_result(&json!("c"), true, &value, None)["output_tail"],
+            tool_result(&json!("c"), true, &value, None, None)["output_tail"],
             expected,
             "{value}"
         );
     }
     let big = json!({"k": "w".repeat(10_000)});
-    let rendered = tool_result(&json!("c"), true, &big, None);
+    let rendered = tool_result(&json!("c"), true, &big, None, None);
     let tail = rendered["output_tail"].as_str().unwrap();
     assert_eq!(tail.len(), 4096);
     assert!(tail.ends_with("\"}"));
