@@ -50,7 +50,7 @@ pub enum LaunchRefusal {
     UnsafeInvocation,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct DiscoveredClaude {
+pub struct DiscoveredBackend {
     /// Logical PATH selection and independently observed physical identity.
     pub binary: BinaryPin,
     pub version: String,
@@ -67,7 +67,7 @@ pub enum PreparedStdin {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PreparedInvocation {
     pub session_id: CliSessionId,
-    pub executable: DiscoveredClaude,
+    pub executable: DiscoveredBackend,
     /// Excludes argv[0]. The positional shape carries the prompt after `--`; the other shapes
     /// never contain it. Never logged or persisted (its only consumer is the owner's spawn).
     pub args: Vec<String>,

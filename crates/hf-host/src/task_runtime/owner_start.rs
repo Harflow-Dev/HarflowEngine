@@ -11,7 +11,7 @@ use hf_domain::{
     task_runtime::*,
 };
 use hf_interfaces::task_runtime::*;
-use hf_platform::backend_launch::PathClaudeDiscovery;
+use hf_platform::backend_launch::{BackendProgram, PathBackendDiscovery};
 use std::{ffi::OsString, time::Duration};
 impl Runtime {
     pub(super) fn initialize(&mut self) -> Result<(), Error> {
@@ -70,7 +70,8 @@ impl Runtime {
     ) -> Result<(), Error> {
         let v = self.entry.invitation().clone();
         let plan = self.derive_plan(&intent)?;
-        self.discovery = Some(PathClaudeDiscovery::new_pinned(
+        self.discovery = Some(PathBackendDiscovery::new_pinned(
+            BackendProgram::Claude,
             hf_storage::Sha256Digest,
             environment.clone(),
             v.backend.clone(),

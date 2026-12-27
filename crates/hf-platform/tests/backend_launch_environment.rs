@@ -9,7 +9,7 @@ use hf_application::{
 use hf_domain::{
     environment::MAX_ENVIRONMENT_ENTRIES, ownership::Digest, task_launch::LaunchRefusal,
 };
-use hf_platform::backend_launch::observe_selection;
+use hf_platform::backend_launch::{BackendProgram, observe_selection};
 use std::{
     ffi::OsString,
     fs,
@@ -65,7 +65,13 @@ fn environment(scratch: &Scratch, count: usize) -> Vec<(OsString, OsString)> {
     values
 }
 fn select(values: &[(OsString, OsString)]) -> Result<(), LaunchRefusal> {
-    observe_selection(values, &Factory, Instant::now() + Duration::from_secs(5)).map(|_| ())
+    observe_selection(
+        BackendProgram::Claude,
+        values,
+        &Factory,
+        Instant::now() + Duration::from_secs(5),
+    )
+    .map(|_| ())
 }
 
 #[test]

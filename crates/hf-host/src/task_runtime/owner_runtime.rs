@@ -6,7 +6,7 @@ use super::{
 };
 use hf_domain::task_runtime::*;
 use hf_platform::{
-    backend_launch::PathClaudeDiscovery,
+    backend_launch::PathBackendDiscovery,
     process::{CaptureOrigin, CaptureReader, RetainedOwnedChild},
 };
 use std::{path::PathBuf, time::Duration};
@@ -17,7 +17,7 @@ pub(super) struct Runtime {
     pub(super) agent: Option<RetainedOwnedChild>,
     pub(super) reader: Option<CaptureReader>,
     pub(super) reader_final: Option<hf_platform::process::ReaderFinal>,
-    pub(super) discovery: Option<PathClaudeDiscovery<hf_storage::Sha256Digest>>,
+    pub(super) discovery: Option<PathBackendDiscovery<hf_storage::Sha256Digest>>,
     pub(super) envelope: Option<WriterEnvelope>,
     pub(super) origin: Option<CaptureOrigin>,
     pub(super) intent: Option<LaunchIntentCreate>,

@@ -4,7 +4,7 @@ use crate::task_runtime::{
     owner_runtime::Runtime,
     seams::{self},
 };
-use hf_platform::backend_launch::observe_selection;
+use hf_platform::backend_launch::{BackendProgram, observe_selection};
 use std::{any::Any, ffi::OsString, rc::Rc};
 
 /// What an owner in retention holds, read by the observer.
@@ -60,7 +60,13 @@ pub(super) fn dispatcher_hooks(
         .iter()
         .map(|(k, v)| (OsString::from(k), OsString::from(v)))
         .collect();
-    let pin = observe_selection(&env_os, &hf_storage::Sha256Digest, deadline()).unwrap();
+    let pin = observe_selection(
+        BackendProgram::Claude,
+        &env_os,
+        &hf_storage::Sha256Digest,
+        deadline(),
+    )
+    .unwrap();
     let mut hooks: Vec<Box<dyn Any>> = vec![
         Box::new(seams::install_caller(ctx.scripted.hook())),
         Box::new(seams::install_pin(Rc::new(move |_| Ok(pin.clone())))),

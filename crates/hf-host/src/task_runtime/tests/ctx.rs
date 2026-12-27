@@ -21,7 +21,7 @@ use hf_interfaces::task_runtime::{
     InitialLaunchMetadata, declaration_configuration_digest, decode_metadata,
     encode_declared_invitation, encode_environment, encode_invitation, encode_metadata,
 };
-use hf_platform::backend_launch::{observe_binary_pin, observe_selection};
+use hf_platform::backend_launch::{BackendProgram, observe_binary_pin, observe_selection};
 use hf_storage::{Limits, RootHold, Store};
 use std::{
     cell::RefCell,
@@ -192,7 +192,8 @@ impl Ctx {
             .map(|(k, v)| (OsString::from(k), OsString::from(v)))
             .collect();
         let hash = hf_storage::Sha256Digest;
-        let backend = observe_selection(&env_os, &hash, deadline()).unwrap();
+        let backend =
+            observe_selection(BackendProgram::Claude, &env_os, &hash, deadline()).unwrap();
         let ctl = observe_binary_pin(&self.fake.bin.join("ctl-stub"), &hash, deadline()).unwrap();
         let cwd = std::fs::canonicalize(std::env::current_dir().unwrap()).unwrap();
         let metadata = encode_metadata(&InitialLaunchMetadata {

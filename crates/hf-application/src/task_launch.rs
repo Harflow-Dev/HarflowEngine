@@ -1,9 +1,9 @@
 //! Injected production preparation boundaries; no process effects or transport dependency.
-use hf_domain::task_launch::{DiscoveredClaude, LaunchRefusal, LaunchSpec, PreparedInvocation};
+use hf_domain::task_launch::{DiscoveredBackend, LaunchRefusal, LaunchSpec, PreparedInvocation};
 use std::time::Instant;
 
-pub trait ClaudeDiscoveryPort {
-    fn discover(&mut self, deadline: Instant) -> Result<DiscoveredClaude, LaunchRefusal>;
+pub trait BackendDiscoveryPort {
+    fn discover(&mut self, deadline: Instant) -> Result<DiscoveredBackend, LaunchRefusal>;
 }
 /// The host supplies the canonical transport codec. Backends never depend on interfaces.
 pub trait LiveInputCodecPort {

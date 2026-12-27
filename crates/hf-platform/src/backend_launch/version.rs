@@ -1,4 +1,4 @@
-use super::{identity, timely};
+use super::{BackendProgram, identity, timely};
 use crate::process::{MacIdentity, RetainedOwnedChild, SpawnInitialization, SpawnSpec};
 use hf_application::prepared_launch::StreamingDigestFactory;
 use hf_domain::{prepared_launch::BinaryPin, process::ProcessExit, task_launch::LaunchRefusal};
@@ -9,6 +9,7 @@ use std::{
 };
 
 pub(super) fn probe(
+    program: BackendProgram,
     expected: &BinaryPin,
     environment: &[(OsString, OsString)],
     factory: &impl StreamingDigestFactory,
@@ -25,7 +26,7 @@ pub(super) fn probe(
         .map_err(|_| LaunchRefusal::Unavailable)?;
     child.close_stdin();
     *pending = Some(child);
-    collect(pending, settled, expected, deadline)
+    collect(program, pending, settled, expected, deadline)
 }
 /// Builds a version-only spawn specification after rechecking the original
 /// preparation pin. This function never executes the candidate.
@@ -60,6 +61,7 @@ pub fn prepare_version_probe(
     Ok(spec)
 }
 fn collect(
+    program: BackendProgram,
     pending: &mut Option<RetainedOwnedChild>,
     settled: &mut Option<super::SettledVersionProbe>,
     expected: &BinaryPin,
@@ -91,9 +93,9 @@ fn collect(
         && !capture.stderr.overflow
         && capture.stdout.error.is_none()
         && capture.stderr.error.is_none()
-        && capture.stderr.bytes.is_empty()
+        && (program.allows_stderr() || capture.stderr.bytes.is_empty())
     {
-        parse_version(&capture.stdout.bytes)
+        program.parse_version(&capture.stdout.bytes)
     } else {
         Err(LaunchRefusal::Unavailable)
     };
@@ -102,19 +104,4 @@ fn collect(
             .ok_or(LaunchRefusal::ProbeUnsettled)?,
     );
     result
-}
-pub(super) fn parse_version(bytes: &[u8]) -> Result<String, LaunchRefusal> {
-    let text = std::str::from_utf8(bytes).map_err(|_| LaunchRefusal::UnsupportedVersion)?;
-    let version = text
-        .strip_suffix(" (Claude Code)\n")
-        .ok_or(LaunchRefusal::UnsupportedVersion)?;
-    if version.len() > 32
-        || version.split('.').count() != 3
-        || !version
-            .split('.')
-            .all(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
-    {
-        return Err(LaunchRefusal::UnsupportedVersion);
-    }
-    Ok(version.into())
 }

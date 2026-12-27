@@ -80,6 +80,7 @@ pub(super) fn admit_with_policy(
         .map(|(k, v)| (OsString::from(k), OsString::from(v)))
         .collect();
     let selection = hf_platform::backend_launch::observe_selection(
+        hf_platform::backend_launch::BackendProgram::Claude,
         &env_os,
         &hf_storage::Sha256Digest,
         deadline,

@@ -2,7 +2,7 @@
 
 //! Normal Claude invocation preparation: bounded inputs, measured executable identity,
 //! and a live stdin protocol with the user prompt kept out of argv.
-use hf_application::task_launch::{ClaudeDiscoveryPort, LiveInputCodecPort};
+use hf_application::task_launch::{BackendDiscoveryPort, LiveInputCodecPort};
 use hf_backends::backend_launch::{
     CLAUDE_VERSION, MAX_PROMPT_BYTES, prepare_claude, prepare_claude_with_policy,
 };
@@ -11,7 +11,7 @@ use hf_domain::{
     launch_options::{ClaudePromptPolicy, LaunchOptions, TurnCap},
     ownership::Digest,
     prepared_launch::{BinaryMetadata, BinaryPin},
-    task_launch::{CliSessionId, DiscoveredClaude, LaunchRefusal, LaunchSpec, PreparedStdin},
+    task_launch::{CliSessionId, DiscoveredBackend, LaunchRefusal, LaunchSpec, PreparedStdin},
 };
 use std::{
     cell::Cell,
@@ -20,10 +20,10 @@ use std::{
 
 struct Discovery {
     calls: Cell<usize>,
-    result: Result<DiscoveredClaude, LaunchRefusal>,
+    result: Result<DiscoveredBackend, LaunchRefusal>,
 }
-impl ClaudeDiscoveryPort for Discovery {
-    fn discover(&mut self, _: Instant) -> Result<DiscoveredClaude, LaunchRefusal> {
+impl BackendDiscoveryPort for Discovery {
+    fn discover(&mut self, _: Instant) -> Result<DiscoveredBackend, LaunchRefusal> {
         self.calls.set(self.calls.get() + 1);
         self.result.clone()
     }
@@ -49,8 +49,8 @@ fn spec() -> LaunchSpec {
     }
 }
 
-fn discovered(version: &str) -> DiscoveredClaude {
-    DiscoveredClaude {
+fn discovered(version: &str) -> DiscoveredBackend {
+    DiscoveredBackend {
         binary: BinaryPin {
             logical_path: "/opt/homebrew/bin/claude".into(),
             physical_path: "/opt/homebrew/lib/node_modules/@anthropic-ai/claude-code/cli.js".into(),

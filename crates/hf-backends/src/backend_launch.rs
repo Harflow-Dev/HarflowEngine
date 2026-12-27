@@ -8,7 +8,7 @@
 use crate::claude::ClaudeLaunch;
 use hf_application::{
     backend_launch::{BackendLaunchPlanner, LaunchRequest, PlanRefusal},
-    task_launch::{BackendPreparationPort, ClaudeDiscoveryPort, LiveInputCodecPort},
+    task_launch::{BackendDiscoveryPort, BackendPreparationPort, LiveInputCodecPort},
 };
 use hf_domain::{
     launch_options::{ClaudePromptPolicy, StdinPlan},
@@ -41,7 +41,7 @@ impl<D, C> ClaudePreparation<D, C> {
         &mut self.discovery
     }
 }
-impl<D: ClaudeDiscoveryPort, C: LiveInputCodecPort> BackendPreparationPort
+impl<D: BackendDiscoveryPort, C: LiveInputCodecPort> BackendPreparationPort
     for ClaudePreparation<D, C>
 {
     fn prepare(
@@ -80,7 +80,7 @@ fn refusal(error: PlanRefusal) -> LaunchRefusal {
 }
 pub fn prepare_claude(
     spec: &LaunchSpec,
-    discovery: &mut impl ClaudeDiscoveryPort,
+    discovery: &mut impl BackendDiscoveryPort,
     codec: &impl LiveInputCodecPort,
     deadline: Instant,
 ) -> Result<PreparedInvocation, LaunchRefusal> {
@@ -94,7 +94,7 @@ pub fn prepare_claude(
 }
 pub fn prepare_claude_with_policy(
     spec: &LaunchSpec,
-    discovery: &mut impl ClaudeDiscoveryPort,
+    discovery: &mut impl BackendDiscoveryPort,
     codec: &impl LiveInputCodecPort,
     policy: ClaudePromptPolicy,
     deadline: Instant,
@@ -131,7 +131,7 @@ pub fn prepare_claude_with_policy(
         stdin,
     })
 }
-fn validate_discovery(value: &DiscoveredClaude) -> Result<(), LaunchRefusal> {
+fn validate_discovery(value: &DiscoveredBackend) -> Result<(), LaunchRefusal> {
     if value.version != CLAUDE_VERSION {
         return Err(LaunchRefusal::UnsupportedVersion);
     }

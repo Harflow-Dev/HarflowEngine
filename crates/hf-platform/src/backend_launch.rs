@@ -1,14 +1,16 @@
 //! Normal PATH discovery with a separately retained physical executable identity.
 mod identity;
+mod program;
 mod settlement;
 mod version;
+pub use program::BackendProgram;
 pub use settlement::SettledVersionProbe;
 
 pub use version::prepare_version_probe;
 
 use crate::process::RetainedOwnedChild;
-use hf_application::{prepared_launch::StreamingDigestFactory, task_launch::ClaudeDiscoveryPort};
-use hf_domain::task_launch::{DiscoveredClaude, LaunchRefusal};
+use hf_application::{prepared_launch::StreamingDigestFactory, task_launch::BackendDiscoveryPort};
+use hf_domain::task_launch::{DiscoveredBackend, LaunchRefusal};
 use std::{
     ffi::OsString,
     path::{Path, PathBuf},
@@ -26,16 +28,18 @@ pub fn observe_binary_pin(
 
 /// Composition must retain this adapter or transfer its pending probe to the owner
 /// on error. Dropping it is not a child-settlement operation.
-pub struct PathClaudeDiscovery<H> {
+pub struct PathBackendDiscovery<H> {
+    program: BackendProgram,
     hash: H,
     environment: Vec<(OsString, OsString)>,
     pending: Option<RetainedOwnedChild>,
     expected: Option<hf_domain::prepared_launch::BinaryPin>,
     settled: Option<SettledVersionProbe>,
 }
-impl<H> PathClaudeDiscovery<H> {
-    pub fn new(hash: H, environment: Vec<(OsString, OsString)>) -> Self {
+impl<H> PathBackendDiscovery<H> {
+    pub fn new(program: BackendProgram, hash: H, environment: Vec<(OsString, OsString)>) -> Self {
         Self {
+            program,
             hash,
             environment,
             pending: None,
@@ -45,11 +49,13 @@ impl<H> PathClaudeDiscovery<H> {
     }
     /// Bind effectful discovery to the immutable pre-T0 PATH selection.
     pub fn new_pinned(
+        program: BackendProgram,
         hash: H,
         environment: Vec<(OsString, OsString)>,
         expected: hf_domain::prepared_launch::BinaryPin,
     ) -> Self {
         Self {
+            program,
             hash,
             environment,
             pending: None,
@@ -68,13 +74,13 @@ impl<H> PathClaudeDiscovery<H> {
         self.pending.take()
     }
 }
-impl<H: StreamingDigestFactory> ClaudeDiscoveryPort for PathClaudeDiscovery<H> {
-    fn discover(&mut self, deadline: Instant) -> Result<DiscoveredClaude, LaunchRefusal> {
+impl<H: StreamingDigestFactory> BackendDiscoveryPort for PathBackendDiscovery<H> {
+    fn discover(&mut self, deadline: Instant) -> Result<DiscoveredBackend, LaunchRefusal> {
         if self.pending.is_some() {
             return Err(LaunchRefusal::ProbeUnsettled);
         }
         timely(deadline)?;
-        let logical = path_candidate(&self.environment)?;
+        let logical = path_candidate(self.program, &self.environment)?;
         let physical = std::fs::canonicalize(&logical).map_err(|_| LaunchRefusal::Unavailable)?;
         let mut binary = identity::observe(&physical, &self.hash, deadline)?;
         binary.logical_path = text_path(&logical)?;
@@ -86,6 +92,7 @@ impl<H: StreamingDigestFactory> ClaudeDiscoveryPort for PathClaudeDiscovery<H> {
             return Err(LaunchRefusal::IdentityChanged);
         }
         let version = version::probe(
+            self.program,
             &binary,
             &self.environment,
             &self.hash,
@@ -103,23 +110,27 @@ impl<H: StreamingDigestFactory> ClaudeDiscoveryPort for PathClaudeDiscovery<H> {
             return Err(LaunchRefusal::IdentityChanged);
         }
         timely(deadline)?;
-        Ok(DiscoveredClaude { binary, version })
+        Ok(DiscoveredBackend { binary, version })
     }
 }
 /// Select and pin normal PATH without executing the candidate. Safe before T0.
 pub fn observe_selection(
+    program: BackendProgram,
     environment: &[(OsString, OsString)],
     hash: &impl StreamingDigestFactory,
     deadline: Instant,
 ) -> Result<hf_domain::prepared_launch::BinaryPin, LaunchRefusal> {
     timely(deadline)?;
-    let logical = path_candidate(environment)?;
+    let logical = path_candidate(program, environment)?;
     let physical = std::fs::canonicalize(&logical).map_err(|_| LaunchRefusal::Unavailable)?;
     let mut pin = identity::observe(&physical, hash, deadline)?;
     pin.logical_path = text_path(&logical)?;
     Ok(pin)
 }
-fn path_candidate(environment: &[(OsString, OsString)]) -> Result<PathBuf, LaunchRefusal> {
+fn path_candidate(
+    program: BackendProgram,
+    environment: &[(OsString, OsString)],
+) -> Result<PathBuf, LaunchRefusal> {
     if environment.len() > hf_domain::environment::MAX_ENVIRONMENT_ENTRIES {
         return Err(LaunchRefusal::InvalidDiscovery);
     }
@@ -135,7 +146,7 @@ fn path_candidate(environment: &[(OsString, OsString)]) -> Result<PathBuf, Launc
             return Err(LaunchRefusal::InvalidDiscovery);
         }
         text_path(&directory)?;
-        let candidate = directory.join("claude");
+        let candidate = directory.join(program.name());
         match std::fs::metadata(&candidate) {
             Ok(metadata) => {
                 use std::os::unix::fs::PermissionsExt;
