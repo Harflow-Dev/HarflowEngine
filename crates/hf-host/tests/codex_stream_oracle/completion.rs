@@ -16,7 +16,7 @@ pub(super) fn apply_completion_rule(
     let mut saw_error = false;
     let mut saw_failure = false;
     for spec in field(case, "lines").as_array().unwrap() {
-        // Generated line specs in this corpus exercise bounds, notices and noise.
+        // Terminal events in this corpus are plain strings; generated specs hold bounds, notices and noise.
         let Some(event) = spec.as_str().and_then(|line| parse(line).ok()) else {
             continue;
         };
@@ -40,13 +40,6 @@ pub(super) fn apply_completion_rule(
             .unwrap()
             .insert("is_error", Json::Null);
         changes.provisional += 1;
-        if last_terminal == Some("turn.completed")
-            && field(expected, "diagnostic").is_null()
-            && field(expected, "saw_final_message").as_bool() == Some(true)
-            && field(case, "cancelled").as_bool() == Some(false)
-        {
-            statuses[0] = Json::text("completed");
-        }
     }
     if string(&statuses[0]) == "completed" && last_terminal != Some("turn.completed") {
         statuses[0] = Json::text("failed");

@@ -79,6 +79,7 @@ pub enum StreamRecord {
     TurnCompleted {
         usage: Option<Usage>,
     },
+    /// Sets the terminal only; a later `TurnCompleted` supersedes it.
     ProvisionalError {
         subtype: String,
     },

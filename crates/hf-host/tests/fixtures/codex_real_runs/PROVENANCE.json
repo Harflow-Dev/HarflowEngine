@@ -3,81 +3,110 @@
   "codex_cli": "0.179.0",
   "version_source": "codex --version immediately before the runs",
   "normalization": "Only thread IDs were replaced with fixed UUIDs. Persisted start and known-ID resume share their replacement.",
+  "generator": {
+    "directory": ".claude-work/engine/streams/c/codex-real-runs-2026-12-28",
+    "scripts": [
+      {
+        "file": "probe.py",
+        "sha256": "6029a9adc3aa45c37b89c31156b6b1f55c9d4662020475006cccf012f95374a2"
+      },
+      {
+        "file": "probe2.py",
+        "sha256": "e3dc781bb68814a2e1a7490cae5f7915b13927ca601c4a9176e82643cfba7c8b"
+      }
+    ]
+  },
   "files": [
     {
       "file": "bad_flag.jsonl",
       "bytes": 0,
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit_code": 2
     },
     {
       "file": "bad_model.jsonl",
       "bytes": 578,
-      "sha256": "65bce3916f19bfe680f52b378ae9b5f5bdd69c0bb6dc6724cabd84ba5f68215b"
+      "sha256": "65bce3916f19bfe680f52b378ae9b5f5bdd69c0bb6dc6724cabd84ba5f68215b",
+      "exit_code": 1
     },
     {
       "file": "bad_schema.jsonl",
       "bytes": 669,
-      "sha256": "6de85aae2857417bc5c1b43a988d7c56af23c6f71f1bd47b387653a97b8e0bfb"
+      "sha256": "6de85aae2857417bc5c1b43a988d7c56af23c6f71f1bd47b387653a97b8e0bfb",
+      "exit_code": 1
     },
     {
       "file": "home_path_only.jsonl",
       "bytes": 369,
-      "sha256": "4b291304a5dc69ebc4ce9009e8fe8db8b7e0ea452c4d3daa2995ecbc7a68f68c"
+      "sha256": "4b291304a5dc69ebc4ce9009e8fe8db8b7e0ea452c4d3daa2995ecbc7a68f68c",
+      "exit_code": 0
     },
     {
       "file": "minimal_env.jsonl",
       "bytes": 368,
-      "sha256": "6dda6dd844e0cf00a7d8f644bfb06ce4f962291253e3f0ddeddd94ffbe522fe5"
+      "sha256": "6dda6dd844e0cf00a7d8f644bfb06ce4f962291253e3f0ddeddd94ffbe522fe5",
+      "exit_code": 0
     },
     {
       "file": "network_recovers.jsonl",
       "bytes": 1037,
-      "sha256": "3f7bb065cd04c8428f5cbf664cf10d1861c13db761efcf885de7d7a157d4b559"
+      "sha256": "3f7bb065cd04c8428f5cbf664cf10d1861c13db761efcf885de7d7a157d4b559",
+      "exit_code": 0
     },
     {
       "file": "no_network.jsonl",
       "bytes": 1351,
-      "sha256": "115c36d1e0497488114ac862c98bb22eef2bf5ff9e6a39c58f2135de8c86957f"
+      "sha256": "115c36d1e0497488114ac862c98bb22eef2bf5ff9e6a39c58f2135de8c86957f",
+      "signal": 9,
+      "note": "killed by the probe after 150 seconds"
     },
     {
       "file": "persisted_start.jsonl",
       "bytes": 368,
-      "sha256": "455515f92899645bc11af0d133e90d618a67fa05c03adedfb3fc470bd67477f5"
+      "sha256": "455515f92899645bc11af0d133e90d618a67fa05c03adedfb3fc470bd67477f5",
+      "exit_code": 0
     },
     {
       "file": "resume_known_id.jsonl",
       "bytes": 374,
-      "sha256": "646905e565d08472895dce1366c042a8b52c450488ecea4d98069dfed54cb0e5"
+      "sha256": "646905e565d08472895dce1366c042a8b52c450488ecea4d98069dfed54cb0e5",
+      "exit_code": 0
     },
     {
       "file": "resume_unknown_id.jsonl",
       "bytes": 0,
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit_code": 1
     },
     {
       "file": "resume_unknown_name.jsonl",
       "bytes": 364,
-      "sha256": "0d6a00b19a0a1969551e766c1c37cd359180d5ac19f83ff0aa87f511d63a5708"
+      "sha256": "0d6a00b19a0a1969551e766c1c37cd359180d5ac19f83ff0aa87f511d63a5708",
+      "exit_code": 0
     },
     {
       "file": "sigint_mid_turn.jsonl",
       "bytes": 588,
-      "sha256": "eb3109135b3ff1a8fef0be7ab9500160bbc080dec33c9a59cad5bbedba04604f"
+      "sha256": "eb3109135b3ff1a8fef0be7ab9500160bbc080dec33c9a59cad5bbedba04604f",
+      "exit_code": 1
     },
     {
       "file": "sigterm_mid_turn.jsonl",
       "bytes": 562,
-      "sha256": "fa4578069a9dc8bea88e14b36b372091b84e7d7481749123aafc8b52bb30e32e"
+      "sha256": "fa4578069a9dc8bea88e14b36b372091b84e7d7481749123aafc8b52bb30e32e",
+      "exit_code": 1
     },
     {
       "file": "success.jsonl",
       "bytes": 364,
-      "sha256": "9216413a3b1804cda9daf4e069d32c5b8245ef3816ee126b5e6919653cb0389e"
+      "sha256": "9216413a3b1804cda9daf4e069d32c5b8245ef3816ee126b5e6919653cb0389e",
+      "exit_code": 0
     },
     {
       "file": "tool_fails_stderr.jsonl",
       "bytes": 953,
-      "sha256": "89a2c728e5cb81daa27788d5bf392146640444ba50659ee88241eb8560fc11b9"
+      "sha256": "89a2c728e5cb81daa27788d5bf392146640444ba50659ee88241eb8560fc11b9",
+      "exit_code": 0
     }
   ]
 }
