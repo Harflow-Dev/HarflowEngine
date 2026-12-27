@@ -1,4 +1,4 @@
-//! Codex exec stdout facts. Evidence: HarflowMCP 3ce4b9d backends/codex.py:272-288, 1101-1149.
+//! Codex exec stdout facts and monitor events. Evidence: HarflowMCP 3ce4b9d backends/codex.py:272-288, 1101-1149.
 use crate::{
     stream_diagnostics::error_envelope,
     stream_line::{self, Line, STREAM_IDENTIFIER_BYTES, chars, valid_string},
@@ -10,25 +10,52 @@ use hf_domain::{
 };
 use serde_json::{Map, Value};
 
+mod ids;
+mod project;
+
+pub use project::Unrendered;
+
+/// One decoded line: the neutral facts, and the event kept for `project`.
+#[derive(Debug)]
+pub struct Decoded {
+    pub stream: Vec<StreamRecord>,
+    value: Option<Value>,
+}
+
 #[derive(Default)]
-pub struct CodexStreamDecoder;
+pub struct CodexStreamDecoder {
+    ids: ids::Ids,
+}
+
+impl CodexStreamDecoder {
+    /// Drops ids still staged by an earlier line.
+    pub fn decode(&mut self, bytes: &[u8]) -> Result<Decoded, LineFault> {
+        self.rollback();
+        let (stream, value) = match stream_line::parse(bytes) {
+            Line::Blank => (Vec::new(), None),
+            Line::Unparsable => (vec![StreamRecord::Unparsable], None),
+            Line::RejectedContainer => return Err(LineFault::Malformed),
+            Line::Object(event) => (records(&event)?, Some(event)),
+        };
+        Ok(Decoded { stream, value })
+    }
+}
 
 impl StreamDecoder for CodexStreamDecoder {
     fn line(&mut self, bytes: &[u8]) -> Result<Vec<StreamRecord>, LineFault> {
-        match stream_line::parse(bytes) {
-            Line::Blank => Ok(Vec::new()),
-            Line::Unparsable => Ok(vec![StreamRecord::Unparsable]),
-            Line::RejectedContainer => Err(LineFault::Malformed),
-            Line::Object(event) => records(&event),
-        }
+        Ok(self.decode(bytes)?.stream)
     }
 
     fn stderr_line(&self, line: &str) -> Option<FailureDiagnostic> {
         coded_stderr_diagnostic(line)
     }
 
-    fn commit(&mut self) {}
-    fn rollback(&mut self) {}
+    fn commit(&mut self) {
+        self.ids.commit();
+    }
+    fn rollback(&mut self) {
+        self.ids.rollback();
+    }
 }
 
 fn records(event: &Value) -> Result<Vec<StreamRecord>, LineFault> {

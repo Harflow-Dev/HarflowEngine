@@ -116,7 +116,7 @@ fn expand(spec: &Json) -> Vec<Vec<u8>> {
 }
 
 fn replay(case: &Json) -> (StreamAccumulator, bool) {
-    let mut decoder = CodexStreamDecoder;
+    let mut decoder = CodexStreamDecoder::default();
     let mut acc = StreamAccumulator::default();
     let mut drain_failed = false;
     'stdout: for spec in field(case, "lines").as_array().unwrap() {
