@@ -6,6 +6,9 @@ use crate::stream_observation::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+mod exec_records;
+
+const NOTICE_MAX: usize = 100;
 const BACKGROUND_DETAILS_MAX: usize = 100;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -76,7 +79,17 @@ impl StreamAccumulator {
             }
             StreamRecord::Denials(all) => self.denials = all,
             StreamRecord::Result(r) => self.result(r),
-            StreamRecord::Notice(n) => self.notices.push(n),
+            StreamRecord::FinalMessage(text) => {
+                self.summary = Some(text);
+                self.saw_final_message = true;
+            }
+            StreamRecord::TurnCompleted { usage } => self.turn_completed(usage),
+            StreamRecord::RunFailed { subtype } => self.run_failed(subtype),
+            StreamRecord::Notice(n) => {
+                if self.notices.len() < NOTICE_MAX {
+                    self.notices.push(n);
+                }
+            }
             StreamRecord::Unparsable => {
                 self.unparsable_lines = self.unparsable_lines.saturating_add(1);
             }

@@ -75,6 +75,13 @@ pub enum StreamRecord {
     /// Full replacement: the decoder has already unioned and merged.
     Denials(Vec<Denial>),
     Result(ResultFacts),
+    FinalMessage(String),
+    TurnCompleted {
+        usage: Option<Usage>,
+    },
+    RunFailed {
+        subtype: String,
+    },
     Notice(String),
     Unparsable,
 }

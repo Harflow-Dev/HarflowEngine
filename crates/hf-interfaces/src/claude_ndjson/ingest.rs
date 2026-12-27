@@ -9,17 +9,18 @@ use super::{
     normalize::{self, Mode},
     production::tolerant_boundary,
 };
-use crate::py_json::py_truthy;
+use crate::{
+    py_json::py_truthy,
+    stream_line::{self, Line},
+};
 use hf_application::backend_stream::{LineFault, StreamDecoder};
 use hf_domain::{
     backend::BackendRecord,
     ownership::Id,
     stream_observation::{Denial, FailureDiagnostic, JsonText, StreamRecord},
-    text::py_is_whitespace,
     usage_limit::claude_stderr_diagnostic,
 };
 use serde_json::{Map, Value, json};
-use std::borrow::Cow;
 
 const DENIAL_LIMIT_NOTICE: &str = "Permission denial details exceeded the decoder limit.";
 
@@ -108,18 +109,11 @@ impl ClaudeStreamDecoder {
     /// Decodes one stdout line (without its newline). Staged state needs `commit` or `rollback`.
     pub fn decode(&mut self, bytes: &[u8]) -> Result<Decoded, LineFault> {
         self.rollback();
-        if bytes.len() > self.limits.max_line_bytes {
-            return Ok(unparsable());
-        }
-        let text: Cow<str> = String::from_utf8_lossy(bytes);
-        let line = text.trim_matches(py_is_whitespace);
-        if line.is_empty() {
-            return Ok(Decoded::empty());
-        }
-        let Ok(Value::Object(object)) = serde_json::from_str::<Value>(line) else {
-            return Ok(unparsable());
+        let value = match stream_line::parse(bytes) {
+            Line::Blank => return Ok(Decoded::empty()),
+            Line::Unparsable | Line::RejectedContainer => return Ok(unparsable()),
+            Line::Object(value) => value,
         };
-        let value = Value::Object(object);
         if value["type"] == "result" && self.state().results > 0 {
             return Err(LineFault::Malformed);
         }

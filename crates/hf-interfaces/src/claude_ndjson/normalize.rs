@@ -71,7 +71,7 @@ pub(super) fn records(
     Ok(records)
 }
 pub(super) fn valid_string(s: &str, limits: Limits) -> bool {
-    !s.is_empty() && s.len() <= limits.max_identifier_bytes && !s.chars().any(char::is_control)
+    crate::stream_line::valid_string(s, limits.max_identifier_bytes)
 }
 fn string(v: &Value, key: &str, limits: Limits) -> Result<String, BackendError> {
     v[key]

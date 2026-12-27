@@ -1,6 +1,9 @@
 //! Neutral stream facts read from one Claude record.
 //! Evidence: HarflowMCP 3ce4b9d backends/claude.py:289, 1318-1409 (`_ingest_system`, `_ingest_result`).
-use crate::py_json::{py_str, py_truthy};
+use crate::{
+    py_json::{py_str, py_truthy},
+    stream_line::chars,
+};
 use hf_domain::stream_observation::{
     JsonText, ResultClass, ResultFacts, StreamRecord, TerminalResult, UsageDelta,
 };
@@ -21,9 +24,6 @@ const BACKGROUND_TERMINAL: [&str; 6] = [
     "error",
 ];
 
-pub(super) fn chars(text: &str, limit: usize) -> String {
-    text.chars().take(limit).collect()
-}
 fn json_text(value: &Value) -> JsonText {
     JsonText(serde_json::to_string(value).unwrap_or_default())
 }

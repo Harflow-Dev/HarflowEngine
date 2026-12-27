@@ -1,3 +1,4 @@
+use crate::stream_line::{STREAM_IDENTIFIER_BYTES, STREAM_LINE_LIMIT};
 use hf_domain::backend::BackendError;
 
 const STRICT_LINE_BYTES: usize = 1 << 20;
@@ -58,11 +59,9 @@ impl Limits {
             max_event_bytes: STREAM_LINE_LIMIT,
             max_records: 1 << 16,
             max_depth: 128,
-            max_identifier_bytes: 4096,
+            max_identifier_bytes: STREAM_IDENTIFIER_BYTES,
             max_key_bytes: 4096,
             max_collection_members: 1 << 16,
         }
     }
 }
-/// Python `STREAM_LINE_LIMIT` (tasks.py:224).
-pub const STREAM_LINE_LIMIT: usize = 8 << 20;

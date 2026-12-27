@@ -37,6 +37,13 @@ fn has_error_prefix(line: &str) -> bool {
 }
 /// `stderr_usage_limit(line, claude=True)`.
 pub fn claude_stderr_diagnostic(line: &str) -> Option<FailureDiagnostic> {
+    stderr_diagnostic(line, true)
+}
+/// `stderr_usage_limit(line, claude=False)`.
+pub fn coded_stderr_diagnostic(line: &str) -> Option<FailureDiagnostic> {
+    stderr_diagnostic(line, false)
+}
+fn stderr_diagnostic(line: &str, claude: bool) -> Option<FailureDiagnostic> {
     if !has_error_prefix(line) {
         return None;
     }
@@ -54,10 +61,9 @@ pub fn claude_stderr_diagnostic(line: &str) -> Option<FailureDiagnostic> {
         return None;
     }
     let coded = USAGE_CODES.iter().any(|c| contains_word(line, c));
-    if !coded
-        && !line.contains("You've hit your limit")
-        && !line.contains("Credit balance is too low")
-    {
+    let prose = claude
+        && (line.contains("You've hit your limit") || line.contains("Credit balance is too low"));
+    if !(coded || prose) {
         return None;
     }
     Some(FailureDiagnostic {
