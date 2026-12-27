@@ -1,0 +1,29 @@
+{
+  "description": "Synthetic Codex exec stderr oracle. The refusal text was measured on codex-cli 0.163.0.",
+  "files": [
+    {
+      "bytes": 106656,
+      "file": "cases.json",
+      "sha256": "a21ff5ec75dc319d592a0af2dbb81a3555446fe6f69a30d86fd67970316020dd"
+    }
+  ],
+  "generator": {
+    "directory": ".claude-work/engine/streams/c/p23h-corpus",
+    "scripts": [
+      {
+        "bytes": 5486,
+        "file": "gen_corpus.py",
+        "sha256": "bf01d7896c6bf769fcd17428c8bb8a688d3e339bd5910fde6ec19c281c93b16a"
+      }
+    ]
+  },
+  "normalization": "None. Lines are decoded text without the newline.",
+  "platform": "darwin",
+  "reference": {
+    "checkout": "HarflowMCP",
+    "command": "env -i HOME=<new temp dir> PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 <python with tomlkit> -I -B <generator> <output dir>",
+    "head": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+    "python": "3.14.6",
+    "src_tree": "2b46628a21df48410801a9b0c53474401fbd724f"
+  }
+}
