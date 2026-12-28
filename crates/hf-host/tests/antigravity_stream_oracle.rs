@@ -25,9 +25,20 @@ enum Difference {
     Replace(&'static str, &'static str),
     InvalidCount,
     WideUsage,
+    RepeatedDenials(&'static [usize]),
+    ResumeTotals([i64; 5]),
 }
 
 const DIFFERENCES: &[(&str, Difference)] = &[
+    ("denied_two_results", Difference::RepeatedDenials(&[2])),
+    (
+        "capture_resume",
+        Difference::ResumeTotals([12613, 2, 0, 0, 12615]),
+    ),
+    (
+        "capture_live_live_resume",
+        Difference::ResumeTotals([12680, 3, 0, 0, 12683]),
+    ),
     ("line_cut_off", Difference::Fault(2)),
     ("line_cut_off_after_result", Difference::Fault(2)),
     ("line_nan", Difference::Fault(1)),
@@ -180,6 +191,8 @@ impl Difference {
                     }
                 }
             }
+            Self::RepeatedDenials(rows) => remove_repeated_denials(expected, rows),
+            Self::ResumeTotals(local) => resume_totals(expected, local),
             Self::InvalidCount | Self::WideUsage => apply_number(self, expected),
         }
     }
@@ -207,6 +220,102 @@ fn apply_number(difference: Difference, expected: &mut Json) {
         }
     }
 }
+
+fn remove_repeated_denials(expected: &mut Json, rows: &[usize]) {
+    let facts = entry(expected, "facts");
+    for key in ["notices", "denials"] {
+        let items = list(facts, key);
+        assert_eq!(items.len(), rows.len() + 1);
+        assert!(items.iter().all(|item| item == &items[0]));
+        items.truncate(1);
+    }
+    let first = list(entry(expected, "facts"), "notices")[0].clone();
+    for &row in rows {
+        let items = list(&mut list(expected, "rows")[row], "events");
+        let count = items.len();
+        items.retain(|event| {
+            field(event, "kind").as_str() != Some("notice") || field(event, "text") != &first
+        });
+        assert_eq!(items.len() + 1, count);
+    }
+}
+
+fn count(value: &Json) -> i64 {
+    value.as_int().unwrap().to_i64().unwrap()
+}
+
+fn resume_totals(expected: &mut Json, local: [i64; 5]) {
+    // Each listed resume contains one result and one DONE agent response with usage.
+    let facts = entry(expected, "facts");
+    let earlier_turns = count(entry(facts, "num_turns")) - 1;
+    let keys = [
+        "input_tokens",
+        "output_tokens",
+        "thinking_tokens",
+        "cache_read_tokens",
+        "total_tokens",
+    ];
+    let offsets = keys.map(|key| count(entry(entry(facts, "usage"), key)));
+    let subtract = |record: &mut Json| {
+        let turns = entry(record, "num_turns");
+        *turns = Json::int((count(turns) - earlier_turns).max(0));
+        for ((key, total), process) in keys.into_iter().zip(offsets).zip(local) {
+            let token = entry(entry(record, "usage"), key);
+            *token = Json::int((count(token) - (total - process).max(0)).max(0));
+        }
+    };
+    subtract(facts);
+    for event in events(expected).filter(|e| field(e, "kind").as_str() == Some("usage")) {
+        subtract(event);
+    }
+}
+
+fn classify_file_step(expected: &mut Json, active: usize, category: &str, ok: bool) {
+    let rows = list(expected, "rows");
+    let call = &mut list(&mut rows[active], "events")[0];
+    assert_eq!(field(call, "kind").as_str(), Some("tool_call"));
+    assert_eq!(
+        field(call, "tool").as_str(),
+        Some(format!("{category}_file").as_str())
+    );
+    assert_eq!(field(call, "category").as_str(), Some("other"));
+    *entry(call, "category") = Json::text(category);
+    let call_id = field(call, "call_id").clone();
+    // Python already settles these unfamiliar names on the terminal tool row.
+    let settled = &list(&mut rows[active + 1], "events")[0];
+    assert_eq!(field(settled, "kind").as_str(), Some("tool_result"));
+    assert_eq!(field(settled, "call_id"), &call_id);
+    assert_eq!(field(settled, "ok").as_bool(), Some(ok));
+    if ok && category != "read" {
+        assert_eq!(field(settled, "output_tail").as_str(), Some(""));
+    }
+}
+
+type RecordedDifference = fn(&mut Json);
+
+const RECORDED_DIFFERENCES: &[(&str, RecordedDifference)] = &[
+    ("recorded_edit_exit_0", |expected| {
+        classify_file_step(expected, 3, "write", true)
+    }),
+    ("recorded_denied_two_exit_0", |expected| {
+        classify_file_step(expected, 3, "write", false);
+        remove_repeated_denials(expected, &[9]);
+    }),
+    ("recorded_resume_exit_0", |expected| {
+        resume_totals(expected, [2136, 70, 67, 26780, 2206])
+    }),
+    ("recorded_denied_again_exit_0", |expected| {
+        classify_file_step(expected, 3, "write", false);
+        classify_file_step(expected, 8, "write", false);
+        classify_file_step(expected, 13, "edit", false);
+        remove_repeated_denials(expected, &[10, 15]);
+    }),
+    ("recorded_edits_exit_0", |expected| {
+        classify_file_step(expected, 3, "read", true);
+        classify_file_step(expected, 6, "edit", true);
+        classify_file_step(expected, 18, "edit", true);
+    }),
+];
 
 fn normalize_python(python: &mut Json) {
     if let Some(diagnostic) = entry(entry(python, "facts"), "failure_diagnostic").as_object_mut() {
@@ -267,7 +376,9 @@ fn antigravity_stream_matches_python_with_listed_differences() {
 fn recorded_runs_match_python() {
     let cases = parse(RECORDED).unwrap();
     let cases = cases.as_array().unwrap();
-    assert_eq!(cases.len(), 7);
+    assert_eq!(cases.len(), 9);
+    let mut differences = BTreeMap::from_iter(RECORDED_DIFFERENCES.iter().copied());
+    assert_eq!(differences.len(), RECORDED_DIFFERENCES.len());
     for case in cases {
         let id = field(case, "id").as_str().unwrap();
         let (actual, fault) = replay::<AntigravityParser>(case, &AntigravityStreamPolicy);
@@ -280,7 +391,12 @@ fn recorded_runs_match_python() {
             "{id}"
         );
         let python = field(case, "python").clone();
-        let failures = compare(python, actual, None::<fn(&mut Json)>);
+        let failures = compare(python, actual, differences.remove(id));
         assert!(failures.is_empty(), "{id}: {}", failures.join("\n"));
     }
+    assert!(
+        differences.is_empty(),
+        "unused differences: {:?}",
+        differences.keys()
+    );
 }

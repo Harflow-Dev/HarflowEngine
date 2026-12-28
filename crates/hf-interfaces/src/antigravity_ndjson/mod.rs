@@ -1,5 +1,6 @@
 //! Evidence: HarflowMCP 3ce4b9d backends/antigravity.py.
 mod facts;
+mod history;
 mod project;
 
 use crate::{
@@ -17,6 +18,7 @@ pub type AntigravityDrain = StreamDrain<AntigravityParser>;
 
 #[derive(Default)]
 pub struct AntigravityParser {
+    history: history::History,
     projection: project::Projection,
 }
 
@@ -35,12 +37,14 @@ impl LineParser for AntigravityParser {
                 let step = &event["step_update"];
                 session(step, acc)?;
                 acc.apply(StreamRecord::TurnActivity);
+                self.history.step(step);
                 self.projection.step(step)
             }
             Some("result") if event["result"].is_object() => {
                 let result = &event["result"];
-                facts::observe_result(result, acc);
-                self.projection.result(result, acc)
+                let mut history = self.history.result(result);
+                facts::observe_result(result, &mut history, acc);
+                self.projection.result(result, &history.new_denials, acc)
             }
             _ => Projected::default(),
         };

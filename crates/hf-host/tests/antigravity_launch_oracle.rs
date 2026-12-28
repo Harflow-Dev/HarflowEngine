@@ -244,6 +244,41 @@ fn verifier_matches_python_refusals_and_requires_canonical_plans() {
     assert!(accepted >= 12 && stricter > 0);
 }
 
+const PYTHON_DENIAL: &str = "a headless denial ends the run as status SUCCESS at exit 0 — harflow_mcp reports completed with a warning naming what was denied (vibe's policy). The tool step itself still reads DONE; only result.denied_actions says so, so the warning is often the only signal";
+const PYTHON_EFFORT: &str = "agy itself refuses a level it does not know before any model call (exit 1, `invalid --effort \"xhigh\"`), which is why xhigh is outside this backend's vocabulary";
+
+fn compare_caveats(actual: &[impl AsRef<str>], python: &[String], changed: &str, id: &str) {
+    assert_eq!(actual.len(), python.len(), "{id}");
+    let mut used = 0;
+    for (actual, python) in actual.iter().zip(python) {
+        let actual = actual.as_ref();
+        if python == changed {
+            used += 1;
+            assert_ne!(actual, python, "{id}");
+            for version in ["1.2.14", "1.6.4"] {
+                assert!(actual.contains(version), "{id}: {actual}");
+            }
+            let details = if changed == PYTHON_DENIAL {
+                ["DONE", "ERROR"]
+            } else {
+                ["xhigh", "help"]
+            };
+            for detail in details {
+                assert!(actual.contains(detail), "{id}: {actual}");
+            }
+            if changed == PYTHON_DENIAL {
+                assert!(
+                    actual.starts_with(python.split_once(". The tool step").unwrap().0),
+                    "{id}"
+                );
+            }
+        } else {
+            assert_eq!(actual, python, "{id}");
+        }
+    }
+    assert_eq!(used, 1, "{id}: expected one listed caveat");
+}
+
 fn enforcement_row(f: &[&str]) {
     let options = LaunchOptions {
         freedom: Freedom::parse(f[1]).unwrap(),
@@ -277,7 +312,7 @@ fn enforcement_row(f: &[&str]) {
         "{id}"
     );
     assert_eq!(e.network_access.as_str(), f[12], "{id}");
-    assert_eq!(e.caveats, hex_list(f[13]), "{id}");
+    compare_caveats(&e.caveats, &hex_list(f[13]), PYTHON_DENIAL, &id);
 }
 
 #[test]
@@ -332,7 +367,11 @@ fn enforcement_and_capabilities_match_python() {
             "reasoning_effort.native_flag" => effort.native_flag.to_owned(),
             "reasoning_effort.accepted_in_real_run" => flag(effort.accepted_in_real_run),
             "reasoning_effort.levels_change_behaviour" => flag(effort.levels_change_behaviour),
-            "reasoning_effort.caveats" => hexed(effort.caveats).join("\u{0}"),
+            "reasoning_effort.caveats" => {
+                compare_caveats(effort.caveats, &hex_list(value), PYTHON_EFFORT, key);
+                seen += 1;
+                continue;
+            }
             "network_control.can_enable" => freedoms(control.can_enable),
             "network_control.can_block" => freedoms(control.can_block),
             "network_control.caveats" => hexed(control.caveats).join("\u{0}"),

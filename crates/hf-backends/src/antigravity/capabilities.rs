@@ -6,7 +6,7 @@ use hf_domain::{
 
 const EFFORT_CAVEATS: &[&str] = &[
     "measured on the default model only: three paired runs gave 'low' 0/70/0 and 'high' 145/134/138 thinking tokens — non-overlapping, so the levels change behaviour there",
-    "agy itself refuses a level it does not know before any model call (exit 1, `invalid --effort \"xhigh\"`), which is why xhigh is outside this backend's vocabulary",
+    "agy 1.2.14 refused `xhigh` before a model call (exit 1, `invalid --effort \"xhigh\"`). agy 1.6.4 lists it in help; acceptance was not measured, so xhigh stays outside this backend's vocabulary",
     "--effort is refused at startup (exit 1) for a model id that encodes its own level (e.g. gemini-3.8-flash-low conflicts with --effort) and for claude-sonnet-4-6 (--effort is not supported for model) — harflow_mcp cannot know which model ids take it, so a dispatch combining --model with --effort can still die at startup; base family names (gemini-3.8-flash, gemini-3.1-pro) accept it",
 ];
 const NETWORK_CONTROL_CAVEAT: &str = "network=True is accepted as 'impose no barrier of our own', which this backend genuinely delivers by having none to impose — not a claim of reachability: enforcement.network_access stays not_controlled, and the surrounding environment decides. network=False is refused outright: there is no barrier this backend could raise, and a silently-ignored block would be indistinguishable from an enforced one";

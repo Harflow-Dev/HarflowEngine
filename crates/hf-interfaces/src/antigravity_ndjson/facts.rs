@@ -1,7 +1,7 @@
 //! Evidence: HarflowMCP 3ce4b9d backends/{antigravity,base,workflow_diagnostics}.py.
-use super::nonempty;
+use super::{history::ResultHistory, nonempty};
 use crate::{
-    py_json::{py_dumps, py_truthy},
+    py_json::py_dumps,
     stream_diagnostics::{diagnostic, error_envelope},
     stream_events::truncate_head,
     stream_line::chars,
@@ -19,8 +19,22 @@ const MAX_DENIALS: usize = 64;
 const MAX_DENIAL_BYTES: usize = 8 * 1024;
 pub(super) const MAX_NOTICES: usize = 100;
 
-pub(super) fn observe_result(result: &Value, acc: &mut StreamAccumulator) {
-    if let Some(diagnostic) = result_diagnostic(result) {
+pub(super) const TOKEN_KEYS: [&str; 5] = [
+    "input_tokens",
+    "output_tokens",
+    "thinking_tokens",
+    "cache_read_tokens",
+    "total_tokens",
+];
+
+pub(super) fn observe_result(
+    result: &Value,
+    history: &mut ResultHistory<'_>,
+    acc: &mut StreamAccumulator,
+) {
+    if !history.veto_diagnostic
+        && let Some(diagnostic) = result_diagnostic(result)
+    {
         acc.apply(StreamRecord::Diagnostic(diagnostic));
     }
     let is_error = result["status"] != "SUCCESS";
@@ -36,20 +50,26 @@ pub(super) fn observe_result(result: &Value, acc: &mut StreamAccumulator) {
     acc.apply(StreamRecord::Turn(TurnRecord::Finished(FinishedTurn {
         terminal,
         answer: nonempty(&result["response"]).map(str::to_owned),
-        num_turns: result["num_turns"].as_u64(),
-        usage: result["usage"].as_object().map(usage),
+        num_turns: history.num_turns,
+        usage: history.usage.take(),
     })));
-    for notice in notices(result).take(MAX_NOTICES) {
+    for notice in notices(result, &history.new_denials).take(MAX_NOTICES) {
         acc.apply(StreamRecord::Notice(notice));
     }
     let remaining = MAX_DENIALS.saturating_sub(acc.denials.len());
-    acc.denials
-        .extend(denied(result).iter().take(remaining).map(denial));
+    acc.denials.extend(
+        history
+            .new_denials
+            .iter()
+            .copied()
+            .take(remaining)
+            .map(denial),
+    );
 }
 
 fn result_diagnostic(result: &Value) -> Option<FailureDiagnostic> {
     const SOURCE: &str = "stream:result";
-    if result["status"] != "ERROR" || py_truthy(&result["denied_actions"]) {
+    if result["status"] != "ERROR" {
         return None;
     }
     match &result["error"] {
@@ -66,14 +86,7 @@ fn result_diagnostic(result: &Value) -> Option<FailureDiagnostic> {
     }
 }
 
-fn usage(object: &Map<String, Value>) -> Usage {
-    const TOKEN_KEYS: [&str; 5] = [
-        "input_tokens",
-        "output_tokens",
-        "thinking_tokens",
-        "cache_read_tokens",
-        "total_tokens",
-    ];
+pub(super) fn usage(object: &Map<String, Value>) -> Usage {
     let mut usage = Usage::default();
     for (key, value) in object {
         if let Some(count) = value
@@ -96,12 +109,15 @@ pub(super) fn denied(result: &Value) -> &[Value] {
         .map_or(&[], Vec::as_slice)
 }
 
-pub(super) fn notices(result: &Value) -> impl Iterator<Item = String> + '_ {
+pub(super) fn notices<'a>(
+    result: &'a Value,
+    entries: &'a [&'a Value],
+) -> impl Iterator<Item = String> + 'a {
     nonempty(&result["error"])
         .filter(|_| result["status"] != "SUCCESS")
         .into_iter()
         .map(|error| chars(error, 4096))
-        .chain(denied(result).iter().map(denial_notice))
+        .chain(entries.iter().copied().map(denial_notice))
 }
 
 fn denial_notice(entry: &Value) -> String {

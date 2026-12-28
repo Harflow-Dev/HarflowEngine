@@ -67,7 +67,12 @@ impl Projection {
         }
         let state = step["state"].as_str();
         let output = &info["output"];
-        if state == Some("DONE") && matches!(category, "write" | "edit") && !py_truthy(output) {
+        // agy 1.2.14 reads DONE even for a denied write; the newer names read ERROR.
+        if state == Some("DONE")
+            && matches!(category, "write" | "edit")
+            && !matches!(tool.as_str(), Some("write_file" | "edit_file"))
+            && !py_truthy(output)
+        {
             if self.pending.len() < PENDING_WRITES && self.pending_bytes + id.len() <= KEY_BYTES {
                 self.pending.push(id.to_owned());
                 self.pending_bytes += id.len();
@@ -80,7 +85,12 @@ impl Projection {
         }
     }
 
-    pub(super) fn result(&mut self, result: &Value, acc: &StreamAccumulator) -> Projected {
+    pub(super) fn result(
+        &mut self,
+        result: &Value,
+        new_denials: &[&Value],
+        acc: &StreamAccumulator,
+    ) -> Projected {
         let mut denied_write = false;
         for entry in facts::denied(result) {
             let action = &entry["action"];
@@ -121,7 +131,7 @@ impl Projection {
             events.push(events::assistant_text(text, None, None, None));
         }
         events.extend(
-            facts::notices(result)
+            facts::notices(result, new_denials)
                 .take(facts::MAX_NOTICES)
                 .map(|notice| events::notice(&notice, None)),
         );
@@ -195,11 +205,15 @@ fn tool_call(info: &Value, id: &Value, tool: &Value, category: &str) -> Value {
 
 fn category(tool: &Value) -> &'static str {
     match tool.as_str() {
-        Some("view_file" | "read_url_content" | "read_resource") => "read",
+        Some("read_file" | "view_file" | "read_url_content" | "read_resource") => "read",
         Some("grep_search" | "find_by_name" | "list_dir") => "search",
-        Some("write_to_file") => "write",
+        Some("write_file" | "write_to_file") => "write",
         Some(
-            "replace_file_content" | "multi_replace_file_content" | "sed_file" | "notebook_edit",
+            "edit_file"
+            | "replace_file_content"
+            | "multi_replace_file_content"
+            | "sed_file"
+            | "notebook_edit",
         ) => "edit",
         Some("run_command" | "send_command_input" | "command_status") => "shell",
         Some("search_web" | "open_browser_url") => "web",
