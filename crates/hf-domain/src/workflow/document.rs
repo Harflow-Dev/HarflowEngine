@@ -9,7 +9,7 @@ use super::vocab::{INT_DIGIT_LIMIT, MAX_JSON_DEPTH};
 
 /// The exact kind of a JSON value, as Python's `type(value)` tells them apart.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Kind {
+pub(crate) enum Kind {
     Str,
     Bool,
     Int,
@@ -19,7 +19,7 @@ enum Kind {
     List,
 }
 
-fn kind_of(value: &Json) -> Kind {
+pub(crate) fn kind_of(value: &Json) -> Kind {
     match value {
         Json::Null => Kind::Null,
         Json::Bool(_) => Kind::Bool,
@@ -143,7 +143,7 @@ fn shape(value: &JsonObject, table: Shape, path: &str) -> Result<(), DocumentRea
 }
 
 /// Qualify every reachable number for finite, readable JSON serialization.
-fn qualify_numbers(value: &Json) -> Result<(), DocumentReason> {
+pub(crate) fn qualify_numbers(value: &Json) -> Result<(), DocumentReason> {
     let mut pending = Vec::from([value]);
     while let Some(item) = pending.pop() {
         match item {
@@ -167,7 +167,7 @@ fn object_of(value: &Json) -> Option<&JsonObject> {
     value.as_object()
 }
 
-fn candidate(value: &JsonObject) -> Result<(), DocumentReason> {
+pub(crate) fn candidate(value: &JsonObject) -> Result<(), DocumentReason> {
     shape(value, CANDIDATE, "agent")?;
     if let Some(Json::Array(paths)) = value.get("observe_repos") {
         let valid = paths.len() <= MAX_STORED

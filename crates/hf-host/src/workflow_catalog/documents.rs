@@ -48,7 +48,7 @@ fn text_of<'a>(document: &'a JsonObject, key: &str) -> Option<&'a str> {
     document.get(key).and_then(Json::as_str)
 }
 
-fn parse_reason(error: ParseError) -> DocumentReason {
+pub(crate) fn parse_reason(error: ParseError) -> DocumentReason {
     match error {
         ParseError::TooLarge => DocumentReason::TooLarge {
             max_bytes: STORED.max_bytes,

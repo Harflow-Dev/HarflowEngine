@@ -17,6 +17,7 @@ mod store_write;
 
 pub use backends::HostBackends;
 pub use codec::HostCodec;
+pub(crate) use documents::parse_reason;
 pub use ops::{get, list, validate};
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use ops_write::{delete, save};

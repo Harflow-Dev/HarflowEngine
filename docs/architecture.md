@@ -279,3 +279,8 @@ validator decodes historical v2 and declared v4 records individually; private
 v3 fixture admission remains explicit. Required declarations preserve the
 existing untracked execution path, while incidental declarations bind the fixed
 600,000-millisecond policy before T0.
+
+The private [workflow run document](workflow-runs.md) qualifies ordered JSON
+in hf-domain, renders typed refusals in hf-interfaces and composes the bounded
+persisted envelope and read-back proof in hf-host. It opens no command, table
+or capability.

@@ -1,0 +1,25 @@
+# P18a workflow runs
+
+## Stage 1 scope
+
+The internal run document codec reads and writes bounded schema 1 envelopes.
+Domain qualification follows the pinned HarflowMCP `3ce4b9d9` descriptor order.
+The interfaces layer renders refusals. The host proves each candidate reads back
+before returning its bytes.
+
+Deferred authority and the owning slices are listed in
+[Workflow runs](../workflow-runs.md). No command, table or capability is opened.
+
+## Verification
+
+- Comparison with HarflowMCP `3ce4b9d9`: 42,991 recorded cases over 5,957 field
+  locations match in verdict and refusal text. The corpus regenerates byte for
+  byte with hash seeds 0 and 1.
+- Formatting, clippy for all targets of the three touched crates, the hf-domain
+  and hf-interfaces tests, the stored-definition replays, and the architecture
+  and legacy-name checks pass. The full workspace gate has not run for this stage.
+
+Deliberate differences: documents over 4 MiB or 80 levels are refused when
+written; deferred sections are refused by name; lone surrogates are refused and
+malformed values that crash the reference are ordinary refusals; unreadable bytes
+use the wording of stored definitions and a byte order mark is not accepted.

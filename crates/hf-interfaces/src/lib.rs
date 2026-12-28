@@ -59,3 +59,5 @@ pub mod codex_config;
 pub mod codex_ndjson;
 mod stream_diagnostics;
 mod stream_line;
+
+pub mod workflow_run;
