@@ -1,4 +1,4 @@
-//! JSON text as Python's `json.dumps` writes it, in four modes.
+//! JSON text as Python's `json.dumps` writes it, in several layouts.
 use hf_domain::workflow::json::{Json, JsonObject};
 
 use crate::ctl::py_float::repr as float_repr;
@@ -8,6 +8,8 @@ use crate::ctl::py_float::repr as float_repr;
 pub enum Style {
     /// Sorted keys, `,` and `:` separators, ASCII escapes: the bytes that are hashed.
     Canonical,
+    /// Sorted keys, default separators, ASCII escapes.
+    SortedLine,
     /// Insertion order, `, ` and `: ` separators, ASCII escapes: `json.dumps(value)`.
     Line,
     /// Insertion order, `indent=2`, ASCII escapes.
@@ -26,7 +28,7 @@ impl Style {
         match self {
             Style::Canonical => (",", ":"),
             Style::Pretty => (",", ": "),
-            Style::Line | Style::Storage => (", ", ": "),
+            Style::Line | Style::SortedLine | Style::Storage => (", ", ": "),
         }
     }
 }
@@ -103,7 +105,7 @@ impl Writer {
             return;
         }
         let mut entries: Vec<&(String, Json)> = map.entries().iter().collect();
-        if self.style == Style::Canonical {
+        if matches!(self.style, Style::Canonical | Style::SortedLine) {
             entries.sort_by(|left, right| left.0.cmp(&right.0));
         }
         let (_, pair) = self.style.separators();

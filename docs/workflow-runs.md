@@ -33,3 +33,10 @@ An update does not maintain these fields yet:
 | `messages` | P18d |
 | Notification points, terminal points, eviction count and error | P18c |
 | `interaction_history` for accepted answers | The slice that accepts answers |
+
+## Preview
+
+Preview plans native child permissions for a pinned definition tree from
+injected eligibility and approval answers, checks invocation resources and
+worktree use, and returns the definition, contract and preview hashes. The
+repository path arrives resolved. No production adapter answers the questions yet.

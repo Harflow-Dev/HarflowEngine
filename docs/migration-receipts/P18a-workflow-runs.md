@@ -31,3 +31,10 @@ including key order: the initial document, 392 status pairs, suspension fields,
 root markers, attention checkpoints, settling and the completion witness.
 The sequence is refused beyond a signed 64-bit integer. The initial document is
 one write where the reference makes two.
+
+## Stage 3: preview
+
+48 previews of the real reference `preview_workflow_run` match as whole
+documents, including key order, refusal text and the order and number of
+eligibility and approval questions; three candidate-key cases match as well.
+Existing snapshot replays pass unchanged after the scope check was split off.

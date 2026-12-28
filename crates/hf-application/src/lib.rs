@@ -53,6 +53,7 @@ pub mod conversation;
 pub mod ctl;
 
 pub mod workflow;
+pub mod workflow_run;
 
 pub mod task_lifecycle;
 
