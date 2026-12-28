@@ -4,7 +4,8 @@ use hf_application::task_runtime::InvalidIntent;
 use hf_domain::{
     backend_capabilities::{Enforcement, LocalCommit, NetworkAccess},
     launch_options::{
-        ClaudePromptPolicy, Freedom, LaunchOptions, ReasoningEffort, StdinShape, TurnCap,
+        ClaudePromptPolicy, Freedom, LaunchBackend, LaunchOptions, ReasoningEffort, StdinShape,
+        TurnCap,
     },
 };
 use serde_json::{Map, Value, json};
@@ -15,7 +16,7 @@ pub(super) const POLICY_V2: &str = "public-task-v2";
 pub struct LaunchMetadata {
     pub options: LaunchOptions,
     pub shape: StdinShape,
-    pub prompt_policy: ClaudePromptPolicy,
+    pub backend: LaunchBackend,
     pub enforcement: Enforcement,
 }
 
@@ -36,7 +37,7 @@ pub(super) fn insert(object: &mut Map<String, Value>, launch: &LaunchMetadata) {
     let mut transport = json!({"max_turns":o.max_turns.map(TurnCap::get),
         "reasoning_effort":o.reasoning_effort.map(ReasoningEffort::as_str),
         "network":o.network,"stdin":launch.shape.token()});
-    if let Some(token) = launch.prompt_policy.extension() {
+    if let Some(token) = launch.backend.extension() {
         transport["prompt_policy"] = token.into();
     }
     object.insert("launch".into(), transport);
@@ -48,9 +49,12 @@ pub(super) fn valid(launch: &LaunchMetadata, model: Option<&str>) -> bool {
     let o = &launch.options;
     !(o.is_legacy()
         && launch.shape.is_live()
-        && launch.prompt_policy == ClaudePromptPolicy::RecordedMac)
-        && launch.prompt_policy.permits(launch.shape)
-        && launch.shape.is_live() == o.max_turns.is_none()
+        && launch.backend == LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac))
+        && launch.backend.permits(
+            launch.shape,
+            o.max_turns,
+            hf_domain::task_runtime::BackgroundRequirement::Required,
+        )
         && o.model.as_deref() == model
         && launch.enforcement.freedom == o.freedom
 }
@@ -122,16 +126,24 @@ pub(super) fn decode(
             network,
         },
         shape: StdinShape::parse(word(launch, "stdin")?).ok_or(InvalidIntent)?,
-        prompt_policy: match launch.get("prompt_policy") {
-            None => ClaudePromptPolicy::RecordedMac,
-            Some(Value::String(token)) => {
-                ClaudePromptPolicy::from_extension(token).ok_or(InvalidIntent)?
-            }
-            _ => return Err(InvalidIntent),
-        },
+        backend: decode_backend(root, launch)?,
         enforcement: decode_enforcement(root.get("enforcement").ok_or(InvalidIntent)?)?,
     };
     valid(&value, model)
         .then_some(Some(value))
         .ok_or(InvalidIntent)
+}
+
+fn decode_backend(root: &Value, launch: &Value) -> Result<LaunchBackend, InvalidIntent> {
+    match word(root, "backend")? {
+        "codex" if launch.get("prompt_policy").is_none() => Ok(LaunchBackend::Codex),
+        "claude" => Ok(LaunchBackend::Claude(match launch.get("prompt_policy") {
+            None => ClaudePromptPolicy::RecordedMac,
+            Some(Value::String(token)) => {
+                ClaudePromptPolicy::from_extension(token).ok_or(InvalidIntent)?
+            }
+            _ => return Err(InvalidIntent),
+        })),
+        _ => Err(InvalidIntent),
+    }
 }

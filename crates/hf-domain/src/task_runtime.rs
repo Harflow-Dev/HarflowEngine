@@ -35,7 +35,7 @@ pub struct ProductionInvitation {
     pub binding: LifecycleBinding,
     pub reservation: crate::ownership::Id,
     pub ownership_session: crate::ownership::Id,
-    pub session: crate::task_launch::CliSessionId,
+    pub session: Option<crate::task_launch::CliSessionId>,
     pub source: crate::recovery::SourceStamp,
     pub caller: crate::process::ProcessIdentity,
     pub dispatcher: crate::process::ProcessIdentity,

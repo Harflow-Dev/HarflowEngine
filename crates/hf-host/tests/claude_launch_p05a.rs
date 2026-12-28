@@ -81,7 +81,7 @@ fn legacy_projection_equals_the_unrestricted_disclosure() {
     let metadata = LaunchMetadata {
         options: launch,
         shape: StdinShape::Live,
-        prompt_policy: ClaudePromptPolicy::RecordedMac,
+        backend: hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac),
         enforcement: disclosed,
     };
     let task =

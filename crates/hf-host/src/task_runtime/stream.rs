@@ -76,11 +76,12 @@ impl Stream {
         Self::initialize(v, background)
     }
     fn initialize(v: &ProductionInvitation, background: bool) -> Result<Self, Error> {
+        let session = v.session.as_ref().ok_or(Error::Refused)?.as_str();
         let decoder = if background {
             Decoder::new_production_background(
                 v.binding.attempt.clone(),
                 Limits::default(),
-                v.session.as_str(),
+                session,
             )
         } else {
             Decoder::new_production(v.binding.attempt.clone(), Limits::default())
@@ -93,7 +94,7 @@ impl Stream {
             pending_quota_digest: None,
             stop: None,
             background: background.then(Default::default),
-            session: v.session.as_str().into(),
+            session: session.into(),
             attempt: v.binding.attempt.clone(),
             initialized: false,
             terminal: false,

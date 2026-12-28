@@ -17,7 +17,9 @@ pub use protocol_refusal::{decode_not_started, encode_not_started};
 mod launch_validator;
 mod metadata;
 pub use launch_validator::{CanonicalLaunchValidator, LaunchValidator};
-pub use metadata::{InitialLaunchMetadata, decode_metadata, encode_metadata, intent_payload};
+pub use metadata::{
+    InitialLaunchMetadata, decode_metadata, encode_metadata, intent_payload, preflight_projections,
+};
 /// Exactly the canonical Python encode_live_message JSONL representation.
 pub fn encode_live_message(
     prompt: &str,

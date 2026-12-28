@@ -93,7 +93,8 @@ fn the_launch_members_carry_cap_effort_network_and_model() {
 #[test]
 fn linux_policy_is_serialized_inside_launch_and_positional_metadata_is_rejected() {
     let mut launch = Shape::capped(Freedom::WriteInRepo, StdinShape::PipeOnce).launch();
-    launch.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    launch.backend =
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::LinuxStdin);
     let linux_metadata = metadata(Some(launch));
     let document = json_of(&linux_metadata);
     assert_eq!(
@@ -106,7 +107,8 @@ fn linux_policy_is_serialized_inside_launch_and_positional_metadata_is_rejected(
     );
 
     let mut positional = Shape::capped(Freedom::WriteInRepo, StdinShape::Positional).launch();
-    positional.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    positional.backend =
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::LinuxStdin);
     assert_eq!(
         encode_metadata(&metadata(Some(positional))),
         Err(InvalidIntent)
@@ -329,7 +331,8 @@ fn validator_binds_policy_independently_of_an_identical_pipe_once_shape() {
     let (mac_request, mac_invitation) =
         declared_intent_with_policy(&shape, ClaudePromptPolicy::RecordedMac);
     let mut linux_launch = shape.launch();
-    linux_launch.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    linux_launch.backend =
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::LinuxStdin);
     let linux_metadata = create_for(&mac_invitation, Some(linux_launch));
     assert_eq!(
         InitialIntentValidator::validate(&validator, &mac_request, &linux_metadata),
@@ -346,7 +349,8 @@ fn linux_policy_requires_metadata_even_for_legacy_options_and_live_shape() {
         digest: &FakeDigest,
     };
     let mut linux_launch = shape.launch();
-    linux_launch.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    linux_launch.backend =
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::LinuxStdin);
     let create = create_for(&invitation, Some(linux_launch));
     assert!(InitialIntentValidator::validate(&validator, &request, &create).is_ok());
     let document: Value = serde_json::from_slice(&create.metadata).unwrap();

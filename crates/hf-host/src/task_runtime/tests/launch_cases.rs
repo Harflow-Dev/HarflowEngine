@@ -37,7 +37,7 @@ fn long_prompt() -> String {
 fn planned_args(seed: &Seed, prompt: &str, options: &LaunchOptions) -> Vec<String> {
     let codec = LiveCodec;
     let request = LaunchRequest {
-        session: Some(&seed.invitation.session),
+        session: seed.invitation.session.as_ref(),
         prompt,
         cwd: &seed.invitation.cwd,
         options,

@@ -121,7 +121,7 @@ fn invitation() -> ProductionInvitation {
         binding,
         reservation: id(4),
         ownership_session: id(5),
-        session: cli_session(),
+        session: Some(cli_session()),
         source,
         caller: ProcessIdentity::new(
             4500,

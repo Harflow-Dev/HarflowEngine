@@ -80,7 +80,7 @@ pub fn invitation() -> ProductionInvitation {
         binding,
         reservation: id(4),
         ownership_session: id(5),
-        session: cli_session(),
+        session: Some(cli_session()),
         caller: ProcessIdentity::new(4500, 1_768_000_000, 1, boot.into()).unwrap(),
         dispatcher: ProcessIdentity::new(4501, 1_768_000_001, 2, boot.into()).unwrap(),
         ctl: binary("harflow-ctl", 7),
@@ -201,7 +201,9 @@ impl Shape {
         LaunchMetadata {
             options: self.options(),
             shape: self.shape,
-            prompt_policy: ClaudePromptPolicy::RecordedMac,
+            backend: hf_domain::launch_options::LaunchBackend::Claude(
+                ClaudePromptPolicy::RecordedMac,
+            ),
             enforcement: enforcement(self.freedom),
         }
     }
@@ -347,7 +349,7 @@ pub fn declared_request_at_with_policy(
         requirement: Required,
         launch: launch.clone(),
         shape,
-        prompt_policy,
+        backend: hf_domain::launch_options::LaunchBackend::Claude(prompt_policy),
     };
     let mut v = invitation();
     v.cwd = cwd.into();

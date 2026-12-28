@@ -11,7 +11,7 @@ use hf_application::{
 use hf_backends::claude::ClaudeLaunch;
 use hf_domain::{
     backend_capabilities::Enforcement,
-    launch_options::{LaunchOptions, StdinShape},
+    launch_options::{ClaudePromptPolicy, LaunchBackend, LaunchOptions, StdinShape},
     ownership::{Digest, Id},
     prepared_launch::BinaryPin,
     recovery::SourceStamp,
@@ -67,7 +67,7 @@ pub(super) fn admit(request: &RunRequest, deadline: Instant) -> Result<Admitted,
 pub(super) fn admit_with_policy(
     request: &RunRequest,
     deadline: Instant,
-    policy: hf_domain::launch_options::ClaudePromptPolicy,
+    policy: ClaudePromptPolicy,
 ) -> Result<Admitted, Error> {
     let Validated { repo, options } = validate_request(request)?;
     let caller = super::caller_evidence::current(deadline)?;
@@ -104,7 +104,7 @@ pub(super) fn admit_with_policy(
         requirement: request.background_requirement,
         launch: options.clone(),
         shape: planned.shape,
-        prompt_policy: policy,
+        backend: LaunchBackend::Claude(policy),
     };
     let legacy = declared.is_legacy();
     let admission = super::idle_admission::Admission::Declared(declared);
@@ -112,7 +112,7 @@ pub(super) fn admit_with_policy(
         options,
         shape: planned.shape,
         enforcement: planned.enforcement,
-        prompt_policy: policy,
+        backend: LaunchBackend::Claude(policy),
     });
     let metadata = metadata(request, &caller, &task, &session, &admission, launch)?;
     Ok(Admitted {
@@ -144,7 +144,7 @@ pub(super) fn invitation(a: &Admitted, source: SourceStamp) -> Result<Production
         },
         reservation: a.reservation.clone(),
         ownership_session: a.ownership_session.clone(),
-        session: a.session.clone(),
+        session: Some(a.session.clone()),
         source,
         caller: a.caller.chain[1].identity.clone(),
         dispatcher: a.caller.chain[0].identity.clone(),
@@ -171,7 +171,7 @@ fn metadata(
     let metadata = hf_interfaces::task_runtime::encode_metadata(
         &hf_interfaces::task_runtime::InitialLaunchMetadata {
             task: task.clone(),
-            session: session.clone(),
+            session: Some(session.clone()),
             repo: request.repo.clone(),
             title: None,
             model: launch.as_ref().and_then(|l| l.options.model.clone()),
@@ -206,7 +206,7 @@ fn plan_launch(
     repo: &std::path::Path,
     session: &CliSessionId,
     options: &LaunchOptions,
-    policy: hf_domain::launch_options::ClaudePromptPolicy,
+    policy: ClaudePromptPolicy,
 ) -> Result<Planned, Error> {
     let codec = super::binding::LiveCodec;
     let planner = ClaudeLaunch::with_policy(&codec, policy);

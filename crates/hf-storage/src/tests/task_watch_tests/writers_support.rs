@@ -104,6 +104,10 @@ pub(super) fn process(pid: u32) -> ProcessIdentity {
 /// Admits everything; the writers' own invariants are what these tests exercise.
 pub(super) struct Open;
 impl InitialIntentValidator for Open {
+    fn backend(&self, _intent: &LaunchIntentCreate) -> Result<&'static str, InvalidIntent> {
+        Ok("claude")
+    }
+
     fn validate(&self, _: &PreparedRequest, _: &LaunchIntentCreate) -> Result<(), InvalidIntent> {
         Ok(())
     }

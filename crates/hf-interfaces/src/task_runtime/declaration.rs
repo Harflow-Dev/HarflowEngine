@@ -1,10 +1,10 @@
 //! Production declaration namespace. Fixture HFTI v3 is never admitted here.
-use super::decode_invitation;
+use super::invitation::decode_optional;
 use super::invitation::{Reader, decode_with_policy, encode_with_policy, number};
 use super::launch_config::{DeclaredLaunch, declared_configuration, decode_declared_configuration};
 use hf_application::{owner_runtime::DigestPort, task_runtime::InvalidIntent};
 use hf_domain::{
-    launch_options::{ClaudePromptPolicy, LaunchOptions, StdinShape},
+    launch_options::{ClaudePromptPolicy, LaunchBackend, LaunchOptions, StdinShape},
     ownership::Digest,
     task_runtime::{BackgroundRequirement, ProductionInvitation},
 };
@@ -15,7 +15,7 @@ pub struct DecodedInvitation {
     /// Legacy (unrestricted, no options) for historical v2 and legacy-shape declarations.
     pub launch: LaunchOptions,
     pub shape: StdinShape,
-    pub prompt_policy: ClaudePromptPolicy,
+    pub backend: LaunchBackend,
 }
 impl DecodedInvitation {
     pub fn declared(&self) -> Option<DeclaredLaunch> {
@@ -23,7 +23,7 @@ impl DecodedInvitation {
             requirement: self.requirement?,
             launch: self.launch.clone(),
             shape: self.shape,
-            prompt_policy: self.prompt_policy,
+            backend: self.backend,
         })
     }
 }
@@ -78,6 +78,9 @@ fn encode_declared(
     v: &ProductionInvitation,
     declared: &DeclaredLaunch,
 ) -> Result<Vec<u8>, InvalidIntent> {
+    if v.session.is_some() != declared.backend.chooses_session() {
+        return Err(InvalidIntent);
+    }
     let config = declared_configuration(declared)?;
     let nested = encode_with_policy(v, &declared.policy())?;
     let mut out = b"HFTI\x04".to_vec();
@@ -108,6 +111,9 @@ pub(super) fn decode_checked(
     bytes: &[u8],
 ) -> Result<DecodedInvitation, InvalidIntent> {
     let decoded = decode_unchecked(bytes)?;
+    if decoded.invitation.session.is_some() != decoded.backend.chooses_session() {
+        return Err(InvalidIntent);
+    }
     let Some(declared) = decoded.declared() else {
         return Ok(decoded);
     };
@@ -128,7 +134,7 @@ pub(super) fn decode_checked(
 }
 fn decode_unchecked(bytes: &[u8]) -> Result<DecodedInvitation, InvalidIntent> {
     if bytes.starts_with(b"HFTI\x02") {
-        let invitation = decode_invitation(bytes)?;
+        let invitation = decode_optional(bytes)?;
         // A declared configuration cannot be stripped down to historical v2.
         if invitation.configuration_digest.as_str()
             != "6e02a7850e357be797b783eaadf7344fd5bb97ddcba2891452a58aa23d688e11"
@@ -140,7 +146,7 @@ fn decode_unchecked(bytes: &[u8]) -> Result<DecodedInvitation, InvalidIntent> {
             requirement: None,
             launch: LaunchOptions::legacy(),
             shape: StdinShape::Live,
-            prompt_policy: ClaudePromptPolicy::RecordedMac,
+            backend: LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac),
         });
     }
     if bytes.len() > 16384 {
@@ -162,6 +168,6 @@ fn decode_unchecked(bytes: &[u8]) -> Result<DecodedInvitation, InvalidIntent> {
         requirement: Some(declared.requirement),
         launch: declared.launch,
         shape: declared.shape,
-        prompt_policy: declared.prompt_policy,
+        backend: declared.backend,
     })
 }

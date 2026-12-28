@@ -45,6 +45,9 @@ impl Store {
         validator
             .validate(request, intent)
             .map_err(|_| Error::InvalidOwnership)?;
+        let backend = validator
+            .backend(intent)
+            .map_err(|_| Error::InvalidOwnership)?;
         let binding = LifecycleBinding {
             task: intent.task.clone(),
             operation: request.operation.clone(),
@@ -57,7 +60,7 @@ impl Store {
             tx.execute("INSERT INTO ownership_records(operation,session,reservation,attempt,generation,digest,payload,phase,revision,cancelled) VALUES(?1,?2,?3,?4,?5,?6,?7,0,0,0)",params![request.operation.as_str(),request.session.as_str(),request.reservation.as_str(),request.attempt.as_str(),request.generation.as_str(),request.digest.as_str(),request.payload])?;
             tx.execute("INSERT INTO lifecycle_records VALUES(?1,?2,?3,?4,0,NULL,NULL,NULL,?5)",params![intent.task.as_str(),request.operation.as_str(),request.attempt.as_str(),request.generation.as_str(),crate::lifecycle_codec::encode(&ExecutionObservation::default())])?;
             tx.execute("INSERT INTO lifecycle_intents VALUES(?1,?2,?3,?4,?5,?6)",params![intent.task.as_str(),request.digest.as_str(),intent.metadata,intent.metadata_digest.as_str(),intent.prompt.as_bytes(),intent.prompt_digest.as_str()])?;
-            tx.execute("INSERT INTO launch_attempts(name,task_id,generation,state,backend,has_resources,has_worktree) VALUES(?1,?1,?2,'reserved','claude',0,0)",params![intent.task.as_str(),request.generation.as_str()])?;
+            tx.execute("INSERT INTO launch_attempts(name,task_id,generation,state,backend,has_resources,has_worktree) VALUES(?1,?1,?2,'reserved',?3,0,0)",params![intent.task.as_str(),request.generation.as_str(),backend])?;
             lifecycle_read::load(self,tx,&binding)?.ok_or(Error::InvalidOwnership)
         })
     }

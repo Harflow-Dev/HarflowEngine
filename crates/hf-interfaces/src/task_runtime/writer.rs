@@ -1,6 +1,6 @@
 //! Production-only writer handoff. Live parent/self, retained root and binary validation
 //! are mandatory host/platform checks; possession of these bytes grants nothing.
-use super::invitation::{Reader, decode_invitation, encode_invitation, number, text};
+use super::invitation::{Reader, decode_optional, encode_optional, number, text};
 use hf_application::task_runtime::InvalidIntent;
 use hf_domain::{
     ownership::OwnerClaim,
@@ -38,6 +38,15 @@ fn root_valid(root: &str) -> bool {
             .any(|part| part.is_empty() || matches!(part, "." | ".."))
 }
 pub fn encode_writer_bootstrap(v: &WriterBootstrap) -> Result<Vec<u8>, InvalidIntent> {
+    let value = encode_writer_bootstrap_optional(v)?;
+    if v.invitation.session.is_none() {
+        return Err(InvalidIntent);
+    }
+    Ok(value)
+}
+pub(super) fn encode_writer_bootstrap_optional(
+    v: &WriterBootstrap,
+) -> Result<Vec<u8>, InvalidIntent> {
     if !root_valid(&v.root)
         || v.owner.process.pid() == v.writer.pid()
         || v.owner.process.boot_uuid() != v.writer.boot_uuid()
@@ -45,7 +54,7 @@ pub fn encode_writer_bootstrap(v: &WriterBootstrap) -> Result<Vec<u8>, InvalidIn
     {
         return Err(InvalidIntent);
     }
-    let invitation = encode_invitation(&v.invitation)?;
+    let invitation = encode_optional(&v.invitation)?;
     let mut out = b"HFTW\x01".to_vec();
     text(&mut out, &v.root)?;
     number(&mut out, invitation.len() as u64);
@@ -58,6 +67,15 @@ pub fn encode_writer_bootstrap(v: &WriterBootstrap) -> Result<Vec<u8>, InvalidIn
     Ok(out)
 }
 pub fn decode_writer_bootstrap(bytes: &[u8]) -> Result<WriterBootstrap, InvalidIntent> {
+    let value = decode_writer_bootstrap_optional(bytes)?;
+    if value.invitation.session.is_none() {
+        return Err(InvalidIntent);
+    }
+    Ok(value)
+}
+pub(super) fn decode_writer_bootstrap_optional(
+    bytes: &[u8],
+) -> Result<WriterBootstrap, InvalidIntent> {
     if bytes.len() > WRITER_PAYLOAD_BYTES {
         return Err(InvalidIntent);
     }
@@ -70,7 +88,7 @@ pub fn decode_writer_bootstrap(bytes: &[u8]) -> Result<WriterBootstrap, InvalidI
     if len > 16384 {
         return Err(InvalidIntent);
     }
-    let invitation = decode_invitation(r.take(len)?)?;
+    let invitation = decode_optional(r.take(len)?)?;
     let owner = read_owner(&mut r)?;
     let writer = r.process()?;
     let value = WriterBootstrap {
@@ -79,7 +97,7 @@ pub fn decode_writer_bootstrap(bytes: &[u8]) -> Result<WriterBootstrap, InvalidI
         owner,
         writer,
     };
-    if r.at != bytes.len() || encode_writer_bootstrap(&value)? != bytes {
+    if r.at != bytes.len() || encode_writer_bootstrap_optional(&value)? != bytes {
         return Err(InvalidIntent);
     }
     Ok(value)

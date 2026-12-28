@@ -198,7 +198,7 @@ impl Ctx {
         let cwd = std::fs::canonicalize(std::env::current_dir().unwrap()).unwrap();
         let metadata = encode_metadata(&InitialLaunchMetadata {
             task: task.clone(),
-            session: session.clone(),
+            session: Some(session.clone()),
             repo: cwd.to_str().unwrap().into(),
             title: None,
             model: None,
@@ -224,7 +224,7 @@ impl Ctx {
             binding: binding.clone(),
             reservation: id(4),
             ownership_session: id(5),
-            session: session.clone(),
+            session: Some(session.clone()),
             source,
             caller: self.chain.caller.clone(),
             dispatcher: self.chain.dispatcher.clone(),

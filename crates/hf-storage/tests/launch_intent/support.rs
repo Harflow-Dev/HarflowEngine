@@ -63,6 +63,10 @@ pub(super) struct IntentGate {
     pub(super) calls: Cell<usize>,
 }
 impl InitialIntentValidator for IntentGate {
+    fn backend(&self, _intent: &LaunchIntentCreate) -> Result<&'static str, InvalidIntent> {
+        Ok("claude")
+    }
+
     fn validate(&self, _: &PreparedRequest, _: &LaunchIntentCreate) -> Result<(), InvalidIntent> {
         self.calls.set(self.calls.get() + 1);
         if self.refuse {

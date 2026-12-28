@@ -1,7 +1,8 @@
 //! Exact immutable production invitation handoff, distinct from historical HFTW v1.
+use super::WRITER_PAYLOAD_BYTES;
 use super::declaration::decode_checked;
-use super::invitation::{Reader, encode_invitation};
-use super::{WRITER_PAYLOAD_BYTES, decode_writer_bootstrap, encode_writer_bootstrap};
+use super::invitation::{Reader, encode_optional};
+use super::writer::{decode_writer_bootstrap_optional, encode_writer_bootstrap_optional};
 use hf_application::{owner_runtime::DigestPort, task_runtime::InvalidIntent};
 use hf_domain::task_runtime::WriterBootstrap;
 fn invitation_span(bytes: &[u8]) -> Result<(usize, usize), InvalidIntent> {
@@ -47,7 +48,7 @@ fn encode_checked(
     if decoded.invitation != v.invitation {
         return Err(InvalidIntent);
     }
-    replace(&encode_writer_bootstrap(v)?, payload, 2)
+    replace(&encode_writer_bootstrap_optional(v)?, payload, 2)
 }
 pub fn decode_writer_bootstrap_prepared(
     bytes: &[u8],
@@ -71,8 +72,8 @@ fn decode_prepared(
     let (start, end) = invitation_span(bytes)?;
     let payload = bytes.get(start + 8..end).ok_or(InvalidIntent)?.to_vec();
     let decoded = decode_checked(digest, &payload)?;
-    let legacy = replace(bytes, &encode_invitation(&decoded.invitation)?, 1)?;
-    let value = decode_writer_bootstrap(&legacy)?;
+    let legacy = replace(bytes, &encode_optional(&decoded.invitation)?, 1)?;
+    let value = decode_writer_bootstrap_optional(&legacy)?;
     if encode_checked(digest, &value, &payload)? != bytes {
         return Err(InvalidIntent);
     }

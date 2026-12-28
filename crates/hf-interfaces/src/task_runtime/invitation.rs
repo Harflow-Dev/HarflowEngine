@@ -14,7 +14,10 @@ use hf_domain::{
 pub(super) const POLICY: &str = "first-public-task-v1/unrestricted/incidental";
 const BUDGET: &str = "first-public-task-budget-v1";
 pub fn encode_invitation(v: &ProductionInvitation) -> Result<Vec<u8>, InvalidIntent> {
-    encode_with_policy(v, POLICY)
+    if v.session.is_none() {
+        return Err(InvalidIntent);
+    }
+    encode_optional(v)
 }
 /// The invitation with the policy a declared launch names (`DeclaredLaunch::policy`).
 pub(super) fn encode_with_policy(
@@ -35,7 +38,7 @@ pub(super) fn encode_with_policy(
         v.binding.generation.as_str(),
         v.reservation.as_str(),
         v.ownership_session.as_str(),
-        v.session.as_str(),
+        v.session.as_ref().map_or("", CliSessionId::as_str),
         policy,
         BUDGET,
     ] {
@@ -192,7 +195,11 @@ impl Reader<'_> {
     }
 }
 pub fn decode_invitation(bytes: &[u8]) -> Result<ProductionInvitation, InvalidIntent> {
-    decode_with_policy(bytes, POLICY)
+    let value = decode_optional(bytes)?;
+    if value.session.is_none() {
+        return Err(InvalidIntent);
+    }
+    Ok(value)
 }
 pub(super) fn decode_with_policy(
     bytes: &[u8],
@@ -213,7 +220,10 @@ pub(super) fn decode_with_policy(
     };
     let reservation = r.id()?;
     let ownership_session = r.id()?;
-    let session = CliSessionId::new(r.text()?).map_err(|_| InvalidIntent)?;
+    let session = match r.text()? {
+        value if value.is_empty() => None,
+        value => Some(CliSessionId::new(value).map_err(|_| InvalidIntent)?),
+    };
     if r.text() != Ok(policy.into()) || r.text() != Ok(BUDGET.into()) {
         return Err(InvalidIntent);
     }
@@ -247,4 +257,11 @@ pub(super) fn decode_with_policy(
         return Err(InvalidIntent);
     }
     Ok(value)
+}
+
+pub(super) fn encode_optional(value: &ProductionInvitation) -> Result<Vec<u8>, InvalidIntent> {
+    encode_with_policy(value, POLICY)
+}
+pub(super) fn decode_optional(bytes: &[u8]) -> Result<ProductionInvitation, InvalidIntent> {
+    decode_with_policy(bytes, POLICY)
 }

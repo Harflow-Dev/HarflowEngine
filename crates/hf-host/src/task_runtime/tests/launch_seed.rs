@@ -72,7 +72,7 @@ pub(super) fn build_with_policy(
     let codec = LiveCodec;
     let planner = ClaudeLaunch::with_policy(&codec, prompt_policy);
     let request = LaunchRequest {
-        session: Some(&seed.invitation.session),
+        session: seed.invitation.session.as_ref(),
         prompt,
         cwd: &cwd,
         options: launch,
@@ -83,7 +83,7 @@ pub(super) fn build_with_policy(
         requirement: BackgroundRequirement::Required,
         launch: launch.clone(),
         shape: tamper.declared_shape.unwrap_or(shape),
-        prompt_policy,
+        backend: hf_domain::launch_options::LaunchBackend::Claude(prompt_policy),
     };
     let mut enforcement = planner.enforcement(&cwd, launch).expect("enforcement");
     if let Some(edit) = tamper.enforcement {
@@ -97,7 +97,7 @@ pub(super) fn build_with_policy(
         options: launch.clone(),
         shape: tamper.metadata_shape.unwrap_or(declared.shape),
         enforcement,
-        prompt_policy: declared.prompt_policy,
+        backend: declared.backend,
     });
     seed.intent.metadata = encode_metadata(&metadata).unwrap();
     seed.intent.metadata_digest = sha(&seed.intent.metadata);
@@ -107,7 +107,7 @@ pub(super) fn build_with_policy(
         ctx.dir.join("argv.json").to_str().unwrap().into(),
     ));
     seed.env.sort();
-    let session = seed.invitation.session.clone();
+    let session = seed.invitation.session.clone().unwrap();
     let invocation = if tamper.legacy_digest {
         crate::task_runtime::invocation_digest(&session)
     } else {

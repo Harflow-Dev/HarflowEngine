@@ -279,3 +279,43 @@ fn a_late_private_t0_failure_rolls_back_every_intent_and_reservation_row() {
         before_sequence
     );
 }
+
+#[test]
+fn private_t0_persists_the_validated_backend() {
+    use hf_application::task_runtime::{InitialIntentValidator, InvalidIntent};
+    use hf_domain::{ownership::PreparedRequest, task_runtime::LaunchIntentCreate};
+
+    struct CodexGate;
+    impl InitialIntentValidator for CodexGate {
+        fn backend(&self, _: &LaunchIntentCreate) -> Result<&'static str, InvalidIntent> {
+            Ok("codex")
+        }
+
+        fn validate(
+            &self,
+            _: &PreparedRequest,
+            _: &LaunchIntentCreate,
+        ) -> Result<(), InvalidIntent> {
+            Ok(())
+        }
+    }
+
+    let world = world();
+    world
+        .store
+        .prepare_launch_intent(
+            &request(&world.store, 60),
+            &create(A, "Summarize the repository."),
+            &CodexGate,
+            later(5),
+        )
+        .unwrap();
+    assert_eq!(
+        one::<String>(
+            &world.db(),
+            "SELECT backend FROM launch_attempts WHERE name=?1",
+            [A]
+        ),
+        "codex",
+    );
+}

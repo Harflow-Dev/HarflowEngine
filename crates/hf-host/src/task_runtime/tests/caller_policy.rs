@@ -229,11 +229,17 @@ fn injected_dispatch_policy_binds_the_planned_shape_and_launch_metadata() {
     else {
         panic!("declared launch");
     };
-    assert_eq!(declared.prompt_policy, ClaudePromptPolicy::LinuxStdin);
+    assert_eq!(
+        declared.backend,
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::LinuxStdin)
+    );
     assert_eq!(declared.shape, StdinShape::PipeOnce);
     let metadata = hf_interfaces::task_runtime::decode_metadata(&linux.metadata).unwrap();
     let launch = metadata.launch.expect("launch metadata");
-    assert_eq!(launch.prompt_policy, ClaudePromptPolicy::LinuxStdin);
+    assert_eq!(
+        launch.backend,
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::LinuxStdin)
+    );
     assert_eq!(launch.shape, StdinShape::PipeOnce);
 
     let mac =
@@ -242,11 +248,77 @@ fn injected_dispatch_policy_binds_the_planned_shape_and_launch_metadata() {
     let crate::task_runtime::idle_admission::Admission::Declared(declared) = &mac.admission else {
         panic!("declared launch");
     };
-    assert_eq!(declared.prompt_policy, ClaudePromptPolicy::RecordedMac);
+    assert_eq!(
+        declared.backend,
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac)
+    );
     assert_eq!(declared.shape, StdinShape::Positional);
     let metadata = hf_interfaces::task_runtime::decode_metadata(&mac.metadata).unwrap();
     let launch = metadata.launch.expect("launch metadata");
-    assert_eq!(launch.prompt_policy, ClaudePromptPolicy::RecordedMac);
+    assert_eq!(
+        launch.backend,
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac)
+    );
     assert_eq!(launch.shape, StdinShape::Positional);
     assert!(!ctx.root().exists(), "admission does not write state");
+}
+
+#[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
+fn claude_dispatch_accepts_a_root_with_an_unrelated_codex_intent() {
+    use hf_application::owner_runtime::DigestPort;
+    use hf_domain::{
+        launch_options::{LaunchBackend, LaunchOptions, TurnCap},
+        process::ProcessIdentity,
+        task_runtime::BackgroundRequirement,
+    };
+    use hf_interfaces::task_runtime::*;
+
+    isolated("claude_dispatch_accepts_a_root_with_an_unrelated_codex_intent");
+    let _serial = serial_case();
+    require_clean_environment();
+    let ctx = Ctx::new("codex-inventory");
+    let options = LaunchOptions {
+        max_turns: TurnCap::new(3),
+        ..LaunchOptions::legacy()
+    };
+    let mut seed = super::launch_seed::build(
+        &ctx,
+        "read",
+        &options,
+        "Inspect the repository",
+        &Default::default(),
+    );
+    let digest = hf_storage::Sha256Digest;
+    let declared = DeclaredLaunch {
+        requirement: BackgroundRequirement::Required,
+        launch: LaunchOptions::legacy(),
+        shape: StdinShape::Positional,
+        backend: LaunchBackend::Codex,
+    };
+    let configuration = configuration_digest(&digest, &declared).unwrap();
+    let mut metadata = decode_metadata(&seed.intent.metadata).unwrap();
+    let launch = metadata.launch.as_mut().unwrap();
+    launch.options = declared.launch.clone();
+    launch.shape = declared.shape;
+    launch.backend = declared.backend;
+    metadata.session = None;
+    metadata.configuration_reference = configuration.as_str().into();
+    seed.intent.metadata = encode_metadata(&metadata).unwrap();
+    seed.intent.metadata_digest = digest.digest_parts(&[&seed.intent.metadata]);
+    seed.invitation.metadata_digest = seed.intent.metadata_digest.clone();
+    seed.invitation.session = None;
+    seed.invitation.configuration_digest = configuration;
+    seed.invitation.dispatcher =
+        ProcessIdentity::new(999_999, 1, 0, seed.invitation.caller.boot_uuid().into()).unwrap();
+    seed.preparation.payload =
+        encode_declared_launch(&digest, &seed.invitation, &declared).unwrap();
+    seed.preparation.digest = digest.digest_parts(&[&seed.preparation.payload]);
+    super::launch_seed::prepare(&seed).unwrap();
+
+    let (count, hook) = t0_counter();
+    let _hooks = dispatcher_hooks(&ctx, Some(hook));
+    assert!(run(&ctx).is_err());
+    assert_eq!(count.get(), 1, "the new Claude dispatch reached T0");
+    assert_eq!(ctx.fake.starts(), 0);
 }

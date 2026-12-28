@@ -40,7 +40,7 @@ fn launch(
     let launch = hf_interfaces::task_runtime::LaunchMetadata {
         options,
         shape: StdinShape::Positional,
-        prompt_policy: ClaudePromptPolicy::RecordedMac,
+        backend: hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac),
         enforcement: enforcement(Freedom::Publish),
     };
     let mut meta = metadata_for(&v, Some(launch));

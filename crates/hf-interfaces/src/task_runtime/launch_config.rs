@@ -4,11 +4,13 @@ use super::invitation::{Reader, text};
 use hf_application::task_runtime::InvalidIntent;
 use hf_domain::{
     launch_options::{
-        ClaudePromptPolicy, Freedom, LaunchOptions, ReasoningEffort, StdinShape, TurnCap,
+        ClaudePromptPolicy, Freedom, LaunchBackend, LaunchOptions, ReasoningEffort, StdinShape,
+        TurnCap,
     },
     task_runtime::BackgroundRequirement,
 };
 
+const CODEX_PREFIX: &[u8] = b"public-task-v2/codex/background-declaration-v1/";
 const V2_PREFIX: &[u8] = b"public-task-v2/claude/background-declaration-v1/";
 const LEGACY_REQUIRED: &[u8] =
     b"first-public-task-v1/claude/unrestricted/background-declaration-v1/required";
@@ -21,7 +23,7 @@ pub struct DeclaredLaunch {
     pub requirement: BackgroundRequirement,
     pub launch: LaunchOptions,
     pub shape: StdinShape,
-    pub prompt_policy: ClaudePromptPolicy,
+    pub backend: LaunchBackend,
 }
 impl DeclaredLaunch {
     pub fn legacy(requirement: BackgroundRequirement) -> Self {
@@ -29,14 +31,14 @@ impl DeclaredLaunch {
             requirement,
             launch: LaunchOptions::legacy(),
             shape: StdinShape::Live,
-            prompt_policy: ClaudePromptPolicy::RecordedMac,
+            backend: LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac),
         }
     }
     /// The unrestricted, option-free, live shape of the first checkpoint.
     pub fn is_legacy(&self) -> bool {
         self.launch.is_legacy()
             && self.shape.is_live()
-            && self.prompt_policy == ClaudePromptPolicy::RecordedMac
+            && self.backend == LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac)
     }
     /// The nested invitation's policy text (D4): the policy names the authority it grants.
     pub fn policy(&self) -> String {
@@ -49,10 +51,15 @@ impl DeclaredLaunch {
         };
         [
             "public-task-v2/",
+            if self.backend == LaunchBackend::Codex {
+                "codex/"
+            } else {
+                ""
+            },
             self.launch.freedom.as_str(),
             "/",
             requirement,
-            self.prompt_policy
+            self.backend
                 .extension()
                 .map_or("".into(), |s| format!("/{s}"))
                 .as_str(),
@@ -79,12 +86,17 @@ pub fn declared_configuration(declared: &DeclaredLaunch) -> Result<Vec<u8>, Inva
     }
     // Capped shapes are the only ones that carry a cap, and live carries none.
     let options = &declared.launch;
-    if declared.shape.is_live() == options.max_turns.is_some()
-        || !declared.prompt_policy.permits(declared.shape)
+    if !declared
+        .backend
+        .permits(declared.shape, options.max_turns, declared.requirement)
     {
         return Err(InvalidIntent);
     }
-    let mut out = V2_PREFIX.to_vec();
+    let mut out = match declared.backend {
+        LaunchBackend::Claude(_) => V2_PREFIX,
+        LaunchBackend::Codex => CODEX_PREFIX,
+    }
+    .to_vec();
     text(&mut out, options.freedom.as_str())?;
     text(&mut out, declared.shape.token())?;
     text(
@@ -109,7 +121,7 @@ pub fn declared_configuration(declared: &DeclaredLaunch) -> Result<Vec<u8>, Inva
         },
     )?;
     text(&mut out, requirement_token(declared.requirement))?;
-    if let Some(token) = declared.prompt_policy.extension() {
+    if let Some(token) = declared.backend.extension() {
         text(&mut out, token)?;
     }
     Ok(out)
@@ -136,7 +148,10 @@ pub fn decode_declared_configuration(bytes: &[u8]) -> Result<DeclaredLaunch, Inv
             return Ok(legacy);
         }
     }
-    let body = bytes.strip_prefix(V2_PREFIX).ok_or(InvalidIntent)?;
+    let (codex, body) = match bytes.strip_prefix(CODEX_PREFIX) {
+        Some(body) => (true, body),
+        None => (false, bytes.strip_prefix(V2_PREFIX).ok_or(InvalidIntent)?),
+    };
     let mut r = Reader { bytes: body, at: 0 };
     let freedom = Freedom::parse(&r.text()?).ok_or(InvalidIntent)?;
     let shape = StdinShape::parse(&r.text()?).ok_or(InvalidIntent)?;
@@ -167,10 +182,12 @@ pub fn decode_declared_configuration(bytes: &[u8]) -> Result<DeclaredLaunch, Inv
         _ => return Err(InvalidIntent),
     };
     let requirement = decode_requirement(&r.text()?)?;
-    let prompt_policy = if r.at == body.len() {
-        ClaudePromptPolicy::RecordedMac
+    let backend = if codex {
+        LaunchBackend::Codex
+    } else if r.at == body.len() {
+        LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac)
     } else {
-        ClaudePromptPolicy::from_extension(&r.text()?).ok_or(InvalidIntent)?
+        LaunchBackend::Claude(ClaudePromptPolicy::from_extension(&r.text()?).ok_or(InvalidIntent)?)
     };
     let declared = DeclaredLaunch {
         requirement,
@@ -182,7 +199,7 @@ pub fn decode_declared_configuration(bytes: &[u8]) -> Result<DeclaredLaunch, Inv
             network,
         },
         shape,
-        prompt_policy,
+        backend,
     };
     if r.at != body.len() || declared_configuration(&declared)? != bytes {
         return Err(InvalidIntent);

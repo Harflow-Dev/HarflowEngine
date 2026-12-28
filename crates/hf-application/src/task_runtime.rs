@@ -8,6 +8,8 @@ use hf_domain::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InvalidIntent;
 pub trait InitialIntentValidator {
+    fn backend(&self, intent: &LaunchIntentCreate) -> Result<&'static str, InvalidIntent>;
+
     fn validate(
         &self,
         request: &PreparedRequest,

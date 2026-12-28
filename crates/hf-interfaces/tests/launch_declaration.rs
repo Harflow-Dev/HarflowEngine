@@ -41,7 +41,7 @@ fn declared(
             network: None,
         },
         shape,
-        prompt_policy: ClaudePromptPolicy::RecordedMac,
+        backend: hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac),
     }
 }
 #[test]
@@ -135,7 +135,7 @@ fn every_v2_declaration_round_trips_through_its_bytes() {
             network: Some(true),
         },
         shape: StdinShape::PipeOnce,
-        prompt_policy: ClaudePromptPolicy::RecordedMac,
+        backend: hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac),
     };
     assert_eq!(
         decode_declared_configuration(&declared_configuration(&full).unwrap()).unwrap(),
@@ -146,7 +146,8 @@ fn every_v2_declaration_round_trips_through_its_bytes() {
 #[test]
 fn linux_policy_is_an_explicit_canonical_declaration_extension() {
     let mut value = declared(Freedom::WriteInRepo, StdinShape::PipeOnce, Required);
-    value.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    value.backend =
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::LinuxStdin);
     let bytes = declared_configuration(&value).unwrap();
     assert!(bytes.ends_with(b"\0\0\0\x1cclaude-prompt-linux-stdin-v1"));
     assert_eq!(decode_declared_configuration(&bytes).unwrap(), value);
@@ -156,7 +157,8 @@ fn linux_policy_is_an_explicit_canonical_declaration_extension() {
     );
 
     let mut positional = declared(Freedom::WriteInRepo, StdinShape::Positional, Required);
-    positional.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    positional.backend =
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::LinuxStdin);
     assert!(declared_configuration(&positional).is_err());
 }
 

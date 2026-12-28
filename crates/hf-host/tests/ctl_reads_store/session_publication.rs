@@ -23,6 +23,10 @@ const SESSION: &str = "123e4567-e89b-12d3-a456-426614174000";
 
 struct Gate;
 impl InitialIntentValidator for Gate {
+    fn backend(&self, _intent: &LaunchIntentCreate) -> Result<&'static str, InvalidIntent> {
+        Ok("claude")
+    }
+
     fn validate(&self, _: &PreparedRequest, _: &LaunchIntentCreate) -> Result<(), InvalidIntent> {
         Ok(())
     }

@@ -1,6 +1,6 @@
 //! Explicit fixture admission. The production decoder remains HFTI v2 only.
 use super::invitation::{Reader, number};
-use super::metadata::LegacyLaunchValidator;
+use super::metadata::{decode_metadata, participants, validate_initial, validate_spawn};
 use super::{decode_invitation, encode_invitation};
 use hf_application::task_runtime::*;
 use hf_domain::{owner_policy::Requirement, ownership::PreparedRequest, task_runtime::*};
@@ -63,23 +63,29 @@ pub struct FixtureIdleLaunchValidator {
     pub configuration_digest: hf_domain::ownership::Digest,
 }
 impl FixtureIdleLaunchValidator {
-    fn normalized(&self, request: &PreparedRequest) -> Result<PreparedRequest, InvalidIntent> {
+    fn invitation(&self, request: &PreparedRequest) -> Result<ProductionInvitation, InvalidIntent> {
         let invitation = decode_fixture_idle_invitation(&request.payload, self.policy)?;
         if invitation.configuration_digest != self.configuration_digest {
             return Err(InvalidIntent);
         }
-        let mut request = request.clone();
-        request.payload = encode_invitation(&invitation)?;
-        Ok(request)
+        Ok(invitation)
     }
 }
 impl InitialIntentValidator for FixtureIdleLaunchValidator {
+    fn backend(&self, _intent: &LaunchIntentCreate) -> Result<&'static str, InvalidIntent> {
+        Ok("claude")
+    }
+
     fn validate(
         &self,
         request: &PreparedRequest,
         intent: &LaunchIntentCreate,
     ) -> Result<(), InvalidIntent> {
-        InitialIntentValidator::validate(&LegacyLaunchValidator, &self.normalized(request)?, intent)
+        let metadata = decode_metadata(&intent.metadata)?;
+        if metadata.backend().name() != "claude" {
+            return Err(InvalidIntent);
+        }
+        validate_initial(&self.invitation(request)?, request, intent, &metadata)
     }
 }
 impl SpawnProjectionValidator for FixtureIdleLaunchValidator {
@@ -91,11 +97,10 @@ impl SpawnProjectionValidator for FixtureIdleLaunchValidator {
         status: &[u8],
         prompt: &str,
     ) -> Result<(), InvalidIntent> {
-        let mut intent = intent.clone();
-        intent.preparation = self.normalized(&intent.preparation)?;
-        SpawnProjectionValidator::validate(
-            &LegacyLaunchValidator,
-            &intent,
+        InitialIntentValidator::validate(self, &intent.preparation, &intent.create)?;
+        validate_spawn(
+            &decode_metadata(&intent.create.metadata)?,
+            intent,
             facts,
             header,
             status,
@@ -109,6 +114,6 @@ impl RuntimeParticipantDecoder for FixtureIdleLaunchValidator {
         &self,
         request: &PreparedRequest,
     ) -> Result<Vec<hf_domain::process::ProcessIdentity>, InvalidIntent> {
-        LegacyLaunchValidator.participants(&self.normalized(request)?)
+        participants(&self.invitation(request)?, request)
     }
 }

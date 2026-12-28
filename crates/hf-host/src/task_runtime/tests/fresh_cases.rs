@@ -133,6 +133,7 @@ pub(super) const CASES: &[&str] = &[
     "task_runtime::tests::ack_loss::ack_loss_around_started_send_effects_once",
     "task_runtime::tests::caller_policy::run_refuses_detected_agent_ancestry",
     "task_runtime::tests::caller_policy::run_refuses_unreadable_caller_inventory",
+    "task_runtime::tests::caller_policy::claude_dispatch_accepts_a_root_with_an_unrelated_codex_intent",
     "task_runtime::tests::caller_policy::run_refuses_incomplete_ancestry",
     "task_runtime::tests::caller_policy::run_refuses_caller_change_at_final_observation",
     "task_runtime::tests::caller_policy::ordinary_shell_parent_is_not_agent_evidence",

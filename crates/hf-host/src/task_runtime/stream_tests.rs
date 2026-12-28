@@ -51,7 +51,7 @@ pub(super) fn invitation() -> ProductionInvitation {
         binding: binding.clone(),
         reservation: id(4),
         ownership_session: id(5),
-        session: CliSessionId::new(SESSION.into()).unwrap(),
+        session: Some(CliSessionId::new(SESSION.into()).unwrap()),
         source: SourceStamp {
             generation: binding.generation,
             root: file(2),

@@ -1,9 +1,11 @@
 //! The canonical launch validators: they decode the declared invitation with its configuration
-//! digest checked, then apply the legacy checks to the normalized payload. The digest is checked
+//! digest checked, then check the decoded fields against the bound request and metadata. The digest is checked
 //! on every decode, with the port when there is one (`LaunchValidator`) and against the pinned
 //! constants of the legacy shape otherwise (`CanonicalLaunchValidator`, which refuses every
 //! other shape).
-use super::metadata::{LegacyLaunchValidator, decode_metadata};
+use super::metadata::{
+    InitialLaunchMetadata, decode_metadata, participants, validate_initial, validate_spawn,
+};
 use hf_application::{owner_runtime::DigestPort, task_runtime::*};
 use hf_domain::{ownership::PreparedRequest, task_runtime::*};
 
@@ -24,25 +26,20 @@ impl Checked<'_> {
         self,
         request: &PreparedRequest,
         intent: &LaunchIntentCreate,
-    ) -> Result<(), InvalidIntent> {
+    ) -> Result<InitialLaunchMetadata, InvalidIntent> {
         let decoded = self.decode(&request.payload)?;
-        // The metadata states exactly the launch the declaration binds.
         let m = decode_metadata(&intent.metadata)?;
-        let declared_launch = (!decoded.launch.is_legacy()
-            || !decoded.shape.is_live()
-            || decoded.prompt_policy.extension().is_some())
-        .then(|| (decoded.launch.clone(), decoded.shape, decoded.prompt_policy));
-        if m.launch
-            .as_ref()
-            .map(|l| (l.options.clone(), l.shape, l.prompt_policy))
-            != declared_launch
+        let declared_launch = decoded.declared().filter(|launch| !launch.is_legacy());
+        if m.backend() != decoded.backend
+            || m.launch.as_ref().map(|l| (&l.options, l.shape))
+                != declared_launch.as_ref().map(|l| (&l.launch, l.shape))
         {
             return Err(InvalidIntent);
         }
-        let mut normalized = request.clone();
-        normalized.payload = super::encode_invitation(&decoded.invitation)?;
-        InitialIntentValidator::validate(&LegacyLaunchValidator, &normalized, intent)
+        validate_initial(&decoded.invitation, request, intent, &m)?;
+        Ok(m)
     }
+
     fn spawn(
         self,
         intent: &LaunchIntent,
@@ -51,35 +48,28 @@ impl Checked<'_> {
         status: &[u8],
         prompt: &str,
     ) -> Result<(), InvalidIntent> {
-        self.initial(&intent.preparation, &intent.create)?;
-        let mut normalized = intent.clone();
-        normalized.preparation.payload =
-            super::encode_invitation(&self.decode(&intent.preparation.payload)?.invitation)?;
-        SpawnProjectionValidator::validate(
-            &LegacyLaunchValidator,
-            &normalized,
-            facts,
-            header,
-            status,
-            prompt,
-        )
+        let metadata = self.initial(&intent.preparation, &intent.create)?;
+        validate_spawn(&metadata, intent, facts, header, status, prompt)
     }
+
     fn participants(
         self,
         request: &PreparedRequest,
     ) -> Result<Vec<hf_domain::process::ProcessIdentity>, InvalidIntent> {
-        let mut normalized = request.clone();
-        normalized.payload = super::encode_invitation(&self.decode(&request.payload)?.invitation)?;
-        LegacyLaunchValidator.participants(&normalized)
+        participants(&self.decode(&request.payload)?.invitation, request)
     }
 }
 impl InitialIntentValidator for CanonicalLaunchValidator {
+    fn backend(&self, intent: &LaunchIntentCreate) -> Result<&'static str, InvalidIntent> {
+        Ok(decode_metadata(&intent.metadata)?.backend().name())
+    }
+
     fn validate(
         &self,
         request: &PreparedRequest,
         intent: &LaunchIntentCreate,
     ) -> Result<(), InvalidIntent> {
-        Checked(None).initial(request, intent)
+        Checked(None).initial(request, intent).map(|_| ())
     }
 }
 impl SpawnProjectionValidator for CanonicalLaunchValidator {
@@ -103,12 +93,18 @@ impl RuntimeParticipantDecoder for CanonicalLaunchValidator {
     }
 }
 impl InitialIntentValidator for LaunchValidator<'_> {
+    fn backend(&self, intent: &LaunchIntentCreate) -> Result<&'static str, InvalidIntent> {
+        CanonicalLaunchValidator.backend(intent)
+    }
+
     fn validate(
         &self,
         request: &PreparedRequest,
         intent: &LaunchIntentCreate,
     ) -> Result<(), InvalidIntent> {
-        Checked(Some(self.digest)).initial(request, intent)
+        Checked(Some(self.digest))
+            .initial(request, intent)
+            .map(|_| ())
     }
 }
 impl SpawnProjectionValidator for LaunchValidator<'_> {

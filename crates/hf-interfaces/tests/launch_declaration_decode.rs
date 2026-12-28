@@ -27,7 +27,7 @@ fn declared(
             network: None,
         },
         shape,
-        prompt_policy: ClaudePromptPolicy::RecordedMac,
+        backend: hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac),
     }
 }
 fn text(out: &mut Vec<u8>, value: &str) {

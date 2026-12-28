@@ -125,8 +125,8 @@ fn owner_refuses_historical_legacy_for_linux() {
             .unwrap();
     assert!(historical.declared().is_none());
     assert_eq!(
-        historical.prompt_policy,
-        ClaudePromptPolicy::RecordedMac,
+        historical.backend,
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac),
         "extension-free historical invitation defaults to RecordedMac"
     );
     assert_eq!(

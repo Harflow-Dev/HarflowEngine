@@ -195,3 +195,66 @@ impl LaunchPlan {
 }
 
 pub use crate::launch_refusal::CapabilityRefusal;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LaunchBackend {
+    Claude(ClaudePromptPolicy),
+    Codex,
+}
+
+impl LaunchBackend {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Claude(_) => "claude",
+            Self::Codex => "codex",
+        }
+    }
+
+    pub fn chooses_session(self) -> bool {
+        match self {
+            Self::Claude(_) => true,
+            Self::Codex => false,
+        }
+    }
+
+    pub fn extension(self) -> Option<&'static str> {
+        match self {
+            Self::Claude(policy) => policy.extension(),
+            Self::Codex => None,
+        }
+    }
+
+    pub fn permits(
+        self,
+        shape: StdinShape,
+        cap: Option<TurnCap>,
+        requirement: crate::task_runtime::BackgroundRequirement,
+    ) -> bool {
+        match self {
+            Self::Claude(policy) => shape.is_live() == cap.is_none() && policy.permits(shape),
+            Self::Codex => {
+                !shape.is_live()
+                    && cap.is_none()
+                    && requirement == crate::task_runtime::BackgroundRequirement::Required
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod backend_tests {
+    use super::*;
+    use crate::task_runtime::BackgroundRequirement::{Incidental, Required};
+
+    #[test]
+    fn session_ownership_and_shape_follow_the_backend() {
+        let claude = LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac);
+        let codex = LaunchBackend::Codex;
+        assert!(claude.chooses_session());
+        assert!(!codex.chooses_session());
+        assert!(claude.permits(StdinShape::Live, None, Incidental));
+        assert!(!claude.permits(StdinShape::PipeOnce, None, Required));
+        assert!(codex.permits(StdinShape::PipeOnce, None, Required));
+        assert!(!codex.permits(StdinShape::PipeOnce, None, Incidental));
+    }
+}

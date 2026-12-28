@@ -33,7 +33,7 @@ fn declared(
             network: None,
         },
         shape,
-        prompt_policy: ClaudePromptPolicy::RecordedMac,
+        backend: hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac),
     }
 }
 fn v2_invitation(
@@ -75,7 +75,8 @@ fn a_v2_invitation_round_trips_and_binds_its_digest() {
 #[test]
 fn linux_transport_policy_is_bound_by_the_invitation_digest_and_nested_policy() {
     let mut value = declared(Freedom::WriteInRepo, StdinShape::PipeOnce, Required);
-    value.prompt_policy = ClaudePromptPolicy::LinuxStdin;
+    value.backend =
+        hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::LinuxStdin);
     let (inv, bytes) = v2_invitation(&value);
     let decoded = decode_production_invitation_with(&FakeDigest, &bytes).unwrap();
     assert_eq!(decoded.invitation, inv);
@@ -85,7 +86,7 @@ fn linux_transport_policy_is_bound_by_the_invitation_digest_and_nested_policy() 
     assert!(value.policy().ends_with("/claude-prompt-linux-stdin-v1"));
 
     let mut mac = value;
-    mac.prompt_policy = ClaudePromptPolicy::RecordedMac;
+    mac.backend = hf_domain::launch_options::LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac);
     let mut crossed = inv;
     crossed.configuration_digest = configuration_digest(&FakeDigest, &mac).unwrap();
     assert_eq!(

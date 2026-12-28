@@ -4,7 +4,7 @@ use super::Error;
 use hf_application::owner_runtime::DigestPort;
 use hf_application::task_runtime::*;
 use hf_domain::{
-    launch_options::{LaunchOptions, StdinShape},
+    launch_options::{ClaudePromptPolicy, LaunchBackend, LaunchOptions, StdinShape},
     ownership::PreparedRequest,
     task_runtime::*,
 };
@@ -35,10 +35,10 @@ impl Admission {
     }
     /// The launch options and stdin shape this admission binds; legacy and fixtures are the
     /// first checkpoint's unrestricted live shape.
-    pub(super) fn prompt_policy(&self) -> hf_domain::launch_options::ClaudePromptPolicy {
+    pub(super) fn backend(&self) -> LaunchBackend {
         match self {
-            Self::Declared(declared) => declared.prompt_policy,
-            _ => hf_domain::launch_options::ClaudePromptPolicy::RecordedMac,
+            Self::Declared(declared) => declared.backend,
+            _ => LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac),
         }
     }
     pub(super) fn launch(&self) -> (LaunchOptions, StdinShape) {
@@ -144,6 +144,13 @@ impl Admission {
     }
 }
 impl InitialIntentValidator for Admission {
+    fn backend(&self, intent: &LaunchIntentCreate) -> Result<&'static str, InvalidIntent> {
+        LaunchValidator {
+            digest: &hf_storage::Sha256Digest,
+        }
+        .backend(intent)
+    }
+
     fn validate(
         &self,
         request: &PreparedRequest,

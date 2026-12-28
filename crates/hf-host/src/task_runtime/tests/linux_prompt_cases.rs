@@ -32,7 +32,7 @@ fn planned_args(
 ) -> Vec<String> {
     let codec = LiveCodec;
     let request = LaunchRequest {
-        session: Some(&seed.invitation.session),
+        session: seed.invitation.session.as_ref(),
         prompt,
         cwd: &seed.invitation.cwd,
         options,
@@ -81,6 +81,9 @@ fn an_injected_linux_policy_pipes_a_small_capped_prompt_to_the_fake_child_and_cl
     let metadata = hf_interfaces::task_runtime::decode_metadata(&seed.intent.metadata).unwrap();
     let launch = metadata.launch.expect("declared launch metadata");
     assert_eq!(launch.shape, StdinShape::PipeOnce);
-    assert_eq!(launch.prompt_policy, policy);
+    assert_eq!(
+        launch.backend,
+        hf_domain::launch_options::LaunchBackend::Claude(policy)
+    );
     assert_eq!(seed.task_status().as_deref(), Some("completed"));
 }

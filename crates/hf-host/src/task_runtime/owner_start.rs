@@ -5,7 +5,9 @@ use super::{
 };
 use hf_application::backend_launch::{BackendLaunchPlanner, LaunchRequest};
 use hf_domain::{
-    launch_options::{LaunchOptions, LaunchPlan, StdinPlan, StdinShape},
+    launch_options::{
+        ClaudePromptPolicy, LaunchBackend, LaunchOptions, LaunchPlan, StdinPlan, StdinShape,
+    },
     ownership::OwnerClaim,
     task_launch::*,
     task_runtime::*,
@@ -37,13 +39,13 @@ impl Runtime {
         let v = self.entry.invitation();
         let (options, shape) = self.entry.admission.launch();
         let policy = self.prompt_policy;
-        if self.entry.admission.prompt_policy() != policy {
+        if self.entry.admission.backend() != LaunchBackend::Claude(policy) {
             return Err(Error::Refused);
         }
         let codec = super::binding::LiveCodec;
         let planner = hf_backends::claude::ClaudeLaunch::with_policy(&codec, policy);
         let request = LaunchRequest {
-            session: Some(&v.session),
+            session: v.session.as_ref(),
             prompt: &intent.prompt,
             cwd: &v.cwd,
             options: &options,
@@ -77,7 +79,7 @@ impl Runtime {
             v.backend.clone(),
         ));
         let spec = LaunchSpec {
-            session_id: v.session.clone(),
+            session_id: v.session.clone().ok_or(Error::Refused)?,
             prompt: intent.prompt,
             cwd: v.cwd.clone(),
             launch: self.entry.admission.launch().0,
@@ -207,7 +209,7 @@ fn metadata_agrees(
     cwd: &str,
     options: &LaunchOptions,
     shape: StdinShape,
-    policy: hf_domain::launch_options::ClaudePromptPolicy,
+    policy: ClaudePromptPolicy,
     planner: &impl BackendLaunchPlanner,
 ) -> bool {
     let Ok(metadata) = decode_metadata(metadata) else {
@@ -221,5 +223,5 @@ fn metadata_agrees(
         .is_ok_and(|e| launch.enforcement == e)
         && launch.options == *options
         && launch.shape == shape
-        && launch.prompt_policy == policy
+        && launch.backend == LaunchBackend::Claude(policy)
 }
