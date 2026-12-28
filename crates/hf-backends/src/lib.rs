@@ -14,3 +14,4 @@ pub mod backend_launch;
 pub mod claude;
 
 pub mod codex;
+pub mod vibe;
