@@ -27,7 +27,7 @@ impl CliSessionId {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LaunchSpec {
-    pub session_id: CliSessionId,
+    pub session_id: Option<CliSessionId>,
     pub prompt: String,
     pub cwd: String,
     pub launch: crate::launch_options::LaunchOptions,
@@ -66,7 +66,7 @@ pub enum PreparedStdin {
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PreparedInvocation {
-    pub session_id: CliSessionId,
+    pub session_id: Option<CliSessionId>,
     pub executable: DiscoveredBackend,
     /// Excludes argv[0]. The positional shape carries the prompt after `--`; the other shapes
     /// never contain it. Never logged or persisted (its only consumer is the owner's spawn).

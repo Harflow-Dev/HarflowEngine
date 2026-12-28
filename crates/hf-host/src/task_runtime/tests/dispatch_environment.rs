@@ -162,3 +162,123 @@ fn other_admission_errors_keep_the_generic_refusal() {
         assert_eq!(text, "Standalone launch admission refused or incomplete.");
     }
 }
+
+#[test]
+fn codex_filters_before_utf8_validation_and_encoding() {
+    use crate::task_runtime::dispatch_policy::environment_for;
+    use hf_domain::launch_options::LaunchBackend::Codex;
+
+    let mut names = [
+        "HOME",
+        "PATH",
+        "CODEX_HOME",
+        "TMPDIR",
+        "LANG",
+        "LC_ALL",
+        "LC_CTYPE",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "all_proxy",
+        "no_proxy",
+        "SSL_CERT_FILE",
+        "SSL_CERT_DIR",
+        "CODEX_CA_CERTIFICATE",
+    ];
+    names.sort_unstable();
+    let mut input: Input = names.iter().map(|name| (os(name), os("v"))).collect();
+    input.extend([
+        (os("OPENAI_API_KEY"), os("secret")),
+        (os("HARFLOW_TASK_ID"), os("task")),
+        (os("UNLISTED"), OsString::from_vec(vec![0xff])),
+    ]);
+    let (filtered, encoded) = environment_for(Codex, input.clone()).unwrap();
+    assert_eq!(
+        filtered
+            .iter()
+            .map(|(key, _)| key.as_str())
+            .collect::<Vec<_>>(),
+        names
+    );
+    assert_eq!(decode_environment(&encoded).unwrap(), filtered);
+    input.push((os("PATH"), os("duplicate")));
+    assert!(matches!(environment_for(Codex, input), Err(Error::Refused)));
+    assert!(matches!(
+        environment_for(Codex, [(os("HOME"), OsString::from_vec(vec![0xff]))]),
+        Err(Error::Refused)
+    ));
+}
+
+#[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
+fn codex_probe_and_child_receive_only_the_reduced_environment() {
+    use crate::task_runtime::{dispatch_policy::environment_for, launch_backend};
+    use hf_application::task_launch::BackendDiscoveryPort;
+    use hf_domain::{launch_options::LaunchBackend::Codex, process::ProcessExit};
+    use hf_platform::{
+        backend_launch::{PathBackendDiscovery, observe_selection},
+        process::{MacIdentity, RetainedOwnedChild, SpawnSpec},
+    };
+    use std::{fs, os::unix::fs::PermissionsExt, time::Instant};
+
+    super::cancel_subprocess::require_case(
+        "task_runtime::tests::dispatch_environment::codex_probe_and_child_receive_only_the_reduced_environment",
+    );
+    let ctx = super::harness::Ctx::new("codex-environment");
+    let program = ctx.dir.join("codex");
+    fs::write(&program, concat!(
+        "#!/bin/sh\n",
+        "test \"$HOME\" = /selected && test -z \"$OPENAI_API_KEY$HARFLOW_TASK_ID$UNLISTED\" || exit 3\n",
+        "if test \"$1\" = --version; then printf 'codex-cli 0.179.0\\n'; ",
+        "printf 'warning\\n' >&2; fi\n",
+    )).unwrap();
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o700)).unwrap();
+    let (_, encoded) = environment_for(
+        Codex,
+        [
+            (os("PATH"), ctx.dir.as_os_str().to_owned()),
+            (os("HOME"), os("/selected")),
+            (os("OPENAI_API_KEY"), os("secret")),
+            (os("HARFLOW_TASK_ID"), os("task")),
+            (os("UNLISTED"), OsString::from_vec(vec![0xff])),
+        ],
+    )
+    .unwrap();
+    let environment: Vec<_> = decode_environment(&encoded)
+        .unwrap()
+        .into_iter()
+        .map(|(key, value)| (OsString::from(key), OsString::from(value)))
+        .collect();
+    let deadline = super::harness::deadline();
+    let backend = launch_backend::program(Codex);
+    let pin =
+        observe_selection(backend, &environment, &hf_storage::Sha256Digest, deadline).unwrap();
+    let mut discovery = PathBackendDiscovery::new_pinned(
+        backend,
+        hf_storage::Sha256Digest,
+        environment.clone(),
+        pin,
+    );
+    let discovered = discovery.discover(deadline).unwrap();
+    assert_eq!(discovered.version, "0.179.0");
+    let mut child = RetainedOwnedChild::spawn(
+        SpawnSpec {
+            executable: discovered.binary.physical_path.into(),
+            cwd: std::env::current_dir().unwrap(),
+            args: vec![os("exec")],
+            environment,
+            capture_limit: 4096,
+        },
+        &MacIdentity,
+        deadline,
+    )
+    .unwrap();
+    while child.try_wait().unwrap() == ProcessExit::Unobserved {
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    assert_eq!(child.exit(), ProcessExit::Code(0));
+}

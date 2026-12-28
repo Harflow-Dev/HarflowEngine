@@ -16,6 +16,7 @@ const HELPERS: [&str; 3] = [
 const PREFIX: &str = "task_runtime::tests::";
 
 pub(super) const CASES: &[&str] = &[
+    "task_runtime::tests::dispatch_environment::codex_probe_and_child_receive_only_the_reduced_environment",
     "task_runtime::tests::writer_permission_cases::pinned_permission_replay_preserves_result_and_events",
     "task_runtime::tests::writer_permission_boundary_cases::permission_requires_a_closed_turn_and_outstanding_root_tool",
     "task_runtime::tests::writer_permission_boundary_cases::permission_frame_cannot_complete_a_tool_or_supply_denial_authority",
@@ -174,6 +175,7 @@ pub(super) const CASES: &[&str] = &[
     "task_runtime::tests::startup_writer::startup_expired_before_raw_preparation_fails_the_writer_before_any_task",
     "task_runtime::tests::startup_writer::a_spawn_published_after_the_startup_deadline_is_not_committed_or_acknowledged",
     "task_runtime::tests::startup_writer::a_not_started_inside_the_budget_is_committed_and_replied",
+    "task_runtime::tests::startup_writer::claude_writer_refuses_probe_stderr",
     "task_runtime::tests::startup_writer::a_not_started_committed_after_the_startup_deadline_gets_no_reply",
     "task_runtime::tests::startup_cancel::after_retention_cancel_is_recorded_but_never_adopted",
     "task_runtime::tests::burst_cases::unbuffered_burst_completes_without_loss",

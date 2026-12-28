@@ -5,15 +5,13 @@ use super::{
 };
 use hf_application::backend_launch::{BackendLaunchPlanner, LaunchRequest};
 use hf_domain::{
-    launch_options::{
-        ClaudePromptPolicy, LaunchBackend, LaunchOptions, LaunchPlan, StdinPlan, StdinShape,
-    },
+    launch_options::{LaunchBackend, LaunchOptions, LaunchPlan, StdinPlan, StdinShape},
     ownership::OwnerClaim,
     task_launch::*,
     task_runtime::*,
 };
 use hf_interfaces::task_runtime::*;
-use hf_platform::backend_launch::{BackendProgram, PathBackendDiscovery};
+use hf_platform::backend_launch::PathBackendDiscovery;
 use std::{ffi::OsString, time::Duration};
 impl Runtime {
     pub(super) fn initialize(&mut self) -> Result<(), Error> {
@@ -35,15 +33,18 @@ impl Runtime {
     /// effect: argument vector, stdin shape and bytes, enforcement and the bound invocation
     /// digest must all agree with the invitation and the stored metadata, or the launch is
     /// refused before the writer starts and before any probe.
-    fn derive_plan(&self, intent: &LaunchIntentCreate) -> Result<LaunchPlan, Error> {
+    fn derive_plan(
+        &self,
+        intent: &LaunchIntentCreate,
+    ) -> Result<(LaunchPlan, Box<dyn BackendLaunchPlanner>), Error> {
         let v = self.entry.invitation();
         let (options, shape) = self.entry.admission.launch();
-        let policy = self.prompt_policy;
-        if self.entry.admission.backend() != LaunchBackend::Claude(policy) {
+        let backend = self.entry.admission.backend();
+        if matches!(backend, LaunchBackend::Claude(policy) if policy != self.prompt_policy) {
             return Err(Error::Refused);
         }
-        let codec = super::binding::LiveCodec;
-        let planner = hf_backends::claude::ClaudeLaunch::with_policy(&codec, policy);
+        let metadata = decode_metadata(&intent.metadata).map_err(|_| Error::Refused)?;
+        let planner = stored_planner(backend, &metadata);
         let request = LaunchRequest {
             session: v.session.as_ref(),
             prompt: &intent.prompt,
@@ -57,11 +58,11 @@ impl Runtime {
         let template = plan.template().ok_or(Error::Refused)?;
         if plan.shape() != shape
             || super::invocation_digest_for(&options, shape, template) != v.invocation_digest
-            || !metadata_agrees(&intent.metadata, &v.cwd, &options, shape, policy, &planner)
+            || !metadata_agrees(metadata, &v.cwd, &options, shape, backend, planner.as_ref())
         {
             return Err(Error::Refused);
         }
-        Ok(plan)
+        Ok((plan, planner))
     }
     /// Probes the backend and spawns the agent with exactly the derived plan, binding the
     /// executable identity.
@@ -71,24 +72,26 @@ impl Runtime {
         environment: Vec<(OsString, OsString)>,
     ) -> Result<(), Error> {
         let v = self.entry.invitation().clone();
-        let plan = self.derive_plan(&intent)?;
+        let (plan, planner) = self.derive_plan(&intent)?;
+        let backend = self.entry.admission.backend();
         self.discovery = Some(PathBackendDiscovery::new_pinned(
-            BackendProgram::Claude,
+            super::launch_backend::program(backend),
             hf_storage::Sha256Digest,
             environment.clone(),
             v.backend.clone(),
         ));
         let spec = LaunchSpec {
-            session_id: v.session.clone().ok_or(Error::Refused)?,
+            session_id: v.session.clone(),
             prompt: intent.prompt,
             cwd: v.cwd.clone(),
             launch: self.entry.admission.launch().0,
         };
-        let preparation = hf_backends::backend_launch::prepare_claude_with_policy(
+        let preparation = hf_backends::backend_launch::prepare(
             &spec,
             self.discovery.as_mut().ok_or(Error::Refused)?,
-            &super::binding::LiveCodec,
-            self.prompt_policy,
+            planner.as_ref(),
+            super::launch_backend::version(backend),
+            backend.name(),
             self.startup,
         );
         let prepared = match preparation {
@@ -133,7 +136,7 @@ impl Runtime {
             self.startup,
         )?;
         if v.configuration_digest != self.entry.admission.configuration()?
-            || v.expected_version != hf_backends::backend_launch::CLAUDE_VERSION
+            || v.expected_version != super::launch_backend::version(self.entry.admission.backend())
         {
             return Err(Error::Refused);
         }
@@ -205,23 +208,103 @@ fn stdin_shape(stdin: PreparedStdin) -> StdinShape {
 /// The stored launch metadata states exactly the declared launch and the enforcement the
 /// backend discloses for it. Legacy launches carry none.
 fn metadata_agrees(
-    metadata: &[u8],
+    metadata: hf_interfaces::task_runtime::InitialLaunchMetadata,
     cwd: &str,
     options: &LaunchOptions,
     shape: StdinShape,
-    policy: ClaudePromptPolicy,
-    planner: &impl BackendLaunchPlanner,
+    backend: LaunchBackend,
+    planner: &dyn BackendLaunchPlanner,
 ) -> bool {
-    let Ok(metadata) = decode_metadata(metadata) else {
-        return false;
-    };
     let Some(launch) = metadata.launch else {
-        return options.is_legacy() && shape.is_live() && policy.extension().is_none();
+        return options.is_legacy()
+            && shape.is_live()
+            && matches!(backend, LaunchBackend::Claude(policy) if policy.extension().is_none());
     };
     planner
         .enforcement(cwd, options)
         .is_ok_and(|e| launch.enforcement == e)
         && launch.options == *options
         && launch.shape == shape
-        && launch.backend == LaunchBackend::Claude(policy)
+        && launch.backend == backend
+}
+
+fn stored_planner(
+    backend: LaunchBackend,
+    metadata: &hf_interfaces::task_runtime::InitialLaunchMetadata,
+) -> Box<dyn BackendLaunchPlanner> {
+    let roots = metadata
+        .launch
+        .as_ref()
+        .filter(|_| backend == LaunchBackend::Codex)
+        .map(|launch| launch.enforcement.writable_roots.clone())
+        .unwrap_or_default();
+    super::launch_backend::planner(backend, roots)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+    use hf_domain::{launch_options::Freedom, task_read::TaskId};
+
+    #[test]
+    fn codex_owner_rederives_enforcement_from_stored_roots_after_config_edit() {
+        let backend = LaunchBackend::Codex;
+        let options = LaunchOptions {
+            freedom: Freedom::WriteInRepo,
+            ..LaunchOptions::legacy()
+        };
+        let home = std::fs::canonicalize(std::env::temp_dir())
+            .unwrap()
+            .join(format!("hf-owner-codex-config-{}", std::process::id()));
+        std::fs::create_dir(&home).unwrap();
+        struct Cleanup(std::path::PathBuf);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let scratch = Cleanup(home);
+        let config = scratch.0.join("config.toml");
+        let environment = [("CODEX_HOME".into(), scratch.0.as_os_str().to_owned())];
+        let enforcement = |root| {
+            std::fs::write(
+                &config,
+                format!("[sandbox_workspace_write]\nwritable_roots = ['{root}']\n"),
+            )
+            .unwrap();
+            let roots = super::super::dispatch_request::configured_roots(backend, &environment);
+            super::super::launch_backend::planner(backend, roots)
+                .enforcement("/repo", &options)
+                .unwrap()
+        };
+        let original = enforcement("/before");
+        assert_eq!(original.writable_roots.last().unwrap(), "/before");
+        let metadata = InitialLaunchMetadata {
+            task: TaskId::new("task".into()).unwrap(),
+            session: None,
+            repo: "/repo".into(),
+            title: None,
+            model: None,
+            created_at: "2026-12-28T00:00:00Z".into(),
+            caller_reference: "caller".into(),
+            configuration_reference: "a".repeat(64),
+            launch: Some(LaunchMetadata {
+                options: options.clone(),
+                shape: StdinShape::Positional,
+                backend,
+                enforcement: original.clone(),
+            }),
+        };
+        assert_ne!(enforcement("/after"), original);
+        let planner = stored_planner(backend, &metadata);
+        assert!(metadata_agrees(
+            metadata,
+            "/repo",
+            &options,
+            StdinShape::Positional,
+            backend,
+            planner.as_ref()
+        ));
+    }
 }

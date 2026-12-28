@@ -7,7 +7,7 @@ use hf_application::task_runtime::InvalidIntent;
 use hf_domain::{process::ProcessExit, task_runtime::*};
 
 pub(super) fn probe(out: &mut Vec<u8>, v: &ProbeAttestation) -> Result<(), InvalidIntent> {
-    if v.exit != ProcessExit::Code(0) || v.stdout_bytes > 4096 || v.stderr_bytes != 0 {
+    if v.exit != ProcessExit::Code(0) || v.stdout_bytes > 4096 || v.stderr_bytes > 4096 {
         return Err(InvalidIntent);
     }
     process(out, &v.child)?;

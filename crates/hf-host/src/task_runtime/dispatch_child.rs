@@ -154,6 +154,7 @@ fn exchange_admitted(
     deadline: Instant,
     payload: InvitationPayload<'_>,
 ) -> Result<Reply, Error> {
+    let backend = payload.admission.backend();
     send_launch(
         payload.admission,
         channel,
@@ -174,6 +175,7 @@ fn exchange_admitted(
             || e.revision != 2
             || e.ownership_revision != 1
             || e.writer == *identity
+            || !super::not_started::valid_probe_stderr(backend, refusal.proof.stderr_bytes)
             || refusal.proof.backend_digest != invitation.backend.digest
             || refusal.proof.child == *identity
             || refusal.proof.child == e.writer

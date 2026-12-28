@@ -204,3 +204,27 @@ fn a_not_started_committed_after_the_startup_deadline_gets_no_reply() {
     assert!(at >= secs(4.4), "{at:?}");
     assert!(rig.reply_within(secs(0.5)).is_err(), "no reply");
 }
+
+#[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
+fn claude_writer_refuses_probe_stderr() {
+    require_case("task_runtime::tests::startup_writer::claude_writer_refuses_probe_stderr");
+    let _serial = serial_case();
+    let (ctx, seed) = seeded("sw-refusal-stderr");
+    let mut rig = WriterRig::spawn(&ctx, &seed, &WriterConfig::default(), secs(10.0));
+    rig.ready();
+    rig.send_intent(&seed);
+    rig.ack_within(secs(5.0)).expect("intent acknowledgement");
+    let mut operation = refusal(&ctx, &seed);
+    let WriterOperation::NotStarted { proof, .. } = &mut operation else {
+        unreachable!();
+    };
+    proof.stderr_bytes = 1;
+    rig.send(operation);
+    assert!(rig.reply_within(secs(5.0)).is_err());
+    assert_eq!(
+        rig.wait_tag(secs(5.0)).expect("writer refusal").0,
+        "service"
+    );
+    assert_eq!(seed.task_status(), None);
+}

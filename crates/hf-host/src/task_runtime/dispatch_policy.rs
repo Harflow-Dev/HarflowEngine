@@ -2,7 +2,11 @@
 use super::Error;
 use hf_application::{backend_launch::check_launch_options, ctl::task_run::RunRequest};
 use hf_backends::claude::CLAUDE_CAPABILITIES;
-use hf_domain::{environment::environment_fits, launch_options::LaunchOptions, text::py_is_blank};
+use hf_domain::{
+    environment::environment_fits,
+    launch_options::{ClaudePromptPolicy, LaunchBackend, LaunchOptions},
+    text::py_is_blank,
+};
 use hf_platform::task_runtime::caller::CallerObservation;
 use std::{
     ffi::OsString,
@@ -63,9 +67,13 @@ pub(super) fn worker_marked() -> bool {
 /// A request that passed every pre-effect check; the options are re-derived, never trusted.
 pub(super) struct Validated {
     pub repo: PathBuf,
+    pub backend: LaunchBackend,
     pub options: LaunchOptions,
 }
-pub(super) fn validate_request(request: &RunRequest) -> Result<Validated, Error> {
+pub(super) fn validate_request(
+    request: &RunRequest,
+    policy: ClaudePromptPolicy,
+) -> Result<Validated, Error> {
     if worker_marked() {
         return Err(Error::Refused);
     }
@@ -91,12 +99,44 @@ pub(super) fn validate_request(request: &RunRequest) -> Result<Validated, Error>
     {
         return Err(Error::Refused);
     }
-    Ok(Validated { repo, options })
+    Ok(Validated {
+        repo,
+        options,
+        backend: LaunchBackend::Claude(policy),
+    })
 }
 
 type EncodedEnvironment = (Vec<(String, String)>, Vec<u8>);
-pub(super) fn environment() -> Result<EncodedEnvironment, Error> {
-    environment_from(std::env::vars_os())
+pub(super) fn environment_for(
+    backend: LaunchBackend,
+    values: impl IntoIterator<Item = (OsString, OsString)>,
+) -> Result<EncodedEnvironment, Error> {
+    environment_from(values.into_iter().filter(|(key, _)| {
+        backend != LaunchBackend::Codex || codex_environment_name(key.as_encoded_bytes())
+    }))
+}
+
+fn codex_environment_name(key: &[u8]) -> bool {
+    key.starts_with(b"LC_")
+        || matches!(
+            key,
+            b"HOME"
+                | b"PATH"
+                | b"CODEX_HOME"
+                | b"TMPDIR"
+                | b"LANG"
+                | b"HTTP_PROXY"
+                | b"HTTPS_PROXY"
+                | b"ALL_PROXY"
+                | b"NO_PROXY"
+                | b"http_proxy"
+                | b"https_proxy"
+                | b"all_proxy"
+                | b"no_proxy"
+                | b"SSL_CERT_FILE"
+                | b"SSL_CERT_DIR"
+                | b"CODEX_CA_CERTIFICATE"
+        )
 }
 /// Orders, bounds and encodes a caller environment. Non-UTF-8 text and key-shape failures
 /// are the generic refusal; only the count and size bounds have their own error.

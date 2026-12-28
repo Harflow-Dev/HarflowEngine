@@ -42,7 +42,7 @@ impl LiveInputCodecPort for Codec {
 
 fn spec() -> LaunchSpec {
     LaunchSpec {
-        session_id: CliSessionId::new("123e4567-e89b-12d3-a456-426614174000".into()).unwrap(),
+        session_id: Some(CliSessionId::new("123e4567-e89b-12d3-a456-426614174000".into()).unwrap()),
         prompt: "Inspect the current source tree.".into(),
         cwd: "/workspace/project".into(),
         launch: LaunchOptions::legacy(),
@@ -100,7 +100,7 @@ fn invocation_uses_the_measured_binary_and_fixed_live_protocol_without_prompt_ar
     assert_eq!(prepared.executable.version, CLAUDE_VERSION);
     assert_eq!(prepared.session_id, spec.session_id);
     assert_eq!(
-        prepared.session_id.as_str(),
+        prepared.session_id.as_ref().unwrap().as_str(),
         "123e4567-e89b-12d3-a456-426614174000"
     );
     assert_eq!(
@@ -285,4 +285,51 @@ fn a_discovered_codex_is_invalid_for_claude_whatever_its_version() {
         );
         assert_eq!(discovery.calls.get(), 1);
     }
+}
+
+#[test]
+fn codex_prepares_without_a_session_and_pins_its_program_and_version() {
+    use hf_backends::{
+        backend_launch::{CODEX_VERSION, prepare},
+        codex::CodexLaunch,
+    };
+
+    let spec = LaunchSpec {
+        session_id: None,
+        prompt: "-".into(),
+        ..spec()
+    };
+    let mut executable = discovered("0.179.0");
+    executable.binary.logical_path = "/opt/homebrew/bin/codex".into();
+    let mut discovery = Discovery {
+        calls: Cell::new(0),
+        result: Ok(executable.clone()),
+    };
+    let planner = CodexLaunch::default();
+    let invocation = prepare(
+        &spec,
+        &mut discovery,
+        &planner,
+        CODEX_VERSION,
+        "codex",
+        deadline(),
+    )
+    .unwrap();
+    assert_eq!(invocation.session_id, None);
+    assert_eq!(invocation.executable, executable);
+    assert_eq!(invocation.stdin, PreparedStdin::PipeOnce);
+    assert_eq!(invocation.initial_input, b"-");
+    executable.version = "0.179.1".into();
+    discovery.result = Ok(executable);
+    assert_eq!(
+        prepare(
+            &spec,
+            &mut discovery,
+            &planner,
+            CODEX_VERSION,
+            "codex",
+            deadline()
+        ),
+        Err(LaunchRefusal::UnsupportedVersion),
+    );
 }

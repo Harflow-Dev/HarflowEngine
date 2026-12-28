@@ -16,7 +16,7 @@ pub fn create(
 ) -> Result<TaskCreate, Error> {
     let initial = InitialProjectionFacts {
         task: &m.task,
-        backend: "claude",
+        backend: m.backend().name(),
         repo_path: &m.repo,
         session_id: m.session.as_ref().map(|session| session.as_str()),
         status: "running",
@@ -30,7 +30,7 @@ pub fn create(
         spawn_projection_for(&initial, m.launch.as_ref()).map_err(|_| Error::Refused)?;
     let facts = TaskFacts {
         id: m.task.clone(),
-        backend: "claude".into(),
+        backend: initial.backend.into(),
         repo_path: m.repo.clone(),
         session_id: m.session.as_ref().map(|session| session.as_str().into()),
         status: "running".into(),

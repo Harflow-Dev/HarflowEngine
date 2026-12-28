@@ -319,7 +319,7 @@ fn unsupported_version_not_started_proof_is_typed_bounded_and_roundtrips() {
             ..proof.clone()
         },
         ProbeAttestation {
-            stderr_bytes: 1,
+            stderr_bytes: 4097,
             ..proof
         },
     ] {

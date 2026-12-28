@@ -1,4 +1,4 @@
-//! Normal Claude preparation, distinct from closed offline/qualification routes.
+//! Normal backend preparation, distinct from closed offline/qualification routes.
 // Evidence: HarflowMCP b475c408fe9feb84409cf147550d1436030789d5,
 // src/harflow_mcp/backends/claude.py::_common/_invocation/encode_live_message.
 // docs/backend-cli-facts.md records live JSONL input and bypassPermissions
@@ -19,6 +19,7 @@ use std::time::Instant;
 
 // Recorded CLI version, not an executable hash or test-backend selector.
 pub const CLAUDE_VERSION: &str = "2.1.322";
+pub const CODEX_VERSION: &str = "0.179.0";
 pub const MAX_PROMPT_BYTES: usize = 1_048_576;
 
 pub struct ClaudePreparation<D, C> {
@@ -99,13 +100,29 @@ pub fn prepare_claude_with_policy(
     policy: ClaudePromptPolicy,
     deadline: Instant,
 ) -> Result<PreparedInvocation, LaunchRefusal> {
+    prepare(
+        spec,
+        discovery,
+        &ClaudeLaunch::with_policy(codec, policy),
+        CLAUDE_VERSION,
+        "claude",
+        deadline,
+    )
+}
+pub fn prepare(
+    spec: &LaunchSpec,
+    discovery: &mut impl BackendDiscoveryPort,
+    planner: &(impl BackendLaunchPlanner + ?Sized),
+    expected_version: &str,
+    program: &str,
+    deadline: Instant,
+) -> Result<PreparedInvocation, LaunchRefusal> {
     validate_spec(spec)?;
     if Instant::now() >= deadline {
         return Err(LaunchRefusal::Deadline);
     }
-    let planner = ClaudeLaunch::with_policy(codec, policy);
     let request = LaunchRequest {
-        session: Some(&spec.session_id),
+        session: spec.session_id.as_ref(),
         prompt: &spec.prompt,
         cwd: &spec.cwd,
         options: &spec.launch,
@@ -113,7 +130,7 @@ pub fn prepare_claude_with_policy(
     let plan = planner.plan(&request).map_err(refusal)?;
     planner.verify(&request, &plan).map_err(refusal)?;
     let executable = discovery.discover(deadline)?;
-    validate_discovery(&executable)?;
+    validate_discovery(&executable, expected_version, program)?;
     if Instant::now() >= deadline {
         return Err(LaunchRefusal::Deadline);
     }
@@ -131,17 +148,21 @@ pub fn prepare_claude_with_policy(
         stdin,
     })
 }
-fn validate_discovery(value: &DiscoveredBackend) -> Result<(), LaunchRefusal> {
+fn validate_discovery(
+    value: &DiscoveredBackend,
+    expected_version: &str,
+    program: &str,
+) -> Result<(), LaunchRefusal> {
     let binary = &value.binary;
     if !valid_path(&binary.logical_path)
         || !valid_path(&binary.physical_path)
         || binary.metadata.identity.inode == 0
         || binary.metadata.length == 0
-        || binary.logical_path.rsplit('/').next() != Some("claude")
+        || binary.logical_path.rsplit('/').next() != Some(program)
     {
         return Err(LaunchRefusal::InvalidDiscovery);
     }
-    if value.version != CLAUDE_VERSION {
+    if value.version != expected_version {
         return Err(LaunchRefusal::UnsupportedVersion);
     }
     Ok(())

@@ -1,7 +1,10 @@
 //! Positive pre-agent refusal over the original authenticated owner/writer channel.
 use super::{Error, WriterEntry, io, owner_runtime::Runtime};
 use hf_application::task_runtime::{InvalidIntent, PreAgentRefusalAdmission};
-use hf_domain::{ownership::Phase, task_lifecycle::LifecycleEvidence, task_runtime::*};
+use hf_domain::{
+    launch_options::LaunchBackend, ownership::Phase, task_lifecycle::LifecycleEvidence,
+    task_runtime::*,
+};
 use hf_interfaces::task_runtime::*;
 pub(super) fn writer(
     entry: &mut WriterEntry,
@@ -9,12 +12,13 @@ pub(super) fn writer(
     reason: String,
     deadline: std::time::Instant,
 ) -> Result<NotStarted, Error> {
+    let backend = entry.writer().admission.backend();
     let v = &entry.bootstrap().invitation;
     if reason != "unsupported_version"
         || proof.backend_digest != v.backend.digest
         || proof.exit != hf_domain::process::ProcessExit::Code(0)
         || proof.stdout_bytes > 4096
-        || proof.stderr_bytes != 0
+        || !valid_probe_stderr(backend, proof.stderr_bytes)
         || proof.child == entry.bootstrap().owner.process
         || proof.child == entry.bootstrap().writer
     {
@@ -95,4 +99,26 @@ pub(super) fn owner(runtime: &mut Runtime) -> Result<(), Error> {
     runtime.settle_writer_by(startup)?;
     io::send(runtime.entry.channel(), frame, startup)?;
     Err(Error::NotStarted(reason))
+}
+
+pub(super) fn valid_probe_stderr(backend: LaunchBackend, bytes: u64) -> bool {
+    match backend {
+        LaunchBackend::Claude(_) => bytes == 0,
+        LaunchBackend::Codex => bytes <= 4096,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hf_domain::launch_options::ClaudePromptPolicy;
+
+    #[test]
+    fn stderr_bound_depends_on_the_declared_backend() {
+        let claude = LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac);
+        assert!(valid_probe_stderr(claude, 0));
+        assert!(!valid_probe_stderr(claude, 1));
+        assert!(valid_probe_stderr(LaunchBackend::Codex, 4096));
+        assert!(!valid_probe_stderr(LaunchBackend::Codex, 4097));
+    }
 }

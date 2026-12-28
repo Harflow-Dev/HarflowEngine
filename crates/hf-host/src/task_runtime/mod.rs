@@ -1,6 +1,7 @@
 //! Same-release task composition, independent of the diagnostic fixture runtime.
 mod binding;
 mod idle_admission;
+mod launch_backend;
 #[cfg(test)]
 use idle_admission::fixture_idle_configuration_digest;
 mod bootstrap;
