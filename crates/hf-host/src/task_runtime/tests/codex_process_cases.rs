@@ -25,7 +25,7 @@ use environment::assert_environment;
 use hf_application::digest::DigestPort;
 use hf_domain::{
     launch_options::{Freedom, LaunchBackend::Codex, LaunchOptions},
-    task_lifecycle::CancelRequest,
+    task_lifecycle::{CancelRequest, CancelRequestOutcome},
 };
 use hf_platform::backend_launch::{BackendProgram, observe_selection};
 use hf_storage::Sha256Digest;
@@ -214,7 +214,7 @@ fn cancellation(seed: &Seed, should_cancel: impl Fn() -> bool + 'static) -> Rc<S
             if requested.get() || !should_cancel() {
                 return;
             }
-            probe
+            let outcome = probe
                 .store()
                 .request_cancel(
                     &CancelRequest {
@@ -225,6 +225,10 @@ fn cancellation(seed: &Seed, should_cancel: impl Fn() -> bool + 'static) -> Rc<S
                     deadline(),
                 )
                 .unwrap();
+            assert!(
+                matches!(outcome, CancelRequestOutcome::Requested { .. }),
+                "{outcome:?}"
+            );
             requested.set(true);
         })),
     )

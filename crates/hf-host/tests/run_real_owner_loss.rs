@@ -242,32 +242,30 @@ fn assert_owner_loss_reads_are_read_only(
         .unwrap();
 }
 
-/// The live owner may still record a changed process scan after the baseline, so a changed root is
-/// measured again. A read that writes changes the root on every attempt and still fails.
+/// The live owner stores a changed process scan at its 500 ms cadence, so the baseline waits for more
+/// than two quiet scans. Nothing but the read can then change the root.
 fn live_read_without_writes(scratch: &Scratch, task: &str) -> Json {
-    let mut changes = Vec::new();
-    for _ in 0..5 {
-        let before = fingerprint::stable(&scratch.root);
-        let live_log = wait_for("two live capture events", Duration::from_secs(10), || {
-            let page = event_page(scratch, task, &["--limit", "1", "--from", "oldest"]);
-            (field(field(&page, "log"), "state").as_str() == Some("open")
-                && field(&page, "newer_cursor").as_str().is_some())
-            .then_some(page)
-        });
-        assert_eq!(
-            field(field(&live_log, "log"), "state").as_str(),
-            Some("open")
-        );
-        assert_eq!(
-            field(field(&live_log, "log"), "capture_state").as_str(),
-            Some("live")
-        );
-        changes = fingerprint::changes(&before, &fingerprint::collect(&scratch.root));
-        if changes.is_empty() {
-            return live_log;
-        }
-    }
-    panic!("live read changed the state root: {changes:?}");
+    let before = fingerprint::stable_for(&scratch.root, Duration::from_millis(1200));
+    let live_log = wait_for("two live capture events", Duration::from_secs(10), || {
+        let page = event_page(scratch, task, &["--limit", "1", "--from", "oldest"]);
+        (field(field(&page, "log"), "state").as_str() == Some("open")
+            && field(&page, "newer_cursor").as_str().is_some())
+        .then_some(page)
+    });
+    assert_eq!(
+        field(field(&live_log, "log"), "state").as_str(),
+        Some("open")
+    );
+    assert_eq!(
+        field(field(&live_log, "log"), "capture_state").as_str(),
+        Some("live")
+    );
+    fingerprint::assert_unchanged(
+        &before,
+        &fingerprint::collect(&scratch.root),
+        "live read changed the state root",
+    );
+    live_log
 }
 
 #[test]

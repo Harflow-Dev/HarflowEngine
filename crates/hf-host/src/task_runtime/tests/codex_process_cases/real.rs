@@ -66,23 +66,24 @@ fn seed_real(ctx: &Ctx, prompt: &str, options: LaunchOptions, offline: bool) -> 
         .map(|(k, v)| (k.into(), v.into()))
         .collect::<Vec<_>>();
     let roots = configured_roots(Codex, &os);
+    assert!(roots.is_empty(), "the prepared home adds writable roots");
     let mut seed = declaration_seed(ctx, prompt, roots, options);
     bind_environment(&mut seed, environment, bytes, &os);
     prepare(&seed);
     seed
 }
 
-fn print_evidence(seed: &Seed, status: Option<&str>) {
-    eprintln!("Final status: {status:?}");
-    eprintln!(
-        "Persisted status: {}",
-        seed.status_text().as_deref().unwrap_or("<missing>")
-    );
-    for stream in ["stdout.raw", "stderr.raw"] {
-        let path = super::super::burst_cases::raw_file(seed, stream);
-        match fs::read(path) {
-            Ok(bytes) => eprintln!("{stream}:\n{}", String::from_utf8_lossy(&bytes)),
-            Err(error) => eprintln!("{stream}: {error}"),
+/// Prints the captured streams when dropped, so a panic during the run keeps its evidence.
+struct Streams<'a>(&'a Seed);
+
+impl Drop for Streams<'_> {
+    fn drop(&mut self) {
+        for stream in ["stdout.raw", "stderr.raw"] {
+            let path = super::super::burst_cases::raw_file(self.0, stream);
+            match fs::read(path) {
+                Ok(bytes) => eprintln!("{stream}:\n{}", String::from_utf8_lossy(&bytes)),
+                Err(error) => eprintln!("{stream}: {error}"),
+            }
         }
     }
 }
@@ -143,9 +144,12 @@ fn run(
     }));
     let case = start_owner(ctx, &seed, &WriterConfig::default(), &script, None);
     let ((outcome, status), reply) = with_case(ctx, case, |case| {
+        let streams = Streams(&seed);
         let outcome = drive_case(&mut case.runtime);
+        drop(streams);
         let status = seed.task_status();
-        print_evidence(&seed, status.as_deref());
+        eprintln!("Final status: {status:?}");
+        eprintln!("Persisted status: {:?}", seed.status_text());
         (outcome, status)
     });
     assert_ne!(

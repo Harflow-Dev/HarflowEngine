@@ -42,11 +42,6 @@ pub(super) fn collect(root: &Path) -> Fingerprint {
 }
 
 pub(super) fn assert_unchanged(before: &Fingerprint, after: &Fingerprint, what: &str) {
-    let changes = changes(before, after);
-    assert!(changes.is_empty(), "{what}: {changes:?}");
-}
-
-pub(super) fn changes(before: &Fingerprint, after: &Fingerprint) -> Vec<String> {
     fn summary(entries: &Fingerprint) -> BTreeMap<PathBuf, (u128, usize, &[u8])> {
         entries
             .iter()
@@ -59,7 +54,7 @@ pub(super) fn changes(before: &Fingerprint, after: &Fingerprint) -> Vec<String> 
         .chain(after_summary.keys())
         .cloned()
         .collect();
-    paths
+    let changes: Vec<_> = paths
         .into_iter()
         .filter_map(|path| {
             let before = before_summary.get(&path);
@@ -100,7 +95,8 @@ pub(super) fn changes(before: &Fingerprint, after: &Fingerprint) -> Vec<String> 
                 _ => None,
             }
         })
-        .collect()
+        .collect();
+    assert!(changes.is_empty(), "{what}: {changes:?}");
 }
 
 fn differing_offsets(
@@ -133,4 +129,22 @@ pub(super) fn stable(root: &Path) -> Fingerprint {
         std::thread::sleep(Duration::from_millis(10));
     }
     panic!("state root did not quiesce before read-only fingerprint")
+}
+
+/// A fingerprint that stayed equal for the whole `quiet` period.
+pub(super) fn stable_for(root: &Path, quiet: Duration) -> Fingerprint {
+    let end = Instant::now() + Duration::from_secs(15);
+    let mut previous = collect(root);
+    let mut since = Instant::now();
+    while Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(20));
+        let current = collect(root);
+        if current != previous {
+            previous = current;
+            since = Instant::now();
+        } else if since.elapsed() >= quiet {
+            return current;
+        }
+    }
+    panic!("state root did not stay quiet for {quiet:?}")
 }
