@@ -1,4 +1,8 @@
-"""Run with Python 3.12 -I; arguments: HarflowMCP, site-packages, output."""
+"""Run with Python 3.12 -I; arguments: HarflowMCP, site-packages, output, [part].
+
+The default part is `decode`; another part `x` runs `x.py` and writes `x.json`
+and `PROVENANCE-x.json`.
+"""
 import io
 import os
 from pathlib import Path
@@ -11,7 +15,9 @@ PIN = "3ce4b9d9f69b3ce6ac6320af549868942eb302ac"
 
 
 def main():
-    checkout, packages, output = map(lambda arg: Path(arg).resolve(), sys.argv[1:])
+    checkout, packages, output = map(lambda arg: Path(arg).resolve(), sys.argv[1:4])
+    part = sys.argv[4] if len(sys.argv) > 4 else "decode"
+    script = "corpus.py" if part == "decode" else part + ".py"
     with tempfile.TemporaryDirectory(dir=os.environ.get("HARFLOW_SCRATCH")) as temp:
         source = Path(temp) / "source"
         home = Path(temp) / "home"
@@ -29,7 +35,7 @@ def main():
         # The isolated launcher ignores PYTHONHASHSEED. The sanitized worker
         # honors it, disables user-site and safe-path injection, and writes no pyc.
         subprocess.run([sys.executable, "-B", "-S", "-s", "-P",
-                        Path(__file__).with_name("corpus.py"), source / "src", site,
+                        Path(__file__).with_name(script), source / "src", site,
                         output, PIN, tree], env=env, check=True)
 
 

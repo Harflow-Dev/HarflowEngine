@@ -15,3 +15,21 @@ Deferred sections are refused during qualification with their location in the ru
 | Result snapshot enforcement, outcome, Git baseline and nonempty writable path grants | P18b |
 | Steering schema 2, ledger extensions and ledger rows | P22 |
 | Poststart state, markers, settlement and normal progress receipts | P22 |
+
+## State rules
+
+`settling` and the qualified completion time are derived on read and never
+stored. The first document of a run is built in one write. An update maintains
+the sequence, the update and resume times, the completion time with its sequence
+witness, the attention checkpoint and the root failure and pause markers. It
+clears suspension fields that were only carried over into an active status.
+
+An update does not maintain these fields yet:
+
+| Field | Slice |
+|---|---|
+| `interaction_epoch`, steering owner, control and checkpoint revisions | P22 |
+| Conversation delivery, retention and checkpoints; steering turn receipts; poststart state | P22 |
+| `messages` | P18d |
+| Notification points, terminal points, eviction count and error | P18c |
+| `interaction_history` for accepted answers | The slice that accepts answers |

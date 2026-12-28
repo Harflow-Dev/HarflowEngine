@@ -1,0 +1,49 @@
+{
+  "commit": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+  "tree": "18f08d319fcffb3208589a77b0fb6e68cd46455b",
+  "interpreter": "3.12.13",
+  "sha256": {
+    "state.json": "0fad3c2d8dcdd6ebf4e4b8753dfdbdce7cb47549220de8509aff6f9d1d53dd94"
+  },
+  "counts": {
+    "accepted_inputs": 8,
+    "checkpoint": 7,
+    "completion": 2,
+    "derived_fields": 1,
+    "finished": 500,
+    "goal_control": 1,
+    "initial": 3,
+    "markers": 8,
+    "sequence_boundary": 1,
+    "sequence_limit": 1,
+    "settling": 8,
+    "status_pairs": 392,
+    "suspension": 16,
+    "vocabulary": 14
+  },
+  "changed_fields": {
+    "attention_checkpoint": 99,
+    "attention_reason": 8,
+    "attention_source": 8,
+    "can_cancel_from_monitor": 1,
+    "failed_since_sequence": 36,
+    "failed_since_source": 8,
+    "finished_at": 84,
+    "finished_at_sequence": 437,
+    "input_decision_id": 8,
+    "input_question": 8,
+    "input_question_items": 8,
+    "input_source": 8,
+    "messages": 1,
+    "monitor_cancel_reason": 1,
+    "notification_points": 128,
+    "optional_review_skip_available": 8,
+    "pause_origin": 28,
+    "resumed_at": 28,
+    "sequence": 437,
+    "settling": 1,
+    "steering": 170,
+    "terminal_notification_points": 91,
+    "updated_at": 437
+  }
+}

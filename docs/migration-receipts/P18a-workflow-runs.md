@@ -23,3 +23,11 @@ Deliberate differences: documents over 4 MiB or 80 levels are refused when
 written; deferred sections are refused by name; lone surrogates are refused and
 malformed values that crash the reference are ordinary refusals; unreadable bytes
 use the wording of stored definitions and a byte order mark is not accepted.
+
+## Stage 2: state rules and the initial document
+
+962 recorded cases of the real reference `create_run` and `update_run` match,
+including key order: the initial document, 392 status pairs, suspension fields,
+root markers, attention checkpoints, settling and the completion witness.
+The sequence is refused beyond a signed 64-bit integer. The initial document is
+one write where the reference makes two.
