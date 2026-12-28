@@ -80,6 +80,7 @@ pub trait RunHeaderRows {
 
     /// Visits rows strictly before `before`, newest first by (created_at, run_id).
     /// Delivers at most `limit` rows individually and stops when `visit` breaks.
+    /// Metadata has no size bound, so an adapter must not collect the rows first.
     fn walk(
         &self,
         active_only: bool,

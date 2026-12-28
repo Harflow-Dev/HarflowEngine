@@ -41,15 +41,17 @@ Existing snapshot replays pass unchanged after the scope check was split off.
 
 ## Stage 4: status, detail and history output
 
-510 recorded cases of the reference output functions match in ordered text and
+514 recorded cases of the reference output functions match in ordered text and
 refusals, with ASCII, two-byte and astral text at the cut lengths and around
 every size budget. Differences: unknown field names are refused without a
-suggestion, and a detail cursor re-encoded as UTF-16 or UTF-32 is refused.
+suggestion, and a detail cursor re-encoded as UTF-16, UTF-32 or with a byte
+order mark is refused.
 
 ## Stage 5: list page
 
-95 recorded cases with 115 pages of real reference catalogs match in ordered
-text, row order and refusals while following the cursors to the end.
-Differences: no index-preparation states, so a page over a placeholder reports
-the ready source state with incomplete history and counts; title folding uses
-upper then lower case; no suggestions for unknown names.
+101 recorded cases of real reference catalogs match in ordered text, row order
+and refusals while following the cursors to the end. Differences: no
+index-preparation states, so a page over a placeholder reports the ready source
+state with incomplete history and counts, and named or related reads keep the
+healthy headers; a list cursor with a byte order mark is refused; title folding
+uses upper then lower case; no suggestions for unknown names.

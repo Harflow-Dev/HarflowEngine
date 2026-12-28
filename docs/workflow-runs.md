@@ -43,19 +43,22 @@ repository path arrives resolved. No production adapter answers the questions ye
 
 ## Status, detail and history output
 
-The status document takes every live addition (on-demand view, approvals,
-pending inputs, checkpoint, interactions, messages) as an explicit input. The
-compact form, the 2 KiB header and the history page are bounded and mark every
-cut. Detail returns lossless JSON chunks whose cursor binds the run, view,
-content hash and offset. Field selection keeps the questions of a run that
-needs input and the diagnostics of a placeholder. The Monitor views and
-restricted views of managed callers are not built.
+A decoded run first receives its derived values (completion time, settling,
+steering summary). The status document takes every live addition (on-demand
+view, approvals, pending inputs, checkpoint, interactions, messages) as an
+explicit input and refuses a missing one that applies to the run. The compact
+form, the 2 KiB header and the history page are bounded and mark every cut.
+Detail returns lossless JSON chunks whose cursor binds the run, view, content
+hash and offset. Field selection keeps the questions of a run that needs input
+and the diagnostics of a placeholder. The Monitor views and restricted views of
+managed callers are not built.
 
 ## List page
 
 Runs are listed newest first by creation time and run id over a port that the
 storage slice will implement. A page holds at most 100 headers and 128 KiB. A
 filtered page examines at most 2,000 rows, reports whether the scan stopped
-early and gives no active total. Cursors bind the store, the active flag and
-the filters. A placeholder header anywhere makes history and counts incomplete.
-Related headers are limited to 32 ids and 64 KiB; fields are selected last.
+early and gives no active total; rows are visited one at a time. Cursors bind
+the store, the active flag and the filters. A placeholder header anywhere, or
+among named or related runs, makes history and counts incomplete. Related
+headers are limited to 32 ids and 64 KiB; fields are selected last.
