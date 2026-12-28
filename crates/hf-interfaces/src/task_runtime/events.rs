@@ -25,6 +25,23 @@ pub fn backend_events(
         Some("user")=>{for item in source["message"]["content"].as_array().ok_or(InvalidIntent)?{if item["type"]=="tool_result"{fields.push(json!({"kind":"tool_result","call_id":item["tool_use_id"],"ok":item["is_error"]!=true,"output_tail":if let Some(text)=item["content"].as_str(){text.to_owned()}else{serde_json::to_string(&item["content"]).map_err(|_|InvalidIntent)?}}));}}},
         Some("result")=>fields.push(json!({"kind":"usage","usage":source["usage"],"total_cost_usd":source["total_cost_usd"],"num_turns":source["num_turns"]})),_=>()
     }
+    envelope_events(
+        fields,
+        source.get("timestamp").unwrap_or(&Value::Null),
+        task,
+        first_seq,
+        at,
+        offset,
+    )
+}
+pub(super) fn envelope_events(
+    fields: Vec<Value>,
+    source_ts: &Value,
+    task: &TaskId,
+    first_seq: u64,
+    at: &str,
+    offset: u64,
+) -> Result<Vec<NormalizedEvent>, InvalidIntent> {
     let mut output = Vec::new();
     for (index, mut value) in fields.into_iter().enumerate() {
         let seq = first_seq
@@ -42,10 +59,7 @@ pub fn backend_events(
             ),
             ("seq", json!(seq)),
             ("observed_at", json!(at)),
-            (
-                "source_ts",
-                source.get("timestamp").cloned().unwrap_or(Value::Null),
-            ),
+            ("source_ts", source_ts.clone()),
             ("raw_offset", json!(offset)),
             ("task_id", json!(task.as_str())),
         ] {
@@ -60,4 +74,21 @@ pub fn backend_events(
         });
     }
     Ok(output)
+}
+
+pub fn codex_events(
+    line: &mut crate::codex_ndjson::DrainedLine,
+    session: Option<Option<&str>>,
+    task: &TaskId,
+    first_seq: u64,
+    at: &str,
+) -> Result<Vec<NormalizedEvent>, InvalidIntent> {
+    let mut fields = std::mem::take(&mut line.events);
+    if let Some(id) = session {
+        fields.insert(
+            0,
+            json!({"kind":"task_started","backend":"codex","session_id":id}),
+        );
+    }
+    envelope_events(fields, &Value::Null, task, first_seq, at, line.range.start)
 }

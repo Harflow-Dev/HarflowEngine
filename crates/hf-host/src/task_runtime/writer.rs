@@ -198,12 +198,13 @@ impl Writer {
         events: &[hf_storage::EventAppend],
         admission: &dyn DurableCaptureAdmission,
         quota: Option<&dyn hf_application::quota_capture::QuotaCaptureAdmission>,
+        session: Option<hf_storage::SessionPublication<'_>>,
         deadline: Instant,
     ) -> Result<(), Error> {
         self.begin()?;
         let fence = self.evidence.ownership.fence().ok_or(Error::Refused)?;
         let publication = LifecycleEventPublication {
-            session: None,
+            session,
             events,
             capture: admission,
             quota,

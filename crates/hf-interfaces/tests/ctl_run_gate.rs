@@ -344,3 +344,29 @@ fn an_invalid_state_root_is_judged_last_and_exits_one() {
         "unknown freedom 'bogus'"
     );
 }
+
+#[test]
+fn codex_run_keeps_the_public_refusal_bytes() {
+    let services = Services::new();
+    let argv = args(&[
+        "run",
+        "--backend",
+        "codex",
+        "--repo",
+        "/repo",
+        "--prompt",
+        "hi",
+    ]);
+    let outcome = run(&services, &argv);
+    assert_eq!(outcome.code, 1);
+    assert!(outcome.stdout.is_empty());
+    assert_eq!(
+        outcome.stderr,
+        "harflow-ctl: error: Only the claude backend can be started by this engine build.\n"
+    );
+    assert_eq!(refused(&services, &argv), BACKEND_TEXT);
+    assert_eq!(
+        (services.root_calls.get(), services.run_calls.get()),
+        (0, 0)
+    );
+}

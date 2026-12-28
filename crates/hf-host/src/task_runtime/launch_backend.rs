@@ -30,3 +30,12 @@ pub(super) fn planner(backend: LaunchBackend, roots: Vec<String>) -> Box<dyn Bac
         LaunchBackend::Codex => Box::new(CodexLaunch::new(roots)),
     }
 }
+
+pub(super) fn stream_policy(
+    backend: LaunchBackend,
+) -> &'static dyn hf_application::backend_stream::BackendStreamPolicy {
+    match backend {
+        LaunchBackend::Claude(_) => &hf_backends::claude::ClaudeStreamPolicy,
+        LaunchBackend::Codex => &hf_backends::codex::CodexStreamPolicy,
+    }
+}

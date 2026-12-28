@@ -66,7 +66,13 @@ fn stderr_quota_projection_is_canonical_and_omits_diagnostic_when_over_budget() 
     };
     let diagnostic = quota_diagnostic(3, 18);
     assert_eq!(
-        quota_terminal_status(&FixedStreamPolicy, &diagnostic, ProcessExit::Code(1)).unwrap(),
+        quota_terminal_status(
+            "claude",
+            &FixedStreamPolicy,
+            &diagnostic,
+            ProcessExit::Code(1)
+        )
+        .unwrap(),
         "failed"
     );
     let (header, status) = terminal_projection_with_quota(&facts, &diagnostic).unwrap();

@@ -10,6 +10,8 @@ mod cancel_owner_cases;
 mod cancel_owner_failure_cases;
 mod cancel_subprocess;
 mod cleanup;
+mod codex_stream_cases;
+mod codex_writer_cases;
 mod control_busy;
 mod ctx;
 mod ctx_scratch_cases;

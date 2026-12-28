@@ -18,7 +18,7 @@ pub(super) enum TerminalMode {
 }
 impl Runtime {
     fn validate_settlement(&mut self, proof: &SettlementAttestation) -> Result<(), Error> {
-        let extra_input = match &self.stream.stop {
+        let extra_input = match self.stream.claude().and_then(|s| s.stop.as_ref()) {
             Some(stop) if stop.confirmed => stop.len,
             Some(_) => 0,
             None => 0,
@@ -74,7 +74,7 @@ impl Runtime {
         if proof.capture_loss.is_loss() {
             observation.capture_known_loss = true;
         }
-        if self.stream.background.is_some() {
+        if self.stream.background() {
             observation.result = None;
             observation.obligations = hf_domain::task_lifecycle::Completeness::Unknown;
             observation.obligation_witness = None;
@@ -83,8 +83,8 @@ impl Runtime {
             || self.stream.malformed()
             || self
                 .stream
-                .stop
-                .as_ref()
+                .claude()
+                .and_then(|s| s.stop.as_ref())
                 .is_some_and(|stop| stop.confirmed && !stop.qualified());
         observation
     }
@@ -103,33 +103,31 @@ impl Runtime {
         }
         let evidence = self.entry.writer().evidence().clone();
         let observation = self.final_observation(&proof, &evidence.observation);
-        if self.stream.background.is_none()
+        let clean_diagnostic = !self.stream.background()
             && evidence.cancel.is_none()
             && super::terminal_diagnostic::clean_diagnostic_observation(
                 &evidence.observation,
                 &observation,
-            )
-        {
+            );
+        if clean_diagnostic || (self.stream.claude().is_none() && !observation.capture_known_loss) {
             self.stderr_scanner.finish(proof.stderr_end);
-            if self.diagnostic.is_none() {
-                self.diagnostic = self.stderr_scanner.diagnostic().cloned();
-            }
         }
-        let (qualified, mode) = if evidence.cancel.is_none() {
-            let admission = self.entry.writer().admission.clone();
-            match self
-                .stream
-                .incidental_observation(admission.clone(), &observation)?
-            {
-                Some(value) => (Some(value), TerminalMode::IncidentalStop),
-                None => (
-                    self.stream.natural_observation(admission, &observation)?,
-                    TerminalMode::Natural,
-                ),
-            }
-        } else {
-            (None, TerminalMode::Ordinary)
-        };
+        if clean_diagnostic && self.diagnostic.is_none() {
+            self.diagnostic = self.stderr_scanner.diagnostic().cloned();
+        }
+        let (qualified, mode) =
+            if let Some(stream) = self.stream.claude().filter(|_| evidence.cancel.is_none()) {
+                let admission = self.entry.writer().admission.clone();
+                match stream.incidental_observation(admission.clone(), &observation)? {
+                    Some(value) => (Some(value), TerminalMode::IncidentalStop),
+                    None => (
+                        stream.natural_observation(admission, &observation)?,
+                        TerminalMode::Natural,
+                    ),
+                }
+            } else {
+                (None, TerminalMode::Ordinary)
+            };
         let committed = match qualified {
             Some(ref qualified) => {
                 self.publish_final(&proof, at, &view, &evidence, qualified, mode)?
@@ -178,7 +176,7 @@ impl Runtime {
     }
 }
 pub(super) fn final_summary<'a>(
-    stream: &'a super::stream::Stream,
+    stream: &'a super::agent_stream::AgentStream,
     observation: &ExecutionObservation,
     evidence: &LifecycleEvidence,
     status: &str,
@@ -188,7 +186,7 @@ pub(super) fn final_summary<'a>(
         observation
             .result
             .as_ref()
-            .and_then(|result| stream.natural_summary(result))
+            .and_then(|result| stream.claude()?.natural_summary(result))
     } else {
         stream.summary()
     };

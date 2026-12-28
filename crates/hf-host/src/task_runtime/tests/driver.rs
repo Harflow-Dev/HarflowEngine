@@ -43,7 +43,7 @@ pub(super) struct Driver {
     pub(super) err: u64,
     pub(super) source: Option<Digest>,
     pub(super) probe: Probe,
-    prompt: String,
+    input_bytes: u64,
     child: Option<RetainedOwnedChild>,
     identity: Option<ProcessIdentity>,
 }
@@ -77,7 +77,11 @@ impl Driver {
             err: 0,
             source: None,
             probe: seed.probe.clone(),
-            prompt: seed.intent.prompt.clone(),
+            input_bytes: if seed.invitation.session.is_some() {
+                encode_live_message(&seed.intent.prompt).unwrap().len() as u64
+            } else {
+                0
+            },
             child: None,
             identity: None,
         };
@@ -190,7 +194,7 @@ impl Driver {
                 exit,
                 stdout_end: self.out,
                 stderr_end: self.err,
-                input_bytes: encode_live_message(&self.prompt).unwrap().len() as u64,
+                input_bytes: self.input_bytes,
                 source_binding: self.source.clone().expect("source binding"),
                 capture_loss: loss,
             },

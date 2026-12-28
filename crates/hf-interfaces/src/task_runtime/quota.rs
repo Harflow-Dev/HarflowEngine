@@ -45,12 +45,19 @@ fn reset_value(reset: &ResetAt) -> Option<Value> {
         _ => None,
     }
 }
-fn supported(d: &FailureDiagnostic) -> bool {
-    d.category == "usage_limit"
+fn supported(backend: &str, d: &FailureDiagnostic) -> bool {
+    matches!(backend, "claude" | "codex")
+        && d.category == "usage_limit"
         && d.reason == USAGE_LIMIT_REASON
         && match d.source {
             DiagnosticSource::Stderr => d.reset_at.is_none(),
-            DiagnosticSource::Stream("stream:rate_limit_event" | "stream:error") => {
+            DiagnosticSource::Stream(source)
+                if match backend {
+                    "claude" => matches!(source, "stream:rate_limit_event" | "stream:error"),
+                    "codex" => matches!(source, "stream:turn.failed" | "stream:error"),
+                    _ => false,
+                } =>
+            {
                 d.reset_at.as_ref().is_none_or(|r| reset_value(r).is_some())
             }
             _ => false,
@@ -59,7 +66,9 @@ fn supported(d: &FailureDiagnostic) -> bool {
 fn source_range(d: &CapturedQuotaDiagnostic, s: &QuotaSettlementFacts<'_>) -> bool {
     let (limit, end) = match d.diagnostic.source {
         DiagnosticSource::Stderr => (STDERR_LINE_LIMIT as u64 + 1, s.stderr_end),
-        DiagnosticSource::Stream("stream:rate_limit_event" | "stream:error") => (
+        DiagnosticSource::Stream(
+            "stream:rate_limit_event" | "stream:error" | "stream:turn.failed",
+        ) => (
             crate::claude_ndjson::STRICT_WIRE_LINE_LIMIT as u64,
             s.stdout_end,
         ),
@@ -68,11 +77,12 @@ fn source_range(d: &CapturedQuotaDiagnostic, s: &QuotaSettlementFacts<'_>) -> bo
     d.start < d.end && d.end - d.start <= limit && d.end <= end
 }
 pub fn quota_terminal_status(
+    backend: &str,
     policy: &dyn BackendStreamPolicy,
     diagnostic: &CapturedQuotaDiagnostic,
     exit: ProcessExit,
 ) -> Result<&'static str, InvalidIntent> {
-    if !supported(&diagnostic.diagnostic) {
+    if !supported(backend, &diagnostic.diagnostic) {
         return Err(InvalidIntent);
     }
     let exit = match exit {
@@ -90,9 +100,7 @@ pub fn terminal_projection_with_quota(
     facts: &TerminalProjectionFacts<'_>,
     diagnostic: &CapturedQuotaDiagnostic,
 ) -> Result<(Vec<u8>, Vec<u8>), InvalidIntent> {
-    if facts.initial.backend != "claude"
-        || facts.initial.status != "failed"
-        || !supported(&diagnostic.diagnostic)
+    if facts.initial.status != "failed" || !supported(facts.initial.backend, &diagnostic.diagnostic)
     {
         return Err(InvalidIntent);
     }
@@ -146,9 +154,9 @@ impl TerminalProjectionValidator for CanonicalQuotaTerminalProjection<'_> {
             || !source_range(self.diagnostic, s)
             || facts.exit_code != code
             || !facts.output_drained
-            || facts.initial.backend != "claude"
             || facts.initial.status != "failed"
-            || quota_terminal_status(self.policy, self.diagnostic, o.exit)? != facts.initial.status
+            || quota_terminal_status(facts.initial.backend, self.policy, self.diagnostic, o.exit)?
+                != facts.initial.status
         {
             return Err(InvalidIntent);
         }

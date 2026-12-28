@@ -23,6 +23,8 @@ impl Runtime {
         {
             return false;
         }
-        self.stream.finish_blank_tail(proof.stdout_end)
+        self.stream
+            .claude_mut()
+            .is_some_and(|s| s.finish_blank_tail(proof.stdout_end))
     }
 }

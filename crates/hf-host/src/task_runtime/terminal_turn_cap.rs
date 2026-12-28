@@ -10,13 +10,13 @@ impl Runtime {
         mode: TerminalMode,
     ) -> Option<CapturedTurnCap> {
         if mode != TerminalMode::Ordinary
-            || self.stream.background.is_some()
+            || self.stream.background()
             || self.diagnostic.is_some()
             || evidence.cancel.is_some()
         {
             return None;
         }
-        let cap = self.stream.turn_cap.as_ref()?;
+        let cap = self.stream.claude()?.turn_cap.as_ref()?;
         if !super::terminal_diagnostic::clean_diagnostic_observation(
             &evidence.observation,
             observation,
@@ -38,9 +38,8 @@ pub(super) fn selected_status(
 ) -> Result<&'static str, super::Error> {
     let policy = &hf_backends::claude::ClaudeStreamPolicy;
     match (diagnostic, cap) {
-        (Some(d), _) => {
-            quota_terminal_status(policy, d, observation.exit).map_err(|_| super::Error::Refused)
-        }
+        (Some(d), _) => quota_terminal_status("claude", policy, d, observation.exit)
+            .map_err(|_| super::Error::Refused),
         (_, Some(cap)) => turn_cap_terminal_status(policy, cap, observation.exit)
             .map_err(|_| super::Error::Refused),
         _ => Ok(super::writer_finish::terminal_status(

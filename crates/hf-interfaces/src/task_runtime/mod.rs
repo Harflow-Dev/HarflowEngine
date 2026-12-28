@@ -3,7 +3,7 @@ mod environment;
 mod event_bounds;
 mod events;
 mod initial_message;
-pub use events::{NormalizedEvent, backend_events};
+pub use events::{NormalizedEvent, backend_events, codex_events};
 pub use initial_message::initial_user_message;
 mod protocol;
 mod protocol_finish;
@@ -108,3 +108,6 @@ pub use turn_cap::{
     CanonicalTurnCapTerminalProjection, CapturedTurnCap, TurnCapSettlementFacts, root_turn_cap,
     terminal_projection_with_turn_cap, turn_cap_terminal_status,
 };
+
+mod session_projection;
+pub use session_projection::CanonicalSessionProjection;

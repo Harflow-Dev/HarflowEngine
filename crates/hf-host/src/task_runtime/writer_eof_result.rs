@@ -18,6 +18,9 @@ impl Runtime {
         at: &str,
         view: &SyncedCaptureView,
     ) -> Result<bool, Error> {
+        let Some(stream) = self.stream.claude() else {
+            return Ok(false);
+        };
         let evidence = self.entry.writer().evidence().clone();
         let previous = &evidence.observation;
         let raw = self.raw.as_ref().ok_or(Error::Refused)?;
@@ -41,7 +44,7 @@ impl Runtime {
         if !super::terminal_diagnostic::clean_diagnostic_observation(previous, &proposed) {
             return Ok(false);
         }
-        let Some(candidate) = self.stream.peek_eof_result(proof.stdout_end, at) else {
+        let Some(candidate) = stream.peek_eof_result(proof.stdout_end, at) else {
             return Ok(false);
         };
         // EOF diagnostics must win before any result publication enters storage.
@@ -130,7 +133,10 @@ impl Runtime {
             .writer()
             .finish_eof_result(&publication, &eof, io::deadline())?;
         self.task = Some(task);
-        self.stream.commit_eof_result(candidate)
+        self.stream
+            .claude_mut()
+            .ok_or(Error::Refused)?
+            .commit_eof_result(candidate)
     }
 }
 struct EofProof<'a> {

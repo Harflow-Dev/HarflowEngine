@@ -15,6 +15,7 @@ pub struct CodexDrain {
     facts: StreamAccumulator,
     line: Vec<u8>,
     discarding: bool,
+    pending_nonblank: bool,
     start: u64,
     offset: u64,
     fault: Option<Range<u64>>,
@@ -42,6 +43,9 @@ impl CodexDrain {
         let consumed = content_len + usize::from(newline.is_some());
         self.offset += consumed as u64;
 
+        self.pending_nonblank |= bytes[..content_len]
+            .iter()
+            .any(|&b| !b.is_ascii() || !hf_domain::text::py_is_whitespace(char::from(b)));
         if !self.discarding {
             if content_len > STREAM_LINE_LIMIT - self.line.len() {
                 self.line = Vec::new();
@@ -84,9 +88,14 @@ impl CodexDrain {
         self.fault.clone()
     }
 
+    pub fn pending_nonblank(&self) -> bool {
+        self.pending_nonblank
+    }
+
     fn complete_line(&mut self, terminated: bool) -> Option<DrainedLine> {
         let range = self.start..self.offset;
         self.start = self.offset;
+        self.pending_nonblank = false;
         let bytes = std::mem::take(&mut self.line);
         let had_diagnostic = self.facts.failure_diagnostic.is_some();
         let Projected { events, omitted } = if std::mem::take(&mut self.discarding) {

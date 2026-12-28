@@ -331,7 +331,9 @@ fn eof_store_refusal_poisons_writer_without_fallback_or_ack() {
         retained: Some(Arc::new(move |runtime| {
             let eligible = runtime
                 .stream
-                .peek_eof_result(runtime.stream.offset, "test")
+                .claude()
+                .unwrap()
+                .peek_eof_result(runtime.stream.claude().unwrap().offset, "test")
                 .is_some();
             let poisoned = runtime.entry.writer().is_poisoned();
             *observed.lock().unwrap() = Some((

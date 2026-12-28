@@ -206,9 +206,13 @@ fn quota_classifier_refuses_invalid_typed_reset_values() {
     let task = task_id();
     let mut facts = fixture(&task);
     facts.diagnostic.diagnostic.reset_at = Some(ResetAt::Number(JsonText("true".into())));
-    assert!(quota_terminal_status(&Policy, &facts.diagnostic, ProcessExit::Code(1)).is_err());
+    assert!(
+        quota_terminal_status("claude", &Policy, &facts.diagnostic, ProcessExit::Code(1)).is_err()
+    );
     facts.diagnostic.diagnostic.reset_at = Some(ResetAt::Text("tomorrow".into()));
-    assert!(quota_terminal_status(&Policy, &facts.diagnostic, ProcessExit::Code(1)).is_err());
+    assert!(
+        quota_terminal_status("claude", &Policy, &facts.diagnostic, ProcessExit::Code(1)).is_err()
+    );
 }
 
 #[test]
@@ -219,11 +223,31 @@ fn claude_settlement_refuses_turn_failed_quota_source() {
     facts.diagnostic.diagnostic.source = DiagnosticSource::Stream("stream:turn.failed");
     assert_eq!(facts.validate(18), Err(InvalidIntent));
     assert_eq!(
-        quota_terminal_status(&Policy, &facts.diagnostic, ProcessExit::Code(1)),
+        quota_terminal_status("claude", &Policy, &facts.diagnostic, ProcessExit::Code(1)),
         Err(InvalidIntent)
     );
     assert_eq!(
         terminal_projection_with_quota(&facts.projection, &facts.diagnostic),
         Err(InvalidIntent)
     );
+}
+
+#[test]
+fn codex_settlement_admits_its_three_quota_sources() {
+    let task = task_id();
+    let mut facts = fixture(&task);
+    facts.projection.initial.backend = "codex";
+    for source in [
+        DiagnosticSource::Stream("stream:turn.failed"),
+        DiagnosticSource::Stream("stream:error"),
+        DiagnosticSource::Stderr,
+    ] {
+        facts.diagnostic.diagnostic.source = source;
+        facts.diagnostic.diagnostic.reset_at = None;
+        (facts.header, facts.status) =
+            terminal_projection_with_quota(&facts.projection, &facts.diagnostic).unwrap();
+        assert_eq!(facts.validate(18), Ok(()));
+    }
+    facts.diagnostic.diagnostic.source = DiagnosticSource::Stream("stream:rate_limit_event");
+    assert_eq!(facts.validate(18), Err(InvalidIntent));
 }

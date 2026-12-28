@@ -23,7 +23,8 @@ impl Runtime {
         let progress = raw.progress();
         Ok(self
             .stream
-            .idle_candidate(progress.stdout_end, progress.stderr_end))
+            .claude()
+            .and_then(|s| s.idle_candidate(progress.stdout_end, progress.stderr_end)))
     }
     pub(super) fn idle_command(&mut self, operation: WriterOperation) -> Result<(), Error> {
         if self.entry.writer().admission.idle_policy().is_none() {

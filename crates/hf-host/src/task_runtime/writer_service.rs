@@ -1,5 +1,6 @@
 //! Original writer service: command dispatch, spawn publication and capture.
 use super::{Error, IntentReceiver, WriterEntry, io, stream::Stream, task_projection};
+use super::{agent_stream::AgentStream, codex_stream::CodexStream};
 use hf_domain::task_runtime::*;
 use hf_interfaces::task_runtime::*;
 use hf_platform::task_runtime::raw::{PreparedRawCapture, RawCapture};
@@ -12,7 +13,7 @@ pub(super) struct Runtime {
     pub(super) raw: Option<RawCapture>,
     prepared: Option<PreparedRawCapture>,
     pub(super) task: Option<TaskCreate>,
-    pub(super) stream: Stream,
+    pub(super) stream: AgentStream,
     pub(super) stderr_scanner: super::stderr_diagnostic::StderrScanner,
     pub(super) diagnostic: Option<CapturedQuotaDiagnostic>,
     pub(super) terminal: bool,
@@ -100,6 +101,9 @@ impl Runtime {
                 return Err(Box::new((error, entry)));
             }
         };
+        let stderr_scanner = super::stderr_diagnostic::StderrScanner::for_backend(
+            entry.writer().admission.backend(),
+        );
         let mut runtime = Self {
             entry,
             intent,
@@ -107,7 +111,7 @@ impl Runtime {
             prepared: Some(prepared),
             task: None,
             stream,
-            stderr_scanner: Default::default(),
+            stderr_scanner,
             diagnostic: None,
             terminal: false,
             not_started: false,
@@ -125,7 +129,7 @@ impl Runtime {
     fn initialize(
         entry: &mut WriterEntry,
         startup: std::time::Instant,
-    ) -> Result<(LaunchIntentCreate, PreparedRawCapture, Stream), Error> {
+    ) -> Result<(LaunchIntentCreate, PreparedRawCapture, AgentStream), Error> {
         let v = entry.bootstrap().invitation.clone();
         let admission = entry.writer().admission.clone();
         let request = entry.writer().evidence().ownership.request.clone();
@@ -149,10 +153,17 @@ impl Runtime {
             startup,
         )
         .inspect_err(|_| super::writer_cause::emit("raw_capture_prepare"))?;
-        let stream = if admission.idle_policy().is_some() {
-            Stream::new_admitted(&v, true)?
+        let stream = if admission.backend().chooses_session() {
+            AgentStream::Claude(Box::new(if admission.idle_policy().is_some() {
+                Stream::new_admitted(&v, true)?
+            } else {
+                Stream::new(&v)?
+            }))
         } else {
-            Stream::new(&v)?
+            AgentStream::Codex(Box::new(CodexStream::new(
+                v.binding.task.clone(),
+                v.binding.attempt.clone(),
+            )))
         };
         Ok((intent, prepared, stream))
     }
@@ -285,7 +296,7 @@ impl Runtime {
             .normalized_event_bytes
             > 0
         {
-            self.stream.next_seq = 2;
+            self.stream.set_next_seq(2);
         }
         self.raw = Some(self.prepared.take().ok_or(Error::Refused)?.bind(child));
         self.raw.as_mut().ok_or(Error::Refused)?.view(deadline)?;
@@ -320,16 +331,15 @@ impl Runtime {
         } else {
             Vec::new()
         };
-        let stdout_diagnostic = self.stream.pending_diagnostic.take();
-        let stdout_digest = self.stream.pending_quota_digest.take();
+        let stdout_diagnostic = self.stream.take_diagnostic();
         let mut scanner =
-            (stderr && self.stream.background.is_none()).then(|| self.stderr_scanner.clone());
-        let candidate = if self.stream.background.is_none() {
+            (stderr && !self.stream.background()).then(|| self.stderr_scanner.clone());
+        let candidate = if !self.stream.background() {
             if let Some(scanner) = scanner.as_mut() {
                 scanner.feed(offset, bytes);
                 scanner.diagnostic().cloned().zip(scanner.digest().cloned())
             } else {
-                stdout_diagnostic.zip(stdout_digest)
+                stdout_diagnostic
             }
         } else {
             None
@@ -348,6 +358,7 @@ impl Runtime {
                 )
             })
             .transpose()?;
+        let session = super::writer_session::stage(&self.stream, &self.task, &self.intent)?;
         self.entry.writer().publish_capture(
             &observation,
             &events,
@@ -355,8 +366,12 @@ impl Runtime {
             proof
                 .as_ref()
                 .map(|p| p as &dyn hf_application::quota_capture::QuotaCaptureAdmission),
+            session.as_ref().map(|s| s.publication()),
             io::deadline(),
         )?;
+        if let Some(session) = session {
+            self.task = Some(session.task);
+        }
         raw.acknowledge(&view)?;
         if let Some(scanner) = scanner {
             self.stderr_scanner = scanner;

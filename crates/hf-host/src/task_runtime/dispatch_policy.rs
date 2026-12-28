@@ -78,10 +78,17 @@ pub(super) fn validate_request(
         return Err(Error::Refused);
     }
     // Fail closed: the ctl gate already ran this; an inconsistent request never reaches T0.
-    let options = check_launch_options(&CLAUDE_CAPABILITIES, &request.raw_options())
-        .map_err(|_| Error::Refused)?;
-    if request.backend != "claude"
-        || py_is_blank(&request.prompt)
+    let (backend, capabilities) = match request.backend.as_str() {
+        "claude" => (LaunchBackend::Claude(policy), &CLAUDE_CAPABILITIES),
+        "codex" => (
+            LaunchBackend::Codex,
+            &hf_backends::codex::CODEX_CAPABILITIES,
+        ),
+        _ => return Err(Error::Refused),
+    };
+    let options =
+        check_launch_options(capabilities, &request.raw_options()).map_err(|_| Error::Refused)?;
+    if py_is_blank(&request.prompt)
         || request.prompt.len() > 1_048_576
         || request.prompt.contains('\0')
         || request.model.as_deref().is_some_and(|m| {
@@ -102,7 +109,7 @@ pub(super) fn validate_request(
     Ok(Validated {
         repo,
         options,
-        backend: LaunchBackend::Claude(policy),
+        backend,
     })
 }
 

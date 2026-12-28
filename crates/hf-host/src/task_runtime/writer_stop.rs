@@ -54,7 +54,7 @@ impl Runtime {
     ) -> Result<WriterOutcome, Error> {
         let envelope = self.envelope()?;
         if !self.entry.writer().idle_cancel_clear(io::deadline())?
-            || self.stream.stop.is_some()
+            || self.stream.claude().is_some_and(|s| s.stop.is_some())
             || self.idle_permit.as_ref() != Some(&(envelope.clone(), candidate.clone()))
             || self.eligible_idle()?.as_ref() != Some(&candidate)
             || !candidate.open_tasks.contains(&task_id)
@@ -68,18 +68,18 @@ impl Runtime {
         {
             return Err(Error::Refused);
         }
-        let Some((run, tool)) = self
-            .stream
+        let stream = self.stream.claude_mut().ok_or(Error::Refused)?;
+        let Some((run, tool)) = stream
             .background
             .as_ref()
             .and_then(|b| b.stop_target(&task_id))
         else {
             return Ok(WriterOutcome::StopIneligible);
         };
-        if !self.stream.seen.contains(&(None, tool.clone())) {
+        if !stream.seen.contains(&(None, tool.clone())) {
             return Ok(WriterOutcome::StopIneligible);
         }
-        self.stream.stop = Some(PendingStop {
+        stream.stop = Some(PendingStop {
             envelope,
             task: task_id,
             run,
@@ -108,7 +108,11 @@ impl Runtime {
     ) -> Result<WriterOutcome, Error> {
         let envelope = self.envelope()?;
         let progress = self.raw.as_ref().ok_or(Error::Refused)?.progress();
-        let stop = self.stream.stop.as_mut().ok_or(Error::Refused)?;
+        let stop = self
+            .stream
+            .claude_mut()
+            .and_then(|s| s.stop.as_mut())
+            .ok_or(Error::Refused)?;
         if stop.confirmed
             || stop.no_write
             || stop.envelope.binding != envelope.binding
@@ -136,7 +140,11 @@ impl Runtime {
         stderr_end: u64,
     ) -> Result<WriterOutcome, Error> {
         let envelope = self.envelope()?;
-        let stop = self.stream.stop.as_mut().ok_or(Error::Refused)?;
+        let stop = self
+            .stream
+            .claude_mut()
+            .and_then(|s| s.stop.as_mut())
+            .ok_or(Error::Refused)?;
         if stop.confirmed
             || stop.no_write
             || stop.envelope.binding != envelope.binding

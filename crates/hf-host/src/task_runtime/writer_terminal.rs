@@ -20,10 +20,11 @@ impl Runtime {
         observation: &ExecutionObservation,
         mode: TerminalMode,
     ) -> Result<bool, Error> {
+        let backend = self.entry.writer().admission.backend();
         let code = exit_code(proof.exit)?;
         let diagnostic = self.final_diagnostic(evidence, observation, mode);
         let turn_cap = self.final_turn_cap(evidence, observation, mode);
-        let status = super::terminal_turn_cap::selected_status(
+        let status = self.selected_status(
             diagnostic.as_ref(),
             turn_cap.as_ref(),
             observation,
@@ -70,6 +71,7 @@ impl Runtime {
         let summary_projection =
             summary.map(|(summary, result)| CanonicalTerminalSummaryProjection { summary, result });
         let quota_projection = super::terminal_diagnostic::quota_projection(
+            backend,
             diagnostic.as_ref(),
             evidence,
             observation,
@@ -107,20 +109,24 @@ impl Runtime {
         status: &str,
         diagnostic: bool,
     ) -> Option<&(ResultDenialReport, hf_domain::task_lifecycle::ResultWitness)> {
-        self.stream.denials.as_ref().filter(|(_, result)| {
-            mode == TerminalMode::Ordinary
-                && !diagnostic
-                && status == "completed"
-                && evidence.cancel.is_none()
-                && self.stream.background.is_none()
-                && super::terminal_diagnostic::clean_diagnostic_observation(
-                    &evidence.observation,
-                    observation,
-                )
-                && evidence.observation.result.as_ref() == Some(result)
-                && observation.result.as_ref() == Some(result)
-                && result.success
-        })
+        self.stream
+            .claude()?
+            .denials
+            .as_ref()
+            .filter(|(_, result)| {
+                mode == TerminalMode::Ordinary
+                    && !diagnostic
+                    && status == "completed"
+                    && evidence.cancel.is_none()
+                    && !self.stream.background()
+                    && super::terminal_diagnostic::clean_diagnostic_observation(
+                        &evidence.observation,
+                        observation,
+                    )
+                    && evidence.observation.result.as_ref() == Some(result)
+                    && observation.result.as_ref() == Some(result)
+                    && result.success
+            })
     }
 }
 

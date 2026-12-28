@@ -341,3 +341,46 @@ fn projection_preflight_reserves_space_for_the_session() {
         .is_ok()
     );
 }
+
+#[test]
+fn session_publication_checks_both_projections_against_the_launch() {
+    use hf_application::task_lifecycle::SessionProjectionValidator;
+    let (_, mut intent, metadata) = fixture();
+    let session = cli_session();
+    let facts = InitialProjectionFacts {
+        task: &metadata.task,
+        backend: "codex",
+        repo_path: &metadata.repo,
+        session_id: Some(session.as_str()),
+        status: "running",
+        started_at: &metadata.created_at,
+        title: metadata.title.as_deref(),
+        model: metadata.model.as_deref(),
+        continuation_of: None,
+        chain_root: None,
+    };
+    let (header, status) = spawn_projection_for(&facts, metadata.launch.as_ref()).unwrap();
+    let validator = CanonicalSessionProjection;
+    assert!(
+        validator
+            .validate(&intent, &facts, &header, &status)
+            .is_ok()
+    );
+    assert!(validator.validate(&intent, &facts, b"{}", &status).is_err());
+    assert!(validator.validate(&intent, &facts, &header, b"{}").is_err());
+
+    let mut claude = metadata.clone();
+    claude.launch = None;
+    claude.session = Some(session.clone());
+    intent.create.metadata = encode_metadata(&claude).unwrap();
+    let facts = InitialProjectionFacts {
+        backend: "claude",
+        ..facts
+    };
+    let (header, status) = spawn_projection_for(&facts, None).unwrap();
+    assert!(
+        validator
+            .validate(&intent, &facts, &header, &status)
+            .is_err()
+    );
+}

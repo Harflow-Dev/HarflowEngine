@@ -2,8 +2,9 @@
 use hf_domain::usage_limit::claude_stderr_diagnostic;
 use hf_interfaces::task_runtime::{CapturedQuotaDiagnostic, STDERR_LINE_LIMIT};
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(super) struct StderrScanner {
+    detector: fn(&str) -> Option<hf_domain::stream_observation::FailureDiagnostic>,
     line: Vec<u8>,
     offset: u64,
     start: u64,
@@ -12,7 +13,32 @@ pub(super) struct StderrScanner {
     diagnostic: Option<CapturedQuotaDiagnostic>,
     digest: Option<hf_domain::ownership::Digest>,
 }
+impl Default for StderrScanner {
+    fn default() -> Self {
+        Self {
+            detector: claude_stderr_diagnostic,
+            line: Vec::new(),
+            offset: 0,
+            start: 0,
+            discard: false,
+            invalid: false,
+            diagnostic: None,
+            digest: None,
+        }
+    }
+}
 impl StderrScanner {
+    pub(super) fn for_backend(backend: hf_domain::launch_options::LaunchBackend) -> Self {
+        if backend.chooses_session() {
+            Self::default()
+        } else {
+            Self {
+                detector: hf_domain::usage_limit::coded_stderr_diagnostic,
+                ..Self::default()
+            }
+        }
+    }
+
     pub(super) fn feed(&mut self, offset: u64, bytes: &[u8]) {
         if offset != self.offset {
             self.invalid = true;
@@ -39,7 +65,7 @@ impl StderrScanner {
         if self.invalid || self.discard || self.diagnostic.is_some() || self.line.is_empty() {
             return;
         }
-        if let Some(diagnostic) = claude_stderr_diagnostic(&String::from_utf8_lossy(&self.line)) {
+        if let Some(diagnostic) = (self.detector)(&String::from_utf8_lossy(&self.line)) {
             use hf_application::digest::DigestPort;
             self.digest =
                 terminated.then(|| hf_storage::Sha256Digest.digest_parts(&[&self.line, b"\n"]));

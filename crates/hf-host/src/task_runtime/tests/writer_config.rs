@@ -156,6 +156,17 @@ impl WriterConfig {
         };
         let release = Arc::new(AtomicBool::new(false));
         let install = self.installer(ctx.scripted.clone(), release.clone());
+        if seed.invitation.session.is_none() {
+            return ThreadWriter::spawn_prepared(
+                seed.root.clone(),
+                bootstrap,
+                (writer_end, owner_end),
+                release,
+                install,
+                seed.preparation.payload.clone(),
+            )
+            .unwrap();
+        }
         ThreadWriter::spawn_with_raw_owner(
             seed.root.clone(),
             bootstrap,

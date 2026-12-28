@@ -16,6 +16,8 @@ const HELPERS: [&str; 3] = [
 const PREFIX: &str = "task_runtime::tests::";
 
 pub(super) const CASES: &[&str] = &[
+    "task_runtime::tests::codex_writer_cases::session_publication_survives_omissions_and_cancel",
+    "task_runtime::tests::codex_writer_cases::quota_sources_settle_and_disclose",
     "task_runtime::tests::dispatch_environment::codex_probe_and_child_receive_only_the_reduced_environment",
     "task_runtime::tests::writer_permission_cases::pinned_permission_replay_preserves_result_and_events",
     "task_runtime::tests::writer_permission_boundary_cases::permission_requires_a_closed_turn_and_outstanding_root_tool",

@@ -167,7 +167,10 @@ fn owner_reopens_and_drains_background_followup_after_idle_stdin_close() {
             if point == WriterPoint::BeforeAckSend
                 && !runtime.stream.malformed()
                 && runtime.input_close_cause == Some(InputCloseCause::IdleCutoff)
-                && let Some((witness, _)) = runtime.stream.provisional_result_for_test()
+                && let Some((witness, _)) = runtime
+                    .stream
+                    .claude()
+                    .and_then(|s| s.provisional_result_for_test())
             {
                 accepted_end_by_writer.store(witness.source_end, Ordering::Release);
                 accepted_by_writer.store(true, Ordering::Release);

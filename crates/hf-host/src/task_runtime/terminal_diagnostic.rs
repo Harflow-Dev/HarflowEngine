@@ -13,7 +13,7 @@ impl Runtime {
         mode: TerminalMode,
     ) -> Option<CapturedQuotaDiagnostic> {
         (mode == TerminalMode::Ordinary
-            && self.stream.background.is_none()
+            && !self.stream.background()
             && evidence.cancel.is_none()
             && clean_diagnostic_observation(&evidence.observation, observation))
         .then(|| {
@@ -29,13 +29,14 @@ impl Runtime {
     }
 }
 pub(super) fn quota_projection<'a>(
+    backend: hf_domain::launch_options::LaunchBackend,
     diagnostic: Option<&'a CapturedQuotaDiagnostic>,
     evidence: &'a LifecycleEvidence,
     observation: &'a ExecutionObservation,
     proof: &SettlementAttestation,
 ) -> Option<CanonicalQuotaTerminalProjection<'a>> {
     diagnostic.map(|diagnostic| CanonicalQuotaTerminalProjection {
-        policy: &hf_backends::claude::ClaudeStreamPolicy,
+        policy: super::launch_backend::stream_policy(backend),
         diagnostic,
         settlement: QuotaSettlementFacts {
             previous: &evidence.observation,
@@ -55,4 +56,31 @@ pub(super) fn clean_diagnostic_observation(
         && !next.observation_gap
         && next.drained
         && next.input_closed
+}
+
+impl Runtime {
+    pub(super) fn selected_status(
+        &self,
+        diagnostic: Option<&CapturedQuotaDiagnostic>,
+        cap: Option<&CapturedTurnCap>,
+        observation: &ExecutionObservation,
+        cancelled: bool,
+        code: i64,
+    ) -> Result<&'static str, super::Error> {
+        let super::agent_stream::AgentStream::Codex(stream) = &self.stream else {
+            return super::terminal_turn_cap::selected_status(
+                diagnostic,
+                cap,
+                observation,
+                cancelled,
+                code,
+            );
+        };
+        stream.status(
+            observation.exit,
+            cancelled,
+            observation.capture_known_loss,
+            self.stderr_scanner.diagnostic(),
+        )
+    }
 }
