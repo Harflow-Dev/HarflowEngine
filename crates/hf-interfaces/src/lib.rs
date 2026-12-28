@@ -1,5 +1,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 //! Diagnostic formatting only; no CLI or MCP production protocol.
+pub mod antigravity_input;
+pub mod antigravity_ndjson;
 pub mod event_consumer;
 pub mod task_consumer;
 
@@ -57,5 +59,8 @@ pub mod survivor;
 
 pub mod codex_config;
 pub mod codex_ndjson;
+mod created_at;
 mod stream_diagnostics;
+pub mod stream_drain;
 mod stream_line;
+pub mod vibe_ndjson;

@@ -1,0 +1,15 @@
+{
+ "reference": "HarflowMCP 3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+ "files": [
+  {
+   "file": "cases.json",
+   "bytes": 1427754,
+   "sha256": "1576458922a97b526cfd5e8ddd7f83bc65350c3614aaba7fda42df442c38f710"
+  },
+  {
+   "file": "recorded.json",
+   "bytes": 43246,
+   "sha256": "5ead813e887ab01cdf50f1cc87bd3bb5bc3f24aa546e7fcfa898bfc76362f244"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "reference": "HarflowMCP 3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+ "files": [
+  {
+   "file": "cases.txt",
+   "bytes": 171020,
+   "sha256": "8f8c8ab3452e57f10864d5488d216796a630a4f337c76afc0acfd7036927adeb"
+  },
+  {
+   "file": "enforcement.txt",
+   "bytes": 12643,
+   "sha256": "9d1c6050089c5ff94361769147ddbe2512d254e9381360fefa165d387d9ee056"
+  },
+  {
+   "file": "verdicts.txt",
+   "bytes": 1521672,
+   "sha256": "c8f913a7133a1ec70bb44c40d82b0cc089fcfa14e6b479b2f7d34c179c8a70a9"
+  }
+ ]
+}

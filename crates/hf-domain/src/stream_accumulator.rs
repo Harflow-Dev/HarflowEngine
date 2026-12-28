@@ -7,6 +7,7 @@ use crate::stream_observation::{
 use std::collections::{BTreeMap, BTreeSet};
 
 mod exec_records;
+pub(crate) mod turn_records;
 
 const NOTICE_MAX: usize = 100;
 const BACKGROUND_DETAILS_MAX: usize = 100;
@@ -31,6 +32,7 @@ pub struct StreamAccumulator {
     pub unparsable_lines: u64,
     pub result_count: u64,
     pub turn_open: bool,
+    pub turn: turn_records::TurnFacts,
     pub latest_result: Option<TerminalResult>,
     pub background_open: BTreeSet<String>,
     pub background_details: BTreeMap<String, String>,
@@ -41,6 +43,7 @@ impl StreamAccumulator {
     /// The backend-generic part of Python `ingest`.
     pub fn apply(&mut self, record: StreamRecord) {
         match record {
+            StreamRecord::Turn(turn) => self.apply_turn(turn),
             StreamRecord::Session(id) => {
                 if self.session_id.is_none() && !id.is_empty() {
                     self.session_id = Some(id);
