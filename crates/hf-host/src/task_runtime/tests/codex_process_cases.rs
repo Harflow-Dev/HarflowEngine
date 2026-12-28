@@ -1,3 +1,4 @@
+mod environment;
 mod real;
 #[path = "../../ctl/store_history.rs"]
 mod store_history;
@@ -20,6 +21,7 @@ use crate::task_runtime::{
     dispatch_child::Reply, dispatch_policy::environment_for, dispatch_request::configured_roots,
     seams::OwnerPoint,
 };
+use environment::assert_environment;
 use hf_application::digest::DigestPort;
 use hf_domain::{
     launch_options::{Freedom, LaunchBackend::Codex, LaunchOptions},
@@ -109,23 +111,6 @@ fn drive(ctx: &Ctx, seed: &Seed, script: Rc<Script>) -> Reply {
     reply.unwrap().unwrap()
 }
 
-fn assert_environment(ctx: &Ctx, mode: &str) {
-    // The system python3 launcher adds these before the script can observe its environment.
-    let launcher = [
-        "CPATH",
-        "LIBRARY_PATH",
-        "MANPATH",
-        "SDKROOT",
-        "__CF_USER_TEXT_ENCODING",
-    ];
-    let recorded = fs::read_to_string(ctx.fake.bin.join(format!("{mode}.env"))).unwrap();
-    let names: Vec<_> = recorded
-        .lines()
-        .filter(|name| !launcher.contains(name))
-        .collect();
-    assert_eq!(names, ["CODEX_HOME", "HOME", "LC_ALL", "PATH"]);
-}
-
 #[test]
 #[ignore = "run in a fresh process by the cancellation owner test runner"]
 fn codex_starts_and_settles() {
@@ -198,7 +183,18 @@ fn codex_cancels_with_term_and_kill() {
     for (steps, exit) in [("term", -15), ("kill", -9)] {
         let ctx = Ctx::new("codex-cancel");
         let seed = seed(&ctx, "Inspect.", "codex-cli 0.179.0\n", "", steps);
-        let script = cancellation(&ctx, &seed, true);
+        let script = cancellation(&seed, {
+            let cleanup = ctx.cleanup.clone();
+            move || {
+                assert!(
+                    cleanup
+                        .gates
+                        .borrow_mut()
+                        .connect("a", Duration::from_secs(5))
+                );
+                true
+            }
+        });
         assert!(matches!(drive(&ctx, &seed, script), Reply::Started(_)));
         assert_eq!(seed.task_status().as_deref(), Some("cancelled"));
         let status = seed.status_text().unwrap();
@@ -209,23 +205,14 @@ fn codex_cancels_with_term_and_kill() {
     }
 }
 
-fn cancellation(ctx: &Ctx, seed: &Seed, gated: bool) -> Rc<Script> {
-    let cleanup = ctx.cleanup.clone();
+fn cancellation(seed: &Seed, should_cancel: impl Fn() -> bool + 'static) -> Rc<Script> {
     let probe = seed.probe.clone();
     let requested = Cell::new(false);
     Rc::new(Script::default()).on(
         OwnerPoint::BeforeCancelPoll,
         Act::Pause(Box::new(move |_| {
-            if requested.replace(true) {
+            if requested.get() || !should_cancel() {
                 return;
-            }
-            if gated {
-                assert!(
-                    cleanup
-                        .gates
-                        .borrow_mut()
-                        .connect("a", Duration::from_secs(5))
-                );
             }
             probe
                 .store()
@@ -238,6 +225,7 @@ fn cancellation(ctx: &Ctx, seed: &Seed, gated: bool) -> Rc<Script> {
                     deadline(),
                 )
                 .unwrap();
+            requested.set(true);
         })),
     )
 }
