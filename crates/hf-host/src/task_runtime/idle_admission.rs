@@ -33,14 +33,13 @@ impl Admission {
     pub(super) fn incidental(&self) -> bool {
         self.requirement() == Some(BackgroundRequirement::Incidental)
     }
-    /// The launch options and stdin shape this admission binds; legacy and fixtures are the
-    /// first checkpoint's unrestricted live shape.
     pub(super) fn backend(&self) -> LaunchBackend {
         match self {
             Self::Declared(declared) => declared.backend,
             _ => LaunchBackend::Claude(ClaudePromptPolicy::RecordedMac),
         }
     }
+    /// The bound options and stdin shape, defaulting to the legacy unrestricted live shape.
     pub(super) fn launch(&self) -> (LaunchOptions, StdinShape) {
         match self {
             Self::Declared(declared) => (declared.launch.clone(), declared.shape),

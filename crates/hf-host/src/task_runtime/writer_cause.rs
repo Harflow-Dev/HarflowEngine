@@ -5,8 +5,9 @@
 
 const PREFIX: &str = "harflow-writer-cause: ";
 /// Where the writer failed; the only values the owner carries into its retained cause.
-pub(super) const TAGS: [&str; 11] = [
+pub(super) const TAGS: [&str; 12] = [
     "raw_capture_prepare",
+    "session_stage",
     "claim",
     "ready_flush",
     "service",

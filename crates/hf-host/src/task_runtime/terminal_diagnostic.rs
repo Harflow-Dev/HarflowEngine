@@ -80,7 +80,7 @@ impl Runtime {
             observation.exit,
             cancelled,
             observation.capture_known_loss,
-            self.stderr_scanner.diagnostic(),
+            self.stderr_scanner.status_diagnostic(),
         )
     }
 }

@@ -86,7 +86,7 @@ fn synthetic_replays_cover_reconnect_and_terminal_outcomes() {
         assert_eq!(codex(&stream).session.as_ref().unwrap().as_str(), SESSION);
         assert_eq!(
             stream.summary().map(|(text, _)| text),
-            (witness && lines.contains(&MESSAGE)).then_some("Done.")
+            (witness && !stream.malformed() && lines.contains(&MESSAGE)).then_some("Done.")
         );
         assert!(!stream.close_input());
     }
@@ -199,7 +199,12 @@ fn incomplete_tails_capture_loss_and_eof_stderr_have_distinct_effects() {
     assert!(observation.observation_gap);
     assert_eq!(
         codex(&stream)
-            .status(ProcessExit::Code(0), false, false, scanner.diagnostic())
+            .status(
+                ProcessExit::Code(0),
+                false,
+                false,
+                scanner.status_diagnostic()
+            )
             .unwrap(),
         "failed"
     );
@@ -237,4 +242,37 @@ fn per_line_omissions_and_oversized_diagnostics_are_bounded() {
             .unwrap(),
         "failed"
     );
+}
+
+#[test]
+fn oversized_stderr_classifies_without_capture_evidence() {
+    use crate::task_runtime::stderr_diagnostic::StderrScanner;
+    for ending in [b"\n".as_slice(), b"".as_slice()] {
+        let bytes = [STDERR_QUOTA, &vec![b' '; 65_536], ending].concat();
+        let mut scanner = StderrScanner::for_backend(LaunchBackend::Codex);
+        scanner.feed(0, &bytes);
+        scanner.finish(bytes.len() as u64);
+        assert!(scanner.diagnostic().is_none());
+        assert!(scanner.digest().is_none());
+
+        let mut stream = stream();
+        stream
+            .consume(
+                [MESSAGE, TERMINAL].concat().as_bytes(),
+                &mut ExecutionObservation::default(),
+            )
+            .unwrap();
+        stream.finish();
+        assert_eq!(
+            codex(&stream)
+                .status(
+                    ProcessExit::Code(0),
+                    false,
+                    false,
+                    scanner.status_diagnostic()
+                )
+                .unwrap(),
+            "failed",
+        );
+    }
 }

@@ -159,6 +159,9 @@ impl CodexStream {
     }
 
     pub(super) fn summary(&self) -> Option<(&str, &ResultWitness)> {
+        if self.malformed {
+            return None;
+        }
         self.facts()
             .summary
             .as_deref()
@@ -171,7 +174,7 @@ impl CodexStream {
         exit: hf_domain::process::ProcessExit,
         cancelled: bool,
         capture_loss: bool,
-        stderr: Option<&CapturedQuotaDiagnostic>,
+        stderr: Option<&hf_domain::stream_observation::FailureDiagnostic>,
     ) -> Result<&'static str, Error> {
         use hf_domain::{
             launch_options::LaunchBackend, process::ProcessExit,
@@ -181,7 +184,7 @@ impl CodexStream {
         if let Some(stderr) = stderr {
             facts
                 .failure_diagnostic
-                .get_or_insert_with(|| stderr.diagnostic.clone());
+                .get_or_insert_with(|| stderr.clone());
         }
         let exit = match exit {
             ProcessExit::Code(code) => ExitObservation::Code(code),

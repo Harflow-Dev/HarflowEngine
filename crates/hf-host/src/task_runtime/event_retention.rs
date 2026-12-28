@@ -1,5 +1,6 @@
 use hf_domain::task_lifecycle::ExecutionObservation;
 type Events = Vec<hf_storage::EventAppend>;
+/// Retains an event within the capture bounds and records any omission.
 pub(super) fn retain(
     next_seq: &mut u64,
     events: &mut Events,

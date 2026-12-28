@@ -18,6 +18,7 @@ impl StagedSession {
     }
 }
 
+/// Builds the projections for the first session publication.
 pub(super) fn stage(
     stream: &AgentStream,
     task: &Option<TaskCreate>,

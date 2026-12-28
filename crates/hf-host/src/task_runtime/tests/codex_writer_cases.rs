@@ -135,11 +135,11 @@ fn quota_sources_settle_and_disclose() {
         let mut driver = Driver::start(&ctx, &seed, &WriterConfig::default());
         driver.spawn_child();
         let repeats = if source == "stderr-with-gap" { 65 } else { 1 };
-        driver.capture(
-            [session(SESSION), MESSAGE.repeat(repeats), TERMINAL.into()]
-                .concat()
-                .as_bytes(),
-        );
+        let input = [session(SESSION), MESSAGE.repeat(repeats), TERMINAL.into()].concat();
+        let (first, rest) = input.as_bytes().split_at(12);
+        driver.capture(first);
+        assert!(seed.status_text().unwrap().contains("\"session_id\":null"));
+        driver.capture(rest);
         let label = match source {
             "stderr" => {
                 driver.capture_stderr(&[STDERR_QUOTA, b"\n"].concat());
@@ -161,6 +161,7 @@ fn quota_sources_settle_and_disclose() {
         );
         assert_eq!(seed.task_status().as_deref(), Some("failed"));
         let status = seed.status_text().unwrap();
+        assert!(status.contains(&format!("\"session_id\":\"{SESSION}\"")));
         let fact = seed
             .store()
             .read_private_quota_capture(&seed.binding, deadline())
@@ -173,4 +174,126 @@ fn quota_sources_settle_and_disclose() {
             assert!(fact.is_some());
         }
     }
+}
+
+#[test]
+#[ignore = "run in a fresh process by the cancellation owner test runner"]
+fn capture_edge_cases_settle_without_quota_evidence() {
+    require_case(
+        "task_runtime::tests::codex_writer_cases::capture_edge_cases_settle_without_quota_evidence",
+    );
+    let _serial = serial_case();
+    for (name, id, tail, loss, want) in [
+        (
+            "malformed",
+            SESSION,
+            "{\"type\":{}}\n".into(),
+            CaptureLoss::None,
+            "failed",
+        ),
+        (
+            "unterminated",
+            SESSION,
+            "{\"type\":\"turn.failed\"}".into(),
+            CaptureLoss::None,
+            "failed",
+        ),
+        ("loss", SESSION, String::new(), CaptureLoss::Stall, "failed"),
+        (
+            "opaque-id",
+            "opaque",
+            String::new(),
+            CaptureLoss::None,
+            "completed",
+        ),
+        (
+            "large-diagnostic",
+            SESSION,
+            quota("turn.failed").trim_end().to_owned() + &" ".repeat(1 << 20) + "\n",
+            CaptureLoss::None,
+            "failed",
+        ),
+    ] {
+        let ctx = Ctx::new(name);
+        let seed = seed(&ctx);
+        let mut driver = Driver::start(&ctx, &seed, &WriterConfig::default());
+        driver.spawn_child();
+        driver.capture(
+            [session(id), MESSAGE.into(), TERMINAL.into()]
+                .concat()
+                .as_bytes(),
+        );
+        for chunk in tail.as_bytes().chunks(4096) {
+            driver.capture(chunk);
+        }
+        assert_settlement(&mut driver, &seed, loss, want);
+        let field = if id == SESSION {
+            format!("\"session_id\":\"{SESSION}\"")
+        } else {
+            "\"session_id\":null".into()
+        };
+        assert!(seed.status_text().unwrap().contains(&field), "{name}");
+    }
+    oversized_stderr_settles_by_backend();
+}
+
+fn oversized_stderr_settles_by_backend() {
+    use super::{
+        driver::{init_line, result_line},
+        writer_cases::seeded,
+    };
+
+    for (claude, ending, want) in [
+        (false, &b"\n"[..], "failed"),
+        (false, &b""[..], "failed"),
+        (true, &b"\n"[..], "completed"),
+        (true, &b""[..], "completed"),
+    ] {
+        let (ctx, seed) = if claude {
+            seeded("large-stderr-claude")
+        } else {
+            let ctx = Ctx::new("large-stderr-codex");
+            let seed = seed(&ctx);
+            (ctx, seed)
+        };
+        let mut driver = Driver::start(&ctx, &seed, &WriterConfig::default());
+        driver.spawn_child();
+        let input = if claude {
+            [init_line(), result_line("\"done\"")].concat()
+        } else {
+            [session(SESSION), MESSAGE.into(), TERMINAL.into()]
+                .concat()
+                .into_bytes()
+        };
+        driver.capture(&input);
+        for chunk in [STDERR_QUOTA, &vec![b' '; 65_536], ending]
+            .concat()
+            .chunks(4096)
+        {
+            driver.capture_stderr(chunk);
+        }
+        assert_settlement(&mut driver, &seed, CaptureLoss::None, want);
+    }
+}
+
+fn assert_settlement(driver: &mut Driver, seed: &Seed, loss: CaptureLoss, want: &str) {
+    assert!(driver.finish(ProcessExit::Code(0), loss).terminal);
+    assert_eq!(
+        seed.task_status().as_deref(),
+        Some(want),
+        "{}",
+        seed.root.display()
+    );
+    assert!(
+        !seed
+            .status_text()
+            .unwrap()
+            .contains("\"failure_diagnostic\":{")
+    );
+    assert!(
+        seed.store()
+            .read_private_quota_capture(&seed.binding, deadline())
+            .unwrap()
+            .is_none()
+    );
 }

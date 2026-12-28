@@ -1,7 +1,7 @@
 //! Original writer service: command dispatch, spawn publication and capture.
 use super::{Error, IntentReceiver, WriterEntry, io, stream::Stream, task_projection};
 use super::{agent_stream::AgentStream, codex_stream::CodexStream};
-use hf_domain::task_runtime::*;
+use hf_domain::{launch_options::LaunchBackend, task_runtime::*};
 use hf_interfaces::task_runtime::*;
 use hf_platform::task_runtime::raw::{PreparedRawCapture, RawCapture};
 use hf_storage::TaskCreate;
@@ -153,17 +153,18 @@ impl Runtime {
             startup,
         )
         .inspect_err(|_| super::writer_cause::emit("raw_capture_prepare"))?;
-        let stream = if admission.backend().chooses_session() {
-            AgentStream::Claude(Box::new(if admission.idle_policy().is_some() {
-                Stream::new_admitted(&v, true)?
-            } else {
-                Stream::new(&v)?
-            }))
-        } else {
-            AgentStream::Codex(Box::new(CodexStream::new(
+        let stream = match admission.backend() {
+            LaunchBackend::Claude(_) => {
+                AgentStream::Claude(Box::new(if admission.idle_policy().is_some() {
+                    Stream::new_admitted(&v, true)?
+                } else {
+                    Stream::new(&v)?
+                }))
+            }
+            LaunchBackend::Codex => AgentStream::Codex(Box::new(CodexStream::new(
                 v.binding.task.clone(),
                 v.binding.attempt.clone(),
-            )))
+            ))),
         };
         Ok((intent, prepared, stream))
     }
@@ -358,7 +359,8 @@ impl Runtime {
                 )
             })
             .transpose()?;
-        let session = super::writer_session::stage(&self.stream, &self.task, &self.intent)?;
+        let session = super::writer_session::stage(&self.stream, &self.task, &self.intent)
+            .inspect_err(|_| self.failure_tag = Some("session_stage"))?;
         self.entry.writer().publish_capture(
             &observation,
             &events,

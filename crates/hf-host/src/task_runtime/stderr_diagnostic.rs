@@ -1,16 +1,20 @@
 //! Bounded diagnostics from positively published and acknowledged stderr bytes.
-use hf_domain::usage_limit::claude_stderr_diagnostic;
+use hf_domain::{
+    launch_options::LaunchBackend, stream_observation::FailureDiagnostic,
+    usage_limit::claude_stderr_diagnostic,
+};
 use hf_interfaces::task_runtime::{CapturedQuotaDiagnostic, STDERR_LINE_LIMIT};
 
 #[derive(Clone)]
 pub(super) struct StderrScanner {
-    detector: fn(&str) -> Option<hf_domain::stream_observation::FailureDiagnostic>,
+    detector: fn(&str) -> Option<FailureDiagnostic>,
     line: Vec<u8>,
     offset: u64,
     start: u64,
     discard: bool,
     invalid: bool,
     diagnostic: Option<CapturedQuotaDiagnostic>,
+    classification: Option<FailureDiagnostic>,
     digest: Option<hf_domain::ownership::Digest>,
 }
 impl Default for StderrScanner {
@@ -23,19 +27,19 @@ impl Default for StderrScanner {
             discard: false,
             invalid: false,
             diagnostic: None,
+            classification: None,
             digest: None,
         }
     }
 }
 impl StderrScanner {
-    pub(super) fn for_backend(backend: hf_domain::launch_options::LaunchBackend) -> Self {
-        if backend.chooses_session() {
-            Self::default()
-        } else {
-            Self {
+    pub(super) fn for_backend(backend: LaunchBackend) -> Self {
+        match backend {
+            LaunchBackend::Claude(_) => Self::default(),
+            LaunchBackend::Codex => Self {
                 detector: hf_domain::usage_limit::coded_stderr_diagnostic,
                 ..Self::default()
-            }
+            },
         }
     }
 
@@ -53,6 +57,9 @@ impl StderrScanner {
                 self.start = self.offset;
             } else if !self.discard && !self.invalid && self.diagnostic.is_none() {
                 if self.line.len() == STDERR_LINE_LIMIT {
+                    if self.classification.is_none() {
+                        self.classification = (self.detector)(&String::from_utf8_lossy(&self.line));
+                    }
                     self.line.clear();
                     self.discard = true;
                 } else {
@@ -83,6 +90,15 @@ impl StderrScanner {
         } else {
             self.invalid = true;
         }
+    }
+    pub(super) fn status_diagnostic(&self) -> Option<&FailureDiagnostic> {
+        if self.invalid {
+            return None;
+        }
+        self.diagnostic
+            .as_ref()
+            .map(|evidence| &evidence.diagnostic)
+            .or(self.classification.as_ref())
     }
     pub(super) fn digest(&self) -> Option<&hf_domain::ownership::Digest> {
         self.digest.as_ref()

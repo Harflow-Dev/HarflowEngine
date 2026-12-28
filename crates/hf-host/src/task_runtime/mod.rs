@@ -1,7 +1,11 @@
 //! Same-release task composition, independent of the diagnostic fixture runtime.
+mod agent_stream;
 mod binding;
+mod codex_stream;
+mod event_retention;
 mod idle_admission;
 mod launch_backend;
+mod writer_session;
 #[cfg(test)]
 use idle_admission::fixture_idle_configuration_digest;
 mod bootstrap;
@@ -111,8 +115,3 @@ impl From<std::io::Error> for Error {
         Self::Io(error)
     }
 }
-
-mod agent_stream;
-mod codex_stream;
-mod event_retention;
-mod writer_session;

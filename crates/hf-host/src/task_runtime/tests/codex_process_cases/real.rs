@@ -3,6 +3,10 @@ use super::*;
 use std::path::PathBuf;
 
 fn run(case: &str, prompt: &str, options: LaunchOptions, expected: &str) {
+    let options = LaunchOptions {
+        freedom: Freedom::ReadOnly,
+        ..options
+    };
     let prepared = PathBuf::from(
         std::env::var_os("P23K_REAL_CODEX_SCRATCH")
             .expect("set P23K_REAL_CODEX_SCRATCH to an explicitly prepared scratch directory"),

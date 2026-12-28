@@ -135,3 +135,38 @@ fn recorded_transcripts_replay_through_the_writer_stream() {
         assert_eq!(stream.summary().map(|(text, _)| text), summary, "{file}");
     }
 }
+
+#[test]
+fn wrapped_tool_items_leave_terminal_facts_intact() {
+    use super::codex_stream_cases::{MESSAGE, SESSION, TERMINAL, session};
+
+    let wrapped = concat!(
+        r#"{"type":"item.started","item":{"type":"tool_call","name":"exec","id":"shell","item":{"type":"command_execution","command":"pwd"}}}"#,
+        "\n",
+        r#"{"type":"item.completed","item":{"type":"tool_call","name":"exec","id":"mcp","item":{"type":"mcp_tool_call","server":"example","tool":"lookup"}}}"#,
+        "\n",
+    );
+    let mut stream = stream();
+    let mut observation = ExecutionObservation::default();
+    stream
+        .consume(session(SESSION).as_bytes(), &mut observation)
+        .unwrap();
+    assert!(
+        stream
+            .consume(wrapped.as_bytes(), &mut observation)
+            .unwrap()
+            .is_empty()
+    );
+    stream
+        .consume([MESSAGE, TERMINAL].concat().as_bytes(), &mut observation)
+        .unwrap();
+    stream.finish();
+    assert_eq!(
+        codex(&stream)
+            .status(ProcessExit::Code(0), false, false, None)
+            .unwrap(),
+        "completed"
+    );
+    assert_eq!(codex(&stream).session.as_ref().unwrap().as_str(), SESSION);
+    assert_eq!(stream.summary().map(|(text, _)| text), Some("Done."));
+}

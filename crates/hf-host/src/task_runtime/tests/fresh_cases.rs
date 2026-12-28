@@ -22,6 +22,7 @@ pub(super) const CASES: &[&str] = &[
     "task_runtime::tests::codex_process_cases::unsupported_codex_is_definitely_not_started",
     "task_runtime::tests::codex_process_cases::codex_cancels_with_term_and_kill",
     "task_runtime::tests::codex_writer_cases::session_publication_survives_omissions_and_cancel",
+    "task_runtime::tests::codex_writer_cases::capture_edge_cases_settle_without_quota_evidence",
     "task_runtime::tests::codex_writer_cases::quota_sources_settle_and_disclose",
     "task_runtime::tests::dispatch_environment::codex_probe_and_child_receive_only_the_reduced_environment",
     "task_runtime::tests::writer_permission_cases::pinned_permission_replay_preserves_result_and_events",
