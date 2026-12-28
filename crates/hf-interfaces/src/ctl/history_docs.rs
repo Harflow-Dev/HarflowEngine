@@ -178,7 +178,7 @@ fn encode_cursor(next: &NextCursor) -> String {
 /// bytes outside the alphabet are dropped, a `=` counts only after two data characters and
 /// ends the data once the quad is complete, and the data must end on a complete quad.
 /// Text that is not ASCII is refused, as Python refuses it.
-fn lenient_base64(raw: &str) -> Option<Vec<u8>> {
+pub(crate) fn lenient_base64(raw: &str) -> Option<Vec<u8>> {
     if !raw.is_ascii() {
         return None;
     }

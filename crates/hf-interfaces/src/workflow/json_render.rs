@@ -1,4 +1,4 @@
-//! JSON text as Python's `json.dumps` writes it, in four modes.
+//! JSON text as Python's `json.dumps` writes it, in several layouts.
 use hf_domain::workflow::json::{Json, JsonObject};
 
 use crate::ctl::py_float::repr as float_repr;
@@ -8,6 +8,8 @@ use crate::ctl::py_float::repr as float_repr;
 pub enum Style {
     /// Sorted keys, `,` and `:` separators, ASCII escapes: the bytes that are hashed.
     Canonical,
+    /// Sorted keys, default separators, ASCII escapes.
+    SortedLine,
     /// Insertion order, `, ` and `: ` separators, ASCII escapes: `json.dumps(value)`.
     Line,
     /// Insertion order, `indent=2`, ASCII escapes.
@@ -26,7 +28,7 @@ impl Style {
         match self {
             Style::Canonical => (",", ":"),
             Style::Pretty => (",", ": "),
-            Style::Line | Style::Storage => (", ", ": "),
+            Style::Line | Style::SortedLine | Style::Storage => (", ", ": "),
         }
     }
 }
@@ -103,7 +105,7 @@ impl Writer {
             return;
         }
         let mut entries: Vec<&(String, Json)> = map.entries().iter().collect();
-        if self.style == Style::Canonical {
+        if matches!(self.style, Style::Canonical | Style::SortedLine) {
             entries.sort_by(|left, right| left.0.cmp(&right.0));
         }
         let (_, pair) = self.style.separators();
@@ -145,5 +147,37 @@ pub fn canonical_bytes(definition: &JsonObject) -> Vec<u8> {
 
 /// The byte length of `json.dumps(value, ensure_ascii=True)`.
 pub fn ascii_dumps_len(value: &Json) -> usize {
-    render(value, Style::Line).len()
+    match value {
+        Json::Null | Json::Bool(true) => 4,
+        Json::Bool(false) => 5,
+        Json::Int(number) => number.digits().len() + usize::from(number.is_negative()),
+        Json::Float(number) => float_repr(*number).len(),
+        Json::Str(text) => ascii_string_len(text),
+        Json::Array(items) => {
+            2 + items.len().saturating_sub(1) * 2 + items.iter().map(ascii_dumps_len).sum::<usize>()
+        }
+        Json::Object(object) => ascii_entries_len(object.iter()),
+    }
+}
+
+/// Measure an object after selecting its entries, with the default Python separators.
+pub(crate) fn ascii_entries_len<'a>(entries: impl Iterator<Item = (&'a str, &'a Json)>) -> usize {
+    let (size, count) = entries.fold((2, 0usize), |(size, count), (key, value)| {
+        (
+            size + ascii_string_len(key) + 2 + ascii_dumps_len(value),
+            count + 1,
+        )
+    });
+    size + count.saturating_sub(1) * 2
+}
+
+fn ascii_string_len(text: &str) -> usize {
+    2 + text
+        .chars()
+        .map(|ch| match ch {
+            '"' | '\\' | '\n' | '\r' | '\t' | '\u{8}' | '\u{c}' => 2,
+            ' '..='~' => 1,
+            _ => ch.len_utf16() * 6,
+        })
+        .sum::<usize>()
 }

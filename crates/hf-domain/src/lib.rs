@@ -73,3 +73,5 @@ pub mod stream_usage;
 pub mod usage_limit;
 
 pub mod resource_ledger;
+
+pub mod workflow_run;

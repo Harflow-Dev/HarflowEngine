@@ -64,3 +64,5 @@ mod stream_diagnostics;
 pub mod stream_drain;
 mod stream_line;
 pub mod vibe_ndjson;
+
+pub mod workflow_run;

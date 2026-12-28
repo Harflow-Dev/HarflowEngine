@@ -1,0 +1,21 @@
+{
+  "commit": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+  "tree": "18f08d319fcffb3208589a77b0fb6e68cd46455b",
+  "interpreter": "3.12.13",
+  "sha256": {
+    "preview.json": "62db6a5594aeb254fe89fd2e3f9c9adaaeb8a30d6ecbaf99b157c034699e9d87"
+  },
+  "counts": {
+    "aggregation": 2,
+    "approval": 3,
+    "candidate_keys": 3,
+    "candidates": 1,
+    "fallback": 14,
+    "network": 12,
+    "overrides": 2,
+    "precedence": 9,
+    "references": 1,
+    "scope_order": 2,
+    "worktree": 2
+  }
+}

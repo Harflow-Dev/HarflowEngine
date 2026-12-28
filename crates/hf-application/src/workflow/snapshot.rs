@@ -23,6 +23,23 @@ pub struct PreparedSnapshot {
     pub dependency_tree: DependencyTree,
 }
 
+/// Validated pins before invocation resource scopes are checked.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PinnedSnapshot {
+    definition: JsonObject,
+    dependency_tree: DependencyTree,
+}
+
+impl PinnedSnapshot {
+    pub fn definition(&self) -> &JsonObject {
+        &self.definition
+    }
+
+    pub fn dependency_tree(&self) -> &DependencyTree {
+        &self.dependency_tree
+    }
+}
+
 fn depth_guard(definition: &JsonObject) -> Result<(), SnapshotFailure> {
     if definition.nests_beyond(MAX_JSON_DEPTH) {
         return Err(too_deep());
@@ -88,14 +105,14 @@ pub fn launch_definition(
 /// Inputs remain unchanged, including pin metadata and the source root definition.
 /// The supplied tree must already be pinned for the launched definition, including
 /// any orchestrator overrides; this function verifies pins rather than resolving them.
-pub fn prepare_snapshot(
+pub fn prepare_pinned(
     validator: &Validator<'_>,
     codec: &dyn DefinitionCodec,
     expected_name: &str,
     definition: &JsonObject,
     overrides: Option<&JsonObject>,
     already_pinned_tree: &DependencyTree,
-) -> Result<PreparedSnapshot, SnapshotFailure> {
+) -> Result<PinnedSnapshot, SnapshotFailure> {
     if definition.get("name").and_then(Json::as_str) != Some(expected_name) {
         return Err(SnapshotFailure::SourceNameMismatch);
     }
@@ -129,6 +146,32 @@ pub fn prepare_snapshot(
             .insert("context_delivery", Json::text("optimized_v1"));
         entry.definition_sha256 = codec.definition_sha256(&entry.definition);
     }
+    Ok(PinnedSnapshot {
+        definition,
+        dependency_tree,
+    })
+}
+
+/// Prepares the launch snapshot and checks all invocation resource scopes.
+pub fn prepare_snapshot(
+    validator: &Validator<'_>,
+    codec: &dyn DefinitionCodec,
+    expected_name: &str,
+    definition: &JsonObject,
+    overrides: Option<&JsonObject>,
+    already_pinned_tree: &DependencyTree,
+) -> Result<PreparedSnapshot, SnapshotFailure> {
+    let PinnedSnapshot {
+        definition,
+        dependency_tree,
+    } = prepare_pinned(
+        validator,
+        codec,
+        expected_name,
+        definition,
+        overrides,
+        already_pinned_tree,
+    )?;
     validate_tree_scopes(&dependency_tree).map_err(SnapshotFailure::Scope)?;
     Ok(PreparedSnapshot {
         definition,

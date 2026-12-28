@@ -285,3 +285,8 @@ host entry. Its owner uses the recorded launch declaration and its writer
 publishes the first valid session ID with capture before applying the Codex
 settlement policy. Public `run` still refuses Codex and `backends` remains
 Claude-only. See the [P23k receipt](migration-receipts/P23k.md).
+
+The private [workflow run document](workflow-runs.md) qualifies ordered JSON
+in hf-domain, renders typed refusals in hf-interfaces and composes the bounded
+persisted envelope and read-back proof in hf-host. It opens no command, table
+or capability.

@@ -11,3 +11,5 @@ pub mod workflow_catalog;
 
 /// Pure host selection; Linux launch remains gated independently.
 pub mod prompt_policy;
+
+pub mod workflow_runs;
