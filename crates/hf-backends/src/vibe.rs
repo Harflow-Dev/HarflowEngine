@@ -2,6 +2,7 @@
 //! Evidence: HarflowMCP 3ce4b9d src/harflow_mcp/backends/vibe.py (launch side).
 mod capabilities;
 mod enforcement;
+mod stream;
 mod verify;
 
 pub use capabilities::VIBE_CAPABILITIES;
@@ -11,6 +12,7 @@ use hf_domain::{
     launch_options::{CapabilityRefusal, LaunchOptions, LaunchPlan, StdinPlan},
     text::{py_is_blank, py_is_whitespace},
 };
+pub use stream::VibeStreamPolicy;
 
 const ARGV_PROMPT_BYTES: usize = 32 * 1024;
 
