@@ -45,3 +45,11 @@ Existing snapshot replays pass unchanged after the scope check was split off.
 refusals, with ASCII, two-byte and astral text at the cut lengths and around
 every size budget. Differences: unknown field names are refused without a
 suggestion, and a detail cursor re-encoded as UTF-16 or UTF-32 is refused.
+
+## Stage 5: list page
+
+95 recorded cases with 115 pages of real reference catalogs match in ordered
+text, row order and refusals while following the cursors to the end.
+Differences: no index-preparation states, so a page over a placeholder reports
+the ready source state with incomplete history and counts; title folding uses
+upper then lower case; no suggestions for unknown names.

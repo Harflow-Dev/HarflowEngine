@@ -1,0 +1,31 @@
+{
+  "commit": "3ce4b9d9f69b3ce6ac6320af549868942eb302ac",
+  "tree": "18f08d319fcffb3208589a77b0fb6e68cd46455b",
+  "interpreter": "3.12.13",
+  "sha256": {
+    "listing.json": "d4d1153f3eea104cba32c7d2c85f41bfb65f0228fab97c273a9c999930fc65ea"
+  },
+  "counts": {
+    "active_only": 2,
+    "byte_bound": 1,
+    "byte_overflow": 1,
+    "cursor_refusal": 4,
+    "cursor_scope": 2,
+    "cursor_shape": 6,
+    "fields": 2,
+    "filter_pair": 21,
+    "filter_refusal": 30,
+    "filter_single": 10,
+    "full_window_end": 1,
+    "item_overflow": 1,
+    "limit_refusal": 3,
+    "named": 3,
+    "no_match_window": 1,
+    "placeholder": 1,
+    "related": 2,
+    "related_budget": 1,
+    "related_budget_port": 1,
+    "related_cap": 1,
+    "ties": 1
+  }
+}

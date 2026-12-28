@@ -50,3 +50,12 @@ cut. Detail returns lossless JSON chunks whose cursor binds the run, view,
 content hash and offset. Field selection keeps the questions of a run that
 needs input and the diagnostics of a placeholder. The Monitor views and
 restricted views of managed callers are not built.
+
+## List page
+
+Runs are listed newest first by creation time and run id over a port that the
+storage slice will implement. A page holds at most 100 headers and 128 KiB. A
+filtered page examines at most 2,000 rows, reports whether the scan stopped
+early and gives no active total. Cursors bind the store, the active flag and
+the filters. A placeholder header anywhere makes history and counts incomplete.
+Related headers are limited to 32 ids and 64 KiB; fields are selected last.

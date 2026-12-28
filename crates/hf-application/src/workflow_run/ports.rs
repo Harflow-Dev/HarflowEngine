@@ -45,3 +45,40 @@ pub struct ApprovalContract {
     pub scope: Option<String>,
     pub transport: Option<String>,
 }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RunKey {
+    pub created_at: f64,
+    pub run_id: String,
+}
+
+pub struct RunHeaderRow {
+    pub key: RunKey,
+    pub active: bool,
+    pub header: JsonObject,
+    pub meta: super::meta::RunMeta,
+    /// Compact ASCII JSON size as stored in the catalog.
+    pub stored_bytes: usize,
+}
+
+pub struct RunCounts {
+    pub active: u64,
+    pub active_roots: u64,
+    pub attention_roots: u64,
+    pub placeholders: bool,
+}
+
+pub trait RunHeaderRows {
+    type Failure;
+
+    /// Rows strictly before `before`, newest first by (created_at, run_id), at most `limit`.
+    fn walk(
+        &self,
+        active_only: bool,
+        before: Option<&RunKey>,
+        limit: usize,
+    ) -> Result<Vec<RunHeaderRow>, Self::Failure>;
+
+    fn header(&self, run_id: &str) -> Result<Option<RunHeaderRow>, Self::Failure>;
+    fn counts(&self) -> Result<RunCounts, Self::Failure>;
+}
