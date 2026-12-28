@@ -46,7 +46,7 @@ pub struct Denial {
     pub body: JsonText,
 }
 pub use crate::stream_accumulator::StreamAccumulator;
-pub use crate::stream_accumulator::turn_records::{TurnFacts, TurnLimit, TurnRecord};
+pub use crate::stream_accumulator::turn_records::{FinishedTurn, TurnFacts, TurnLimit, TurnRecord};
 pub use crate::stream_usage::{Usage, UsageDelta};
 #[derive(Clone, Debug, PartialEq)]
 pub struct ResultFacts {

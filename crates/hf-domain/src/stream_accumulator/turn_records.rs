@@ -1,6 +1,6 @@
-//! Live-turn facts from HarflowMCP backends/vibe.py.
+//! Turn facts from HarflowMCP backends/{vibe,antigravity}.py.
 use super::StreamAccumulator;
-use crate::stream_observation::{FailureDiagnostic, StreamRecord};
+use crate::stream_observation::{FailureDiagnostic, StreamRecord, TerminalResult, Usage};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TurnFacts {
@@ -13,9 +13,19 @@ pub struct TurnLimit {
     pub turn_cap: bool,
 }
 
+/// Cumulative process totals from HarflowMCP backends/antigravity.py.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FinishedTurn {
+    pub terminal: TerminalResult,
+    pub answer: Option<String>,
+    pub num_turns: Option<u64>,
+    pub usage: Option<Usage>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TurnRecord {
     Started,
+    Finished(FinishedTurn),
     Answered(String),
     Refused { warning: String },
     LimitReached { notice: String, turn_cap: bool },
@@ -25,6 +35,7 @@ pub enum TurnRecord {
 impl StreamAccumulator {
     pub(super) fn apply_turn(&mut self, record: TurnRecord) {
         match record {
+            TurnRecord::Finished(turn) => self.finish_turn(turn),
             TurnRecord::Started => {
                 self.withdraw_answer();
                 self.is_error = None;
@@ -63,6 +74,27 @@ impl StreamAccumulator {
                     self.error_result_seen = true;
                 }
             }
+        }
+    }
+
+    fn finish_turn(&mut self, turn: FinishedTurn) {
+        self.result_count = self.result_count.saturating_add(1);
+        self.turn_open = false;
+        self.saw_final_message = true;
+        if turn.terminal.is_error {
+            self.is_error = Some(true);
+            self.error_result_seen = true;
+        }
+        self.latest_result = Some(turn.terminal.clone());
+        self.terminal = Some(turn.terminal);
+        if let Some(answer) = turn.answer.filter(|text| !text.is_empty()) {
+            self.summary = Some(answer);
+        }
+        if turn.num_turns.is_some() {
+            self.num_turns = turn.num_turns;
+        }
+        if turn.usage.is_some() {
+            self.usage = turn.usage;
         }
     }
 

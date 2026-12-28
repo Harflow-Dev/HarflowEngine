@@ -1,6 +1,7 @@
 //! Evidence: HarflowMCP 3ce4b9d backends/antigravity.py.
 mod capabilities;
 mod enforcement;
+mod stream;
 mod verify;
 
 pub use capabilities::ANTIGRAVITY_CAPABILITIES;
@@ -13,6 +14,7 @@ use hf_domain::{
     launch_options::{CapabilityRefusal, LaunchOptions, LaunchPlan, StdinPlan},
     text::py_is_blank,
 };
+pub use stream::AntigravityStreamPolicy;
 
 pub struct AntigravityLaunch<'a> {
     codec: &'a dyn LiveInputCodecPort,
