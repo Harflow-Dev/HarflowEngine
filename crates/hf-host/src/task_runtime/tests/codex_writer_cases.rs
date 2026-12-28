@@ -54,6 +54,7 @@ pub(super) fn declaration_seed(
     let configuration = configuration_digest(&Sha256Digest, &declared).unwrap();
     let mut metadata = decode_metadata(&seed.intent.metadata).unwrap();
     metadata.session = None;
+    metadata.model = launch.model.clone();
     metadata.configuration_reference = configuration.as_str().into();
     metadata.launch = Some(LaunchMetadata {
         options: launch.clone(),

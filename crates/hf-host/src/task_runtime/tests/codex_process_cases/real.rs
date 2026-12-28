@@ -1,7 +1,6 @@
 //! Opt-in engine runs. Each case is invoked separately in a fresh test process.
 use super::*;
 use crate::task_runtime::seams;
-use hf_domain::launch_options::ReasoningEffort;
 use std::{
     env,
     path::{Path, PathBuf},

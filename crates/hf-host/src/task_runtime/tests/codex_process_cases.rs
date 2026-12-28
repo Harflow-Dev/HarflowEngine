@@ -24,7 +24,7 @@ use crate::task_runtime::{
 use environment::assert_environment;
 use hf_application::digest::DigestPort;
 use hf_domain::{
-    launch_options::{Freedom, LaunchBackend::Codex, LaunchOptions},
+    launch_options::{Freedom, LaunchBackend::Codex, LaunchOptions, ReasoningEffort},
     task_lifecycle::{CancelRequest, CancelRequestOutcome},
 };
 use hf_platform::backend_launch::{BackendProgram, observe_selection};
@@ -65,6 +65,8 @@ fn seed(ctx: &Ctx, prompt: &str, version: &str, warning: &str, steps: &str) -> S
         roots,
         LaunchOptions {
             freedom: Freedom::WriteInRepo,
+            model: Some("gpt-test".into()),
+            reasoning_effort: Some(ReasoningEffort::Low),
             ..LaunchOptions::legacy()
         },
     );
