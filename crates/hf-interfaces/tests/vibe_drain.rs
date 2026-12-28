@@ -239,3 +239,34 @@ fn effect_calls_and_results_share_the_remembered_id_budget() {
         assert_eq!(complete(&mut drain, &overflow).len(), 2);
     }
 }
+
+#[test]
+fn stderr_turn_limit_requires_an_exact_line() {
+    for stderr in [
+        " Stopped: turn_limit",
+        "Stopped: turn_limit ",
+        "Stopped: turn_limit extra",
+        "Stopped: price_limit",
+    ] {
+        let mut drain = active();
+        drain.feed_stderr_line(stderr);
+        assert!(!drain.facts().turn.stopped_at_turn_limit, "{stderr:?}");
+    }
+
+    let mut drain = active();
+    answer(&mut drain, "done");
+    drain.feed_stderr_line("Stopped: turn_limit");
+    assert!(drain.facts().turn.stopped_at_turn_limit);
+    assert!(drain.facts().saw_final_message);
+    assert_eq!(drain.facts().summary.as_deref(), Some("done"));
+    assert!(drain.facts().notices.is_empty());
+}
+
+#[test]
+fn stderr_turn_limit_survives_a_later_turn_marker() {
+    let mut drain = VibeDrain::default();
+    drain.feed_stderr_line("Stopped: turn_limit");
+    assert!(drain.facts().turn.stopped_at_turn_limit);
+    start(&mut drain, "s", "t").unwrap();
+    assert!(drain.facts().turn.stopped_at_turn_limit);
+}

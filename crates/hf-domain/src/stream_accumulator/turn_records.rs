@@ -6,6 +6,7 @@ use crate::stream_observation::{FailureDiagnostic, StreamRecord, TerminalResult,
 pub struct TurnFacts {
     pub refusal: Option<String>,
     pub limit: Option<TurnLimit>,
+    pub stopped_at_turn_limit: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -29,6 +30,7 @@ pub enum TurnRecord {
     Answered(String),
     Refused { warning: String },
     LimitReached { notice: String, turn_cap: bool },
+    StoppedAtTurnLimit,
     QuotaConfirmed(FailureDiagnostic),
 }
 
@@ -41,7 +43,11 @@ impl StreamAccumulator {
                 self.is_error = None;
                 self.notices.clear();
                 self.denials.clear();
-                self.turn = TurnFacts::default();
+                // The process-wide stderr stop can arrive before a stdout turn marker.
+                self.turn = TurnFacts {
+                    stopped_at_turn_limit: self.turn.stopped_at_turn_limit,
+                    ..TurnFacts::default()
+                };
             }
             TurnRecord::Answered(text) => {
                 if self.turn.limit.is_none() {
@@ -64,6 +70,7 @@ impl StreamAccumulator {
                 self.apply(StreamRecord::Notice(notice));
                 self.turn.limit = Some(TurnLimit { turn_cap });
             }
+            TurnRecord::StoppedAtTurnLimit => self.turn.stopped_at_turn_limit = true,
             TurnRecord::QuotaConfirmed(diagnostic) => {
                 if self
                     .failure_diagnostic

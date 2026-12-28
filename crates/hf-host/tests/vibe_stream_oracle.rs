@@ -28,9 +28,11 @@ enum Difference {
     DistinctEffectIds,
     ToolText,
     InputConflict(&'static str, bool),
+    StderrTurnLimit,
 }
 
 const DIFFERENCES: &[(&str, Difference)] = &[
+    ("stderr_turn_limit", Difference::StderrTurnLimit),
     ("fault_after_limit", Difference::BrokenLine(2)),
     ("line_cut_off", Difference::BrokenLine(2)),
     ("line_cut_off_early", Difference::BrokenLine(1)),
@@ -69,6 +71,11 @@ const DIFFERENCES: &[(&str, Difference)] = &[
         "input_numbers_equal_after_answer",
         Difference::InputConflict("1.0", true),
     ),
+];
+
+const RECORDED_DIFFERENCES: &[(&str, Difference)] = &[
+    ("recorded_cap_exit_3", Difference::StderrTurnLimit),
+    ("recorded_resumecap_exit_3", Difference::StderrTurnLimit),
 ];
 
 // The neutral diagnostic has no HTTP status or provider code. Payment diagnostics
@@ -174,6 +181,9 @@ impl Difference {
                     list(fields, "notices").push(refusal_warning.clone());
                 }
             }
+            Self::StderrTurnLimit => {
+                *entry(entry(expected, "continuation"), "3") = Json::text("turn_cap");
+            }
             Self::BrokenLine(_) | Self::FirstSession | Self::TurnMarker => unreachable!(),
         }
     }
@@ -262,10 +272,16 @@ fn vibe_stream_matches_python_with_listed_differences() {
 
 /// Runs recorded from vibe 3.2.4; each case id ends with the exit code the CLI gave.
 #[test]
-fn recorded_runs_match_python() {
+fn recorded_runs_match_python_with_listed_differences() {
     let cases = parse(RECORDED).unwrap();
     let cases = cases.as_array().unwrap();
     assert_eq!(cases.len(), 10);
+    let mut differences = BTreeMap::from_iter(RECORDED_DIFFERENCES.iter().copied());
+    assert_eq!(
+        differences.len(),
+        RECORDED_DIFFERENCES.len(),
+        "duplicate difference"
+    );
     for case in cases {
         let id = field(case, "id").as_str().unwrap();
         let (actual, fault) = replay::<VibeParser>(case, &VibeStreamPolicy);
@@ -279,7 +295,19 @@ fn recorded_runs_match_python() {
         );
         let mut python = field(case, "python").clone();
         normalize_python(&mut python);
-        let failures = compare(python, actual, None::<fn(&mut Json)>);
+        let difference = differences.remove(id);
+        let failures = compare(
+            python,
+            actual,
+            difference.map(|difference| {
+                move |expected: &mut Json| difference.apply(expected, &Json::Null)
+            }),
+        );
         assert!(failures.is_empty(), "{id}: {}", failures.join("\n"));
     }
+    assert!(
+        differences.is_empty(),
+        "unused differences: {:?}",
+        differences.keys()
+    );
 }

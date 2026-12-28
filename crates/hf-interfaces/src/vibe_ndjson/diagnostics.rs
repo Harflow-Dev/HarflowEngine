@@ -47,6 +47,10 @@ pub(super) fn observe_event(event: &Value, facts: &mut StreamAccumulator) {
 }
 
 pub(super) fn observe_stderr(line: &str, facts: &mut StreamAccumulator, pending: &mut bool) {
+    // Measured with vibe 3.2.4 (docs/migration-receipts/P24b.md); HarflowMCP does not read this line.
+    if line == "Stopped: turn_limit" {
+        facts.apply(StreamRecord::Turn(TurnRecord::StoppedAtTurnLimit));
+    }
     if std::mem::take(pending) && line == DETAIL {
         if facts
             .failure_diagnostic

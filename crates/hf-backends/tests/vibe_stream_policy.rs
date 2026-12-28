@@ -4,7 +4,7 @@ use hf_application::backend_stream::BackendStreamPolicy;
 use hf_backends::vibe::VibeStreamPolicy;
 use hf_domain::stream_observation::{
     Denial, DiagnosticSource, ExitObservation, FailureDiagnostic, JsonText, StreamAccumulator,
-    StreamRecord, TerminalStatus, TurnFacts, TurnLimit,
+    StreamRecord, TerminalStatus, TurnFacts, TurnLimit, TurnRecord,
 };
 
 const EXITS: [ExitObservation; 5] = [
@@ -23,8 +23,12 @@ fn classification_and_continuation_truth_table() {
                 for is_error in [None, Some(false), Some(true)] {
                     for diagnostic in [false, true] {
                         for denial in [false, true] {
-                            let facts = facts(answer, refusal, limit, is_error, diagnostic, denial);
-                            check(&facts, answer || refusal, limit == Some(true));
+                            let mut facts =
+                                facts(answer, refusal, limit, is_error, diagnostic, denial);
+                            for stopped in [false, true] {
+                                facts.turn.stopped_at_turn_limit = stopped;
+                                check(&facts, answer || refusal, limit == Some(true));
+                            }
                         }
                     }
                 }
@@ -46,6 +50,7 @@ fn facts(
         turn: TurnFacts {
             refusal: refusal.then(|| "refused".to_owned()),
             limit: limit.map(|turn_cap| TurnLimit { turn_cap }),
+            stopped_at_turn_limit: false,
         },
         is_error,
         failure_diagnostic: diagnostic.then_some(FailureDiagnostic {
@@ -81,8 +86,13 @@ fn check(facts: &StreamAccumulator, has_completion: bool, certified: bool) {
             },
             "{facts:?}, {exit:?}"
         );
+        let cap_exit = match exit {
+            ExitObservation::Code(1) => certified,
+            ExitObservation::Code(3) => facts.turn.stopped_at_turn_limit,
+            _ => false,
+        };
         let continuing =
-            exit == ExitObservation::Code(1) && certified && !failed && facts.denials.is_empty();
+            cap_exit && !failed && !facts.error_result_seen && facts.denials.is_empty();
         assert_eq!(
             VibeStreamPolicy.continuation_reason(facts, exit),
             continuing.then_some("turn_cap"),
@@ -101,17 +111,17 @@ fn faults_override_an_answer_and_a_certified_limit() {
         });
         assert_eq!(facts.is_error, Some(true));
         check(&facts, answer, limit.is_some());
+        // stderr is still read after a stdout fault.
+        facts.apply(StreamRecord::Turn(TurnRecord::StoppedAtTurnLimit));
+        check(&facts, answer, limit.is_some());
     }
 }
 
 #[test]
 fn a_recorded_error_result_blocks_continuation_even_without_a_diagnostic() {
     let mut facts = facts(false, false, Some(true), None, false, false);
-    let exit = ExitObservation::Code(1);
-    assert_eq!(
-        VibeStreamPolicy.continuation_reason(&facts, exit),
-        Some("turn_cap")
-    );
+    facts.turn.stopped_at_turn_limit = true;
+    check(&facts, false, true);
     facts.error_result_seen = true;
-    assert_eq!(VibeStreamPolicy.continuation_reason(&facts, exit), None);
+    check(&facts, false, true);
 }
