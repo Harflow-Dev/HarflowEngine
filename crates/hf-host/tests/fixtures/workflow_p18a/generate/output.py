@@ -7,12 +7,13 @@ from itertools import product
 import json
 from pathlib import Path
 import sys
+import tempfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path[:0] = sys.argv[1:3]
 from harflow_mcp import workflow_responses as oracle, workflow_reads, workflows
-from harflow_mcp.workflow_run_documents import WorkflowRunDocumentError, qualify_payload
+from harflow_mcp.workflow_run_documents import WorkflowRunDocumentError, encode, qualify_payload
 
 BASE = dict(workflow_run_id="sample", kind="workflow", name="Straße café",
             definition_hash="sample", prompt="Prompt", repo_path="/fixture", freedom="read_only",
@@ -299,6 +300,11 @@ def detail_cases():
                 encode(dict(decoded, identity=["other"])),
                 encode(dict(decoded, offset=first["total_characters"]))):
         single("detail", f"malformed/{bad}", edits, oracle.detail, "summary", bad, 1)
+    bom = base64.urlsafe_b64encode(b"\xef\xbb\xbf" + base64.urlsafe_b64decode(cursor)).decode()
+    accepted = oracle.detail(run(edits), "summary", bom, 1)
+    assert accepted == oracle.detail(run(edits), "summary", cursor, 1)
+    single("detail_bom", "byte order mark", edits, oracle.detail, "summary", bom, 1)
+    CASES[-1]["difference"] = 10
     single("detail", "stale", {"summary": "changed"}, oracle.detail, "summary", cursor, 1)
     for limit in (0, 8001):
         single("detail", f"limit/{limit}", edits, oracle.detail, "summary", None, limit)
@@ -374,6 +380,21 @@ def field_cases():
                lambda: oracle.project_run(item, frozenset(selected)))
 
 
+def read_cases():
+    ledger = dict(schema_version=1, owner="caller", control_revision=0, checkpoint_revision=0,
+                  sequence=0, episodes=[], requests={}, turns=[], commits=[], history=[])
+    with tempfile.TemporaryDirectory(dir=Path.home()) as root:
+        store = workflows.WorkflowStore(Path(root) / "state")
+        for label, edits in [
+            ("stale witness", dict(status="completed", finished_at=3, finished_at_sequence=0)),
+            ("reserved on cancelled", dict(status="cancelled", activations=[
+                dict(activation(), tasks=[dict(task_id="reserved", status="reserved")])])),
+            ("steering ledger", dict(steering=ledger, interaction_epoch=0)),
+        ]:
+            (store.runs / "sample.json").write_text(json.dumps(encode(run(edits))))
+            record("read_document", label, edits, [], lambda: store.get_run("sample"))
+
+
 def main():
     compact_cases()
     budget_cases()
@@ -381,6 +402,7 @@ def main():
     history_cases()
     detail_cases()
     status_cases()
+    read_cases()
     field_cases()
     for edits in ({}, {"kind": "builder"}, {"name": "é Σ ß ﬃ", "parent_link": {
             "workflow_run_id": "parent", "root_workflow_run_id": "root"}}):
@@ -394,7 +416,8 @@ def main():
     proof = dict(commit=commit, tree=tree, interpreter=sys.version.split()[0],
                  sha256={"output.json": hashlib.sha256(data).hexdigest()},
                  counts=dict(sorted(Counter(case["group"] for case in CASES).items())),
-                 differences={"7": "Suppress the suggestions in Python field refusals."})
+                 differences={"7": "Suppress the suggestions in Python field refusals.",
+                              "10": "Refuse a cursor with a byte order mark."})
     (output / "PROVENANCE-output.json").write_text(json.dumps(proof, indent=2) + "\n")
 
 

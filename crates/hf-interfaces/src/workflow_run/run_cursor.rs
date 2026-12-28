@@ -94,6 +94,7 @@ fn parse_cursor(text: &str, scope: &Json) -> Option<RunKey> {
     let bytes = lenient_base64(text)?;
     let value = json_text::parse(std::str::from_utf8(&bytes).ok()?).ok()?;
     let map = value.as_object()?;
+    // Python compares True == 1.
     if !matches!(map.get("version")?, Json::Bool(true)) && number(map.get("version")?) != Some(1.0)
     {
         return None;

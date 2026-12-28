@@ -1,6 +1,9 @@
 //! Bounded run listing over the authoritative header source.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::{
+    collections::{BTreeSet, VecDeque},
+    ops::ControlFlow,
+};
 
 use hf_domain::workflow::{
     json::{Json, JsonObject},
@@ -63,34 +66,45 @@ pub fn list_page<R: RunHeaderRows>(
         || request.filters.title_contains.is_some()
         || request.filters.scope.is_some();
     let window = if filtered { SCAN_ROWS } else { limit };
-    let batch = rows.walk(request.active_only, request.before.as_ref(), window + 1)?;
-    let rows_beyond = batch.len() > window;
+    let mut rows_beyond = false;
     let mut items = Vec::new();
     let mut used = 512;
     let mut last_returned = None;
     let mut last_examined = None;
     let mut omitted_match = false;
-    for row in batch.into_iter().take(window) {
-        if (metadata_filter && is_placeholder(&row.header))
-            || !filters::matches(
-                request.filters,
-                &row.meta,
-                text(&row.header, "status"),
-                row.key.created_at,
-            )
-        {
-            last_examined = Some(row.key);
-            continue;
-        }
-        if items.len() == limit || row.stored_bytes > ROW_BYTES - used {
-            omitted_match = true;
-            break;
-        }
-        used += row.stored_bytes;
-        last_examined = Some(row.key.clone());
-        last_returned = Some(row.key);
-        items.push(row.header);
-    }
+    let mut visited = 0;
+    rows.walk(
+        request.active_only,
+        request.before.as_ref(),
+        window + 1,
+        &mut |row| {
+            if visited == window {
+                rows_beyond = true;
+                return ControlFlow::Break(());
+            }
+            visited += 1;
+            if (metadata_filter && is_placeholder(&row.header))
+                || !filters::matches(
+                    request.filters,
+                    &row.meta,
+                    text(&row.header, "status"),
+                    row.key.created_at,
+                )
+            {
+                last_examined = Some(row.key);
+                return ControlFlow::Continue(());
+            }
+            if items.len() == limit || row.stored_bytes > ROW_BYTES - used {
+                omitted_match = true;
+                return ControlFlow::Break(());
+            }
+            used += row.stored_bytes;
+            last_examined = Some(row.key.clone());
+            last_returned = Some(row.key);
+            items.push(row.header);
+            ControlFlow::Continue(())
+        },
+    )?;
     let next = if omitted_match || (!filtered && rows_beyond) {
         last_returned
     } else if rows_beyond {
@@ -114,27 +128,38 @@ fn is_placeholder(header: &JsonObject) -> bool {
     matches!(header.get("needs_direct_lookup"), Some(Json::Bool(true)))
 }
 
-fn lookup<R: RunHeaderRows>(rows: &R, id: &str) -> Result<Option<JsonObject>, R::Failure> {
-    Ok(rows
-        .header(id)?
-        .map(|row| row.header)
-        .filter(|header| !is_placeholder(header)))
+#[derive(Default)]
+pub struct Lookup {
+    pub headers: Vec<JsonObject>,
+    pub placeholders: bool,
 }
 
-pub fn named_headers<R: RunHeaderRows>(
+fn lookup<R: RunHeaderRows>(
     rows: &R,
-    run_ids: &[String],
-) -> Result<Vec<JsonObject>, R::Failure> {
+    id: &str,
+    result: &mut Lookup,
+) -> Result<Option<JsonObject>, R::Failure> {
+    let Some(row) = rows.header(id)? else {
+        return Ok(None);
+    };
+    if is_placeholder(&row.header) {
+        result.placeholders = true;
+        return Ok(None);
+    }
+    Ok(Some(row.header))
+}
+
+pub fn named_headers<R: RunHeaderRows>(rows: &R, run_ids: &[String]) -> Result<Lookup, R::Failure> {
     let mut seen = BTreeSet::new();
-    let mut headers = Vec::new();
+    let mut result = Lookup::default();
     for id in run_ids.iter().take(PAGE_LIMIT) {
         if seen.insert(id)
-            && let Some(header) = lookup(rows, id)?
+            && let Some(header) = lookup(rows, id, &mut result)?
         {
-            headers.push(header);
+            result.headers.push(header);
         }
     }
-    Ok(headers)
+    Ok(result)
 }
 
 pub fn related_headers<R: RunHeaderRows>(
@@ -142,10 +167,10 @@ pub fn related_headers<R: RunHeaderRows>(
     run_ids: &[String],
     byte_budget: usize,
     size: &dyn Fn(&JsonObject) -> usize,
-) -> Result<Vec<JsonObject>, R::Failure> {
+) -> Result<Lookup, R::Failure> {
     let mut queue: VecDeque<_> = run_ids.iter().cloned().collect();
     let mut seen = BTreeSet::new();
-    let mut result = Vec::new();
+    let mut result = Lookup::default();
     let mut remaining = byte_budget;
     while seen.len() < 32
         && let Some(id) = queue.pop_front()
@@ -153,7 +178,7 @@ pub fn related_headers<R: RunHeaderRows>(
         if !seen.insert(id.clone()) || !is_identifier(&id) {
             continue;
         }
-        let Some(header) = lookup(rows, &id)? else {
+        let Some(header) = lookup(rows, &id, &mut result)? else {
             continue;
         };
         let bytes = size(&header);
@@ -172,7 +197,7 @@ pub fn related_headers<R: RunHeaderRows>(
                 queue.push_front(link.to_string());
             }
         }
-        result.push(header);
+        result.headers.push(header);
     }
     Ok(result)
 }

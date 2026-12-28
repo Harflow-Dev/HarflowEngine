@@ -40,7 +40,7 @@ const PROTECTED: &[&str] = &[
     "status_reconciled",
 ];
 
-/// Build a bounded header from the supplied read document and recompute settling.
+/// Build a bounded header from [`super::status::read_document`] and recompute settling.
 pub fn run_header(codec: &dyn DefinitionCodec, run: &JsonObject) -> JsonObject {
     let mut result = compact(codec, run);
     result.insert("settling", Json::Bool(settling(run)));
@@ -52,7 +52,7 @@ pub fn run_header(codec: &dyn DefinitionCodec, run: &JsonObject) -> JsonObject {
         Json::Bool(text(run, "prompt").chars().count() > 1000),
     );
     result.insert("backends", backends(run));
-    result.insert("decisions", decisions(run, 500));
+    result.insert("decisions", last_decision(run, 500));
     let sessions = map(run, "sessions");
     result.insert(
         "sessions",

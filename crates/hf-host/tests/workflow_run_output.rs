@@ -7,7 +7,7 @@ use hf_application::workflow::ports::DefinitionCodec;
 use hf_application::workflow_run::meta::run_meta;
 use hf_domain::workflow::json::{Json, JsonObject};
 use hf_domain::workflow_run::qualify::qualify_run;
-use hf_interfaces::workflow::json_render::{Style, render};
+use hf_interfaces::workflow::json_render::{Style, ascii_dumps_len, render};
 use hf_interfaces::workflow::json_text::{Limits, parse_with};
 use hf_interfaces::workflow_run::{
     OutputRefusal,
@@ -16,7 +16,7 @@ use hf_interfaces::workflow_run::{
     fields::{Vocabulary, project_run, validate_fields},
     header::run_header,
     history::history_page,
-    status::{LiveAdditions, status_document},
+    status::{LiveAdditions, read_document, status_document},
 };
 
 mod workflow_parity_support;
@@ -24,7 +24,13 @@ use workflow_parity_support::RealCodec;
 
 const CORPUS: &str = include_str!("fixtures/workflow_p18a/output.json");
 const PROVENANCE: &str = include_str!("fixtures/workflow_p18a/PROVENANCE-output.json");
-const FIELD_HINT_DIFFERENCE: &str = "7";
+const DIFFERENCES: &[(&str, &str)] = &[
+    ("7", "omit Python's field-name suggestions"),
+    (
+        "10",
+        "refuse the BOM-prefixed detail cursor accepted by Python",
+    ),
+];
 
 fn parse(text: &str) -> Json {
     parse_with(
@@ -112,6 +118,10 @@ fn document(base: &JsonObject, edits: &Json) -> JsonObject {
     result
 }
 
+fn assert_ascii_length(value: &Json) {
+    assert_eq!(ascii_dumps_len(value), render(value, Style::Line).len());
+}
+
 fn replay(
     groups: &[&str],
     compare: impl Fn(&str, &JsonObject, &Json, &[Json]) -> Result<Json, OutputRefusal>,
@@ -126,11 +136,36 @@ fn replay(
         let label = string(field(case, "label"));
         let args = array(field(case, "args"));
         let edits = field(case, "edits");
+        // A history case holds one edit per run, every other case a single edit.
+        match expand(edits) {
+            Json::Array(runs) => runs
+                .iter()
+                .for_each(|run| assert_ascii_length(&Json::Object(merged(base, run)))),
+            _ => assert_ascii_length(&Json::Object(merged(base, edits))),
+        }
+        assert_ascii_length(&Json::Array(args.to_vec()));
         let actual = compare(group, base, edits, args);
+        if group == "detail_bom" {
+            assert_eq!(
+                integer(field(case, "difference")).to_string(),
+                DIFFERENCES[1].0
+            );
+            assert!(
+                object(case).contains_key("sha256"),
+                "Python accepts BOM cursors"
+            );
+            assert_eq!(
+                actual.unwrap_err().0,
+                "Invalid or stale workflow detail cursor"
+            );
+            continue;
+        }
         if let Some(reason) = object(case).get("error") {
             assert_eq!(actual.unwrap_err().0, string(reason), "{group}/{label}");
         } else {
-            let text = render(&actual.unwrap(), Style::Line);
+            let actual = actual.unwrap();
+            let text = render(&actual, Style::Line);
+            assert_eq!(ascii_dumps_len(&actual), text.len(), "{group}/{label}");
             if let Some(example) = object(case).get("example") {
                 assert_eq!(text, render(example, Style::Line), "{group}/{label}");
             }
@@ -150,11 +185,12 @@ fn output_fixture_hash_and_counts() {
         RealCodec.sha256_hex(CORPUS.as_bytes()),
         string(field(field(&proof, "sha256"), "output.json"))
     );
-    assert!(
-        object(field(&proof, "differences"))
-            .get(FIELD_HINT_DIFFERENCE)
-            .is_some()
-    );
+    for (id, reason) in DIFFERENCES {
+        assert!(
+            object(field(&proof, "differences")).contains_key(id),
+            "{reason}"
+        );
+    }
     let fixture = parse(CORPUS);
     let mut counts = BTreeMap::new();
     for case in array(field(&fixture, "cases")) {
@@ -204,16 +240,19 @@ fn history_matches_python() {
 
 #[test]
 fn detail_matches_python() {
-    replay(&["detail", "detail_absent"], |_, base, edits, args| {
-        detail(
-            &hf_host::workflow_catalog::HostCodec,
-            &document(base, edits),
-            string(&args[0]),
-            args[1].as_str(),
-            integer(&args[2]),
-        )
-        .map(Json::Object)
-    });
+    replay(
+        &["detail", "detail_absent", "detail_bom"],
+        |_, base, edits, args| {
+            detail(
+                &hf_host::workflow_catalog::HostCodec,
+                &document(base, edits),
+                string(&args[0]),
+                args[1].as_str(),
+                integer(&args[2]),
+            )
+            .map(Json::Object)
+        },
+    );
 }
 
 #[test]
@@ -227,10 +266,10 @@ fn live_status_matches_python() {
             interaction: object(&args[4]),
             messages: &args[5],
         };
-        Ok(Json::Object(status_document(
-            &document(base, edits),
-            &additions,
-        )))
+        Ok(Json::Object(
+            status_document(&document(base, edits), &additions)
+                .unwrap_or_else(|error| panic!("missing {}", error.0)),
+        ))
     });
 }
 
@@ -282,4 +321,41 @@ fn invalid_resets_are_refused_before_output() {
         let run = merged(base, edits);
         Ok(Json::Bool(qualify_run(&run, "sample").is_ok()))
     });
+}
+
+#[test]
+fn read_document_matches_python_store() {
+    replay(&["read_document"], |_, base, edits, _| {
+        Ok(Json::Object(read_document(&document(base, edits))))
+    });
+}
+
+#[test]
+fn missing_live_additions_are_refused() {
+    let fixture = parse(CORPUS);
+    let base = object(field(&fixture, "base"));
+    let empty = JsonObject::new();
+    let mut additions = LiveAdditions {
+        on_demand: None,
+        approval_summary: &Json::Null,
+        waiting: None,
+        checkpoint_id: None,
+        interaction: &empty,
+        messages: &Json::Null,
+    };
+    assert_eq!(
+        status_document(base, &additions).err().unwrap().0,
+        "on_demand"
+    );
+    additions.on_demand = Some(&empty);
+    for edits in [
+        r#"{"dependency_tree":{"root_workflow_id":"sample","workflows":{}}}"#,
+        r#"{"activations":[{"id":"execution","node_id":"node","role":"worker","status":"running","created_at":1,"tasks":[],"invocation":{"child_workflow_run_id":"child"}}]}"#,
+    ] {
+        let run = document(base, &parse(edits));
+        assert_eq!(
+            status_document(&run, &additions).err().unwrap().0,
+            "waiting"
+        );
+    }
 }

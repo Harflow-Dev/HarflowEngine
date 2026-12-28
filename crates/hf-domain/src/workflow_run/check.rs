@@ -108,15 +108,9 @@ pub(super) fn exact(value: &JsonObject, keys: &[&str]) -> bool {
 }
 
 pub(super) fn identifier(value: &str) -> Check {
-    let mut bytes = value.bytes();
-    require(
-        value.len() <= 100
-            && bytes
-                .next()
-                .is_some_and(|byte| byte.is_ascii_alphanumeric())
-            && bytes.all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte)),
-        || RunReason::InvalidIdentifier,
-    )
+    require(crate::workflow::name::is_identifier(value), || {
+        RunReason::InvalidIdentifier
+    })
 }
 
 pub(super) fn digest(value: &Json) -> bool {

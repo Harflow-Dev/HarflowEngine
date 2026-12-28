@@ -1,3 +1,5 @@
+use hf_domain::workflow_run::derive::{qualified_finished_at, settling};
+
 use super::output::*;
 
 pub struct LiveAdditions<'a> {
@@ -9,11 +11,29 @@ pub struct LiveAdditions<'a> {
     pub messages: &'a Json,
 }
 
-pub fn status_document(run: &JsonObject, additions: &LiveAdditions<'_>) -> JsonObject {
+/// Add read-time values to a decoded run in response order.
+pub fn read_document(run: &JsonObject) -> JsonObject {
     let mut result = run.clone();
-    if text(run, "kind") != "builder"
-        && let Some(view) = additions.on_demand
-    {
+    result.insert(
+        "finished_at",
+        qualified_finished_at(run).cloned().unwrap_or(Json::Null),
+    );
+    result.insert("settling", Json::Bool(settling(run)));
+    merge(&mut result, &steering(run));
+    result
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct MissingAddition(pub &'static str);
+
+/// Overlay live additions on the result of [`read_document`].
+pub fn status_document(
+    run: &JsonObject,
+    additions: &LiveAdditions<'_>,
+) -> Result<JsonObject, MissingAddition> {
+    let mut result = run.clone();
+    if text(run, "kind") != "builder" {
+        let view = additions.on_demand.ok_or(MissingAddition("on_demand"))?;
         merge(&mut result, view);
     }
     result.insert("approval_summary", additions.approval_summary.clone());
@@ -30,9 +50,8 @@ pub fn status_document(run: &JsonObject, additions: &LiveAdditions<'_>) -> JsonO
             result.remove(key);
         }
     }
-    if (has(run, "dependency_tree") || nodes(run, "activations").any(|a| has(a, "invocation")))
-        && let Some(waiting) = additions.waiting
-    {
+    if has(run, "dependency_tree") || nodes(run, "activations").any(|a| has(a, "invocation")) {
+        let waiting = additions.waiting.ok_or(MissingAddition("waiting"))?;
         merge(&mut result, waiting);
         if !terminal(run) && text(run, "status") != "cancelling" {
             apply_waiting(&mut result, run, waiting);
@@ -45,7 +64,7 @@ pub fn status_document(run: &JsonObject, additions: &LiveAdditions<'_>) -> JsonO
     }
     merge(&mut result, additions.interaction);
     result.insert("messages", additions.messages.clone());
-    result
+    Ok(result)
 }
 
 fn apply_waiting(result: &mut JsonObject, run: &JsonObject, waiting: &JsonObject) {

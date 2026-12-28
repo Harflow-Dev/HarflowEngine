@@ -6,7 +6,7 @@ use super::{network_json, object};
 use crate::workflow::snapshot::PinnedSnapshot;
 use crate::workflow::snapshot_scopes::{ResourceScopeFailure, validate_tree_scopes};
 use hf_domain::workflow::json::{Json, JsonObject};
-use hf_domain::workflow::tree::{DependencyTree, nodes, text};
+use hf_domain::workflow::tree::{DependencyTree, nodes};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PreviewFailure {
@@ -28,11 +28,11 @@ pub fn worktree_allowed(tree: &DependencyTree) -> bool {
         nodes(&entry.definition, "nodes")
             .chain(nodes(&entry.definition, "on_demand_nodes"))
             .any(|node| {
-                node.get("type")
-                    .is_none_or(|_| text(node, "type") == "agent")
-                    && node
-                        .get("freedom")
-                        .is_some_and(|_| text(node, "freedom") != "read_only")
+                let kind = node.get("type");
+                let freedom = node.get("freedom");
+                (kind.is_none() || kind.and_then(Json::as_str) == Some("agent"))
+                    && freedom.is_some()
+                    && freedom.and_then(Json::as_str) != Some("read_only")
             })
     })
 }

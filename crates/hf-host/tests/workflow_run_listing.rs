@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::convert::Infallible;
+use std::ops::ControlFlow;
 
 use hf_application::workflow::ports::DefinitionCodec;
 use hf_application::workflow_run::meta::RunMeta;
@@ -19,9 +20,10 @@ const SCOPE: &str = "p18a-listing";
 const DIFFERENCES: &[(i64, &str)] = &[
     (
         4,
-        "ready task catalog state in place of Python index preparation states",
+        "ready workflow catalog state for pages; omit blocked state for lookups and retain healthy named headers",
     ),
     (7, "unknown names omit Python's spelling suggestions"),
+    (10, "refuse cursors with a byte order mark"),
 ];
 
 fn required<T>(value: Option<T>) -> T {
@@ -74,8 +76,8 @@ fn digest(document: &Json) -> String {
     HostCodec.sha256_hex(render(document, Style::Line).as_bytes())
 }
 
-struct Rows {
-    ordered: Vec<RunHeaderRow>,
+struct Rows<'a> {
+    ordered: Vec<(usize, &'a Json)>,
     counts: RunCounts,
     walks: RefCell<Vec<(usize, usize)>>,
 }
@@ -86,16 +88,12 @@ fn row(recipe: &Json, index: usize) -> RunHeaderRow {
     if header.contains_key("workflow_run_id") {
         header.insert("workflow_run_id", Json::text(&run_id));
     }
-    let Json::Float(created_at) = get(recipe, "stamp") else {
-        unreachable!("fixture stamp must be a float");
-    };
     let meta = get(recipe, "meta");
     RunHeaderRow {
         key: RunKey {
             run_id,
-            created_at: *created_at,
+            created_at: stamp(recipe),
         },
-        active: required(get(recipe, "active").as_bool()),
         header,
         meta: RunMeta {
             workflow_id: get(meta, "workflow_id").as_str().map(str::to_owned),
@@ -107,21 +105,19 @@ fn row(recipe: &Json, index: usize) -> RunHeaderRow {
     }
 }
 
-impl Rows {
-    fn new(recipes: &[Json]) -> Self {
+impl<'a> Rows<'a> {
+    fn new(recipes: &'a [Json]) -> Self {
         let mut ordered = Vec::new();
         for recipe in recipes {
             ordered.extend(
                 (usize_value(get(recipe, "first"))..usize_value(get(recipe, "last")))
-                    .map(|index| row(recipe, index)),
+                    .map(|index| (index, recipe)),
             );
         }
         ordered.sort_by(|left, right| {
-            right
-                .key
-                .created_at
-                .total_cmp(&left.key.created_at)
-                .then_with(|| right.key.run_id.cmp(&left.key.run_id))
+            stamp(right.1)
+                .total_cmp(&stamp(left.1))
+                .then_with(|| right.0.cmp(&left.0))
         });
         let mut counts = RunCounts {
             active: 0,
@@ -129,22 +125,19 @@ impl Rows {
             attention_roots: 0,
             placeholders: false,
         };
-        for row in &ordered {
-            counts.placeholders |= row
-                .header
-                .get("needs_direct_lookup")
-                .and_then(Json::as_bool)
-                == Some(true);
-            if row.active {
+        for &(_, recipe) in &ordered {
+            let header = object(get(recipe, "header"));
+            counts.placeholders |=
+                header.get("needs_direct_lookup").and_then(Json::as_bool) == Some(true);
+            if get(recipe, "active").as_bool() == Some(true) {
                 counts.active += 1;
-                if row
-                    .header
+                if header
                     .get("parent_workflow_run_id")
                     .is_none_or(Json::is_null)
                 {
                     counts.active_roots += 1;
                     counts.attention_roots += u64::from(matches!(
-                        row.header.get("status").and_then(Json::as_str),
+                        header.get("status").and_then(Json::as_str),
                         Some("needs_input" | "needs_attention")
                     ));
                 }
@@ -158,22 +151,14 @@ impl Rows {
     }
 }
 
-fn copy_row(row: &RunHeaderRow) -> RunHeaderRow {
-    RunHeaderRow {
-        key: row.key.clone(),
-        active: row.active,
-        header: row.header.clone(),
-        meta: RunMeta {
-            workflow_id: row.meta.workflow_id.clone(),
-            repo_path: row.meta.repo_path.clone(),
-            name_folded: row.meta.name_folded.clone(),
-            is_root: row.meta.is_root,
-        },
-        stored_bytes: row.stored_bytes,
+fn stamp(recipe: &Json) -> f64 {
+    match get(recipe, "stamp") {
+        Json::Float(value) => *value,
+        _ => unreachable!("fixture stamp must be a float"),
     }
 }
 
-impl RunHeaderRows for Rows {
+impl RunHeaderRows for Rows<'_> {
     type Failure = Infallible;
 
     fn walk(
@@ -181,34 +166,40 @@ impl RunHeaderRows for Rows {
         active_only: bool,
         before: Option<&RunKey>,
         limit: usize,
-    ) -> Result<Vec<RunHeaderRow>, Self::Failure> {
+        visit: &mut dyn FnMut(RunHeaderRow) -> ControlFlow<()>,
+    ) -> Result<(), Self::Failure> {
         assert!(limit <= 2001);
-        let rows = self
+        let mut visited = 0;
+        for &(index, recipe) in self
             .ordered
             .iter()
-            .filter(|row| {
-                (!active_only || row.active)
+            .filter(|&&(index, recipe)| {
+                (!active_only || get(recipe, "active").as_bool() == Some(true))
                     && before.is_none_or(|key| {
-                        row.key
-                            .created_at
+                        stamp(recipe)
                             .total_cmp(&key.created_at)
-                            .then_with(|| row.key.run_id.cmp(&key.run_id))
+                            .then_with(|| format!("run-{index:04}").cmp(&key.run_id))
                             .is_lt()
                     })
             })
             .take(limit)
-            .map(copy_row)
-            .collect::<Vec<_>>();
-        self.walks.borrow_mut().push((limit, rows.len()));
-        Ok(rows)
+        {
+            visited += 1;
+            // The provider owns no other materialized row while the visitor is running.
+            if visit(row(recipe, index)).is_break() {
+                break;
+            }
+        }
+        self.walks.borrow_mut().push((limit, visited));
+        Ok(())
     }
 
     fn header(&self, run_id: &str) -> Result<Option<RunHeaderRow>, Self::Failure> {
         Ok(self
             .ordered
             .iter()
-            .find(|row| row.key.run_id == run_id)
-            .map(copy_row))
+            .find(|&&(index, _)| format!("run-{index:04}") == run_id)
+            .map(|&(index, recipe)| row(recipe, index)))
     }
 
     fn counts(&self) -> Result<RunCounts, Self::Failure> {
@@ -265,7 +256,7 @@ fn compare_page(mut doc: JsonObject, expected: &Json, context: &str) -> Option<S
     next
 }
 
-fn check_walk(rows: &Rows, expected: &Json, limit: i64, paged: bool) {
+fn check_walk(rows: &Rows<'_>, expected: &Json, limit: i64, paged: bool) {
     let walks = rows.walks.borrow();
     if paged {
         let bound = if get(expected, "scan").is_null() {
@@ -275,12 +266,35 @@ fn check_walk(rows: &Rows, expected: &Json, limit: i64, paged: bool) {
         };
         assert_eq!(walks.len(), 1, "one walk per page");
         assert!(walks[0].0 <= bound && walks[0].1 <= walks[0].0);
+        if get(expected, "scan").as_bool() == Some(true) {
+            assert_eq!(walks[0].1, 2001);
+        }
     } else {
         assert!(walks.is_empty());
     }
 }
 
-fn replay(rows: &Rows, case: &Json, case_index: usize) {
+fn expected_pages(case: &Json) -> &[Json] {
+    let pages = array(get(case, "pages"));
+    if string(get(case, "group")) == "cursor_bom" {
+        assert_eq!(number(get(case, "difference")), DIFFERENCES[2].0);
+        assert!(!pages.is_empty(), "Python accepts the BOM cursor");
+        return &[];
+    }
+    if let Some(flags) = object(case).get("python_flags") {
+        assert_eq!(number(get(case, "difference")), DIFFERENCES[0].0);
+        for (key, expected) in [
+            ("counts_complete", false),
+            ("history_incomplete", true),
+            ("bootstrap_pending", false),
+        ] {
+            assert_eq!(get(flags, key).as_bool(), Some(expected), "{key}");
+        }
+    }
+    pages
+}
+
+fn replay(rows: &Rows<'_>, case: &Json, case_index: usize) {
     let group = string(get(case, "group"));
     let args = object(get(case, "args"));
     let empty = Json::Object(JsonObject::new());
@@ -294,7 +308,8 @@ fn replay(rows: &Rows, case: &Json, case_index: usize) {
     let named = args.get("run_ids").map(strings);
     let related = args.get("related_run_id").and_then(Json::as_str);
     let paged = named.is_none() && related.is_none();
-    let expected = array(get(case, "pages"));
+    let expected = expected_pages(case);
+    let bom = group == "cursor_bom";
     let mut cursor = args.get("cursor").and_then(Json::as_str).map(str::to_owned);
     if get(case, "mismatch").as_bool() == Some(true) {
         cursor = Some(mismatch_cursor(rows));
@@ -327,13 +342,15 @@ fn replay(rows: &Rows, case: &Json, case_index: usize) {
         let context = format!("{group} case {case_index}, page {page_index}");
         match result {
             Ok(doc) => {
-                let expected_page = expected_page.unwrap_or_else(|| {
-                    unreachable!(
-                        "{context}: unexpectedly accepted ({})",
-                        string(get(case, "refusal"))
-                    )
-                });
+                let expected_page = expected_page
+                    .unwrap_or_else(|| unreachable!("{context}: unexpectedly accepted"));
                 check_walk(rows, expected_page, limit, paged);
+                if group == "byte_overflow" && page_index == 0 {
+                    assert_eq!(
+                        rows.walks.borrow()[0].1,
+                        array(get(expected_page, "items")).len() + 1
+                    );
+                }
                 cursor = compare_page(doc, expected_page, &context);
                 assert_eq!(
                     cursor.is_some(),
@@ -345,7 +362,11 @@ fn replay(rows: &Rows, case: &Json, case_index: usize) {
                 assert!(expected.is_empty(), "{context}: {}", reason.0);
                 assert_eq!(
                     reason.0,
-                    refusal_text(case, string(get(case, "refusal"))),
+                    if bom {
+                        "Invalid listing cursor".to_owned()
+                    } else {
+                        refusal_text(case, string(get(case, "refusal")))
+                    },
                     "{context}"
                 );
                 assert!(rows.walks.borrow().is_empty(), "{context}");
@@ -355,7 +376,7 @@ fn replay(rows: &Rows, case: &Json, case_index: usize) {
     }
 }
 
-fn mismatch_cursor(rows: &Rows) -> String {
+fn mismatch_cursor(rows: &Rows<'_>) -> String {
     let filters = parse(r#"{"status":["running"]}"#);
     let request = PageSelection::Page {
         limit: 1,
@@ -388,7 +409,7 @@ fn workflow_listing_matches_python_catalog_pages() {
                 .unwrap_or_else(|impossible| match impossible {});
             assert_eq!(
                 digest(&Json::Array(
-                    headers.into_iter().map(Json::Object).collect()
+                    headers.headers.into_iter().map(Json::Object).collect()
                 )),
                 string(get(budget, "digest"))
             );

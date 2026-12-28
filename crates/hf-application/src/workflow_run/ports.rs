@@ -1,4 +1,6 @@
 //! Backend qualification and canonical encoding required by preview.
+use std::ops::ControlFlow;
+
 use crate::workflow::ports::DefinitionCodec;
 use hf_domain::workflow::json::{Json, JsonObject};
 use hf_domain::workflow::vocab::Freedom;
@@ -52,9 +54,11 @@ pub struct RunKey {
     pub run_id: String,
 }
 
+/// A placeholder header carries `workflow_run_id`, `status: "unknown"`,
+/// `needs_direct_lookup: true` and `index_blocker`.
+/// Status and time filters apply to placeholders. Metadata filters exclude them.
 pub struct RunHeaderRow {
     pub key: RunKey,
-    pub active: bool,
     pub header: JsonObject,
     pub meta: super::meta::RunMeta,
     /// Compact ASCII JSON size as stored in the catalog.
@@ -63,21 +67,26 @@ pub struct RunHeaderRow {
 
 pub struct RunCounts {
     pub active: u64,
+    /// Active rows whose header has no parent_workflow_run_id.
     pub active_roots: u64,
+    /// Active root rows with header status needs_input or needs_attention.
     pub attention_roots: u64,
+    /// Whether any row in the table is a placeholder, including inactive rows.
     pub placeholders: bool,
 }
 
 pub trait RunHeaderRows {
     type Failure;
 
-    /// Rows strictly before `before`, newest first by (created_at, run_id), at most `limit`.
+    /// Visits rows strictly before `before`, newest first by (created_at, run_id).
+    /// Delivers at most `limit` rows individually and stops when `visit` breaks.
     fn walk(
         &self,
         active_only: bool,
         before: Option<&RunKey>,
         limit: usize,
-    ) -> Result<Vec<RunHeaderRow>, Self::Failure>;
+        visit: &mut dyn FnMut(RunHeaderRow) -> ControlFlow<()>,
+    ) -> Result<(), Self::Failure>;
 
     fn header(&self, run_id: &str) -> Result<Option<RunHeaderRow>, Self::Failure>;
     fn counts(&self) -> Result<RunCounts, Self::Failure>;

@@ -3,7 +3,7 @@
   "tree": "18f08d319fcffb3208589a77b0fb6e68cd46455b",
   "interpreter": "3.12.13",
   "sha256": {
-    "output.json": "b0ff45e24dd3979c02b080476ed8b380f5d1cce7f98505c764e077ac2ad55223"
+    "output.json": "fecd842a489d03ae6b1399550fb9ee7807399d5ff208e3af530434bf29f3ca37"
   },
   "counts": {
     "compact": 203,
@@ -11,16 +11,19 @@
     "compact_limits": 11,
     "detail": 60,
     "detail_absent": 43,
+    "detail_bom": 1,
     "fields": 20,
     "header": 21,
     "history": 25,
     "meta": 3,
     "project": 3,
+    "read_document": 3,
     "recovery": 3,
     "reset_qualification": 4,
     "status": 90
   },
   "differences": {
-    "7": "Suppress the suggestions in Python field refusals."
+    "7": "Suppress the suggestions in Python field refusals.",
+    "10": "Refuse a cursor with a byte order mark."
   }
 }

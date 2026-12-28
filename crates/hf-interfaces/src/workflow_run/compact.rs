@@ -32,7 +32,7 @@ pub(super) const IDENTITY: &[&str] = &[
     "attention_checkpoint_id",
 ];
 
-/// Project the supplied read document, including the derived values it already carries.
+/// Project the result of [`super::status::read_document`].
 pub fn compact(codec: &dyn DefinitionCodec, run: &JsonObject) -> JsonObject {
     let mut result = identity(codec, run);
     compact_rows::waiting(run, &mut result);

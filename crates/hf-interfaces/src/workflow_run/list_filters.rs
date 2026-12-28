@@ -7,7 +7,9 @@ use hf_application::workflow_run::{
     meta::fold_title,
 };
 use hf_domain::{
-    ctl::iso_parse::aware_micros, workflow::json::Json, workflow_run::status::RunStatus,
+    ctl::iso_parse::aware_micros,
+    workflow::{json::Json, text::is_blank},
+    workflow_run::status::RunStatus,
 };
 
 use super::OutputRefusal;
@@ -63,11 +65,7 @@ fn unknown_names<'a>(names: impl Iterator<Item = &'a str>) -> Option<String> {
 fn nonblank<'a>(key: &str, value: &'a Json, limit: usize) -> Result<&'a str, OutputRefusal> {
     value
         .as_str()
-        .filter(|s| {
-            s.len() <= limit
-                && s.chars()
-                    .any(|c| !c.is_whitespace() && !matches!(c, '\u{1c}'..='\u{1f}'))
-        })
+        .filter(|s| s.len() <= limit && !is_blank(s))
         .ok_or_else(|| {
             OutputRefusal(format!(
                 "{key} must be a nonblank string of at most {limit} UTF-8 bytes"

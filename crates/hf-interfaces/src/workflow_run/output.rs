@@ -98,7 +98,7 @@ pub(super) fn backends(run: &JsonObject) -> Json {
         .collect();
     Json::Array(items.into_iter().take(20).map(Json::Str).collect())
 }
-pub(super) fn decisions(run: &JsonObject, n: usize) -> Json {
+pub(super) fn last_decision(run: &JsonObject, n: usize) -> Json {
     Json::Array(
         nodes(run, "decisions")
             .last()

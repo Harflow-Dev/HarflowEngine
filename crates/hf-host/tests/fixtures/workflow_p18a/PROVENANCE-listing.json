@@ -3,12 +3,13 @@
   "tree": "18f08d319fcffb3208589a77b0fb6e68cd46455b",
   "interpreter": "3.12.13",
   "sha256": {
-    "listing.json": "d4d1153f3eea104cba32c7d2c85f41bfb65f0228fab97c273a9c999930fc65ea"
+    "listing.json": "e9cc2f2b69112faf4c27f3dc661b9e4648f301d4ebe1a4536ed99b79e41fc93f"
   },
   "counts": {
     "active_only": 2,
     "byte_bound": 1,
     "byte_overflow": 1,
+    "cursor_bom": 1,
     "cursor_refusal": 4,
     "cursor_scope": 2,
     "cursor_shape": 6,
@@ -20,12 +21,14 @@
     "item_overflow": 1,
     "limit_refusal": 3,
     "named": 3,
+    "named_placeholder": 2,
     "no_match_window": 1,
     "placeholder": 1,
     "related": 2,
     "related_budget": 1,
     "related_budget_port": 1,
     "related_cap": 1,
+    "related_placeholder": 3,
     "ties": 1
   }
 }

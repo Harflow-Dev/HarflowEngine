@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use super::{OutputRefusal, compact::compact, output::*};
 use crate::workflow::json_render::ascii_dumps_len;
 
-/// Page supplied read documents with their existing derived values.
+/// Page the results of [`super::status::read_document`].
 pub fn history_page(
     codec: &dyn DefinitionCodec,
     runs: &[JsonObject],
@@ -76,7 +76,7 @@ fn history_row(codec: &dyn DefinitionCodec, run: &JsonObject) -> Json {
         "prompt_truncated",
         Json::Bool(text(run, "prompt").chars().count() > 2000),
     );
-    row.insert("decisions", decisions(run, 2000));
+    row.insert("decisions", last_decision(run, 2000));
     row.insert("backends", backends(run));
     let mut labels = JsonObject::new();
     for node in nodes(map(run, "definition"), "nodes").take(100) {

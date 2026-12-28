@@ -53,7 +53,7 @@ pub(super) const VIEWS: &[(&str, &str)] = &[
     ("execution_index", "execution_index"),
 ];
 
-/// Render an immutable chunk from the supplied read document and its derived values.
+/// Render an immutable chunk from the result of [`super::status::read_document`].
 pub fn detail(
     codec: &dyn DefinitionCodec,
     run: &JsonObject,
@@ -138,7 +138,7 @@ fn view_value(
 fn decode(cursor: &str, identity: &Json, total: usize) -> Option<usize> {
     let bytes = lenient_base64(cursor)?;
     let text = std::str::from_utf8(&bytes).ok()?;
-    let value = parse(text.strip_prefix('\u{feff}').unwrap_or(text)).ok()?;
+    let value = parse(text).ok()?;
     let object = value.as_object()?;
     if object.get("identity")? != identity {
         return None;

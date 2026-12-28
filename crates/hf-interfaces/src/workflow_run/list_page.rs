@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use hf_application::workflow::ports::DefinitionCodec;
 use hf_application::workflow_run::{
-    page::{PAGE_LIMIT, PageRequest, RunPage, list_page, named_headers, related_headers},
+    page::{Lookup, PAGE_LIMIT, PageRequest, RunPage, list_page, named_headers, related_headers},
     ports::RunHeaderRows,
 };
 use hf_domain::workflow::name::is_identifier;
@@ -99,7 +99,10 @@ pub fn list_run_page<R: RunHeaderRows>(
             validate_named(ids).map_err(ListFailure::Refused)?;
             let items = named_headers(rows, ids).map_err(ListFailure::Rows)?;
             let mut page = base_page(None, false);
-            let related = page_links(rows, &mut page, items)?;
+            if items.placeholders {
+                mark_incomplete(&mut page);
+            }
+            let related = page_links(rows, &mut page, items.headers)?;
             (page, related)
         }
         PageSelection::Related(id) => {
@@ -108,7 +111,8 @@ pub fn list_run_page<R: RunHeaderRows>(
             (base_page(None, false), related)
         }
     };
-    let (related, item_fields) = project_related(related, selected);
+    let placeholders = related.placeholders;
+    let (related, item_fields) = project_related(related.headers, selected);
     if let Some(selected) = item_fields
         && let Some(items) = page.get_mut("items").and_then(Json::as_array_mut)
     {
@@ -119,7 +123,16 @@ pub fn list_run_page<R: RunHeaderRows>(
         }
     }
     page.insert("related_headers", array(related));
+    if placeholders {
+        mark_incomplete(&mut page);
+    }
     Ok(page)
+}
+
+/// Flags already on the page keep their place, as in the reference.
+fn mark_incomplete(page: &mut JsonObject) {
+    page.insert("counts_complete", Json::Bool(false));
+    page.insert("history_incomplete", Json::Bool(true));
 }
 
 fn validate_named(ids: &[String]) -> Result<(), OutputRefusal> {
@@ -193,7 +206,7 @@ fn page_links<R: RunHeaderRows>(
     rows: &R,
     page: &mut JsonObject,
     items: Vec<JsonObject>,
-) -> Result<Vec<JsonObject>, ListFailure<R::Failure>> {
+) -> Result<Lookup, ListFailure<R::Failure>> {
     let ids: Vec<_> = items
         .iter()
         .flat_map(|item| {

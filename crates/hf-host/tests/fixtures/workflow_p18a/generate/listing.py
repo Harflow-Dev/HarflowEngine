@@ -75,9 +75,17 @@ async def page(store, args, fields, cursor):
     return result if selected is None else reads._project_page(result, selected)
 
 
-def snapshot(document):
+def snapshot(document, healthy=None):
     state = document.get("catalog_state")
-    if state is not None:
+    if healthy is not None:
+        assert state["status"] == "blocked"
+        assert document["history_incomplete"] and not document["counts_complete"]
+        assert not document["bootstrap_pending"]
+        document.pop("catalog_state")
+        if healthy:
+            assert document["items"] == []
+            document["items"] = healthy
+    elif state is not None:
         ready = dict(status="ready", source="workflow_catalog", pending_records=0, blocked_records=0)
         # Accepted difference 4: only a page over a blocked record reports another state.
         assert state == ready or state["status"] == "blocked" and document["history_incomplete"]
@@ -99,9 +107,18 @@ def record(store, group, *, fields=None, previous=None, mismatch=False, **args):
                 case["difference"] = 7
             return case
         cursor = result["next_cursor"]
-        items = [item["workflow_run_id"] for item in result["items"]]
+        healthy = None
+        if group in ("named_placeholder", "related_placeholder"):
+            case["difference"] = 4
+            case["python_flags"] = {key: result[key] for key in (
+                "bootstrap_pending", "counts_complete", "history_incomplete", "catalog_state")}
+            healthy = []
+            if "run_ids" in args and not result["items"]:
+                ids = [rid for rid in args["run_ids"] if rid != identifier(1)]
+                healthy = store.list_run_page(run_ids=ids)["items"]
+        items = [item["workflow_run_id"] for item in (healthy or result["items"])]
         related = [item["workflow_run_id"] for item in result["related_headers"]]
-        case["pages"].append(dict(digest=snapshot(result), items=items, related=related,
+        case["pages"].append(dict(digest=snapshot(result, healthy), items=items, related=related,
                                   scan=result.get("scan_incomplete")))
         if cursor is None:
             return case
@@ -174,6 +191,15 @@ def refusals(store):
         case["args"]["cursor"] = base64.urlsafe_b64encode(packed(decoded)).decode()
         cases.append(case)
     assert all(case.get("refusal") for case in cases)
+    decoded = json.loads(base64.urlsafe_b64decode(cursor))
+    bom = b"\xef\xbb\xbf"
+    marked = base64.urlsafe_b64encode(bom + packed(decoded)).decode()
+    case = record(store, "cursor_bom", previous=marked, **args)
+    assert case["pages"]
+    decoded["scope"][0] = "p18a-listing"
+    case["args"]["cursor"] = base64.urlsafe_b64encode(bom + packed(decoded)).decode()
+    case["difference"] = 10
+    cases.append(case)
     return cases
 
 
@@ -197,6 +223,17 @@ def link(parent, root, owner):
                 orchestrator_session_owner_run_id=identifier(owner))
 
 
+def placeholders(store):
+    return [
+        record(store, "placeholder", limit=2),
+        record(store, "named_placeholder", run_ids=[identifier(1)]),
+        record(store, "named_placeholder", run_ids=[identifier(i) for i in (90, 2, 1)]),
+        record(store, "related_placeholder", related_run_id=identifier(1)),
+        record(store, "related_placeholder", related_run_id=identifier(3)),
+        record(store, "related_placeholder", run_ids=[identifier(3), identifier(90)]),
+    ]
+
+
 def main():
     output, commit, tree = sys.argv[3:6]
     groups = [
@@ -216,8 +253,8 @@ def main():
         ([shape(i, i + 1, prompt="x" * 1000, repo_path="/" + "y" * 580,
                 **link(i + 1, 90, 91)) for i in range(1, 36)],
          lambda store: [record(store, "related_budget", related_run_id=identifier(1))]),
-        ([shape(1, 2, definition={"name": "Fixture", "workflow_id": "z" * 2200}), shape(2, 4)],
-         lambda store: [record(store, "placeholder", limit=2)]),
+        ([shape(1, 2, definition={"name": "Fixture", "workflow_id": "z" * 2200}), shape(2, 3),
+          shape(3, 4, **link(1, 90, 2))], placeholders),
     ]
     fixture = []
     with tempfile.TemporaryDirectory(dir=Path.home()) as directory:

@@ -64,8 +64,6 @@ impl RunStatus {
 }
 
 pub const UNSETTLED_ATTEMPTS: &[&str] = &["reserved", "running", "uncertain"];
-pub const TERMINAL_RESOURCE_ATTEMPTS: &[&str] =
-    &["completed", "failed", "cancelled", "not_started"];
 
 pub(super) fn has_completion_metadata(status: &str) -> bool {
     status == "timed_out" || RunStatus::parse(status).is_some_and(RunStatus::is_terminal)
