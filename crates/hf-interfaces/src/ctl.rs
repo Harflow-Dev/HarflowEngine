@@ -32,7 +32,7 @@ mod feed_cursor;
 mod feed_dispatch;
 mod feed_docs;
 mod history_dispatch;
-mod history_docs;
+pub(crate) mod history_docs;
 pub mod json_scan;
 mod json_string;
 mod mcp_dispatch;

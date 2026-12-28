@@ -1,5 +1,6 @@
-//! Planning over pinned workflow definitions.
+//! Planning over workflow runs.
 mod collect;
+pub mod meta;
 mod owner_candidate;
 pub mod owner_contracts;
 pub mod ports;

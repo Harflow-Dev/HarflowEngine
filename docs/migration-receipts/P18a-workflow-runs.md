@@ -38,3 +38,10 @@ one write where the reference makes two.
 documents, including key order, refusal text and the order and number of
 eligibility and approval questions; three candidate-key cases match as well.
 Existing snapshot replays pass unchanged after the scope check was split off.
+
+## Stage 4: status, detail and history output
+
+510 recorded cases of the reference output functions match in ordered text and
+refusals, with ASCII, two-byte and astral text at the cut lengths and around
+every size budget. Differences: unknown field names are refused without a
+suggestion, and a detail cursor re-encoded as UTF-16 or UTF-32 is refused.

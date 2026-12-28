@@ -147,5 +147,37 @@ pub fn canonical_bytes(definition: &JsonObject) -> Vec<u8> {
 
 /// The byte length of `json.dumps(value, ensure_ascii=True)`.
 pub fn ascii_dumps_len(value: &Json) -> usize {
-    render(value, Style::Line).len()
+    match value {
+        Json::Null | Json::Bool(true) => 4,
+        Json::Bool(false) => 5,
+        Json::Int(number) => number.digits().len() + usize::from(number.is_negative()),
+        Json::Float(number) => float_repr(*number).len(),
+        Json::Str(text) => ascii_string_len(text),
+        Json::Array(items) => {
+            2 + items.len().saturating_sub(1) * 2 + items.iter().map(ascii_dumps_len).sum::<usize>()
+        }
+        Json::Object(object) => ascii_entries_len(object.iter()),
+    }
+}
+
+/// Measure an object after selecting its entries, with the default Python separators.
+pub(crate) fn ascii_entries_len<'a>(entries: impl Iterator<Item = (&'a str, &'a Json)>) -> usize {
+    let (size, count) = entries.fold((2, 0usize), |(size, count), (key, value)| {
+        (
+            size + ascii_string_len(key) + 2 + ascii_dumps_len(value),
+            count + 1,
+        )
+    });
+    size + count.saturating_sub(1) * 2
+}
+
+fn ascii_string_len(text: &str) -> usize {
+    2 + text
+        .chars()
+        .map(|ch| match ch {
+            '"' | '\\' | '\n' | '\r' | '\t' | '\u{8}' | '\u{c}' => 2,
+            ' '..='~' => 1,
+            _ => ch.len_utf16() * 6,
+        })
+        .sum::<usize>()
 }

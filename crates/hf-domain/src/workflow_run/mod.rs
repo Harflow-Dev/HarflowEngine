@@ -20,3 +20,15 @@ pub mod update;
 mod witnesses;
 
 pub use reason::{RuleFailure, RunReason};
+
+pub fn known_root_fields() -> impl Iterator<Item = &'static str> {
+    [
+        shape_root::CORE,
+        shape_root::RUN_METADATA,
+        shape_root::RUN_CONTEXT_AND_RECOVERY,
+        shape_root::RUN_EVENTS_AND_RECEIPTS,
+    ]
+    .into_iter()
+    .flatten()
+    .map(|(name, _)| *name)
+}

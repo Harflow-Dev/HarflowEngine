@@ -1,3 +1,18 @@
-//! Rendering for workflow run qualification and preview.
+//! Text and output documents of workflow runs.
+pub mod compact;
+mod compact_budget;
+mod compact_rows;
+pub mod detail;
+pub mod fields;
+pub mod header;
+pub mod history;
+mod output;
 pub mod preview_text;
 pub mod reason_text;
+mod recovery;
+mod resources;
+pub mod status;
+
+/// A refused read, in the words of the reference engine.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OutputRefusal(pub String);

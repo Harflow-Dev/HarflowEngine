@@ -40,3 +40,13 @@ Preview plans native child permissions for a pinned definition tree from
 injected eligibility and approval answers, checks invocation resources and
 worktree use, and returns the definition, contract and preview hashes. The
 repository path arrives resolved. No production adapter answers the questions yet.
+
+## Status, detail and history output
+
+The status document takes every live addition (on-demand view, approvals,
+pending inputs, checkpoint, interactions, messages) as an explicit input. The
+compact form, the 2 KiB header and the history page are bounded and mark every
+cut. Detail returns lossless JSON chunks whose cursor binds the run, view,
+content hash and offset. Field selection keeps the questions of a run that
+needs input and the diagnostics of a placeholder. The Monitor views and
+restricted views of managed callers are not built.
