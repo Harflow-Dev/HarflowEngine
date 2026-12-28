@@ -1,6 +1,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 //! Reserved backends adapter seam; no runtime implementation.
 
+pub mod antigravity;
 pub mod claude_measurement;
 
 pub mod claude_offline;
