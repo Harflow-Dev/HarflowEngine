@@ -17,7 +17,7 @@ pub(super) fn quota(kind: &str) -> String {
     format!("{{\"type\":\"{kind}\",\"error\":{{\"code\":\"usage_limit_reached\"}}}}\n")
 }
 
-fn stream() -> AgentStream {
+pub(super) fn stream() -> AgentStream {
     let mut stream = AgentStream::Codex(Box::new(CodexStream::new(
         TaskId::new(SESSION.into()).unwrap(),
         Id::new("00000000000040008000000000000002".into()).unwrap(),
@@ -26,7 +26,7 @@ fn stream() -> AgentStream {
     stream
 }
 
-fn codex(stream: &AgentStream) -> &CodexStream {
+pub(super) fn codex(stream: &AgentStream) -> &CodexStream {
     let AgentStream::Codex(stream) = stream else {
         panic!("Codex stream required")
     };
@@ -144,10 +144,13 @@ fn first_session_is_reported_once_even_if_split_invalid_or_omitted() {
 #[test]
 fn incomplete_tails_capture_loss_and_eof_stderr_have_distinct_effects() {
     let oversized = vec![b' '; (8 << 20) + 1];
+    let mut nonblank = oversized.clone();
+    nonblank[8 << 20] = b'x';
     for (prefix, tail, malformed) in [
         (&b""[..], &b" \t\r"[..], false),
         (&b""[..], &b"{\"type\":\"turn.failed\"}"[..], true),
         (&b""[..], &oversized, false),
+        (&b""[..], &nonblank, true),
         (&b"x"[..], &oversized, true),
     ] {
         let mut stream = stream();

@@ -145,6 +145,29 @@ pub(super) fn exchange_fixture_idle(
         },
     )
 }
+#[cfg(test)]
+pub(super) fn exchange_prepared(
+    channel: &mut Channel,
+    identity: &ProcessIdentity,
+    invitation: &ProductionInvitation,
+    intent: LaunchIntentCreate,
+    environment: Vec<(String, String)>,
+    deadline: Instant,
+    prepared_payload: &[u8],
+) -> Result<Reply, Error> {
+    exchange_admitted(
+        channel,
+        identity,
+        invitation,
+        intent,
+        environment,
+        deadline,
+        InvitationPayload {
+            admission: super::idle_admission::Admission::from_payload(prepared_payload)?,
+            prepared: Some(prepared_payload),
+        },
+    )
+}
 fn exchange_admitted(
     channel: &mut Channel,
     identity: &ProcessIdentity,

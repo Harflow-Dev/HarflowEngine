@@ -10,6 +10,9 @@ mod cancel_owner_cases;
 mod cancel_owner_failure_cases;
 mod cancel_subprocess;
 mod cleanup;
+#[cfg(unix)]
+mod codex_process_cases;
+mod codex_replay_cases;
 mod codex_stream_cases;
 mod codex_writer_cases;
 mod control_busy;

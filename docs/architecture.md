@@ -279,3 +279,9 @@ validator decodes historical v2 and declared v4 records individually; private
 v3 fixture admission remains explicit. Required declarations preserve the
 existing untracked execution path, while incidental declarations bind the fixed
 600,000-millisecond policy before T0.
+
+The macOS arm64 task runtime can launch Codex 0.179.0 through the internal
+host entry. Its owner uses the recorded launch declaration and its writer
+publishes the first valid session ID with capture before applying the Codex
+settlement policy. Public `run` still refuses Codex and `backends` remains
+Claude-only. See the [P23k receipt](migration-receipts/P23k.md).

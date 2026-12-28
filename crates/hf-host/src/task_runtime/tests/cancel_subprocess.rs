@@ -89,7 +89,18 @@ pub(super) fn require_case(expected: &str) {
 fn run_case(executable: &Path, case: &str, scratch: &Scratch, timeout: Duration) -> ChildOutput {
     let stdout_path = scratch.path().join("stdout.log");
     let stderr_path = scratch.path().join("stderr.log");
-    let child = Command::new(executable)
+    let mut command = Command::new(executable);
+    if case.starts_with("task_runtime::tests::codex_process_cases::") {
+        command.env_clear();
+    }
+    if case.ends_with("internal_dispatch_preflights_before_t0") {
+        let fake = super::agents::Fake::install(scratch.path());
+        fake.install_codex("codex-cli 0.179.0\n", "", "0", "");
+        command
+            .env("PATH", fake.bin)
+            .env("CODEX_HOME", scratch.path());
+    }
+    let child = command
         .args([
             "--ignored",
             "--exact",

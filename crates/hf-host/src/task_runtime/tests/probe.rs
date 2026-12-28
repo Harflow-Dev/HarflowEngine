@@ -135,11 +135,23 @@ impl Seed {
         &self,
         channel: Channel,
     ) -> JoinHandle<Result<dispatch_child::Reply, Error>> {
+        let owner = self.owner.clone();
         let (payload, invitation) = (self.preparation.payload.clone(), self.invitation.clone());
         let (intent, env) = (self.intent.clone(), self.env.clone());
         std::thread::spawn(move || {
             let mut channel = channel;
             let end = Instant::now() + Duration::from_secs(90);
+            if invitation.session.is_none() {
+                return dispatch_child::exchange_prepared(
+                    &mut channel,
+                    &owner,
+                    &invitation,
+                    intent,
+                    env,
+                    end,
+                    &payload,
+                );
+            }
             io::send(&mut channel, io::frame(payload), end)?;
             let mut sender = crate::task_runtime::IntentSender::new(intent)?;
             while let Some(frame) = sender.next_frame()? {

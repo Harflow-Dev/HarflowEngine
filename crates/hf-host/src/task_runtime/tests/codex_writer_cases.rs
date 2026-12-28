@@ -23,13 +23,19 @@ use hf_interfaces::task_runtime::{
 use hf_storage::Sha256Digest;
 
 fn seed(ctx: &Ctx) -> Seed {
-    let mut seed = ctx.seed_unprepared(
-        "read",
-        hf_backends::backend_launch::CODEX_VERSION,
-        "Test prompt.",
-    );
-    let launch = LaunchOptions::legacy();
-    let planner = hf_backends::codex::CodexLaunch::new(Vec::new());
+    let seed = declaration_seed(ctx, "Test prompt.", Vec::new(), LaunchOptions::legacy());
+    prepare(&seed);
+    seed
+}
+
+pub(super) fn declaration_seed(
+    ctx: &Ctx,
+    prompt: &str,
+    roots: Vec<String>,
+    launch: LaunchOptions,
+) -> Seed {
+    let mut seed = ctx.seed_unprepared("read", hf_backends::backend_launch::CODEX_VERSION, prompt);
+    let planner = hf_backends::codex::CodexLaunch::new(roots);
     let cwd = &seed.invitation.cwd;
     let plan = planner
         .plan(&LaunchRequest {
@@ -58,6 +64,7 @@ fn seed(ctx: &Ctx) -> Seed {
     seed.intent.metadata = encode_metadata(&metadata).unwrap();
     seed.intent.metadata_digest = Sha256Digest.digest_parts(&[&seed.intent.metadata]);
     seed.invitation.session = None;
+    seed.invitation.expected_version = hf_backends::backend_launch::CODEX_VERSION.into();
     seed.invitation.configuration_digest = configuration;
     seed.invitation.metadata_digest = seed.intent.metadata_digest.clone();
     seed.invitation.invocation_digest = crate::task_runtime::invocation_digest_for(
@@ -68,10 +75,13 @@ fn seed(ctx: &Ctx) -> Seed {
     seed.preparation.payload =
         encode_declared_launch(&Sha256Digest, &seed.invitation, &declared).unwrap();
     seed.preparation.digest = Sha256Digest.digest_parts(&[&seed.preparation.payload]);
+    seed
+}
+
+pub(super) fn prepare(seed: &Seed) {
     let hold = HeldRoot::open(&seed.root, &seed.invitation, deadline()).unwrap();
     let at = deadline();
     crate::task_runtime::prepare(&hold, &seed.preparation, &seed.intent, at, at).unwrap();
-    seed
 }
 
 #[test]

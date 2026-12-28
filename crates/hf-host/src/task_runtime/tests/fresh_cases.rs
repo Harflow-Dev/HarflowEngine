@@ -16,6 +16,11 @@ const HELPERS: [&str; 3] = [
 const PREFIX: &str = "task_runtime::tests::";
 
 pub(super) const CASES: &[&str] = &[
+    "task_runtime::tests::codex_process_cases::claude_dispatch_inventories_a_finished_codex_run",
+    "task_runtime::tests::codex_process_cases::internal_dispatch_preflights_before_t0",
+    "task_runtime::tests::codex_process_cases::codex_starts_and_settles",
+    "task_runtime::tests::codex_process_cases::unsupported_codex_is_definitely_not_started",
+    "task_runtime::tests::codex_process_cases::codex_cancels_with_term_and_kill",
     "task_runtime::tests::codex_writer_cases::session_publication_survives_omissions_and_cancel",
     "task_runtime::tests::codex_writer_cases::quota_sources_settle_and_disclose",
     "task_runtime::tests::dispatch_environment::codex_probe_and_child_receive_only_the_reduced_environment",

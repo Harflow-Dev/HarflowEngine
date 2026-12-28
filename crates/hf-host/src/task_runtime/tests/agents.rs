@@ -135,3 +135,25 @@ impl Gates {
         let _ = &self.dir;
     }
 }
+
+impl Fake {
+    pub(super) fn install_codex(
+        &self,
+        version: &str,
+        warning: &str,
+        steps: &str,
+        transcript: &str,
+    ) {
+        let script = self.bin.join("codex");
+        std::fs::write(&script, include_str!("fake_codex.py")).unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        for (name, text) in [
+            ("version", version),
+            ("warning", warning),
+            ("steps", steps),
+            ("transcript", transcript),
+        ] {
+            std::fs::write(self.bin.join(name), text).unwrap();
+        }
+    }
+}

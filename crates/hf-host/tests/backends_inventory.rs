@@ -48,6 +48,7 @@ fn presence_is_advisory_and_never_executes_the_backend() {
     let marker = root.0.join("marker");
     fake(&binary, 0o755);
     let bin = root.0.join("bin");
+    fake(&bin.join("codex"), 0o755);
     check_plain(
         &ctl(&root, &["backends"], bin.as_os_str(), state.as_os_str()),
         "claude  installed\n",
