@@ -242,6 +242,34 @@ fn assert_owner_loss_reads_are_read_only(
         .unwrap();
 }
 
+/// The live owner may still record a changed process scan after the baseline, so a changed root is
+/// measured again. A read that writes changes the root on every attempt and still fails.
+fn live_read_without_writes(scratch: &Scratch, task: &str) -> Json {
+    let mut changes = Vec::new();
+    for _ in 0..5 {
+        let before = fingerprint::stable(&scratch.root);
+        let live_log = wait_for("two live capture events", Duration::from_secs(10), || {
+            let page = event_page(scratch, task, &["--limit", "1", "--from", "oldest"]);
+            (field(field(&page, "log"), "state").as_str() == Some("open")
+                && field(&page, "newer_cursor").as_str().is_some())
+            .then_some(page)
+        });
+        assert_eq!(
+            field(field(&live_log, "log"), "state").as_str(),
+            Some("open")
+        );
+        assert_eq!(
+            field(field(&live_log, "log"), "capture_state").as_str(),
+            Some("live")
+        );
+        changes = fingerprint::changes(&before, &fingerprint::collect(&scratch.root));
+        if changes.is_empty() {
+            return live_log;
+        }
+    }
+    panic!("live read changed the state root: {changes:?}");
+}
+
 #[test]
 fn owner_death_is_read_time_evidence_and_does_not_write_the_root() {
     let scratch = Scratch::new_at("owner-loss", Path::new("/tmp"));
@@ -259,27 +287,8 @@ fn owner_death_is_read_time_evidence_and_does_not_write_the_root() {
     read_session
         .snapshot(Instant::now() + Duration::from_secs(10), |_| Ok(()))
         .unwrap();
-    let startup = fingerprint::stable(&scratch.root);
-    let live_log = wait_for("two live capture events", Duration::from_secs(10), || {
-        let page = event_page(&scratch, &task, &["--limit", "1", "--from", "oldest"]);
-        (field(field(&page, "log"), "state").as_str() == Some("open")
-            && field(&page, "newer_cursor").as_str().is_some())
-        .then_some(page)
-    });
-    assert_eq!(
-        field(field(&live_log, "log"), "state").as_str(),
-        Some("open")
-    );
-    assert_eq!(
-        field(field(&live_log, "log"), "capture_state").as_str(),
-        Some("live")
-    );
+    let live_log = live_read_without_writes(&scratch, &task);
     assert!(alive(&owner) && alive(&agent));
-    fingerprint::assert_unchanged(
-        &startup,
-        &fingerprint::collect(&scratch.root),
-        "live read changed the state root",
-    );
 
     let killed = cleanup(std::slice::from_ref(&owner), Duration::ZERO);
     assert_eq!(

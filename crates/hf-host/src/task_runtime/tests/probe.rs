@@ -1,4 +1,7 @@
 //! Read access to one launch's rows and the seeded launch itself.
+#[path = "../../../tests/run_real_process/retry.rs"]
+mod retry;
+
 use super::harness::{Flags, deadline};
 use crate::task_runtime::{Error, dispatch_child, io, store_options};
 use hf_domain::{
@@ -201,12 +204,13 @@ impl Seed {
     }
 }
 pub(super) fn open_reader(root: &std::path::Path) -> Store {
-    Store::open_with(
-        root,
-        Limits::default(),
-        deadline(),
-        hf_platform::lease::shared(),
-        store_options::suppressed(),
-    )
-    .unwrap()
+    retry::retry_busy(|cutoff| {
+        Store::open_with(
+            root,
+            Limits::default(),
+            cutoff,
+            hf_platform::lease::shared(),
+            store_options::suppressed(),
+        )
+    })
 }

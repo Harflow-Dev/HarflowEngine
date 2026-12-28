@@ -42,6 +42,11 @@ pub(super) fn collect(root: &Path) -> Fingerprint {
 }
 
 pub(super) fn assert_unchanged(before: &Fingerprint, after: &Fingerprint, what: &str) {
+    let changes = changes(before, after);
+    assert!(changes.is_empty(), "{what}: {changes:?}");
+}
+
+pub(super) fn changes(before: &Fingerprint, after: &Fingerprint) -> Vec<String> {
     fn summary(entries: &Fingerprint) -> BTreeMap<PathBuf, (u128, usize, &[u8])> {
         entries
             .iter()
@@ -54,7 +59,7 @@ pub(super) fn assert_unchanged(before: &Fingerprint, after: &Fingerprint, what: 
         .chain(after_summary.keys())
         .cloned()
         .collect();
-    let changes: Vec<_> = paths
+    paths
         .into_iter()
         .filter_map(|path| {
             let before = before_summary.get(&path);
@@ -95,8 +100,7 @@ pub(super) fn assert_unchanged(before: &Fingerprint, after: &Fingerprint, what: 
                 _ => None,
             }
         })
-        .collect();
-    assert!(changes.is_empty(), "{what}: {changes:?}");
+        .collect()
 }
 
 fn differing_offsets(
