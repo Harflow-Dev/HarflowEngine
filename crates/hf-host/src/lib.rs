@@ -12,4 +12,5 @@ pub mod workflow_catalog;
 /// Pure host selection; Linux launch remains gated independently.
 pub mod prompt_policy;
 
+#[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "linux"))]
 pub mod workflow_runs;
